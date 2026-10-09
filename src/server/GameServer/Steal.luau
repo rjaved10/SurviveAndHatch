@@ -19,7 +19,15 @@ return function(Ctx)
 	-- STEALING_OFF: stealing is switched off for now (no Steal prompts, no lock buttons).
 	-- Delete this block to turn it back on.
 	if true then
-		return {stealable = function() return false end, onCharacter = function() end, isStealing = function() return false end}
+		return {
+			stealable = function()
+				return false
+			end,
+			onCharacter = function() end,
+			isStealing = function()
+				return false
+			end,
+		}
 	end
 	local API = {}
 	local Data, notify, PenOf, Pens = Ctx.Data, Ctx.notify, Ctx.PenOf, Ctx.Pens
@@ -41,18 +49,30 @@ return function(Ctx)
 	-- can this owner's eggs be stolen right now?
 	function API.stealable(owner)
 		local r = rootOf(owner)
-		if not r or not Data[owner] then return false end
-		if r.Position.Z < Config.SafeZoneZ then return false end -- out in the stages: never
-		if Ctx.inOwnPen(owner, 10) then return false end         -- guarding the pen
-		if protected(owner) or penLocked(owner) then return false end
-		if workspace:GetAttribute("Resetting") then return false end
+		if not r or not Data[owner] then
+			return false
+		end
+		if r.Position.Z < Config.SafeZoneZ then
+			return false
+		end -- out in the stages: never
+		if Ctx.inOwnPen(owner, 10) then
+			return false
+		end -- guarding the pen
+		if protected(owner) or penLocked(owner) then
+			return false
+		end
+		if workspace:GetAttribute("Resetting") then
+			return false
+		end
 		return true
 	end
 
 	-- the egg in the thief's arms
 	local function attach(thief, entry)
 		local root = rootOf(thief)
-		if not root then return nil end
+		if not root then
+			return nil
+		end
 		local m, eroot = EggVisual.BuildWelded(entry.Egg, entry.Size, 0.62)
 		m.Name = "StolenEgg"
 		local _, ext = m:GetBoundingBox()
@@ -84,20 +104,28 @@ return function(Ctx)
 
 	local function endSteal(thief)
 		local s = Stolen[thief]
-		if not s then return end
+		if not s then
+			return
+		end
 		Stolen[thief] = nil
-		if s.Model then s.Model:Destroy() end
+		if s.Model then
+			s.Model:Destroy()
+		end
 		thief:SetAttribute("Stealing", nil)
 		thief:SetAttribute("CarryCount", 0)
 		Ctx.carrySlow[thief] = nil
-		if thief.Parent then Ctx.applyStats(thief) end
+		if thief.Parent then
+			Ctx.applyStats(thief)
+		end
 		return s
 	end
 
 	-- the owner gets the egg back (with the time it had left)
 	local function giveBack(thief, why)
 		local s = endSteal(thief)
-		if not s then return end
+		if not s then
+			return
+		end
 		if why ~= "ownerleft" and s.Owner.Parent and Data[s.Owner] then
 			PenEggs.addEntry(s.Owner, s.Entry)
 			Ctx.sync(s.Owner)
@@ -117,16 +145,28 @@ return function(Ctx)
 	end
 
 	local function steal(thief, owner, entryId)
-		if thief == owner or Stolen[thief] or (thief:GetAttribute("CarryCount") or 0) > 0 then return end
-		if not PenOf[thief] then return end
+		if thief == owner or Stolen[thief] or (thief:GetAttribute("CarryCount") or 0) > 0 then
+			return
+		end
+		if not PenOf[thief] then
+			return
+		end
 		if not API.stealable(owner) then
-			notify(thief, protected(owner) and "🛡️ This player is new - their eggs are protected!" or penLocked(owner) and "🔒 This pen is locked!" or "You can't steal right now - the owner is close by or out in the stages!", "hint")
+			notify(
+				thief,
+				protected(owner) and "🛡️ This player is new - their eggs are protected!"
+					or penLocked(owner) and "🔒 This pen is locked!"
+					or "You can't steal right now - the owner is close by or out in the stages!",
+				"hint"
+			)
 			return
 		end
 		local entry = PenEggs.takeEntry(owner, entryId)
-		if not entry then return end
+		if not entry then
+			return
+		end
 		Ctx.sync(owner)
-		Stolen[thief] = {Owner = owner, Entry = entry}
+		Stolen[thief] = { Owner = owner, Entry = entry }
 		Stolen[thief].Model = attach(thief, entry)
 		thief:SetAttribute("Stealing", true)
 		thief:SetAttribute("CarryCount", 1)
@@ -158,13 +198,19 @@ return function(Ctx)
 						pp:SetAttribute("Owner", owner.UserId)
 						pp.Parent = anchor
 						local entryId = id
-						pp.Triggered:Connect(function(thief) steal(thief, owner, entryId) end)
+						pp.Triggered:Connect(function(thief)
+							steal(thief, owner, entryId)
+						end)
 						prompts[v.Model] = pp
 						local model = v.Model
-						model.Destroying:Connect(function() prompts[model] = nil end)
+						model.Destroying:Connect(function()
+							prompts[model] = nil
+						end)
 					end
 				end
-				if pp then pp.Enabled = can end
+				if pp then
+					pp.Enabled = can
+				end
 			end
 		end
 	end
@@ -174,7 +220,9 @@ return function(Ctx)
 	for _, pen in ipairs(Pens) do
 		pen.BuildLock = function()
 			local built = pen.Model:FindFirstChild("Built")
-			if not built or not pen.Center or built:FindFirstChild("LockButton") then return end
+			if not built or not pen.Center or built:FindFirstChild("LockButton") then
+				return
+			end
 			local pos = Vector3.new((pen.VBack or pen.Back).X - 9, 0, pen.Front + 4.5)
 			local base = Instance.new("Part")
 			base.Name = "LockButtonBase"
@@ -221,10 +269,17 @@ return function(Ctx)
 			pp.RequiresLineOfSight = false
 			pp.Parent = b
 			pp.Triggered:Connect(function(plr)
-				if pen.Owner ~= plr then notify(plr, "That's not your pen!", "warn") return end
+				if pen.Owner ~= plr then
+					notify(plr, "That's not your pen!", "warn")
+					return
+				end
 				local now = os.time()
 				if lastLock[plr] and now - lastLock[plr] < LOCK_TIME + LOCK_COOLDOWN then
-					notify(plr, "🔒 Lock is recharging: " .. (LOCK_TIME + LOCK_COOLDOWN - (now - lastLock[plr])) .. "s", "hint")
+					notify(
+						plr,
+						"🔒 Lock is recharging: " .. (LOCK_TIME + LOCK_COOLDOWN - (now - lastLock[plr])) .. "s",
+						"hint"
+					)
 					return
 				end
 				lastLock[plr] = now
@@ -240,16 +295,22 @@ return function(Ctx)
 		local now = os.time()
 		for _, pen in ipairs(Pens) do
 			pen.BuildLock()
-			if not pen.Owner then pen.Model:SetAttribute("LockedUntil", 0) end
+			if not pen.Owner then
+				pen.Model:SetAttribute("LockedUntil", 0)
+			end
 			local left = (pen.Model:GetAttribute("LockedUntil") or 0) - now
 			local built = pen.Model:FindFirstChild("Built")
 			local btn = built and built:FindFirstChild("LockButton")
 			local l = btn and btn:FindFirstChild("Text", true)
-			if l then l.Text = left > 0 and ("🔒 " .. left .. "s") or "🔒 LOCK" end
+			if l then
+				l.Text = left > 0 and ("🔒 " .. left .. "s") or "🔒 LOCK"
+			end
 			local bar = barriers[pen]
 			if left > 0 and pen.Owner then
 				if not bar or not bar.Parent or bar.Size.X ~= pen.Size + 1 then
-					if bar then bar:Destroy() end
+					if bar then
+						bar:Destroy()
+					end
 					bar = Instance.new("Part")
 					bar.Name = "LockBarrier"
 					bar.Anchored, bar.CanCollide, bar.CanQuery, bar.CanTouch = true, false, false, false
@@ -275,9 +336,13 @@ return function(Ctx)
 			tick += 1
 			if tick % 3 == 0 then
 				local ok, err = pcall(syncPrompts)
-				if not ok then warn("[Steal] " .. tostring(err)) end
+				if not ok then
+					warn("[Steal] " .. tostring(err))
+				end
 				ok, err = pcall(updateLocks)
-				if not ok then warn("[Steal] " .. tostring(err)) end
+				if not ok then
+					warn("[Steal] " .. tostring(err))
+				end
 			end
 			for thief, s in pairs(Stolen) do
 				local tr, orr = rootOf(thief), rootOf(s.Owner)
@@ -319,15 +384,23 @@ return function(Ctx)
 	end)
 
 	Players.PlayerRemoving:Connect(function(plr)
-		if Stolen[plr] then giveBack(plr, "left") end
+		if Stolen[plr] then
+			giveBack(plr, "left")
+		end
 		for thief, s in pairs(Stolen) do
-			if s.Owner == plr then giveBack(thief, "ownerleft") end
+			if s.Owner == plr then
+				giveBack(thief, "ownerleft")
+			end
 		end
 		lastLock[plr] = nil
 	end)
 	function API.onCharacter(plr)
-		if Stolen[plr] then giveBack(plr, "left") end
+		if Stolen[plr] then
+			giveBack(plr, "left")
+		end
 	end
-	function API.isStealing(plr) return Stolen[plr] ~= nil end
+	function API.isStealing(plr)
+		return Stolen[plr] ~= nil
+	end
 	return API
 end

@@ -34,22 +34,96 @@ local POOL_MAX = 8 -- disasters per stage (one per thief)
 --   Hop/HopHeight = the surprised jump, Rise/Height = rising up while it spins Spins times,
 --   Wobble/WobbleSpeed = tilt while dancing, Jitter = buzz, Stretch/Squash = squash & stretch into the SLAM
 local DANCE = {
-	Meadow  = {Hop = 0.45, HopHeight = 3, Rise = 1.4, Height = 3, Spins = 1.5, Wobble = 0.18, WobbleSpeed = 9, Jitter = 0.25, Stretch = 0.1, Squash = 0.45}, -- heavy golem stomp
-	Desert  = {Hop = 0.35, HopHeight = 3, Rise = 1.5, Height = 4, Spins = 5, Wobble = 0.08, WobbleSpeed = 12, Jitter = 0.1, Stretch = 0.25, Squash = 0.3},   -- whirling dervish
-	Frozen  = {Hop = 0.5, HopHeight = 2, Rise = 1.35, Height = 6, Spins = 2, Wobble = 0.12, WobbleSpeed = 4, Jitter = 0.05, Stretch = 0.12, Squash = 0.35},  -- slow icy float
-	Volcano = {Hop = 0.4, HopHeight = 4, Rise = 1.45, Height = 7, Spins = 3, Wobble = 0.1, WobbleSpeed = 16, Jitter = 0.35, Stretch = 0.18, Squash = 0.5},  -- erupts upward, shaking
-	Storm   = {Hop = 0.3, HopHeight = 3, Rise = 1.55, Height = 5, Spins = 7, Wobble = 0.15, WobbleSpeed = 7, Jitter = 0.15, Stretch = 0.15, Squash = 0.35},  -- crackling spin
-	Cosmic  = {Hop = 0.45, HopHeight = 2, Rise = 1.4, Height = 5, Spins = 3, Wobble = 0.25, WobbleSpeed = 3, Jitter = 0.02, Stretch = 0.08, Squash = 0.25}, -- eerie drifting orbit
+	Meadow = {
+		Hop = 0.45,
+		HopHeight = 3,
+		Rise = 1.4,
+		Height = 3,
+		Spins = 1.5,
+		Wobble = 0.18,
+		WobbleSpeed = 9,
+		Jitter = 0.25,
+		Stretch = 0.1,
+		Squash = 0.45,
+	}, -- heavy golem stomp
+	Desert = {
+		Hop = 0.35,
+		HopHeight = 3,
+		Rise = 1.5,
+		Height = 4,
+		Spins = 5,
+		Wobble = 0.08,
+		WobbleSpeed = 12,
+		Jitter = 0.1,
+		Stretch = 0.25,
+		Squash = 0.3,
+	}, -- whirling dervish
+	Frozen = {
+		Hop = 0.5,
+		HopHeight = 2,
+		Rise = 1.35,
+		Height = 6,
+		Spins = 2,
+		Wobble = 0.12,
+		WobbleSpeed = 4,
+		Jitter = 0.05,
+		Stretch = 0.12,
+		Squash = 0.35,
+	}, -- slow icy float
+	Volcano = {
+		Hop = 0.4,
+		HopHeight = 4,
+		Rise = 1.45,
+		Height = 7,
+		Spins = 3,
+		Wobble = 0.1,
+		WobbleSpeed = 16,
+		Jitter = 0.35,
+		Stretch = 0.18,
+		Squash = 0.5,
+	}, -- erupts upward, shaking
+	Storm = {
+		Hop = 0.3,
+		HopHeight = 3,
+		Rise = 1.55,
+		Height = 5,
+		Spins = 7,
+		Wobble = 0.15,
+		WobbleSpeed = 7,
+		Jitter = 0.15,
+		Stretch = 0.15,
+		Squash = 0.35,
+	}, -- crackling spin
+	Cosmic = {
+		Hop = 0.45,
+		HopHeight = 2,
+		Rise = 1.4,
+		Height = 5,
+		Spins = 3,
+		Wobble = 0.25,
+		WobbleSpeed = 3,
+		Jitter = 0.02,
+		Stretch = 0.08,
+		Squash = 0.25,
+	}, -- eerie drifting orbit
 }
-local ATTACK_EVERY = {Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5}
-local SUMMON_SOUND = {Meadow = "Crumble", Desert = "Wind", Frozen = "Wind", Volcano = "Explosion", Storm = "Thunder", Cosmic = "Void"}
+local ATTACK_EVERY = { Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5 }
+local SUMMON_SOUND =
+	{ Meadow = "Crumble", Desert = "Wind", Frozen = "Wind", Volcano = "Explosion", Storm = "Thunder", Cosmic = "Void" }
 
 -- spinning disaster parts: axis + speed (radians / second)
-local SPIN = {Meadow = {"X", 5}, Desert = {"Y", 7}, Frozen = {"Y", 1.6}, Volcano = {"X", 2.5}, Storm = {"Y", 9}, Cosmic = {"Y", 2.2}}
+local SPIN = {
+	Meadow = { "X", 5 },
+	Desert = { "Y", 7 },
+	Frozen = { "Y", 1.6 },
+	Volcano = { "X", 2.5 },
+	Storm = { "Y", 9 },
+	Cosmic = { "Y", 2.2 },
+}
 -- disasters that fly: how high they hover
-local FLOAT = {Frozen = 4, Volcano = 5, Cosmic = 3}
+local FLOAT = { Frozen = 4, Volcano = 5, Cosmic = 3 }
 -- guardians that float while asleep (the storm cloud and the alien)
-local G_FLOAT = {Storm = 3, Cosmic = 1}
+local G_FLOAT = { Storm = 3, Cosmic = 1 }
 
 -- how each DISASTER moves while chasing. Returns: lift, squash Y, squash XZ, extra rotation, speed multiplier, landed (thud)
 local STYLE = {}
@@ -59,23 +133,39 @@ function STYLE.Meadow(e, t)
 	local p = (t * 2.2) % 1
 	e.CurP = p
 	local sy, sxz = 1, 1
-	if p < 0.1 then sy, sxz = 0.9, 1.06 end
-	return math.sin(p * math.pi) * 0.9, sy, sxz, CFrame.Angles(0, 0, math.sin(t * 2.2) * 0.05), (t % 5 > 4.2) and 1.6 or 1, p < e.LastP
+	if p < 0.1 then
+		sy, sxz = 0.9, 1.06
+	end
+	return math.sin(p * math.pi) * 0.9,
+		sy,
+		sxz,
+		CFrame.Angles(0, 0, math.sin(t * 2.2) * 0.05),
+		(t % 5 > 4.2) and 1.6 or 1,
+		p < e.LastP
 end
 
 -- DESERT sandstorm: a spinning twister that sways and suddenly lurches at you
 function STYLE.Desert(e, t)
 	e.CurP = 0
 	local surge = (t % 4) > 3.2
-	return math.abs(math.sin(t * 5)) * 0.4, 1 + math.sin(t * 6) * 0.04, 1 - math.sin(t * 6) * 0.03,
-		CFrame.Angles(-0.14 + math.sin(t * 2.3) * 0.06, 0, math.sin(t * 3.1) * 0.1), surge and 1.7 or 1, false
+	return math.abs(math.sin(t * 5)) * 0.4,
+		1 + math.sin(t * 6) * 0.04,
+		1 - math.sin(t * 6) * 0.03,
+		CFrame.Angles(-0.14 + math.sin(t * 2.3) * 0.06, 0, math.sin(t * 3.1) * 0.1),
+		surge and 1.7 or 1,
+		false
 end
 
 -- FROZEN blizzard: drifts through the air, puffing up as it blows
 function STYLE.Frozen(e, t)
 	e.CurP = 0
 	local s = math.sin(t * 3) * 0.07
-	return FLOAT.Frozen + math.sin(t * 2) * 1.2, 1 + s, 1 - s * 0.5, CFrame.Angles(-0.18, 0, math.sin(t * 1.7) * 0.12), 1, false
+	return FLOAT.Frozen + math.sin(t * 2) * 1.2,
+		1 + s,
+		1 - s * 0.5,
+		CFrame.Angles(-0.18, 0, math.sin(t * 1.7) * 0.12),
+		1,
+		false
 end
 
 -- VOLCANO meteor: flies at you nose-down and dive-bombs every few seconds
@@ -83,14 +173,23 @@ function STYLE.Volcano(e, t)
 	e.CurP = 0
 	local p = t % 3.5
 	local dive = p > 2.8 and math.sin((p - 2.8) / 0.7 * math.pi) or 0
-	return FLOAT.Volcano + math.sin(t * 3) * 0.8 - dive * 4.5, 1, 1, CFrame.Angles(-0.3 - dive * 0.4, 0, math.sin(t * 2.5) * 0.08), 1 + dive * 0.8, false
+	return FLOAT.Volcano + math.sin(t * 3) * 0.8 - dive * 4.5,
+		1,
+		1,
+		CFrame.Angles(-0.3 - dive * 0.4, 0, math.sin(t * 2.5) * 0.08),
+		1 + dive * 0.8,
+		false
 end
 
 -- STORM tornado: whirls, wobbles and leans into the chase
 function STYLE.Storm(e, t)
 	e.CurP = 0
-	return math.abs(math.sin(t * 4)) * 0.3, 1 + math.sin(t * 7) * 0.03, 1,
-		CFrame.Angles(-0.16 + math.sin(t * 1.9) * 0.07, 0, math.sin(t * 2.7) * 0.12), (t % 5 > 4.1) and 1.6 or 1, false
+	return math.abs(math.sin(t * 4)) * 0.3,
+		1 + math.sin(t * 7) * 0.03,
+		1,
+		CFrame.Angles(-0.16 + math.sin(t * 1.9) * 0.07, 0, math.sin(t * 2.7) * 0.12),
+		(t % 5 > 4.1) and 1.6 or 1,
+		false
 end
 
 -- COSMIC black hole: hovers and pulses, swallowing the light around it
@@ -125,7 +224,9 @@ return function(Ctx)
 	local function emitter(parent, props)
 		local pe = Instance.new("ParticleEmitter")
 		pe.Enabled = false
-		for k, v in pairs(props) do pe[k] = v end
+		for k, v in pairs(props) do
+			pe[k] = v
+		end
 		pe.Parent = parent
 		return pe
 	end
@@ -136,8 +237,13 @@ return function(Ctx)
 		for _, p in ipairs(model:GetDescendants()) do
 			if p:IsA("BasePart") and p ~= e.Root then
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-				table.insert(list, {Part = p, Size = p.Size, Rel = e.Root.CFrame:ToObjectSpace(p.CFrame), Tr = p.Transparency,
-					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true})
+				table.insert(list, {
+					Part = p,
+					Size = p.Size,
+					Rel = e.Root.CFrame:ToObjectSpace(p.CFrame),
+					Tr = p.Transparency,
+					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true,
+				})
 			end
 		end
 		return list
@@ -145,8 +251,12 @@ return function(Ctx)
 
 	local function showFace(e, awake)
 		e.Awake = awake
-		for _, x in ipairs(e.SleepParts) do x.Part.Transparency = awake and 1 or x.Tr end
-		for _, x in ipairs(e.AwakeParts) do x.Part.Transparency = awake and x.Tr or 1 end
+		for _, x in ipairs(e.SleepParts) do
+			x.Part.Transparency = awake and 1 or x.Tr
+		end
+		for _, x in ipairs(e.AwakeParts) do
+			x.Part.Transparency = awake and x.Tr or 1
+		end
 		e.Model:SetAttribute("Asleep", not awake)
 	end
 
@@ -160,15 +270,20 @@ return function(Ctx)
 		face = face or e.Face
 		e.Face = face
 		local yaw = math.atan2(-face.X, -face.Z) + math.pi -- model front is +Z
-		local rootCF = CFrame.new(pos + Vector3.new(0, lift or 0, 0)) * CFrame.Angles(0, yaw, 0) * (rot or CFrame.identity)
+		local rootCF = CFrame.new(pos + Vector3.new(0, lift or 0, 0))
+			* CFrame.Angles(0, yaw, 0)
+			* (rot or CFrame.identity)
 		e.Root.CFrame = rootCF
 		local list = e.Awake and e.AwakeParts or e.SleepParts
 		local now = os.clock()
 		local dtp = math.clamp(now - (e.LastPlace or now), 0, 0.1)
 		e.LastPlace = now
 		local sp = e.IsDisaster and SPIN[e.Key]
-		if sp then e.SpinA = ((e.SpinA or 0) + dtp * sp[2]) % (math.pi * 2) end
-		local spinRot = sp and (sp[1] == "X" and CFrame.Angles(e.SpinA, 0, 0) or CFrame.Angles(0, e.SpinA, 0)) or CFrame.identity
+		if sp then
+			e.SpinA = ((e.SpinA or 0) + dtp * sp[2]) % (math.pi * 2)
+		end
+		local spinRot = sp and (sp[1] == "X" and CFrame.Angles(e.SpinA, 0, 0) or CFrame.Angles(0, e.SpinA, 0))
+			or CFrame.identity
 		local parts, cfs = {}, {}
 		local scale = Vector3.new(sxz or 1, sy or 1, sxz or 1)
 		for _, x in ipairs(list) do
@@ -180,7 +295,9 @@ return function(Ctx)
 			else
 				table.insert(cfs, rootCF * (CFrame.new(p) * (rel - rel.Position)))
 			end
-			if e.LastScale ~= scale then x.Part.Size = x.Size * scale end
+			if e.LastScale ~= scale then
+				x.Part.Size = x.Size * scale
+			end
 		end
 		e.LastScale = scale
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
@@ -191,9 +308,18 @@ return function(Ctx)
 		m.Name = name
 		m:SetAttribute("Stage", st.Key)
 		local root = m.PrimaryPart or m:FindFirstChild("Root")
-		local e = {Key = st.Key, Stage = st, Model = m, Root = root,
-			Radius = tmpl:GetAttribute("Radius") or 7, Height = tmpl:GetAttribute("Height") or 12,
-			Face = Vector3.new(0, 0, 1), LastP = 0, Fx = {}, Trail = {}}
+		local e = {
+			Key = st.Key,
+			Stage = st,
+			Model = m,
+			Root = root,
+			Radius = tmpl:GetAttribute("Radius") or 7,
+			Height = tmpl:GetAttribute("Height") or 12,
+			Face = Vector3.new(0, 0, 1),
+			LastP = 0,
+			Fx = {},
+			Trail = {},
+		}
 		root.CFrame = CFrame.new()
 		m:PivotTo(CFrame.new())
 		local sleepM, awakeM = m:FindFirstChild("Sleep"), m:FindFirstChild("Awake")
@@ -204,13 +330,31 @@ return function(Ctx)
 			e.SleepParts = collect(e, m)
 			e.AwakeParts = e.SleepParts
 		end
-		e.Fx.Poof = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(235, 235, 245)),
-			Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7)}), Transparency = NumberSequence.new(0.2, 1),
-			Lifetime = NumberRange.new(0.6, 1), Speed = NumberRange.new(10, 18), SpreadAngle = Vector2.new(180, 180), Rate = 0})
-		e.Fx.Dust = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds",
-			Color = ColorSequence.new(st.Key == "Frozen" and Color3.fromRGB(245, 250, 255) or st.Key == "Desert" and Color3.fromRGB(235, 205, 140) or Color3.fromRGB(170, 150, 120)),
-			Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4.5)}), Transparency = NumberSequence.new(0.35, 1),
-			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(6, 12), SpreadAngle = Vector2.new(80, 10), EmissionDirection = Enum.NormalId.Top, Rate = 0})
+		e.Fx.Poof = emitter(root, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(235, 235, 245)),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) }),
+			Transparency = NumberSequence.new(0.2, 1),
+			Lifetime = NumberRange.new(0.6, 1),
+			Speed = NumberRange.new(10, 18),
+			SpreadAngle = Vector2.new(180, 180),
+			Rate = 0,
+		})
+		e.Fx.Dust = emitter(root, {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(
+				st.Key == "Frozen" and Color3.fromRGB(245, 250, 255)
+					or st.Key == "Desert" and Color3.fromRGB(235, 205, 140)
+					or Color3.fromRGB(170, 150, 120)
+			),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4.5) }),
+			Transparency = NumberSequence.new(0.35, 1),
+			Lifetime = NumberRange.new(0.5, 0.9),
+			Speed = NumberRange.new(6, 12),
+			SpreadAngle = Vector2.new(80, 10),
+			EmissionDirection = Enum.NormalId.Top,
+			Rate = 0,
+		})
 		return e
 	end
 
@@ -218,34 +362,95 @@ return function(Ctx)
 	local function addTrails(d, root)
 		local k = d.Key
 		if k == "Volcano" then
-			d.Trail.Fire = emitter(root, {Texture = "rbxasset://textures/particles/fire_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 70, 20)),
-				LightEmission = 0.8, Size = NumberSequence.new(4, 0.5), Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(4, 8), Rate = 45,
-				SpreadAngle = Vector2.new(30, 30), EmissionDirection = Enum.NormalId.Back})
-			d.Trail.Smoke = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(70, 60, 60)),
-				Size = NumberSequence.new(3, 9), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(4, 7), Rate = 10,
-				EmissionDirection = Enum.NormalId.Back})
+			d.Trail.Fire = emitter(root, {
+				Texture = "rbxasset://textures/particles/fire_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 70, 20)),
+				LightEmission = 0.8,
+				Size = NumberSequence.new(4, 0.5),
+				Lifetime = NumberRange.new(0.5, 0.9),
+				Speed = NumberRange.new(4, 8),
+				Rate = 45,
+				SpreadAngle = Vector2.new(30, 30),
+				EmissionDirection = Enum.NormalId.Back,
+			})
+			d.Trail.Smoke = emitter(root, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(70, 60, 60)),
+				Size = NumberSequence.new(3, 9),
+				Transparency = NumberSequence.new(0.4, 1),
+				Lifetime = NumberRange.new(1.2, 2),
+				Speed = NumberRange.new(4, 7),
+				Rate = 10,
+				EmissionDirection = Enum.NormalId.Back,
+			})
 		elseif k == "Desert" then
-			d.Trail.Sand = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(235, 205, 140), Color3.fromRGB(200, 160, 100)),
-				Size = NumberSequence.new(3, 9), Transparency = NumberSequence.new(0.35, 1), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(10, 18),
-				Rate = 26, SpreadAngle = Vector2.new(180, 20), RotSpeed = NumberRange.new(-120, 120)})
+			d.Trail.Sand = emitter(root, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(235, 205, 140), Color3.fromRGB(200, 160, 100)),
+				Size = NumberSequence.new(3, 9),
+				Transparency = NumberSequence.new(0.35, 1),
+				Lifetime = NumberRange.new(0.8, 1.4),
+				Speed = NumberRange.new(10, 18),
+				Rate = 26,
+				SpreadAngle = Vector2.new(180, 20),
+				RotSpeed = NumberRange.new(-120, 120),
+			})
 		elseif k == "Frozen" then
-			d.Trail.Snow = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255)),
-				LightEmission = 0.4, Size = NumberSequence.new(0.9, 0.2), Lifetime = NumberRange.new(1, 1.6), Speed = NumberRange.new(8, 14), Rate = 70,
-				SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -12, 0)})
+			d.Trail.Snow = emitter(root, {
+				Texture = "rbxasset://textures/particles/sparkles_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255)),
+				LightEmission = 0.4,
+				Size = NumberSequence.new(0.9, 0.2),
+				Lifetime = NumberRange.new(1, 1.6),
+				Speed = NumberRange.new(8, 14),
+				Rate = 70,
+				SpreadAngle = Vector2.new(180, 180),
+				Acceleration = Vector3.new(0, -12, 0),
+			})
 		elseif k == "Meadow" then
-			d.Trail.Dust = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(190, 165, 125)),
-				Size = NumberSequence.new(2, 6), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(3, 6),
-				Rate = 14, EmissionDirection = Enum.NormalId.Back})
+			d.Trail.Dust = emitter(root, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(190, 165, 125)),
+				Size = NumberSequence.new(2, 6),
+				Transparency = NumberSequence.new(0.4, 1),
+				Lifetime = NumberRange.new(0.6, 1.1),
+				Speed = NumberRange.new(3, 6),
+				Rate = 14,
+				EmissionDirection = Enum.NormalId.Back,
+			})
 		elseif k == "Storm" then
-			d.Trail.Rain = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(140, 190, 255)),
-				Size = NumberSequence.new(0.5), Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(25, 30), Rate = 60,
-				EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(15, 15)})
-			d.Trail.Debris = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(110, 115, 140)),
-				Size = NumberSequence.new(3, 8), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(8, 14), Rate = 20,
-				SpreadAngle = Vector2.new(180, 15), RotSpeed = NumberRange.new(-200, 200)})
+			d.Trail.Rain = emitter(root, {
+				Texture = "rbxasset://textures/particles/sparkles_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(140, 190, 255)),
+				Size = NumberSequence.new(0.5),
+				Lifetime = NumberRange.new(0.5, 0.8),
+				Speed = NumberRange.new(25, 30),
+				Rate = 60,
+				EmissionDirection = Enum.NormalId.Bottom,
+				SpreadAngle = Vector2.new(15, 15),
+			})
+			d.Trail.Debris = emitter(root, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(110, 115, 140)),
+				Size = NumberSequence.new(3, 8),
+				Transparency = NumberSequence.new(0.4, 1),
+				Lifetime = NumberRange.new(0.8, 1.3),
+				Speed = NumberRange.new(8, 14),
+				Rate = 20,
+				SpreadAngle = Vector2.new(180, 15),
+				RotSpeed = NumberRange.new(-200, 200),
+			})
 		elseif k == "Cosmic" then
-			d.Trail.Sparkle = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(150, 255, 230), Color3.fromRGB(200, 120, 255)),
-				LightEmission = 1, Size = NumberSequence.new(1.2, 0), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(-8, -4), Rate = 35, SpreadAngle = Vector2.new(180, 180)})
+			d.Trail.Sparkle = emitter(root, {
+				Texture = "rbxasset://textures/particles/sparkles_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(150, 255, 230), Color3.fromRGB(200, 120, 255)),
+				LightEmission = 1,
+				Size = NumberSequence.new(1.2, 0),
+				Lifetime = NumberRange.new(0.8, 1.4),
+				Speed = NumberRange.new(-8, -4),
+				Rate = 35,
+				SpreadAngle = Vector2.new(180, 180),
+			})
 		end
 	end
 
@@ -267,31 +472,47 @@ return function(Ctx)
 		light.Brightness = 0
 		light.Parent = c
 		g.Circle, g.CircleLight = c, light
-		g.Fx.Magic = emitter(c, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(c.Color, Color3.new(1, 1, 1)),
-			LightEmission = 1, Size = NumberSequence.new(1.4, 0), Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(10, 20), Rate = 90,
-			SpreadAngle = Vector2.new(10, 180), EmissionDirection = Enum.NormalId.Right})
+		g.Fx.Magic = emitter(c, {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(c.Color, Color3.new(1, 1, 1)),
+			LightEmission = 1,
+			Size = NumberSequence.new(1.4, 0),
+			Lifetime = NumberRange.new(0.6, 1.2),
+			Speed = NumberRange.new(10, 20),
+			Rate = 90,
+			SpreadAngle = Vector2.new(10, 180),
+			EmissionDirection = Enum.NormalId.Right,
+		})
 	end
 
 	local function sleep(g)
 		g.State = "Sleep"
 		g.Face = g.HomeFace or Vector3.new(0, 0, 1) -- stage folder attr GuardianFace (map remake)
-		if g.Awake then poof(g) end
+		if g.Awake then
+			poof(g)
+		end
 		showFace(g, false)
 	end
 
 	local function hideDisaster(d)
 		d.State = "Off"
 		d.Target = nil
-		for _, f in pairs(d.Trail) do f.Enabled = false end
+		for _, f in pairs(d.Trail) do
+			f.Enabled = false
+		end
 		d.Model.Parent = offstage
 	end
 
 	-- its thief is gone / safe / caught: the disaster fizzles out (and goes back in the pool)
 	local function vanish(d)
-		if d.State ~= "Chase" then return end
+		if d.State ~= "Chase" then
+			return
+		end
 		d.State = "Vanish"
 		d.Target = nil
-		for _, f in pairs(d.Trail) do f.Enabled = false end
+		for _, f in pairs(d.Trail) do
+			f.Enabled = false
+		end
 		poof(d, 50)
 		task.spawn(function()
 			local t0 = os.clock()
@@ -300,7 +521,9 @@ return function(Ctx)
 				place(d, d.Pos, nil, 0, math.max(0.05, k), math.max(0.05, k * 1.2), CFrame.Angles(0, (1 - k) * 6, 0))
 				task.wait()
 			end
-			if d.State == "Vanish" then hideDisaster(d) end
+			if d.State == "Vanish" then
+				hideDisaster(d)
+			end
 		end)
 	end
 
@@ -322,7 +545,9 @@ return function(Ctx)
 			end)
 		else
 			frozenTok[plr] = nil
-			if plr.Parent then plr:SetAttribute("SummonFrozen", nil) end
+			if plr.Parent then
+				plr:SetAttribute("SummonFrozen", nil)
+			end
 		end
 	end
 
@@ -333,13 +558,17 @@ return function(Ctx)
 	local function getDisaster(st)
 		local pool = Pools[st.Key]
 		for _, d in ipairs(pool) do
-			if d.State == "Off" then return d end
+			if d.State == "Off" then
+				return d
+			end
 		end
 		if #pool >= POOL_MAX then
 			-- everyone's busy: reuse the one that's been chasing longest
 			local oldest
 			for _, d in ipairs(pool) do
-				if not oldest or (d.ChaseStart or 0) < (oldest.ChaseStart or 0) then oldest = d end
+				if not oldest or (d.ChaseStart or 0) < (oldest.ChaseStart or 0) then
+					oldest = d
+				end
 			end
 			hideDisaster(oldest)
 			return oldest
@@ -377,7 +606,9 @@ return function(Ctx)
 		showFace(d, true)
 		poof(d, 60)
 		d.Fx.Dust:Emit(30)
-		for _, f in pairs(d.Trail) do f.Enabled = true end
+		for _, f in pairs(d.Trail) do
+			f.Enabled = true
+		end
 		FxEvent:FireAllClients("Shake", 1, 0.5, d.Pos)
 		FxEvent:FireAllClients("Sound", SUMMON_SOUND[g.Key] or "Thunder")
 	end
@@ -403,7 +634,9 @@ return function(Ctx)
 			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, RELEASE_AT + 0.35)
 			local r = rootOf(plr)
 			local f = r and (r.Position - g.Home) * Vector3.new(1, 0, 1)
-			if f and f.Magnitude > 0.1 then face = f.Unit end
+			if f and f.Magnitude > 0.1 then
+				face = f.Unit
+			end
 		end
 		local my = {}
 		g.Token = my
@@ -422,12 +655,18 @@ return function(Ctx)
 				elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
 					local k = (t - dn.Hop) / dn.Rise
 					lift = k * dn.Height + math.sin(t * 24) * dn.Jitter
-					rot = CFrame.Angles(math.sin(t * dn.WobbleSpeed) * dn.Wobble, k * k * math.pi * 2 * dn.Spins, math.cos(t * dn.WobbleSpeed) * dn.Wobble)
+					rot = CFrame.Angles(
+						math.sin(t * dn.WobbleSpeed) * dn.Wobble,
+						k * k * math.pi * 2 * dn.Spins,
+						math.cos(t * dn.WobbleSpeed) * dn.Wobble
+					)
 					sy, sxz = 1 + k * dn.Stretch, 1 - k * dn.Stretch * 0.4
 				elseif t < RELEASE_AT then -- drops and winds up
 					local k = (t - riseEnd) / (RELEASE_AT - riseEnd)
 					lift = dn.Height * (1 - k * k)
-					sy, sxz = 1 + dn.Stretch - k * (dn.Stretch + dn.Squash), 1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
+					sy, sxz =
+						1 + dn.Stretch - k * (dn.Stretch + dn.Squash),
+						1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
 				else -- SLAM! then bounce back to normal
 					local k = math.min(1, (t - RELEASE_AT) / 0.4)
 					sy, sxz = 1 - dn.Squash * (1 - k) + math.sin(k * math.pi) * 0.12, 1 + dn.Squash * 0.65 * (1 - k)
@@ -436,14 +675,21 @@ return function(Ctx)
 				local grow = math.min(1, t / 1.6)
 				local dia = 6 + grow * (g.Radius * 2.6)
 				g.Circle.Size = Vector3.new(0.3, dia, dia)
-				g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, t * 3, 0) * CFrame.Angles(0, 0, math.pi / 2)
-				g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08) or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
+				g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0))
+					* CFrame.Angles(0, t * 3, 0)
+					* CFrame.Angles(0, 0, math.pi / 2)
+				g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08)
+					or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
 				g.CircleLight.Brightness = t < RELEASE_AT and grow * 4 or 0
-				if t >= riseEnd then g.Fx.Magic.Enabled = false end
+				if t >= riseEnd then
+					g.Fx.Magic.Enabled = false
+				end
 				if not released and t >= RELEASE_AT then
 					released = true
 					for plr in pairs(g.Pending) do
-						if stillThief(plr) then releaseFor(g, plr) end
+						if stillThief(plr) then
+							releaseFor(g, plr)
+						end
 						freeze(plr, false)
 					end
 					table.clear(g.Pending)
@@ -454,10 +700,14 @@ return function(Ctx)
 			g.Circle.Transparency = 1
 			g.CircleLight.Brightness = 0
 			g.Fx.Magic.Enabled = false
-			if g.Token ~= my then return end
+			if g.Token ~= my then
+				return
+			end
 			if not released then
 				for plr in pairs(g.Pending) do
-					if stillThief(plr) then releaseFor(g, plr) end
+					if stillThief(plr) then
+						releaseFor(g, plr)
+					end
 					freeze(plr, false)
 				end
 				table.clear(g.Pending)
@@ -465,10 +715,19 @@ return function(Ctx)
 			-- thieves who came in too late for this summon get the next one
 			local nextUp = false
 			for _, plr in ipairs(g.Queue) do
-				if stillThief(plr) then g.Pending[plr] = true nextUp = true else freeze(plr, false) end
+				if stillThief(plr) then
+					g.Pending[plr] = true
+					nextUp = true
+				else
+					freeze(plr, false)
+				end
 			end
 			table.clear(g.Queue)
-			if nextUp then summon(g) else g.State = "Watch" end
+			if nextUp then
+				summon(g)
+			else
+				g.State = "Watch"
+			end
 		end)
 	end
 
@@ -479,7 +738,9 @@ return function(Ctx)
 			local g = build(gT, st, "Guardian")
 			g.Home = sf:GetAttribute("GuardianPos") or Vector3.new(0, 0, st.Z0 - 150)
 			local hf = sf:GetAttribute("GuardianFace")
-			if typeof(hf) == "Vector3" and hf.Magnitude > 0.01 then g.HomeFace = (hf * Vector3.new(1, 0, 1)).Unit end
+			if typeof(hf) == "Vector3" and hf.Magnitude > 0.01 then
+				g.HomeFace = (hf * Vector3.new(1, 0, 1)).Unit
+			end
 			g.Pos = g.Home
 			g.Folder = sf
 			g.State = "Sleep"
@@ -495,7 +756,8 @@ return function(Ctx)
 				rt.Parent = dT
 				local ball = Instance.new("Part")
 				ball.Name, ball.Shape, ball.Size = "Spin", Enum.PartType.Ball, Vector3.new(14, 14, 14)
-				ball.Material, ball.Color, ball.Transparency = Enum.Material.Neon, st.Top or Color3.fromRGB(120, 120, 140), 0.35
+				ball.Material, ball.Color, ball.Transparency =
+					Enum.Material.Neon, st.Top or Color3.fromRGB(120, 120, 140), 0.35
 				ball.CFrame = CFrame.new(0, 8, 0)
 				ball.Parent = dT
 				dT.PrimaryPart = rt
@@ -517,8 +779,12 @@ return function(Ctx)
 	function API.wake(stage, plr)
 		local g = G[stage.Key]
 		local handle = {}
-		function handle.Stop() API.release(plr) end
-		if not g then return handle end
+		function handle.Stop()
+			API.release(plr)
+		end
+		if not g then
+			return handle
+		end
 		API.release(plr) -- one chase per thief
 		FxEvent:FireClient(plr, "Sound", "Announce")
 		freeze(plr, true)
@@ -531,7 +797,13 @@ return function(Ctx)
 			else
 				-- too late for this one: you're next in line
 				table.insert(g.Queue, plr)
-				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, math.max(0.6, g.SummonEnd - now) + RELEASE_AT + 0.35)
+				FxEvent:FireClient(
+					plr,
+					"Spotted",
+					g.Root,
+					g.Height + 3,
+					math.max(0.6, g.SummonEnd - now) + RELEASE_AT + 0.35
+				)
 			end
 		else
 			g.Pending[plr] = true
@@ -543,13 +815,17 @@ return function(Ctx)
 	function API.release(plr)
 		for _, pool in pairs(Pools) do
 			for _, d in ipairs(pool) do
-				if d.Target == plr then vanish(d) end
+				if d.Target == plr then
+					vanish(d)
+				end
 			end
 		end
 		for _, g in pairs(G) do
 			g.Pending[plr] = nil
 			local i = table.find(g.Queue, plr)
-			if i then table.remove(g.Queue, i) end
+			if i then
+				table.remove(g.Queue, i)
+			end
 		end
 		freeze(plr, false)
 	end
@@ -566,18 +842,26 @@ return function(Ctx)
 					g.Token = nil
 					g.Circle.Transparency = 1
 					g.Fx.Magic.Enabled = false
-					for plr in pairs(g.Pending) do freeze(plr, false) end
-					for _, plr in ipairs(g.Queue) do freeze(plr, false) end
+					for plr in pairs(g.Pending) do
+						freeze(plr, false)
+					end
+					for _, plr in ipairs(g.Queue) do
+						freeze(plr, false)
+					end
 					table.clear(g.Pending)
 					table.clear(g.Queue)
-					for _, d in ipairs(pool) do hideDisaster(d) end
+					for _, d in ipairs(pool) do
+						hideDisaster(d)
+					end
 					sleep(g)
 				end
 				-- the disasters: each chases its own thief
 				local nearest, nd = nil, nil
 				local anyOut = false
 				for _, d in ipairs(pool) do
-					if d.State ~= "Off" then anyOut = true end
+					if d.State ~= "Off" then
+						anyOut = true
+					end
 					if d.State == "Chase" then
 						local plr = d.Target
 						local r = plr and plr.Parent and rootOf(plr)
@@ -603,7 +887,11 @@ return function(Ctx)
 								speed *= (1 + ((mult or 1) - 1) * 0.4)
 								if dist > 0.1 then
 									d.Pos += to.Unit * math.min(dist, speed * dt)
-									d.Pos = Vector3.new(math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4), 0, math.min(d.Pos.Z, Config.SafeZoneZ - 3))
+									d.Pos = Vector3.new(
+										math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4),
+										0,
+										math.min(d.Pos.Z, Config.SafeZoneZ - 3)
+									)
 								end
 								place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
 								if landed then
@@ -616,16 +904,24 @@ return function(Ctx)
 								end
 							end
 							-- touch = caught: flung back, egg dropped
-							if now > (d.GraceUntil or 0) and dist < d.Radius * 0.75 + 1.5 and (not lastCatch[plr] or now - lastCatch[plr] > 1) then
+							if
+								now > (d.GraceUntil or 0)
+								and dist < d.Radius * 0.75 + 1.5
+								and (not lastCatch[plr] or now - lastCatch[plr] > 1)
+							then
 								lastCatch[plr] = now
-								if Ctx.onHit then Ctx.onHit(plr, d.Kind, d.Pos, d.Stage) end
+								if Ctx.onHit then
+									Ctx.onHit(plr, d.Kind, d.Pos, d.Stage)
+								end
 							end
 							-- the old extra hazard attacks are OFF (THROW_HAZARDS)
 							if THROW_HAZARDS and now >= (d.NextAttack or 0) then
 								d.NextAttack = now + (ATTACK_EVERY[d.Kind] or 2.5) / (1 + 0.08 * (d.Stage.Index - 1))
 								Hazards.attack(d.Stage, plr)
 							end
-							if d.State == "Chase" and (not nd or dist < nd) then nearest, nd = d, dist end
+							if d.State == "Chase" and (not nd or dist < nd) then
+								nearest, nd = d, dist
+							end
 						end
 					end
 				end
@@ -635,12 +931,26 @@ return function(Ctx)
 				elseif g.State == "Watch" then
 					local look = nearest and (nearest.Pos - g.Home) * Vector3.new(1, 0, 1) or Vector3.zero
 					local f = look.Magnitude > 0.5 and look.Unit or nil
-					place(g, g.Home, f, (G_FLOAT[g.Key] or 0) + math.abs(math.sin(now * 5)) * 0.8, 1 + math.sin(now * 10) * 0.03, 1, CFrame.identity)
-					if not anyOut and #g.Queue == 0 then sleep(g) end
+					place(
+						g,
+						g.Home,
+						f,
+						(G_FLOAT[g.Key] or 0) + math.abs(math.sin(now * 5)) * 0.8,
+						1 + math.sin(now * 10) * 0.03,
+						1,
+						CFrame.identity
+					)
+					if not anyOut and #g.Queue == 0 then
+						sleep(g)
+					end
 				end
 			end
 		end
 	end)
-	Players.PlayerRemoving:Connect(function(plr) API.release(plr) lastCatch[plr] = nil frozenTok[plr] = nil end)
+	Players.PlayerRemoving:Connect(function(plr)
+		API.release(plr)
+		lastCatch[plr] = nil
+		frozenTok[plr] = nil
+	end)
 	return API
 end

@@ -39,7 +39,7 @@ return function(Ctx)
 		glow.Size = Vector3.new(HW * 2 + 4, 40, 0.6)
 		glow.Parent = m
 		local labels = {}
-		for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local sg = Instance.new("SurfaceGui")
 			sg.Face = face
 			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -71,7 +71,9 @@ return function(Ctx)
 		GameState:SetAttribute("Night", true)
 		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)
 		-- 1. carried eggs are kept
-		if Ctx.Carry then Ctx.Carry.secureAll() end
+		if Ctx.Carry then
+			Ctx.Carry.secureAll()
+		end
 		-- 2. everyone in the stages goes home
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -84,24 +86,36 @@ return function(Ctx)
 		-- 3. the wall with the countdown
 		local wall, labels = makeWall()
 		for t = Config.ResetLength, 1, -1 do
-			for _, l in ipairs(labels) do l.Text = "RESETTING EGGS... " .. t end
+			for _, l in ipairs(labels) do
+				l.Text = "RESETTING EGGS... " .. t
+			end
 			task.wait(1)
 		end
 		-- 4. eggs on pen floors grow, and new eggs everywhere
-		if Ctx.PenEggs and Ctx.PenEggs.nightGrowth then Ctx.PenEggs.nightGrowth() end
+		if Ctx.PenEggs and Ctx.PenEggs.nightGrowth then
+			Ctx.PenEggs.nightGrowth()
+		end
 		Ctx.Nests.refillAll()
 		-- 5. done!
-		for _, l in ipairs(labels) do l.Text = "ALL EGGS RESET!" end
+		for _, l in ipairs(labels) do
+			l.Text = "ALL EGGS RESET!"
+		end
 		GameState:SetAttribute("EggsReset", os.clock())
-		for _, plr in ipairs(Players:GetPlayers()) do Ctx.FxEvent:FireClient(plr, "Sound", "Survive") end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			Ctx.FxEvent:FireClient(plr, "Sound", "Survive")
+		end
 		task.wait(1)
 		for _, p in ipairs(wall:GetChildren()) do
 			if p:IsA("BasePart") then
 				p.CanCollide = false
-				TweenService:Create(p, TweenInfo.new(0.8), {Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 40, 0)}):Play()
+				TweenService
+					:Create(p, TweenInfo.new(0.8), { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 40, 0) })
+					:Play()
 			end
 		end
-		task.delay(0.9, function() wall:Destroy() end)
+		task.delay(0.9, function()
+			wall:Destroy()
+		end)
 		workspace:SetAttribute("Resetting", false)
 		GameState:SetAttribute("Night", false)
 		GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
@@ -126,7 +140,9 @@ return function(Ctx)
 					GameState:SetAttribute("Night", false)
 					GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
 					local w = workspace:FindFirstChild("ResetWall")
-					if w then w:Destroy() end
+					if w then
+						w:Destroy()
+					end
 				end
 			end
 		end

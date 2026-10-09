@@ -25,21 +25,43 @@ Players.CharacterAutoLoads = false -- we spawn characters ourselves, at their pe
 local terrain = workspace.Terrain
 -- nicer cartoon colours for the map terrain
 for mat, col in pairs({
-	Grass = Color3.fromRGB(104, 186, 78), LeafyGrass = Color3.fromRGB(70, 150, 62), Sand = Color3.fromRGB(236, 210, 150),
-	Snow = Color3.fromRGB(238, 244, 255), Rock = Color3.fromRGB(128, 124, 120), Ground = Color3.fromRGB(128, 98, 68),
-	Mud = Color3.fromRGB(110, 82, 58), Ice = Color3.fromRGB(170, 215, 245), Sandstone = Color3.fromRGB(214, 172, 112),
-	Glacier = Color3.fromRGB(190, 225, 245), Cobblestone = Color3.fromRGB(150, 145, 140),
+	Grass = Color3.fromRGB(104, 186, 78),
+	LeafyGrass = Color3.fromRGB(70, 150, 62),
+	Sand = Color3.fromRGB(236, 210, 150),
+	Snow = Color3.fromRGB(238, 244, 255),
+	Rock = Color3.fromRGB(128, 124, 120),
+	Ground = Color3.fromRGB(128, 98, 68),
+	Mud = Color3.fromRGB(110, 82, 58),
+	Ice = Color3.fromRGB(170, 215, 245),
+	Sandstone = Color3.fromRGB(214, 172, 112),
+	Glacier = Color3.fromRGB(190, 225, 245),
+	Cobblestone = Color3.fromRGB(150, 145, 140),
 }) do
-	pcall(function() terrain:SetMaterialColor(Enum.Material[mat], col) end)
+	pcall(function()
+		terrain:SetMaterialColor(Enum.Material[mat], col)
+	end)
 end
-pcall(function() terrain.Decoration = false end) -- grass blades poke through floors and lava, keep them off
+pcall(function()
+	terrain.Decoration = false
+end) -- grass blades poke through floors and lava, keep them off
 
 local DEFAULT_LIGHT = {
-	ClockTime = 14.5, Brightness = 2.6,
-	OutdoorAmbient = Color3.fromRGB(140, 140, 150), Ambient = Color3.fromRGB(70, 70, 80),
-	EnvironmentDiffuseScale = 0.6, EnvironmentSpecularScale = 0.6, ExposureCompensation = 0.1,
+	ClockTime = 14.5,
+	Brightness = 2.6,
+	OutdoorAmbient = Color3.fromRGB(140, 140, 150),
+	Ambient = Color3.fromRGB(70, 70, 80),
+	EnvironmentDiffuseScale = 0.6,
+	EnvironmentSpecularScale = 0.6,
+	ExposureCompensation = 0.1,
 }
-local DEFAULT_ATMOS = {Density = 0.28, Offset = 0.1, Color = Color3.fromRGB(200, 220, 255), Decay = Color3.fromRGB(110, 130, 170), Glare = 0.4, Haze = 1.2}
+local DEFAULT_ATMOS = {
+	Density = 0.28,
+	Offset = 0.1,
+	Color = Color3.fromRGB(200, 220, 255),
+	Decay = Color3.fromRGB(110, 130, 170),
+	Glare = 0.4,
+	Haze = 1.2,
+}
 for k, v in pairs(DEFAULT_LIGHT) do
 	(Lighting :: any)[k] = v
 end
@@ -61,8 +83,12 @@ cc.Parent = Lighting
 
 local function mood(atmos, light, time)
 	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)
-	if atmos then TweenService:Create(atmosphere, info, atmos):Play() end
-	if light then TweenService:Create(Lighting, info, light):Play() end
+	if atmos then
+		TweenService:Create(atmosphere, info, atmos):Play()
+	end
+	if light then
+		TweenService:Create(Lighting, info, light):Play()
+	end
 end
 
 -- =====================================================================
@@ -76,20 +102,20 @@ local function remote(class, name)
 	r.Parent = Remotes
 	return r
 end
-local DataEvent    = remote("RemoteEvent", "DataChanged")
-local NotifyEvent  = remote("RemoteEvent", "Notify")
+local DataEvent = remote("RemoteEvent", "DataChanged")
+local NotifyEvent = remote("RemoteEvent", "Notify")
 local HatchedEvent = remote("RemoteEvent", "Hatched")
-local RoundEvent   = remote("RemoteEvent", "RoundEvent")
-local FxEvent      = remote("RemoteEvent", "Fx")
-local SyncEvent    = remote("RemoteEvent", "RequestSync")
-local EquipFn      = remote("RemoteFunction", "EquipPet")
-local EquipBestFn  = remote("RemoteFunction", "EquipBest")
-local DeletePetFn  = remote("RemoteFunction", "DeletePet")
-local DailyFn      = remote("RemoteFunction", "ClaimDaily")
-local CodeFn       = remote("RemoteFunction", "RedeemCode")
-local ReviveFn     = remote("RemoteFunction", "UseRevive")
-local HatchFn      = remote("RemoteFunction", "HatchEgg")
-local QuestFn      = remote("RemoteFunction", "ClaimQuest")
+local RoundEvent = remote("RemoteEvent", "RoundEvent")
+local FxEvent = remote("RemoteEvent", "Fx")
+local SyncEvent = remote("RemoteEvent", "RequestSync")
+local EquipFn = remote("RemoteFunction", "EquipPet")
+local EquipBestFn = remote("RemoteFunction", "EquipBest")
+local DeletePetFn = remote("RemoteFunction", "DeletePet")
+local DailyFn = remote("RemoteFunction", "ClaimDaily")
+local CodeFn = remote("RemoteFunction", "RedeemCode")
+local ReviveFn = remote("RemoteFunction", "UseRevive")
+local HatchFn = remote("RemoteFunction", "HatchEgg")
+local QuestFn = remote("RemoteFunction", "ClaimQuest")
 local SkipTutorialEvent = remote("RemoteEvent", "SkipTutorial")
 remote("RemoteEvent", "Announce")
 Remotes.Parent = ReplicatedStorage
@@ -129,17 +155,49 @@ local applyTrailHook = nil
 
 local function defaultData()
 	return {
-		Coins = 0, Wins = 0, Streak = 0, BestStreak = 0, Survived = 0, Hatched = 0,
-		Pets = {}, Equipped = {}, NextPetId = 1, PurchaseLog = {}, ReviveTokens = 0,
-		DailyDay = 0, LastDaily = 0, Codes = {},
-		Played = 0, Index = {}, Quests = {Day = 0, List = {}, Bonus = false},
-		PenLevel = 1, PenBank = 0, EggInv = {},
-		XP = 0, Potions = {}, Trails = {}, Trail = "", LastSeen = 0, LastIncome = 0, Tutorial = 1, AdminPasses = {},
-		Diamonds = 0, DiffUnlocked = {Easy = true},
+		Coins = 0,
+		Wins = 0,
+		Streak = 0,
+		BestStreak = 0,
+		Survived = 0,
+		Hatched = 0,
+		Pets = {},
+		Equipped = {},
+		NextPetId = 1,
+		PurchaseLog = {},
+		ReviveTokens = 0,
+		DailyDay = 0,
+		LastDaily = 0,
+		Codes = {},
+		Played = 0,
+		Index = {},
+		Quests = { Day = 0, List = {}, Bonus = false },
+		PenLevel = 1,
+		PenBank = 0,
+		EggInv = {},
+		XP = 0,
+		Potions = {},
+		Trails = {},
+		Trail = "",
+		LastSeen = 0,
+		LastIncome = 0,
+		Tutorial = 1,
+		AdminPasses = {},
+		Diamonds = 0,
+		DiffUnlocked = { Easy = true },
 		-- v17
-		Speed = Config.StartSpeed or 20, TreadLevel = 1, PenEggs = {}, NextEggId = 0, Locked = {}, IndexClaims = {}, ExtraSlots = 0, V17 = 0, PlayTime = 0,
+		Speed = Config.StartSpeed or 20,
+		TreadLevel = 1,
+		PenEggs = {},
+		NextEggId = 0,
+		Locked = {},
+		IndexClaims = {},
+		ExtraSlots = 0,
+		V17 = 0,
+		PlayTime = 0,
 		IndexMut = {}, -- "Name|Golden" etc: mutated versions ever owned (Index v2 tabs)
-		QuestTier = 0, QuestClaims = 0, -- quests get +50% harder/richer per claim; a bonus every 3 claims
+		QuestTier = 0,
+		QuestClaims = 0, -- quests get +50% harder/richer per claim; a bonus every 3 claims
 	}
 end
 
@@ -163,9 +221,11 @@ local function reconcile(saved)
 		d.Tutorial = 99
 	end
 	d.DiffUnlocked.Easy = true
-	if d.Tutorial == 6 then d.Tutorial = 99 end -- old build parked finished players on step 6
+	if d.Tutorial == 6 then
+		d.Tutorial = 99
+	end -- old build parked finished players on step 6
 	if type(d.Quests.List) ~= "table" then
-		d.Quests = {Day = 0, List = {}, Bonus = false}
+		d.Quests = { Day = 0, List = {}, Bonus = false }
 	end
 	-- players from before v17 aren't "new": no steal protection for them
 	if type(saved) == "table" and saved.PlayTime == nil and ((d.Played or 0) > 3 or #d.Pets > 3) then
@@ -180,7 +240,9 @@ local function reconcile(saved)
 			local r = Config.RarityKG[def and def.Rarity or "Common"] or Config.RarityKG.Common
 			p.KG = math.floor(mr:NextNumber(r[1], r[2]) * 10) / 10
 		end
-		if p.Gender ~= "M" and p.Gender ~= "F" then p.Gender = mr:NextNumber() < 0.5 and "M" or "F" end
+		if p.Gender ~= "M" and p.Gender ~= "F" then
+			p.Gender = mr:NextNumber() < 0.5 and "M" or "F"
+		end
 	end
 	return d
 end
@@ -194,7 +256,9 @@ local function rollKG(rarity, sizeKey)
 end
 
 local function hasPass(plr, key)
-	if Passes[plr] ~= nil and Passes[plr][key] == true then return true end
+	if Passes[plr] ~= nil and Passes[plr][key] == true then
+		return true
+	end
 	local d = Data[plr]
 	return d ~= nil and type(d.AdminPasses) == "table" and d.AdminPasses[key] == true
 end
@@ -220,12 +284,16 @@ end
 local function maxEquip(plr)
 	local d = Data[plr]
 	local lv = math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
-	return Config.PenLevels[lv].Slots + (hasPass(plr, "ExtraPets") and Config.ExtraEquip or 0) + (d and d.ExtraSlots or 0)
+	return Config.PenLevels[lv].Slots
+		+ (hasPass(plr, "ExtraPets") and Config.ExtraEquip or 0)
+		+ (d and d.ExtraSlots or 0)
 end
 -- drop equipped ids that no longer exist / are over the limit
 local function cleanEquipped(plr)
 	local d = Data[plr]
-	if not d then return end
+	if not d then
+		return
+	end
 	local seen, list = {}, {}
 	for _, id in ipairs(d.Equipped) do
 		if not seen[id] and findPet(d, id) and #list < maxEquip(plr) then
@@ -239,14 +307,24 @@ end
 -- the pets in your pen = your best earners, up to the pen's slot count
 local function autoEquip(plr)
 	local d = Data[plr]
-	if not d then return end
+	if not d then
+		return
+	end
 	local list = {}
 	for _, p in ipairs(d.Pets) do
 		local def = Config.GetPetDef(p.Name)
-		if def then table.insert(list, {Id = p.Id, Income = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG), Boost = Config.PetStats(def, p.Level or 1).Boost}) end
+		if def then
+			table.insert(list, {
+				Id = p.Id,
+				Income = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG),
+				Boost = Config.PetStats(def, p.Level or 1).Boost,
+			})
+		end
 	end
 	table.sort(list, function(a, b)
-		if a.Income ~= b.Income then return a.Income > b.Income end
+		if a.Income ~= b.Income then
+			return a.Income > b.Income
+		end
 		return a.Boost > b.Boost
 	end)
 	d.Equipped = {}
@@ -257,7 +335,7 @@ end
 
 -- everything your equipped pets give you (levels make every stat stronger)
 local function petStats(d)
-	local s = {Boost = 0, Speed = 0, Jump = 0, Health = 0, Regen = 0, Shield = 0, Lucky = 0, Resist = {}}
+	local s = { Boost = 0, Speed = 0, Jump = 0, Health = 0, Regen = 0, Shield = 0, Lucky = 0, Resist = {} }
 	for _, id in ipairs(d.Equipped) do
 		local p = findPet(d, id)
 		local def = p and Config.GetPetDef(p.Name)
@@ -297,25 +375,35 @@ local function indexBonus(d)
 				break
 			end
 		end
-		if complete then bonus += Config.IndexBonus end
+		if complete then
+			bonus += Config.IndexBonus
+		end
 	end
 	return bonus
 end
 
 -- admin "2x cash" events
-local ServerBoost = {Mult = 1, Until = 0}
+local ServerBoost = { Mult = 1, Until = 0 }
 local function boostMult()
 	return os.time() < ServerBoost.Until and ServerBoost.Mult or 1
 end
 
 local function coinMult(plr)
 	local d = Data[plr]
-	if not d then return 1 end
+	if not d then
+		return 1
+	end
 	local m = 1 + (math.min(300, petStats(d).Boost) + indexBonus(d)) / 100
-	if potionOn(d, "Cash") then m *= 2 end
-	if hasPass(plr, "VIP") then m *= 2 end
-	if plr.MembershipType == Enum.MembershipType.Premium then m *= Config.PremiumBonus end
-	m *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100   -- friends in the server
+	if potionOn(d, "Cash") then
+		m *= 2
+	end
+	if hasPass(plr, "VIP") then
+		m *= 2
+	end
+	if plr.MembershipType == Enum.MembershipType.Premium then
+		m *= Config.PremiumBonus
+	end
+	m *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100 -- friends in the server
 	m *= boostMult()
 	return m
 end
@@ -323,20 +411,30 @@ end
 -- walk speed: your 👟 Speed stat (treadmill) + pet perks + VIP + potion, slower while carrying a big egg
 local carrySlow = {} -- [plr] = multiplier while carrying (set by the Carry module)
 local TrailSpeed = {}
-for _, t in ipairs(Config.Trails) do TrailSpeed[t.Key] = t.Speed or 0 end
+for _, t in ipairs(Config.Trails) do
+	TrailSpeed[t.Key] = t.Speed or 0
+end
 -- your speed number (the 👟 on screen): treadmill speed + pet perks, x trail / potion / VIP
 local function effSpeed(plr)
 	local d = Data[plr]
-	if not d then return 0 end
+	if not d then
+		return 0
+	end
 	local base = math.max(d.Speed or 0, Config.StartSpeed or 0) + petStats(d).Speed * Config.PerkSpeedPoints -- nobody is below the starting speed
 	local mult = 1 + (TrailSpeed[d.Trail or ""] or 0)
-	if potionOn(d, "Speed") then mult *= Config.SpeedPotionMult end
-	if hasPass(plr, "VIP") then mult *= 1.1 end
+	if potionOn(d, "Speed") then
+		mult *= Config.SpeedPotionMult
+	end
+	if hasPass(plr, "VIP") then
+		mult *= 1.1
+	end
 	return math.floor(base * mult)
 end
 local function speedFor(plr)
 	local d = Data[plr]
-	if not d then return 16 end
+	if not d then
+		return 16
+	end
 	return Config.WalkSpeedFor(effSpeed(plr)) * (carrySlow[plr] or 1)
 end
 
@@ -345,12 +443,20 @@ local function notify(plr, msg, kind)
 end
 
 local function isOwner(plr)
-	if plr.UserId == game.CreatorId and game.CreatorType == Enum.CreatorType.User then return true end
-	if table.find(Config.AdminIds or {}, plr.UserId) then return true end
-	for _, n in ipairs(Config.AdminNames or {}) do
-		if string.lower(n) == string.lower(plr.Name) then return true end
+	if plr.UserId == game.CreatorId and game.CreatorType == Enum.CreatorType.User then
+		return true
 	end
-	if game:GetService("RunService"):IsStudio() then return true end
+	if table.find(Config.AdminIds or {}, plr.UserId) then
+		return true
+	end
+	for _, n in ipairs(Config.AdminNames or {}) do
+		if string.lower(n) == string.lower(plr.Name) then
+			return true
+		end
+	end
+	if game:GetService("RunService"):IsStudio() then
+		return true
+	end
 	if game.CreatorType == Enum.CreatorType.Group then
 		local ok, rank = pcall(plr.GetRankInGroup, plr, game.CreatorId)
 		return ok and rank == 255
@@ -362,7 +468,9 @@ local function updateTag(plr)
 	local char = plr.Character
 	local head = char and char:FindFirstChild("Head")
 	local d = Data[plr]
-	if not head or not d then return end
+	if not head or not d then
+		return
+	end
 	local tag = head:FindFirstChild("SFETag")
 	if not tag then
 		tag = Instance.new("BillboardGui")
@@ -377,7 +485,7 @@ local function updateTag(plr)
 		list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 		list.SortOrder = Enum.SortOrder.LayoutOrder
 		list.Parent = tag
-		for i, n in ipairs({"Owner", "Rank", "Extra"}) do
+		for i, n in ipairs({ "Owner", "Rank", "Extra" }) do
 			local l = Instance.new("TextLabel")
 			l.Name = n
 			l.LayoutOrder = i
@@ -400,8 +508,12 @@ local function updateTag(plr)
 	rankL.Text = "[" .. rank.Name .. "]"
 	rankL.TextColor3 = rank.Color
 	local bits = {}
-	if hasPass(plr, "VIP") then table.insert(bits, "💎 VIP") end
-	if d.Streak >= 2 then table.insert(bits, "🔥 " .. d.Streak) end
+	if hasPass(plr, "VIP") then
+		table.insert(bits, "💎 VIP")
+	end
+	if d.Streak >= 2 then
+		table.insert(bits, "🔥 " .. d.Streak)
+	end
 	extra.Visible = #bits > 0
 	extra.Text = table.concat(bits, "   ")
 	extra.TextColor3 = hasPass(plr, "VIP") and Color3.fromRGB(110, 210, 255) or Color3.fromRGB(255, 150, 60)
@@ -412,7 +524,9 @@ local function applyStats(plr, heal)
 	local d = Data[plr]
 	local char = plr.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not d or not hum then return end
+	if not d or not hum then
+		return
+	end
 	local stats = petStats(d)
 	hum.WalkSpeed = speedFor(plr)
 	hum.UseJumpPower = true
@@ -438,43 +552,67 @@ local function ensureQuests(plr, d)
 	local valid = true
 	for _, q in ipairs(d.Quests.List or {}) do
 		local def = Config.Quests[q.I]
-		if not def or def.Kind ~= q.Kind then valid = false end -- old v16 quests: get new ones
+		if not def or def.Kind ~= q.Kind then
+			valid = false
+		end -- old v16 quests: get new ones
 	end
-	if valid and d.Quests.Day == day and #d.Quests.List > 0 then return end
+	if valid and d.Quests.Day == day and #d.Quests.List > 0 then
+		return
+	end
 	local r = Random.new(day * 7919 + plr.UserId % 100003)
 	local pool = {}
-	for i = 1, #Config.Quests do pool[i] = i end
+	for i = 1, #Config.Quests do
+		pool[i] = i
+	end
 	local list = {}
 	for _ = 1, math.min(Config.QuestsPerDay, #pool) do
 		local idx = table.remove(pool, r:NextInteger(1, #pool))
 		local q = Config.Quests[idx]
 		local tier = d.QuestTier or 0
-		local target = q.Target <= 10 and math.ceil(q.Target * (1 + 0.15 * tier)) or math.floor(q.Target * (1 + 0.5 * tier))
-		local entry = {I = idx, Kind = q.Kind, Target = target, Progress = 0, Claimed = false, Tier = tier}
+		local target = q.Target <= 10 and math.ceil(q.Target * (1 + 0.15 * tier))
+			or math.floor(q.Target * (1 + 0.5 * tier))
+		local entry = { I = idx, Kind = q.Kind, Target = target, Progress = 0, Claimed = false, Tier = tier }
 		if q.Kind == "SurviveDisaster" then
 			entry.Key = Config.DisasterOrder[r:NextInteger(1, #Config.DisasterOrder)]
 		end
 		table.insert(list, entry)
 	end
-	d.Quests = {Day = day, List = list, Bonus = false}
+	d.Quests = { Day = day, List = list, Bonus = false }
 end
 
 -- QUEST TIERS: every claim makes the next quests +50% bigger (target and reward)
-local function questMult(d) return 1 + 0.5 * (d.QuestTier or 0) end
+local function questMult(d)
+	return 1 + 0.5 * (d.QuestTier or 0)
+end
 local function scaledTarget(d, base)
-	if base <= 10 then return math.ceil(base * (1 + 0.15 * (d.QuestTier or 0))) end -- small counts (streaks, eggs) grow gently
+	if base <= 10 then
+		return math.ceil(base * (1 + 0.15 * (d.QuestTier or 0)))
+	end -- small counts (streaks, eggs) grow gently
 	return math.floor(base * questMult(d))
 end
 local function newQuest(plr, d, avoid)
 	local r = Random.new()
 	local pool = {}
 	for i, q in ipairs(Config.Quests) do
-		if not avoid[q.Kind] then table.insert(pool, i) end
+		if not avoid[q.Kind] then
+			table.insert(pool, i)
+		end
 	end
-	if #pool == 0 then for i = 1, #Config.Quests do pool[i] = i end end
+	if #pool == 0 then
+		for i = 1, #Config.Quests do
+			pool[i] = i
+		end
+	end
 	local idx = pool[r:NextInteger(1, #pool)]
 	local q = Config.Quests[idx]
-	local entry = {I = idx, Kind = q.Kind, Target = scaledTarget(d, q.Target), Progress = 0, Claimed = false, Tier = d.QuestTier or 0}
+	local entry = {
+		I = idx,
+		Kind = q.Kind,
+		Target = scaledTarget(d, q.Target),
+		Progress = 0,
+		Claimed = false,
+		Tier = d.QuestTier or 0,
+	}
 	if q.Kind == "SurviveDisaster" then
 		entry.Key = Config.DisasterOrder[r:NextInteger(1, #Config.DisasterOrder)]
 	end
@@ -483,7 +621,9 @@ end
 
 local function questText(entry)
 	local q = Config.Quests[entry.I]
-	if not q then return "Quest" end
+	if not q then
+		return "Quest"
+	end
 	if entry.Key then
 		local dis = Config.Disasters[entry.Key]
 		return string.format(q.Text, dis and dis.Name or entry.Key)
@@ -493,7 +633,9 @@ end
 
 local function questProgress(plr, kind, amount, key)
 	local d = Data[plr]
-	if not d then return end
+	if not d then
+		return
+	end
 	ensureQuests(plr, d)
 	for _, q in ipairs(d.Quests.List) do
 		if q.Kind == kind and (q.Key == nil or q.Key == key) and q.Progress < q.Target then
@@ -516,60 +658,110 @@ local function questsForClient(plr, d)
 	for i, q in ipairs(d.Quests.List) do
 		local def = Config.Quests[q.I]
 		local reward = table.clone(def and def.Reward or {})
-		if reward.Coins then reward.Coins = math.floor(reward.Coins * scale * (1 + 0.5 * (q.Tier or 0))) end
-		list[i] = {Text = questText(q), Progress = q.Progress, Target = q.Target, Claimed = q.Claimed, Reward = reward}
+		if reward.Coins then
+			reward.Coins = math.floor(reward.Coins * scale * (1 + 0.5 * (q.Tier or 0)))
+		end
+		list[i] =
+			{ Text = questText(q), Progress = q.Progress, Target = q.Target, Claimed = q.Claimed, Reward = reward }
 	end
-	return {List = list, Bonus = d.Quests.Bonus, ResetIn = (questDay() + 1) * 86400 - os.time(),
-		Tier = d.QuestTier or 0, Claims = d.QuestClaims or 0, BonusReady = (d.QuestClaims or 0) >= 3,
-		BonusCoins = math.floor((Config.QuestBonus.Coins or 0) * scale * questMult(d))}
+	return {
+		List = list,
+		Bonus = d.Quests.Bonus,
+		ResetIn = (questDay() + 1) * 86400 - os.time(),
+		Tier = d.QuestTier or 0,
+		Claims = d.QuestClaims or 0,
+		BonusReady = (d.QuestClaims or 0) >= 3,
+		BonusCoins = math.floor((Config.QuestBonus.Coins or 0) * scale * questMult(d)),
+	}
 end
 
 local function sync(plr)
 	local d = Data[plr]
-	if not d then return end
+	if not d then
+		return
+	end
 	if (d.V17 or 0) < 1 then
 		-- first time in v17: put your best pets in the pen; players who already have pets skip the tutorial
 		autoEquip(plr)
-		if #d.Pets > 0 then d.Tutorial = 99 end
+		if #d.Pets > 0 then
+			d.Tutorial = 99
+		end
 		d.V17 = 1
 	end
 	cleanEquipped(plr)
 	-- Index v2: every mutation on an owned pet counts as found (kept even after selling it)
 	for _, p in ipairs(d.Pets) do
 		if p.Mut and p.Mut ~= "" then
-			for _, m in ipairs(Config.MutList(p.Mut)) do d.IndexMut[p.Name .. "|" .. m] = true end
+			for _, m in ipairs(Config.MutList(p.Mut)) do
+				d.IndexMut[p.Name .. "|" .. m] = true
+			end
 		end
 	end
 	local ls = plr:FindFirstChild("leaderstats")
 	if ls then
-		(ls:FindFirstChild("Cash") :: NumberValue).Value = math.floor(d.Coins);
+		(ls:FindFirstChild("Cash") :: NumberValue).Value = math.floor(d.Coins)
 		local sp = ls:FindFirstChild("Speed")
-		if sp then sp.Value = math.floor(effSpeed(plr) or d.Speed or 0) end
+		if sp then
+			sp.Value = math.floor(effSpeed(plr) or d.Speed or 0)
+		end
 	end
 	local names = {}
 	for _, id in ipairs(d.Equipped) do
 		local p = findPet(d, id)
-		if p then table.insert(names, p.Name) end
+		if p then
+			table.insert(names, p.Name)
+		end
 	end
 	plr:SetAttribute("EquippedPets", table.concat(names, ","))
 	local stats = petStats(d)
 	DataEvent:FireClient(plr, {
-		Coins = d.Coins, Wins = d.Wins, Streak = d.Streak, BestStreak = d.BestStreak, Survived = d.Survived,
-		Pets = d.Pets, Equipped = d.Equipped, MaxEquip = maxEquip(plr),
-		Boost = stats.Boost, Jump = stats.Jump, Health = stats.Health, Stats = stats, CoinMult = coinMult(plr),
-		Index = d.Index, IndexMut = d.IndexMut, IndexBonus = indexBonus(d), Quests = questsForClient(plr, d), Played = d.Played,
-		Passes = Passes[plr] or {}, ReviveTokens = d.ReviveTokens,
-		DailyDay = d.DailyDay, LastDaily = d.LastDaily, ServerTime = os.time(),
-		PenLevel = d.PenLevel, EggInv = d.EggInv,
-		XP = d.XP, Potions = d.Potions, Trails = d.Trails, Trail = d.Trail, MaxPets = maxPets(plr), Tutorial = d.Tutorial,
-		Diamonds = d.Diamonds, DiffUnlocked = d.DiffUnlocked,
-		Speed = d.Speed, TreadLevel = d.TreadLevel, PenEggs = d.PenEggs, Locked = d.Locked, IndexClaims = d.IndexClaims, ExtraSlots = d.ExtraSlots,
+		Coins = d.Coins,
+		Wins = d.Wins,
+		Streak = d.Streak,
+		BestStreak = d.BestStreak,
+		Survived = d.Survived,
+		Pets = d.Pets,
+		Equipped = d.Equipped,
+		MaxEquip = maxEquip(plr),
+		Boost = stats.Boost,
+		Jump = stats.Jump,
+		Health = stats.Health,
+		Stats = stats,
+		CoinMult = coinMult(plr),
+		Index = d.Index,
+		IndexMut = d.IndexMut,
+		IndexBonus = indexBonus(d),
+		Quests = questsForClient(plr, d),
+		Played = d.Played,
+		Passes = Passes[plr] or {},
+		ReviveTokens = d.ReviveTokens,
+		DailyDay = d.DailyDay,
+		LastDaily = d.LastDaily,
+		ServerTime = os.time(),
+		PenLevel = d.PenLevel,
+		EggInv = d.EggInv,
+		XP = d.XP,
+		Potions = d.Potions,
+		Trails = d.Trails,
+		Trail = d.Trail,
+		MaxPets = maxPets(plr),
+		Tutorial = d.Tutorial,
+		Diamonds = d.Diamonds,
+		DiffUnlocked = d.DiffUnlocked,
+		Speed = d.Speed,
+		TreadLevel = d.TreadLevel,
+		PenEggs = d.PenEggs,
+		Locked = d.Locked,
+		IndexClaims = d.IndexClaims,
+		ExtraSlots = d.ExtraSlots,
 	})
 	plr:SetAttribute("Cash", math.floor(d.Coins))
 	plr:SetAttribute("Speed", effSpeed(plr))
 	plr:SetAttribute("Diamonds", math.floor(d.Diamonds or 0))
 	plr:SetAttribute("Tutorial", d.Tutorial)
-	if penRefreshHook then penRefreshHook(plr) end
+	if penRefreshHook then
+		penRefreshHook(plr)
+	end
 	applyStats(plr, false)
 	updateTag(plr)
 end
@@ -581,27 +773,37 @@ local function loadData(plr)
 			ok = pcall(function()
 				saved = store:GetAsync("u_" .. plr.UserId)
 			end)
-			if ok then break end
+			if ok then
+				break
+			end
 			task.wait(1)
 		end
 	end
-	if not ok then LoadFailed[plr] = true end
+	if not ok then
+		LoadFailed[plr] = true
+	end
 	local d = reconcile(saved)
-	LoadedSize[plr] = {Pets = #d.Pets, Coins = d.Coins or 0}
+	LoadedSize[plr] = { Pets = #d.Pets, Coins = d.Coins or 0 }
 	return d
 end
 
 -- WIPE GUARD: never overwrite a real profile with an empty one (only an admin ResetData may)
 local function looksWiped(plr, d)
-	if d.__ResetOK then return false end
+	if d.__ResetOK then
+		return false
+	end
 	local was = LoadedSize[plr]
-	if not was or (was.Pets < 3 and was.Coins < 10000) then return false end
+	if not was or (was.Pets < 3 and was.Coins < 10000) then
+		return false
+	end
 	return #d.Pets == 0 and (d.Coins or 0) < 100
 end
 
 local function saveData(plr)
 	local d = Data[plr]
-	if not d or not store or LoadFailed[plr] then return false end
+	if not d or not store or LoadFailed[plr] then
+		return false
+	end
 	if looksWiped(plr, d) then
 		warn("[Save] WIPE GUARD: refused to save an empty profile over a full one for", plr.Name, plr.UserId)
 		return false
@@ -613,27 +815,39 @@ local function saveData(plr)
 			store:SetAsync("u_" .. plr.UserId, d)
 		end)
 		if ok then
-			if resetOK then LoadedSize[plr] = {Pets = #d.Pets, Coins = d.Coins or 0} end
+			if resetOK then
+				LoadedSize[plr] = { Pets = #d.Pets, Coins = d.Coins or 0 }
+			end
 			-- hourly backup copy (restore with GetAsync("u_<id>_backup") if the main key is ever damaged)
 			if os.time() - (LastBackup[plr] or 0) >= 3600 then
-				if pcall(function() store:SetAsync("u_" .. plr.UserId .. "_backup", d) end) then
+				if pcall(function()
+					store:SetAsync("u_" .. plr.UserId .. "_backup", d)
+				end) then
 					LastBackup[plr] = os.time()
 				end
 			end
 			if winsStore then
-				pcall(function() winsStore:SetAsync(tostring(plr.UserId), d.Wins) end)
+				pcall(function()
+					winsStore:SetAsync(tostring(plr.UserId), d.Wins)
+				end)
 			end
 			if streakStore then
-				pcall(function() streakStore:SetAsync(tostring(plr.UserId), math.floor(d.BestStreak)) end)
+				pcall(function()
+					streakStore:SetAsync(tostring(plr.UserId), math.floor(d.BestStreak))
+				end)
 			end
 			if cashStore then
-				pcall(function() cashStore:SetAsync(tostring(plr.UserId), math.floor(d.Coins)) end)
+				pcall(function()
+					cashStore:SetAsync(tostring(plr.UserId), math.floor(d.Coins))
+				end)
 			end
 			return true
 		end
 		task.wait(1)
 	end
-	if resetOK then d.__ResetOK = true end -- save failed: keep the permission for the retry
+	if resetOK then
+		d.__ResetOK = true
+	end -- save failed: keep the permission for the retry
 	return false
 end
 
@@ -656,11 +870,15 @@ local function rollMutation(plr)
 		local c = Config.Mutations[key].Chance * bonus
 		if r < c then
 			-- lucky! each other mutation can stack on top (3x its normal chance)
-			local list = {key}
+			local list = { key }
 			for _, k2 in ipairs(Config.MutationOrder) do
-				if k2 ~= key and rng:NextNumber() * 100 < Config.Mutations[k2].Chance * bonus * 3 then table.insert(list, k2) end
+				if k2 ~= key and rng:NextNumber() * 100 < Config.Mutations[k2].Chance * bonus * 3 then
+					table.insert(list, k2)
+				end
 			end
-			table.sort(list, function(a, b) return table.find(Config.MutationOrder, a) < table.find(Config.MutationOrder, b) end)
+			table.sort(list, function(a, b)
+				return table.find(Config.MutationOrder, a) < table.find(Config.MutationOrder, b)
+			end)
 			return Config.MutKey(list)
 		end
 		r -= c
@@ -677,14 +895,18 @@ local function rollPet(plr, egg)
 		if lucky and Config.LuckyBoost[p.Rarity] then
 			w *= Config.LuckyBoost[p.Rarity]
 		end
-		if Config.RarityOrder[p.Rarity] >= 3 then w *= extraLuck end
+		if Config.RarityOrder[p.Rarity] >= 3 then
+			w *= extraLuck
+		end
 		weights[i] = w
 		total += w
 	end
 	local r = rng:NextNumber() * total
 	for i, p in ipairs(egg.Pets) do
 		r -= weights[i]
-		if r <= 0 then return p end
+		if r <= 0 then
+			return p
+		end
 	end
 	return egg.Pets[1]
 end
@@ -693,7 +915,9 @@ end
 local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 	local d = Data[plr]
 	local egg = Config.Eggs[eggKey]
-	if not d or not egg then return {} end
+	if not d or not egg then
+		return {}
+	end
 	local names, infos = {}, {}
 	for _ = 1, count do
 		local def = rollPet(plr, egg)
@@ -703,12 +927,26 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 			notify(plr, "Pet storage full! Got $" .. Format(refund) .. " instead.", "warn")
 		else
 			local mut = rollMutation(plr)
-			local pet = {Id = d.NextPetId, Name = def.Name, Level = 1, XP = 0, Mut = mut, KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * 10) / 10, Gender = rng:NextNumber() < 0.5 and "M" or "F"}
-			table.insert(infos, {KG = pet.KG, Gender = pet.Gender, Mut = mut})
+			local pet = {
+				Id = d.NextPetId,
+				Name = def.Name,
+				Level = 1,
+				XP = 0,
+				Mut = mut,
+				KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * 10) / 10,
+				Gender = rng:NextNumber() < 0.5 and "M" or "F",
+			}
+			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut })
 			-- a free spot in the pen? the new pet goes in (after the hatch animation)
 			local petId = pet.Id
 			task.delay(source == "pen" and 3.6 or 0.1, function()
-				if plr.Parent and Data[plr] == d and findPet(d, petId) and not table.find(d.Equipped, petId) and #d.Equipped < maxEquip(plr) then
+				if
+					plr.Parent
+					and Data[plr] == d
+					and findPet(d, petId)
+					and not table.find(d.Equipped, petId)
+					and #d.Equipped < maxEquip(plr)
+				then
 					table.insert(d.Equipped, petId)
 					sync(plr)
 				end
@@ -717,7 +955,20 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 				local mi = Config.MutInfo(mut)
 				local petName2 = def.Name
 				task.delay(source == "shop" and 2.4 or 3.6, function()
-					if plr.Parent then notify(plr, mi.Icon .. " WOW! A " .. string.upper(mi.Name) .. " " .. petName2 .. "! (x" .. mi.Mult .. " cash)", "legendary") end
+					if plr.Parent then
+						notify(
+							plr,
+							mi.Icon
+								.. " WOW! A "
+								.. string.upper(mi.Name)
+								.. " "
+								.. petName2
+								.. "! (x"
+								.. mi.Mult
+								.. " cash)",
+							"legendary"
+						)
+					end
 				end)
 			end
 			d.NextPetId += 1
@@ -725,18 +976,28 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 				d.Index[def.Name] = true
 				local petName = def.Name
 				task.delay(source == "shop" and 2.6 or 4, function()
-					if plr.Parent then notify(plr, "📖 NEW pet in your Index: " .. petName .. "!", "good") end
+					if plr.Parent then
+						notify(plr, "📖 NEW pet in your Index: " .. petName .. "!", "good")
+					end
 				end)
 			end
 			table.insert(d.Pets, pet)
 		end
 		d.Hatched += 1
-		if addXP then addXP(plr, Config.RankXP.Hatch) end
-		if source == "shop" or source == "pen" then questProgress(plr, "Hatch", 1) end
+		if addXP then
+			addXP(plr, Config.RankXP.Hatch)
+		end
+		if source == "shop" or source == "pen" then
+			questProgress(plr, "Hatch", 1)
+		end
 		table.insert(names, def.Name)
 		if Config.RarityOrder[def.Rarity] >= 4 then
 			for _, other in ipairs(Players:GetPlayers()) do
-				notify(other, plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!", def.Rarity == "Mythic" and "mythic" or "legendary")
+				notify(
+					other,
+					plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!",
+					def.Rarity == "Mythic" and "mythic" or "legendary"
+				)
 			end
 		end
 	end
@@ -750,14 +1011,17 @@ HatchFn.OnServerInvoke = function()
 	return false, "Find eggs in the stages and bring them back to your pen!"
 end
 
-
 -- Pets panel: put a pet in your pen (equip) or take it out
 EquipFn.OnServerInvoke = function(plr, id, on)
 	local d = Data[plr]
-	if not d or type(id) ~= "number" or not findPet(d, id) then return false end
+	if not d or type(id) ~= "number" or not findPet(d, id) then
+		return false
+	end
 	local i = table.find(d.Equipped, id)
 	if on and not i then
-		if #d.Equipped >= maxEquip(plr) then return false, "Your pen is full! Unequip a pet or buy +1 EQUIP." end
+		if #d.Equipped >= maxEquip(plr) then
+			return false, "Your pen is full! Unequip a pet or buy +1 EQUIP."
+		end
 		table.insert(d.Equipped, id)
 	elseif not on and i then
 		table.remove(d.Equipped, i)
@@ -776,10 +1040,16 @@ end
 local BuySlotFn = remote("RemoteFunction", "BuySlot")
 BuySlotFn.OnServerInvoke = function(plr)
 	local d = Data[plr]
-	if not d then return false end
-	if (d.ExtraSlots or 0) >= 10 then return false, "You have the most slots!" end
+	if not d then
+		return false
+	end
+	if (d.ExtraSlots or 0) >= 10 then
+		return false, "You have the most slots!"
+	end
 	local cost = Config.ExtraSlotCost(d.ExtraSlots or 0)
-	if d.Coins < cost then return false, "You need $" .. Format(cost) .. "!" end
+	if d.Coins < cost then
+		return false, "You need $" .. Format(cost) .. "!"
+	end
 	d.Coins -= cost
 	d.ExtraSlots = (d.ExtraSlots or 0) + 1
 	sync(plr)
@@ -789,7 +1059,9 @@ end
 local DeletePetsFn = remote("RemoteFunction", "DeletePets")
 DeletePetsFn.OnServerInvoke = function(plr, ids)
 	local d = Data[plr]
-	if not d or type(ids) ~= "table" then return false end
+	if not d or type(ids) ~= "table" then
+		return false
+	end
 	local n = 0
 	for _, id in ipairs(ids) do
 		if type(id) == "number" then
@@ -799,7 +1071,9 @@ DeletePetsFn.OnServerInvoke = function(plr, ids)
 				n += 1
 			end
 		end
-		if n >= 200 then break end
+		if n >= 200 then
+			break
+		end
 	end
 	sync(plr)
 	return true, "Deleted " .. n .. " pet" .. (n == 1 and "" or "s")
@@ -807,12 +1081,18 @@ end
 
 DeletePetFn.OnServerInvoke = function(plr, id)
 	local d = Data[plr]
-	if not d or type(id) ~= "number" then return false end
+	if not d or type(id) ~= "number" then
+		return false
+	end
 	local _, i = findPet(d, id)
-	if not i then return false end
+	if not i then
+		return false
+	end
 	table.remove(d.Pets, i)
 	local e = table.find(d.Equipped, id)
-	if e then table.remove(d.Equipped, e) end
+	if e then
+		table.remove(d.Equipped, e)
+	end
 	sync(plr)
 	return true
 end
@@ -822,7 +1102,9 @@ end
 -- =====================================================================
 DailyFn.OnServerInvoke = function(plr)
 	local d = Data[plr]
-	if not d then return false end
+	if not d then
+		return false
+	end
 	local now = os.time()
 	if now - d.LastDaily < Config.DailyCooldown then
 		return false, "Come back later for your next reward!"
@@ -837,47 +1119,71 @@ DailyFn.OnServerInvoke = function(plr)
 	d.Coins += coins
 	sync(plr)
 	if reward.Egg then
-		task.delay(0.6, function() grantEggs(plr, reward.Egg, 1, "daily") end)
+		task.delay(0.6, function()
+			grantEggs(plr, reward.Egg, 1, "daily")
+		end)
 	end
 	return true, "Day " .. d.DailyDay .. " reward: +$" .. Format(coins) .. (reward.Egg and " and a free egg!" or "!")
 end
 
 CodeFn.OnServerInvoke = function(plr, code)
 	local d = Data[plr]
-	if not d or type(code) ~= "string" then return false end
+	if not d or type(code) ~= "string" then
+		return false
+	end
 	code = string.upper((string.gsub(code, "%s", "")))
 	local reward = Config.Codes[code]
-	if not reward then return false, "That code doesn't exist." end
-	if d.Codes[code] then return false, "You already used this code." end
+	if not reward then
+		return false, "That code doesn't exist."
+	end
+	if d.Codes[code] then
+		return false, "You already used this code."
+	end
 	d.Codes[code] = true
-	if reward.Coins then d.Coins += reward.Coins end
+	if reward.Coins then
+		d.Coins += reward.Coins
+	end
 	sync(plr)
 	if reward.Egg then
-		task.delay(0.4, function() grantEggs(plr, reward.Egg, 1, "code") end)
+		task.delay(0.4, function()
+			grantEggs(plr, reward.Egg, 1, "code")
+		end)
 	end
 	return true, "Code redeemed!" .. (reward.Coins and (" +$" .. Format(reward.Coins)) or "")
 end
 
 QuestFn.OnServerInvoke = function(plr, which)
 	local d = Data[plr]
-	if not d then return false end
+	if not d then
+		return false
+	end
 	ensureQuests(plr, d)
 	local scale = 1 + d.Wins / 50
 	if which == "Bonus" then
-		if (d.QuestClaims or 0) < 3 then return false, "Claim " .. (3 - (d.QuestClaims or 0)) .. " more quest(s) first!" end
+		if (d.QuestClaims or 0) < 3 then
+			return false, "Claim " .. (3 - (d.QuestClaims or 0)) .. " more quest(s) first!"
+		end
 		d.QuestClaims -= 3
 		local coins = math.floor((Config.QuestBonus.Coins or 0) * scale * questMult(d))
 		d.Coins += coins
 		sync(plr)
 		if Config.QuestBonus.Egg then
-			task.delay(0.5, function() grantEggs(plr, Config.QuestBonus.Egg, 1, "quest") end)
+			task.delay(0.5, function()
+				grantEggs(plr, Config.QuestBonus.Egg, 1, "quest")
+			end)
 		end
 		return true, "🎉 3 quests done! +$" .. Format(coins) .. (Config.QuestBonus.Egg and " and a free egg!" or "!")
 	end
 	local q = d.Quests.List[tonumber(which) or 0]
-	if not q then return false end
-	if q.Claimed then return false, "Already claimed!" end
-	if q.Progress < q.Target then return false, "This quest isn't finished yet." end
+	if not q then
+		return false
+	end
+	if q.Claimed then
+		return false, "Already claimed!"
+	end
+	if q.Progress < q.Target then
+		return false, "This quest isn't finished yet."
+	end
 	q.Claimed = true
 	local reward = (Config.Quests[q.I] or {}).Reward or {}
 	local msg = "Quest reward:"
@@ -887,7 +1193,9 @@ QuestFn.OnServerInvoke = function(plr, which)
 	d.QuestClaims = (d.QuestClaims or 0) + 1
 	do
 		local avoid = {}
-		for _, other in ipairs(d.Quests.List) do avoid[other.Kind] = true end
+		for _, other in ipairs(d.Quests.List) do
+			avoid[other.Kind] = true
+		end
 		d.Quests.List[tonumber(which)] = newQuest(plr, d, avoid)
 	end
 	if reward.Coins then
@@ -903,11 +1211,12 @@ QuestFn.OnServerInvoke = function(plr, which)
 	sync(plr)
 	if reward.Egg then
 		msg ..= " a free " .. Config.Eggs[reward.Egg].DisplayName .. "!"
-		task.delay(0.4, function() grantEggs(plr, reward.Egg, 1, "quest") end)
+		task.delay(0.4, function()
+			grantEggs(plr, reward.Egg, 1, "quest")
+		end)
 	end
 	return true, msg
 end
-
 
 SyncEvent.OnServerEvent:Connect(function(plr)
 	sync(plr)
@@ -918,7 +1227,9 @@ end)
 -- =====================================================================
 local nameCache = {}
 local function getName(userId)
-	if nameCache[userId] then return nameCache[userId] end
+	if nameCache[userId] then
+		return nameCache[userId]
+	end
 	local ok, name = pcall(Players.GetNameFromUserIdAsync, Players, userId)
 	nameCache[userId] = ok and name or ("Player " .. userId)
 	return nameCache[userId]
@@ -928,7 +1239,7 @@ pcall(function()
 	streakStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_BestStreak_v1")
 	cashStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_v1")
 end)
-local hallBoards = {Streak = {}, Cash = {}}
+local hallBoards = { Streak = {}, Cash = {} }
 local function buildBoard(part, kind)
 	local sg = Instance.new("SurfaceGui")
 	sg.Face = Enum.NormalId.Front
@@ -986,7 +1297,10 @@ local function buildBoard(part, kind)
 		nameL.Font = Enum.Font.GothamBold
 		nameL.TextScaled = true
 		nameL.TextXAlignment = Enum.TextXAlignment.Left
-		nameL.TextColor3 = i == 1 and Color3.fromRGB(255, 215, 80) or i == 2 and Color3.fromRGB(225, 230, 240) or i == 3 and Color3.fromRGB(235, 160, 100) or Color3.new(1, 1, 1)
+		nameL.TextColor3 = i == 1 and Color3.fromRGB(255, 215, 80)
+			or i == 2 and Color3.fromRGB(225, 230, 240)
+			or i == 3 and Color3.fromRGB(235, 160, 100)
+			or Color3.new(1, 1, 1)
 		nameL.Text = i == 1 and "Loading..." or ""
 		nameL.Parent = row
 		local val = Instance.new("TextLabel")
@@ -999,12 +1313,12 @@ local function buildBoard(part, kind)
 		val.TextColor3 = kind == "Streak" and Color3.fromRGB(255, 170, 80) or Color3.fromRGB(130, 255, 150)
 		val.Text = ""
 		val.Parent = row
-		for _, l in ipairs({rank, nameL, val}) do
+		for _, l in ipairs({ rank, nameL, val }) do
 			local st = Instance.new("UIStroke")
 			st.Thickness = 2
 			st.Parent = l
 		end
-		rows[i] = {Name = nameL, Value = val, Frame = row}
+		rows[i] = { Name = nameL, Value = val, Frame = row }
 	end
 	table.insert(hallBoards[kind], rows)
 end
@@ -1015,10 +1329,23 @@ end
 local OpenWindowEvent = remote("RemoteEvent", "OpenWindow")
 local giveEgg -- set below (eggs you carry)
 local Ctx = {
-	Data = Data, Passes = Passes, Remotes = Remotes, GameState = GameState,
-	notify = notify, sync = function(plr) sync(plr) end, hasPass = hasPass, potionOn = potionOn,
-	boostMult = boostMult, questProgress = questProgress, Format = Format, FxEvent = FxEvent,
-	OpenWindowEvent = OpenWindowEvent, remote = remote, HUB_SPAWN = HUB_SPAWN,
+	Data = Data,
+	Passes = Passes,
+	Remotes = Remotes,
+	GameState = GameState,
+	notify = notify,
+	sync = function(plr)
+		sync(plr)
+	end,
+	hasPass = hasPass,
+	potionOn = potionOn,
+	boostMult = boostMult,
+	questProgress = questProgress,
+	Format = Format,
+	FxEvent = FxEvent,
+	OpenWindowEvent = OpenWindowEvent,
+	remote = remote,
+	HUB_SPAWN = HUB_SPAWN,
 }
 local PensApi = require(script:WaitForChild("Pens"))(Ctx)
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
@@ -1033,14 +1360,22 @@ Ctx.PenOf = PenOf
 -- eggs you carry: saved in d.EggInv (the hotbar comes in the eggs module)
 giveEgg = function(plr, eggKey)
 	local d = Data[plr]
-	if not d or not Config.Eggs[eggKey] then return end
+	if not d or not Config.Eggs[eggKey] then
+		return
+	end
 	d.EggInv[eggKey] = (d.EggInv[eggKey] or 0) + 1
 	sync(plr)
-	notify(plr, "🥚 You got a " .. Config.Eggs[eggKey].DisplayName .. "! Place it in your pen to hatch it!", "legendary")
+	notify(
+		plr,
+		"🥚 You got a " .. Config.Eggs[eggKey].DisplayName .. "! Place it in your pen to hatch it!",
+		"legendary"
+	)
 end
 Ctx.giveEgg = giveEgg
 Ctx.grantEggs = grantEggs
-Ctx.applyStats = function(plr) applyStats(plr, false) end
+Ctx.applyStats = function(plr)
+	applyStats(plr, false)
+end
 Ctx.carrySlow = carrySlow
 
 -- stages: nests with eggs, and each stage's disasters
@@ -1049,7 +1384,11 @@ local HazardsApi = require(script:WaitForChild("Hazards"))(Ctx)
 Ctx.Nests = NestsApi
 Ctx.Hazards = HazardsApi
 Ctx.Guardians = require(script:WaitForChild("Guardians"))(Ctx)
-Ctx.addXP = function(plr, amount) if addXP then addXP(plr, amount) end end
+Ctx.addXP = function(plr, amount)
+	if addXP then
+		addXP(plr, amount)
+	end
+end
 local CarryApi = require(script:WaitForChild("Carry"))(Ctx)
 Ctx.Carry = CarryApi
 Ctx.spawnCFrame = lobbySpawn
@@ -1068,7 +1407,9 @@ do
 		local pen = PenOf[plr]
 		local before = pen and pen.Size
 		baseRefresh(plr)
-		if PenOf[plr] and PenOf[plr].Size ~= before then PenEggsApi.refresh(plr) end
+		if PenOf[plr] and PenOf[plr].Size ~= before then
+			PenEggsApi.refresh(plr)
+		end
 	end
 	penRefreshHook = refreshPen
 	Ctx.refreshPen = refreshPen
@@ -1077,7 +1418,9 @@ end
 -- ---------------- RANKS (XP over your name) ----------------
 addXP = function(plr, amount)
 	local d = Data[plr]
-	if not d or amount <= 0 then return end
+	if not d or amount <= 0 then
+		return
+	end
 	local before = Config.RankFor(d.XP)
 	d.XP = (d.XP or 0) + math.floor(amount)
 	local after, rank = Config.RankFor(d.XP)
@@ -1089,7 +1432,11 @@ addXP = function(plr, amount)
 		plr:SetAttribute("Diamonds", d.Diamonds)
 		for _, other in ipairs(Players:GetPlayers()) do
 			if other == plr then
-				notify(plr, "🎖️ RANK UP! You're now [" .. rank.Name .. "]! +$" .. Format(reward) .. " +" .. gems .. " 💎", "legendary")
+				notify(
+					plr,
+					"🎖️ RANK UP! You're now [" .. rank.Name .. "]! +$" .. Format(reward) .. " +" .. gems .. " 💎",
+					"legendary"
+				)
 			else
 				notify(other, plr.DisplayName .. " ranked up to [" .. rank.Name .. "]!", "good")
 			end
@@ -1101,23 +1448,33 @@ end
 
 -- ---------------- TRAILS ----------------
 local trailById = {}
-for _, t in ipairs(Config.Trails) do trailById[t.Key] = t end
+for _, t in ipairs(Config.Trails) do
+	trailById[t.Key] = t
+end
 local function trailUnlocked(d, t)
 	-- old streak trails stay unlocked for players who earned them; everyone can buy them with diamonds
-	if t.Streak and (d.BestStreak or 0) >= t.Streak then return true end
+	if t.Streak and (d.BestStreak or 0) >= t.Streak then
+		return true
+	end
 	return d.Trails[t.Key] == true
 end
 local function applyTrail(plr)
 	local char = plr.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local d = Data[plr]
-	if not root or not d then return end
-	for _, n in ipairs({"SFETrail", "SFETrailA0", "SFETrailA1"}) do
+	if not root or not d then
+		return
+	end
+	for _, n in ipairs({ "SFETrail", "SFETrailA0", "SFETrailA1" }) do
 		local old = root:FindFirstChild(n)
-		if old then old:Destroy() end
+		if old then
+			old:Destroy()
+		end
 	end
 	local t = trailById[d.Trail or ""]
-	if not t or not trailUnlocked(d, t) then return end
+	if not t or not trailUnlocked(d, t) then
+		return
+	end
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Name, a1.Name = "SFETrailA0", "SFETrailA1"
 	a0.Position, a1.Position = Vector3.new(0, 0.9, 0.4), Vector3.new(0, -1.6, 0.4)
@@ -1130,8 +1487,13 @@ local function applyTrail(plr)
 	tr.FaceCamera = true
 	tr.Transparency = NumberSequence.new(0.1, 1)
 	if t.Rainbow then
-		tr.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 70)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 220, 60)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 230, 110)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(80, 150, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255))})
+		tr.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 70)),
+			ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 220, 60)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 230, 110)),
+			ColorSequenceKeypoint.new(0.75, Color3.fromRGB(80, 150, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+		})
 	else
 		tr.Color = ColorSequence.new(t.C1, t.C2)
 	end
@@ -1141,14 +1503,27 @@ applyTrailHook = applyTrail
 local TrailFn = remote("RemoteFunction", "Trail")
 TrailFn.OnServerInvoke = function(plr, key, buy)
 	local d = Data[plr]
-	if not d then return false end
-	if key == "" then d.Trail = "" applyTrail(plr) sync(plr) return true, "Trail off" end
+	if not d then
+		return false
+	end
+	if key == "" then
+		d.Trail = ""
+		applyTrail(plr)
+		sync(plr)
+		return true, "Trail off"
+	end
 	local t = trailById[key]
-	if not t then return false, "Unknown trail" end
+	if not t then
+		return false, "Unknown trail"
+	end
 	if not trailUnlocked(d, t) then
-		if not buy then return false, "Buy it first!" end
+		if not buy then
+			return false, "Buy it first!"
+		end
 		local cost = t.Diamonds or 0
-		if (d.Diamonds or 0) < cost then return false, "You need " .. cost .. " 💎!" end
+		if (d.Diamonds or 0) < cost then
+			return false, "You need " .. cost .. " 💎!"
+		end
 		d.Diamonds -= cost
 		d.Trails[t.Key] = true
 	end
@@ -1163,16 +1538,24 @@ local PotionFn = remote("RemoteFunction", "BuyPotion")
 PotionFn.OnServerInvoke = function(plr, key)
 	local d = Data[plr]
 	local pt = Config.Potions[key]
-	if not d or not pt then return false end
+	if not d or not pt then
+		return false
+	end
 	local cost = pt.Diamonds or 0
-	if (d.Diamonds or 0) < cost then return false, "You need " .. cost .. " 💎! Survive disasters to earn diamonds." end
+	if (d.Diamonds or 0) < cost then
+		return false, "You need " .. cost .. " 💎! Survive disasters to earn diamonds."
+	end
 	d.Diamonds -= cost
 	d.Potions[key] = math.max(os.time(), d.Potions[key] or 0) + pt.Minutes * 60
 	sync(plr)
 	refreshPen(plr)
 	applyStats(plr, false)
 	task.delay(pt.Minutes * 60 + 1, function()
-		if plr.Parent and Data[plr] then refreshPen(plr) applyStats(plr, false) sync(plr) end
+		if plr.Parent and Data[plr] then
+			refreshPen(plr)
+			applyStats(plr, false)
+			sync(plr)
+		end
 	end)
 	return true, pt.Icon .. " " .. pt.Name .. " active for " .. pt.Minutes .. " minutes!"
 end
@@ -1181,20 +1564,32 @@ end
 local FuseFn = remote("RemoteFunction", "Fuse")
 FuseFn.OnServerInvoke = function(plr, name, mut)
 	local d = Data[plr]
-	if not d or type(name) ~= "string" then return false end
+	if not d or type(name) ~= "string" then
+		return false
+	end
 	mut = (type(mut) == "string" and mut) or ""
 	local nextMut = Config.FuseResult(mut)
-	if not nextMut then return false, "This pet can't be fused any higher!" end
+	if not nextMut then
+		return false, "This pet can't be fused any higher!"
+	end
 	local same = {}
 	for _, pet in ipairs(d.Pets) do
-		if pet.Name == name and (pet.Mut or "") == mut then table.insert(same, pet) end
+		if pet.Name == name and (pet.Mut or "") == mut then
+			table.insert(same, pet)
+		end
 	end
-	if #same < 3 then return false, "You need 3 of the same pet to fuse!" end
-	table.sort(same, function(a, b) return (a.Level or 1) > (b.Level or 1) end)
+	if #same < 3 then
+		return false, "You need 3 of the same pet to fuse!"
+	end
+	table.sort(same, function(a, b)
+		return (a.Level or 1) > (b.Level or 1)
+	end)
 	local keep = same[1]
 	for i = 2, 3 do
 		local _, idx = findPet(d, same[i].Id)
-		if idx then table.remove(d.Pets, idx) end
+		if idx then
+			table.remove(d.Pets, idx)
+		end
 	end
 	keep.Mut = nextMut
 	questProgress(plr, "Fuse", 1)
@@ -1202,7 +1597,19 @@ FuseFn.OnServerInvoke = function(plr, name, mut)
 	sync(plr)
 	refreshPen(plr)
 	local mi = Config.MutInfo(nextMut)
-	notify(plr, "⚗️ FUSED! You made a " .. mi.Icon .. " " .. string.upper(mi.Name) .. " " .. name .. " (x" .. mi.Mult .. " cash)!", "legendary")
+	notify(
+		plr,
+		"⚗️ FUSED! You made a "
+			.. mi.Icon
+			.. " "
+			.. string.upper(mi.Name)
+			.. " "
+			.. name
+			.. " (x"
+			.. mi.Mult
+			.. " cash)!",
+		"legendary"
+	)
 	return true
 end
 for _, pen in ipairs(Pens) do
@@ -1216,7 +1623,10 @@ for _, pen in ipairs(Pens) do
 		pp.RequiresLineOfSight = false
 		pp.Parent = fm
 		pp.Triggered:Connect(function(plr)
-			if pen.Owner ~= plr then notify(plr, "Use the Fuse Machine in your own pen!", "hint") return end
+			if pen.Owner ~= plr then
+				notify(plr, "Use the Fuse Machine in your own pen!", "hint")
+				return
+			end
 			OpenWindowEvent:FireClient(plr, "Fuse")
 		end)
 	end
@@ -1226,7 +1636,9 @@ end
 do
 	local shops = lobby:WaitForChild("Shops")
 	local function shopPrompt(part, action, object, window)
-		if not part then return end
+		if not part then
+			return
+		end
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = action
 		pp.ObjectText = object
@@ -1234,7 +1646,9 @@ do
 		pp.MaxActivationDistance = 14
 		pp.RequiresLineOfSight = false
 		pp.Parent = part
-		pp.Triggered:Connect(function(plr) OpenWindowEvent:FireClient(plr, window) end)
+		pp.Triggered:Connect(function(plr)
+			OpenWindowEvent:FireClient(plr, window)
+		end)
 	end
 	local sell = shops:WaitForChild("SellStall")
 	local trails = shops:WaitForChild("TrailsShop")
@@ -1310,17 +1724,25 @@ end
 -- ---------------- SECRET EGG EVENT ----------------
 local secretEgg = nil
 local function spawnSecretEgg()
-	if secretEgg and secretEgg.Parent then return false end
+	if secretEgg and secretEgg.Parent then
+		return false
+	end
 	local a = rng:NextNumber(0, math.pi * 2)
 	local r = rng:NextNumber(70, 220)
-	local pos = Vector3.new(math.clamp(math.cos(a) * r, -200, 200), 3.5, math.clamp(math.sin(a) * r * 0.4 + 35, -40, 115))
+	local pos =
+		Vector3.new(math.clamp(math.cos(a) * r, -200, 200), 3.5, math.clamp(math.sin(a) * r * 0.4 + 35, -40, 115))
 	local hit = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0))
-	if hit then pos = hit.Position + Vector3.new(0, 3, 0) end
+	if hit then
+		pos = hit.Position + Vector3.new(0, 3, 0)
+	end
 	local m = PetModels.BuildEgg(Config.Eggs.Secret, 1.4)
 	m.Name = "SecretEgg"
 	m:PivotTo(CFrame.new(pos))
 	for _, p in ipairs(m:GetDescendants()) do
-		if p:IsA("BasePart") then p.Anchored = true p.CanCollide = false end
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide = false
+		end
 	end
 	local touch = Instance.new("Part")
 	touch.Name = "SecretTouch"
@@ -1358,24 +1780,34 @@ local function spawnSecretEgg()
 	local taken = false
 	touch.Touched:Connect(function(hit2)
 		local plr = Players:GetPlayerFromCharacter(hit2.Parent)
-		if taken or not plr or not Data[plr] then return end
+		if taken or not plr or not Data[plr] then
+			return
+		end
 		taken = true
 		m:Destroy()
 		giveEgg(plr, "Secret")
 		local ann = Remotes:FindFirstChild("Announce")
-		if ann then ann:FireAllClients("🥚 " .. plr.DisplayName .. " found the SECRET EGG!", "Hatch Town") end
+		if ann then
+			ann:FireAllClients("🥚 " .. plr.DisplayName .. " found the SECRET EGG!", "Hatch Town")
+		end
 	end)
 	local ann = Remotes:FindFirstChild("Announce")
-	if ann then ann:FireAllClients("🥚✨ A SECRET EGG appeared somewhere in town! Find it first!", "Hatch Town") end
+	if ann then
+		ann:FireAllClients("🥚✨ A SECRET EGG appeared somewhere in town! Find it first!", "Hatch Town")
+	end
 	task.delay(180, function()
-		if m.Parent and not taken then m:Destroy() end
+		if m.Parent and not taken then
+			m:Destroy()
+		end
 	end)
 	return true
 end
 task.spawn(function()
 	while true do
 		task.wait(60) -- one roll a minute
-		if #Players:GetPlayers() > 0 and rng:NextNumber() < (Config.SecretEggChance or 0.005) then spawnSecretEgg() end
+		if #Players:GetPlayers() > 0 and rng:NextNumber() < (Config.SecretEggChance or 0.005) then
+			spawnSecretEgg()
+		end
 	end
 end)
 
@@ -1386,12 +1818,20 @@ do
 	local AnnounceEvent = Remotes:FindFirstChild("Announce") or remote("RemoteEvent", "Announce")
 	local groupRank = {}
 	local function isAdmin(plr)
-		if RunService:IsStudio() then return true end
-		if table.find(Config.AdminIds or {}, plr.UserId) then return true end
-		for _, n in ipairs(Config.AdminNames or {}) do
-			if string.lower(n) == string.lower(plr.Name) then return true end
+		if RunService:IsStudio() then
+			return true
 		end
-		if game.CreatorType == Enum.CreatorType.User then return plr.UserId == game.CreatorId end
+		if table.find(Config.AdminIds or {}, plr.UserId) then
+			return true
+		end
+		for _, n in ipairs(Config.AdminNames or {}) do
+			if string.lower(n) == string.lower(plr.Name) then
+				return true
+			end
+		end
+		if game.CreatorType == Enum.CreatorType.User then
+			return plr.UserId == game.CreatorId
+		end
 		if groupRank[plr] == nil then
 			local ok, rank = pcall(plr.GetRankInGroup, plr, game.CreatorId)
 			groupRank[plr] = ok and rank or 0
@@ -1399,20 +1839,33 @@ do
 		return groupRank[plr] >= 254
 	end
 	local function mark(plr)
-		task.spawn(function() plr:SetAttribute("IsAdmin", isAdmin(plr)) end)
+		task.spawn(function()
+			plr:SetAttribute("IsAdmin", isAdmin(plr))
+		end)
 	end
 	Players.PlayerAdded:Connect(mark)
-	for _, plr in ipairs(Players:GetPlayers()) do mark(plr) end
-	Players.PlayerRemoving:Connect(function(plr) groupRank[plr] = nil end)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		mark(plr)
+	end
+	Players.PlayerRemoving:Connect(function(plr)
+		groupRank[plr] = nil
+	end)
 
 	-- "me", "all", or (part of) a name
 	local function targets(admin, who)
 		who = string.lower(tostring(who or "me"))
-		if who == "" or who == "me" then return {admin} end
-		if who == "all" or who == "everyone" then return Players:GetPlayers() end
+		if who == "" or who == "me" then
+			return { admin }
+		end
+		if who == "all" or who == "everyone" then
+			return Players:GetPlayers()
+		end
 		local list = {}
 		for _, plr in ipairs(Players:GetPlayers()) do
-			if string.find(string.lower(plr.Name), who, 1, true) or string.find(string.lower(plr.DisplayName), who, 1, true) then
+			if
+				string.find(string.lower(plr.Name), who, 1, true)
+				or string.find(string.lower(plr.DisplayName), who, 1, true)
+			then
 				table.insert(list, plr)
 			end
 		end
@@ -1434,34 +1887,70 @@ do
 		end
 	end
 	Players.PlayerAdded:Connect(function(plr)
-		plr.CharacterAdded:Connect(function() if plr:GetAttribute("God") then task.wait(0.5) setGod(plr, true) end end)
+		plr.CharacterAdded:Connect(function()
+			if plr:GetAttribute("God") then
+				task.wait(0.5)
+				setGod(plr, true)
+			end
+		end)
 	end)
 
 	local cmds = {}
 	function cmds.GivePet(admin, who, name, mut, kg)
 		local def = Config.GetPetDef(tostring(name or ""))
-		if not def then return false, "No pet called '" .. tostring(name) .. "'" end
+		if not def then
+			return false, "No pet called '" .. tostring(name) .. "'"
+		end
 		mut = Config.MutKey(Config.MutList(mut)) -- any mix of Golden / Rainbow / Void
 		kg = tonumber(kg)
-		if not kg or kg <= 0 then kg = rollKG(def.Rarity, "Small") end
+		if not kg or kg <= 0 then
+			kg = rollKG(def.Rarity, "Small")
+		end
 		kg = math.clamp(math.floor(kg * 10) / 10, 0.1, 1e6)
 		local n = 0
 		for _, plr in ipairs(targets(admin, who)) do
 			local d = Data[plr]
 			if d then
-				local pet = {Id = d.NextPetId, Name = def.Name, Level = 1, XP = 0, Mut = mut, KG = kg, Gender = rng:NextNumber() < 0.5 and "M" or "F"}
+				local pet = {
+					Id = d.NextPetId,
+					Name = def.Name,
+					Level = 1,
+					XP = 0,
+					Mut = mut,
+					KG = kg,
+					Gender = rng:NextNumber() < 0.5 and "M" or "F",
+				}
 				d.NextPetId += 1
 				d.Index[def.Name] = true
 				table.insert(d.Pets, pet)
 				-- straight into the pen (a full pen sends its newest pet back to storage)
-				if #d.Equipped >= maxEquip(plr) then table.remove(d.Equipped) end
+				if #d.Equipped >= maxEquip(plr) then
+					table.remove(d.Equipped)
+				end
 				table.insert(d.Equipped, 1, pet.Id)
 				sync(plr)
-				notify(plr, "🐾 An admin gave you " .. (mut ~= "" and (string.upper(mut) .. " ") or "") .. def.Name .. " (" .. Format(kg) .. " kg)!", "legendary")
+				notify(
+					plr,
+					"🐾 An admin gave you "
+						.. (mut ~= "" and (string.upper(mut) .. " ") or "")
+						.. def.Name
+						.. " ("
+						.. Format(kg)
+						.. " kg)!",
+					"legendary"
+				)
 				n += 1
 			end
 		end
-		return true, "Gave " .. (mut ~= "" and (mut .. " ") or "") .. def.Name .. " " .. Format(kg) .. " kg to " .. n .. " player(s)"
+		return true,
+			"Gave "
+				.. (mut ~= "" and (mut .. " ") or "")
+				.. def.Name
+				.. " "
+				.. Format(kg)
+				.. " kg to "
+				.. n
+				.. " player(s)"
 	end
 	function cmds.GiveCash(admin, who, amount)
 		amount = tonumber(amount) or 0
@@ -1483,11 +1972,17 @@ do
 			local d = Data[plr]
 			if d then
 				local fresh = defaultData()
-				for k in pairs(d) do d[k] = nil end
-				for k, v in pairs(fresh) do d[k] = v end
-				d.DiffUnlocked = d.DiffUnlocked or {Easy = true}
+				for k in pairs(d) do
+					d[k] = nil
+				end
+				for k, v in pairs(fresh) do
+					d[k] = v
+				end
+				d.DiffUnlocked = d.DiffUnlocked or { Easy = true }
 				d.__ResetOK = true -- lets the wipe guard allow this one empty save
-				if giveEgg then pcall(giveEgg, plr, "Meadow") end -- the free starter egg again
+				if giveEgg then
+					pcall(giveEgg, plr, "Meadow")
+				end -- the free starter egg again
 				sync(plr)
 				pcall(refreshPen, plr)
 				pcall(updateTag, plr)
@@ -1514,14 +2009,21 @@ do
 	function cmds.SetCash(admin, who, amount)
 		amount = math.max(0, tonumber(amount) or 0)
 		for _, plr in ipairs(targets(admin, who)) do
-			if Data[plr] then Data[plr].Coins = amount sync(plr) end
+			if Data[plr] then
+				Data[plr].Coins = amount
+				sync(plr)
+			end
 		end
 		return true, "Cash set to $" .. Format(amount)
 	end
 	function cmds.GiveEgg(admin, who, eggKey, count)
-		if not Config.Eggs[eggKey] then return false, "Unknown egg" end
+		if not Config.Eggs[eggKey] then
+			return false, "Unknown egg"
+		end
 		for _, plr in ipairs(targets(admin, who)) do
-			for _ = 1, math.clamp(tonumber(count) or 1, 1, 10) do giveEgg(plr, eggKey) end
+			for _ = 1, math.clamp(tonumber(count) or 1, 1, 10) do
+				giveEgg(plr, eggKey)
+			end
 		end
 		return true, "Eggs given"
 	end
@@ -1549,7 +2051,9 @@ do
 		return true, "Streak set to " .. value
 	end
 	function cmds.GivePass(admin, who, key)
-		if not Config.GamePasses[key] then return false, "Unknown pass" end
+		if not Config.GamePasses[key] then
+			return false, "Unknown pass"
+		end
 		local list = targets(admin, who)
 		for _, plr in ipairs(list) do
 			local d = Data[plr]
@@ -1557,14 +2061,20 @@ do
 				d.AdminPasses[key] = not d.AdminPasses[key] or nil
 				sync(plr)
 				refreshPen(plr)
-				notify(plr, d.AdminPasses[key] and ("🎁 An admin gave you " .. key .. "!") or (key .. " removed"), "good")
+				notify(
+					plr,
+					d.AdminPasses[key] and ("🎁 An admin gave you " .. key .. "!") or (key .. " removed"),
+					"good"
+				)
 			end
 		end
 		return true, key .. " toggled for " .. #list .. " player(s)"
 	end
 	function cmds.GivePotion(admin, who, key)
 		local pt = Config.Potions[key]
-		if not pt then return false, "Unknown potion" end
+		if not pt then
+			return false, "Unknown potion"
+		end
 		for _, plr in ipairs(targets(admin, who)) do
 			local d = Data[plr]
 			if d then
@@ -1580,18 +2090,25 @@ do
 		return spawnSecretEgg(), "Secret egg spawned (if there wasn't one already)"
 	end
 	function cmds.GiveXP(admin, who, amount)
-		for _, plr in ipairs(targets(admin, who)) do addXP(plr, tonumber(amount) or 0) end
+		for _, plr in ipairs(targets(admin, who)) do
+			addXP(plr, tonumber(amount) or 0)
+		end
 		return true, "XP given"
 	end
 	function cmds.Players()
 		local list = {}
-		for _, plr in ipairs(Players:GetPlayers()) do table.insert(list, plr.Name) end
+		for _, plr in ipairs(Players:GetPlayers()) do
+			table.insert(list, plr.Name)
+		end
 		return true, list
 	end
 	function cmds.Tutorial(admin, who, step)
 		step = math.clamp(math.floor(tonumber(step) or 1), 1, 99)
 		for _, plr in ipairs(targets(admin, who)) do
-			if Data[plr] then Data[plr].Tutorial = step sync(plr) end
+			if Data[plr] then
+				Data[plr].Tutorial = step
+				sync(plr)
+			end
 		end
 		return true, "Tutorial step set to " .. step
 	end
@@ -1601,9 +2118,13 @@ do
 	end
 	function cmds.Announce(admin, text)
 		text = string.sub(tostring(text or ""), 1, 120)
-		if text == "" then return false, "Type a message" end
+		if text == "" then
+			return false, "Type a message"
+		end
 		local ok, filtered = pcall(function()
-			return game:GetService("TextService"):FilterStringAsync(text, admin.UserId):GetNonChatStringForBroadcastAsync()
+			return game:GetService("TextService")
+				:FilterStringAsync(text, admin.UserId)
+				:GetNonChatStringForBroadcastAsync()
 		end)
 		AnnounceEvent:FireAllClients(ok and filtered or text, admin.DisplayName)
 		return true, "Announced!"
@@ -1615,16 +2136,23 @@ do
 		GameState:SetAttribute("CashEvent", minutes > 0 and mult or 0)
 		GameState:SetAttribute("CashEventEnd", ServerBoost.Until)
 		for _, plr in ipairs(Players:GetPlayers()) do
-			if Data[plr] then refreshPen(plr) end
+			if Data[plr] then
+				refreshPen(plr)
+			end
 		end
 		if minutes > 0 then
-			AnnounceEvent:FireAllClients("🎉 " .. mult .. "x CASH EVENT for " .. minutes .. " minutes!", admin.DisplayName)
+			AnnounceEvent:FireAllClients(
+				"🎉 " .. mult .. "x CASH EVENT for " .. minutes .. " minutes!",
+				admin.DisplayName
+			)
 		end
 		task.delay(minutes * 60 + 1, function()
 			if os.time() >= ServerBoost.Until then
 				GameState:SetAttribute("CashEvent", 0)
 				for _, plr in ipairs(Players:GetPlayers()) do
-					if Data[plr] then refreshPen(plr) end
+					if Data[plr] then
+						refreshPen(plr)
+					end
 				end
 			end
 		end)
@@ -1633,19 +2161,25 @@ do
 	function cmds.God(admin, who)
 		local list = targets(admin, who)
 		local on = not (list[1] and list[1]:GetAttribute("God"))
-		for _, plr in ipairs(list) do setGod(plr, on) end
+		for _, plr in ipairs(list) do
+			setGod(plr, on)
+		end
 		return true, "God mode " .. (on and "ON" or "OFF")
 	end
 	function cmds.Goto(admin, who)
 		local t = targets(admin, who)[1]
 		local a, b = admin.Character, t and t.Character
-		if not a or not b or t == admin then return false, "Player not found" end
+		if not a or not b or t == admin then
+			return false, "Player not found"
+		end
 		a:PivotTo(b:GetPivot() * CFrame.new(0, 0, 4))
 		return true, "Teleported to " .. t.DisplayName
 	end
 	function cmds.Bring(admin, who)
 		local a = admin.Character
-		if not a then return false end
+		if not a then
+			return false
+		end
 		local n = 0
 		for _, plr in ipairs(targets(admin, who)) do
 			if plr ~= admin and plr.Character then
@@ -1668,28 +2202,38 @@ do
 	function cmds.Heal(admin, who)
 		for _, plr in ipairs(targets(admin, who)) do
 			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-			if hum then hum.Health = hum.MaxHealth end
+			if hum then
+				hum.Health = hum.MaxHealth
+			end
 		end
 		return true, "Healed"
 	end
 	function cmds.Speed(admin, who, value)
 		for _, plr in ipairs(targets(admin, who)) do
 			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-			if hum then hum.WalkSpeed = math.clamp(tonumber(value) or 16, 0, 200) end
+			if hum then
+				hum.WalkSpeed = math.clamp(tonumber(value) or 16, 0, 200)
+			end
 		end
 		return true, "Speed set (resets when you respawn)"
 	end
 	function cmds.ToPen(admin, who)
 		for _, plr in ipairs(targets(admin, who)) do
-			if plr.Character then plr.Character:PivotTo(lobbySpawn(plr)) end
+			if plr.Character then
+				plr.Character:PivotTo(lobbySpawn(plr))
+			end
 		end
 		return true, "Sent to pens"
 	end
 
 	AdminFn.OnServerInvoke = function(plr, cmd, ...)
-		if not isAdmin(plr) then return false, "Not allowed" end
+		if not isAdmin(plr) then
+			return false, "Not allowed"
+		end
 		local fn = type(cmd) == "string" and cmds[cmd]
-		if not fn then return false, "Unknown command" end
+		if not fn then
+			return false, "Unknown command"
+		end
 		local ok, a, b = pcall(fn, plr, ...)
 		if not ok then
 			warn("[Admin] " .. tostring(a))
@@ -1704,13 +2248,21 @@ do
 	local BackFn = remote("RemoteFunction", "BackToHub")
 	local last = {}
 	BackFn.OnServerInvoke = function(plr)
-		if (plr:GetAttribute("CarryCount") or 0) > 0 then return false, "Run the egg back yourself - no teleporting with an egg! 🏃" end
-		if last[plr] and os.clock() - last[plr] < 3 then return false end
+		if (plr:GetAttribute("CarryCount") or 0) > 0 then
+			return false, "Run the egg back yourself - no teleporting with an egg! 🏃"
+		end
+		if last[plr] and os.clock() - last[plr] < 3 then
+			return false
+		end
 		last[plr] = os.clock()
-		if plr.Character then plr.Character:PivotTo(lobbySpawn(plr)) end
+		if plr.Character then
+			plr.Character:PivotTo(lobbySpawn(plr))
+		end
 		return true
 	end
-	Players.PlayerRemoving:Connect(function(plr) last[plr] = nil end)
+	Players.PlayerRemoving:Connect(function(plr)
+		last[plr] = nil
+	end)
 end
 
 -- ---------------- sell shop, locks, index rewards, fuse v2, featured egg ----------------
@@ -1734,7 +2286,9 @@ end)
 -- Robux
 -- =====================================================================
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, passId, purchased)
-	if not purchased or not Passes[plr] then return end
+	if not purchased or not Passes[plr] then
+		return
+	end
 	for key, id in pairs(Config.GamePasses) do
 		if id == passId then
 			Passes[plr][key] = true
@@ -1746,7 +2300,9 @@ end)
 
 local ProductById, ProductBase = {}, {}
 for key, id in pairs(Config.Products) do
-	if id ~= 0 then ProductById[id] = key end
+	if id ~= 0 then
+		ProductById[id] = key
+	end
 end
 for _, info in ipairs(Config.ProductInfo) do
 	ProductBase[info.Key] = info.Base
@@ -1764,7 +2320,9 @@ MarketplaceService.ProcessReceipt = function(info)
 	-- the weekly featured egg bundles + gifts
 	if WindowsApi.receipt(plr, info.ProductId) then
 		table.insert(d.PurchaseLog, info.PurchaseId)
-		while #d.PurchaseLog > 100 do table.remove(d.PurchaseLog, 1) end
+		while #d.PurchaseLog > 100 do
+			table.remove(d.PurchaseLog, 1)
+		end
 		sync(plr)
 		saveData(plr)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -1777,7 +2335,9 @@ MarketplaceService.ProcessReceipt = function(info)
 		d.ReviveTokens += 1
 		notify(plr, "Thanks! 💖", "good")
 	elseif string.sub(key, 1, 7) == "TreadUp" then
-		if TreadApi and TreadApi.grantUpgrade then TreadApi.grantUpgrade(plr) end
+		if TreadApi and TreadApi.grantUpgrade then
+			TreadApi.grantUpgrade(plr)
+		end
 	elseif key == "CrystalEgg" then
 		giveEgg(plr, "Crystal")
 		notify(plr, "💎 Crystal Egg added! Place it in your pen to hatch it. Thank you! 💖", "legendary")
@@ -1800,11 +2360,15 @@ end
 -- =====================================================================
 local function onCharacter(plr, char)
 	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
-	if not hum then return end
+	if not hum then
+		return
+	end
 	-- no free health regen: only pets with the Regen perk heal you
 	task.spawn(function()
 		local regen = char:WaitForChild("Health", 5)
-		if regen and regen:IsA("Script") then regen:Destroy() end
+		if regen and regen:IsA("Script") then
+			regen:Destroy()
+		end
 	end)
 	task.defer(function()
 		applyStats(plr, true)
@@ -1813,12 +2377,18 @@ local function onCharacter(plr, char)
 		StealApi.onCharacter(plr)
 		-- you always appear at your own pen
 		local root = char:WaitForChild("HumanoidRootPart", 5)
-		if root then char:PivotTo(lobbySpawn(plr)) end
-		if applyTrailHook then applyTrailHook(plr) end
+		if root then
+			char:PivotTo(lobbySpawn(plr))
+		end
+		if applyTrailHook then
+			applyTrailHook(plr)
+		end
 	end)
 	hum.Died:Connect(function()
 		task.delay(Players.RespawnTime, function()
-			if plr.Parent and plr.Character == char then plr:LoadCharacter() end
+			if plr.Parent and plr.Character == char then
+				plr:LoadCharacter()
+			end
 		end)
 	end)
 end
@@ -1835,11 +2405,15 @@ local function onPlayerAdded(plr)
 	ls.Parent = plr
 
 	-- spawn right away (game pass checks are web calls and can take a moment)
-	plr.CharacterAdded:Connect(function(char) onCharacter(plr, char) end)
+	plr.CharacterAdded:Connect(function(char)
+		onCharacter(plr, char)
+	end)
 	if plr.Character then
 		task.spawn(onCharacter, plr, plr.Character)
 	else
-		task.spawn(function() plr:LoadCharacter() end)
+		task.spawn(function()
+			plr:LoadCharacter()
+		end)
 	end
 	Passes[plr] = {}
 	for key, id in pairs(Config.GamePasses) do
@@ -1862,7 +2436,13 @@ local function onPlayerAdded(plr)
 			if earned > 0 then
 				d.PenBank = (d.PenBank or 0) + earned
 				task.delay(4, function()
-					if plr.Parent then notify(plr, "💤 While you were away your pets made $" .. Format(earned) .. "! Collect it at your pen.", "legendary") end
+					if plr.Parent then
+						notify(
+							plr,
+							"💤 While you were away your pets made $" .. Format(earned) .. "! Collect it at your pen.",
+							"legendary"
+						)
+					end
 				end)
 			end
 		end
@@ -1870,10 +2450,16 @@ local function onPlayerAdded(plr)
 	sync(plr)
 	refreshPen(plr)
 	PenEggsApi.refresh(plr)
-	if plr.Character then plr.Character:PivotTo(lobbySpawn(plr)) end
+	if plr.Character then
+		plr.Character:PivotTo(lobbySpawn(plr))
+	end
 	local d0 = Data[plr]
 	local eggCount = 0
-	if d0 then for _, n in pairs(d0.EggInv) do eggCount += n end end
+	if d0 then
+		for _, n in pairs(d0.EggInv) do
+			eggCount += n
+		end
+	end
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
 		-- brand new: the tutorial walks them through their first egg
 		d0.Tutorial = 1
@@ -1898,14 +2484,20 @@ do
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local n = 0
 			for _, other in ipairs(Players:GetPlayers()) do
-				if other ~= plr and friendCache[key(plr, other)] then n += 1 end
+				if other ~= plr and friendCache[key(plr, other)] then
+					n += 1
+				end
 			end
 			local boost = math.min(n, Config.FriendBoostMax) * Config.FriendBoost
 			if plr:GetAttribute("FriendBoost") ~= boost then
 				plr:SetAttribute("FriendBoost", boost)
 				plr:SetAttribute("FriendCount", n)
-				if Data[plr] then sync(plr) end
-				if boost > 0 then notify(plr, "👥 Friend Boost: +" .. boost .. "% Cash for playing with friends!", "good") end
+				if Data[plr] then
+					sync(plr)
+				end
+				if boost > 0 then
+					notify(plr, "👥 Friend Boost: +" .. boost .. "% Cash for playing with friends!", "good")
+				end
 			end
 		end
 	end
@@ -1936,7 +2528,7 @@ if game:GetService("RunService"):IsStudio() then
 	local dbg = Instance.new("BindableFunction")
 	dbg.Name = "SH_Debug"
 	dbg.OnInvoke = function(cmd, ...)
-		local args = {...}
+		local args = { ... }
 		if cmd == "take" then -- ("take", playerName, stageKey): steal an egg in that stage
 			local plr = Players:FindFirstChild(args[1])
 			local nests = Ctx.Nests and Ctx.Nests.Nests
@@ -1957,9 +2549,9 @@ if game:GetService("RunService"):IsStudio() then
 			local G = Ctx.Guardians
 			local key = args[1]
 			local g = G.Guardians[key]
-			local out = {Guardian = g and g.State, Queue = g and #g.Queue or 0, Disasters = {}}
+			local out = { Guardian = g and g.State, Queue = g and #g.Queue or 0, Disasters = {} }
 			for _, d in ipairs(G.Disasters[key] or {}) do
-				table.insert(out.Disasters, {State = d.State, Target = d.Target and d.Target.Name, Pos = d.Pos})
+				table.insert(out.Disasters, { State = d.State, Target = d.Target and d.Target.Name, Pos = d.Pos })
 			end
 			return out
 		end
@@ -1974,7 +2566,9 @@ end
 Players.PlayerRemoving:Connect(function(plr)
 	pcall(releasePen, plr) -- free the pen straight away (saving can take a few seconds)
 	local dd = Data[plr]
-	if dd then dd.LastSeen = os.time() end
+	if dd then
+		dd.LastSeen = os.time()
+	end
 	saveData(plr)
 	Data[plr], Passes[plr], LoadFailed[plr] = nil, nil, nil
 	LoadedSize[plr], LastBackup[plr] = nil, nil

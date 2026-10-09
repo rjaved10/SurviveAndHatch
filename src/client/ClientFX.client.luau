@@ -26,9 +26,10 @@ local petFolder = Instance.new("Folder")
 petFolder.Name = "ClientPets"
 petFolder.Parent = workspace
 
-
 local function addAura(model, def)
-	if Config.RarityOrder[def.Rarity] < 4 then return end
+	if Config.RarityOrder[def.Rarity] < 4 then
+		return
+	end
 	local root = model.PrimaryPart
 	local p = Instance.new("ParticleEmitter")
 	p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -38,7 +39,7 @@ local function addAura(model, def)
 	p.Lifetime = NumberRange.new(0.6, 1.2)
 	p.Speed = NumberRange.new(1, 2)
 	p.SpreadAngle = Vector2.new(180, 180)
-	p.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0)})
+	p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
 	p.Parent = root
 	local l = Instance.new("PointLight")
 	l.Color = def.C2
@@ -71,28 +72,113 @@ emitter2.Enabled = false
 emitter2.Parent = weatherPart
 
 local WEATHER = {
-	Rain = {Texture = "rbxasset://textures/particles/SquareParticle.png", Color = Color3.fromRGB(170, 200, 255), Rate = 900, Speed = 120, Size = 0.12, Squash = 3, Life = 1.2, Transparency = 0.4, Sound = "Rain"},
-	Acid = {Texture = "rbxasset://textures/particles/SquareParticle.png", Color = Color3.fromRGB(150, 255, 70), Rate = 800, Speed = 110, Size = 0.14, Squash = 3, Life = 1.2, Transparency = 0.3, Sound = "Rain", Light = 0.6},
-	Snow = {Texture = "rbxasset://textures/particles/forcefield_glow_main.dds", Color = Color3.fromRGB(255, 255, 255), Rate = 900, Speed = 25, Size = 1.3, Life = 4, Transparency = 0.1, Sound = "Wind", Drift = Vector3.new(15, 0, 6)},
-	Sand = {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = Color3.fromRGB(225, 185, 125), Rate = 320, Speed = 22, Size = 7, Life = 3.5, Transparency = 0.45, Sound = "Wind", Drift = Vector3.new(70, -5, 25),
-		Second = {Texture = "rbxasset://textures/particles/SquareParticle.png", Color = Color3.fromRGB(200, 160, 100), Rate = 600, Speed = 40, Size = 0.15, Squash = 2, Life = 2, Transparency = 0.2}},
-	Dust = {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = Color3.fromRGB(190, 160, 120), Rate = 90, Speed = 12, Size = 7, Life = 4, Transparency = 0.6},
-	Ash  = {Texture = "rbxasset://textures/particles/fire_sparks_main.dds", Color = Color3.fromRGB(255, 140, 60), Rate = 160, Speed = 12, Size = 0.5, Life = 4, Transparency = 0.1, Light = 1, Sound = "Fire",
-		Second = {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = Color3.fromRGB(70, 60, 60), Rate = 30, Speed = 8, Size = 10, Life = 5, Transparency = 0.6}},
-	Void = {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = Color3.fromRGB(180, 120, 255), Rate = 160, Speed = 8, Size = 0.8, Life = 5, Transparency = 0.2, Light = 1},
+	Rain = {
+		Texture = "rbxasset://textures/particles/SquareParticle.png",
+		Color = Color3.fromRGB(170, 200, 255),
+		Rate = 900,
+		Speed = 120,
+		Size = 0.12,
+		Squash = 3,
+		Life = 1.2,
+		Transparency = 0.4,
+		Sound = "Rain",
+	},
+	Acid = {
+		Texture = "rbxasset://textures/particles/SquareParticle.png",
+		Color = Color3.fromRGB(150, 255, 70),
+		Rate = 800,
+		Speed = 110,
+		Size = 0.14,
+		Squash = 3,
+		Life = 1.2,
+		Transparency = 0.3,
+		Sound = "Rain",
+		Light = 0.6,
+	},
+	Snow = {
+		Texture = "rbxasset://textures/particles/forcefield_glow_main.dds",
+		Color = Color3.fromRGB(255, 255, 255),
+		Rate = 900,
+		Speed = 25,
+		Size = 1.3,
+		Life = 4,
+		Transparency = 0.1,
+		Sound = "Wind",
+		Drift = Vector3.new(15, 0, 6),
+	},
+	Sand = {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = Color3.fromRGB(225, 185, 125),
+		Rate = 320,
+		Speed = 22,
+		Size = 7,
+		Life = 3.5,
+		Transparency = 0.45,
+		Sound = "Wind",
+		Drift = Vector3.new(70, -5, 25),
+		Second = {
+			Texture = "rbxasset://textures/particles/SquareParticle.png",
+			Color = Color3.fromRGB(200, 160, 100),
+			Rate = 600,
+			Speed = 40,
+			Size = 0.15,
+			Squash = 2,
+			Life = 2,
+			Transparency = 0.2,
+		},
+	},
+	Dust = {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = Color3.fromRGB(190, 160, 120),
+		Rate = 90,
+		Speed = 12,
+		Size = 7,
+		Life = 4,
+		Transparency = 0.6,
+	},
+	Ash = {
+		Texture = "rbxasset://textures/particles/fire_sparks_main.dds",
+		Color = Color3.fromRGB(255, 140, 60),
+		Rate = 160,
+		Speed = 12,
+		Size = 0.5,
+		Life = 4,
+		Transparency = 0.1,
+		Light = 1,
+		Sound = "Fire",
+		Second = {
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = Color3.fromRGB(70, 60, 60),
+			Rate = 30,
+			Speed = 8,
+			Size = 10,
+			Life = 5,
+			Transparency = 0.6,
+		},
+	},
+	Void = {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = Color3.fromRGB(180, 120, 255),
+		Rate = 160,
+		Speed = 8,
+		Size = 0.8,
+		Life = 5,
+		Transparency = 0.2,
+		Light = 1,
+	},
 }
 
 -- each weather also tints your screen so the storm really feels there
 local TINTS = {
-	Rain = {TintColor = Color3.fromRGB(215, 225, 245), Brightness = 0, Contrast = 0.05, Saturation = -0.2},
-	Acid = {TintColor = Color3.fromRGB(185, 255, 150), Brightness = -0.05, Contrast = 0.05, Saturation = -0.1},
-	Snow = {TintColor = Color3.fromRGB(225, 238, 255), Brightness = 0.06, Contrast = -0.05, Saturation = -0.35},
-	Sand = {TintColor = Color3.fromRGB(255, 205, 140), Brightness = -0.02, Contrast = -0.12, Saturation = -0.3},
-	Dust = {TintColor = Color3.fromRGB(245, 225, 190), Brightness = 0, Contrast = -0.05, Saturation = -0.15},
-	Ash  = {TintColor = Color3.fromRGB(255, 165, 120), Brightness = -0.06, Contrast = 0.1, Saturation = -0.1},
-	Void = {TintColor = Color3.fromRGB(215, 190, 255), Brightness = -0.02, Contrast = 0.12, Saturation = -0.2},
+	Rain = { TintColor = Color3.fromRGB(215, 225, 245), Brightness = 0, Contrast = 0.05, Saturation = -0.2 },
+	Acid = { TintColor = Color3.fromRGB(185, 255, 150), Brightness = -0.05, Contrast = 0.05, Saturation = -0.1 },
+	Snow = { TintColor = Color3.fromRGB(225, 238, 255), Brightness = 0.06, Contrast = -0.05, Saturation = -0.35 },
+	Sand = { TintColor = Color3.fromRGB(255, 205, 140), Brightness = -0.02, Contrast = -0.12, Saturation = -0.3 },
+	Dust = { TintColor = Color3.fromRGB(245, 225, 190), Brightness = 0, Contrast = -0.05, Saturation = -0.15 },
+	Ash = { TintColor = Color3.fromRGB(255, 165, 120), Brightness = -0.06, Contrast = 0.1, Saturation = -0.1 },
+	Void = { TintColor = Color3.fromRGB(215, 190, 255), Brightness = -0.02, Contrast = 0.12, Saturation = -0.2 },
 }
-local NO_TINT = {TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0}
+local NO_TINT = { TintColor = Color3.new(1, 1, 1), Brightness = 0, Contrast = 0, Saturation = 0 }
 local tint = Instance.new("ColorCorrectionEffect")
 tint.Name = "WeatherTint"
 tint.Parent = camera
@@ -120,7 +206,9 @@ end
 local weatherSound = nil
 local currentWeather = "None"
 local function setWeather(kind)
-	if kind == currentWeather then return end
+	if kind == currentWeather then
+		return
+	end
 	currentWeather = kind
 	emitter.Enabled = false
 	emitter2.Enabled = false
@@ -130,14 +218,20 @@ local function setWeather(kind)
 	end
 	TweenService:Create(tint, TweenInfo.new(2.5), TINTS[kind] or NO_TINT):Play()
 	local w = WEATHER[kind]
-	if not w then return end
+	if not w then
+		return
+	end
 	configure(emitter, w)
-	if w.Second then configure(emitter2, w.Second) end
+	if w.Second then
+		configure(emitter2, w.Second)
+	end
 	if player:GetAttribute("LowGraphics") then
 		emitter.Rate = w.Rate * 0.25
 		emitter2.Rate = emitter2.Rate * 0.25
 	end
-	if w.Sound then weatherSound = SoundFX.Loop(w.Sound) end
+	if w.Sound then
+		weatherSound = SoundFX.Loop(w.Sound)
+	end
 end
 
 RunService.RenderStepped:Connect(function()
@@ -158,7 +252,8 @@ RunService:BindToRenderStep("SFE_Shake", Enum.RenderPriority.Camera.Value + 1, f
 		local x = math.noise(now * 18, 0.3) * p
 		local y = math.noise(now * 18, 7.1) * p
 		local z = math.noise(now * 18, 13.7) * p * 0.5
-		camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(x * 2), math.rad(y * 2), math.rad(z * 2)) + Vector3.new(0, y * 0.3, 0)
+		camera.CFrame = camera.CFrame * CFrame.Angles(math.rad(x * 2), math.rad(y * 2), math.rad(z * 2))
+			+ Vector3.new(0, y * 0.3, 0)
 	end
 end)
 
@@ -175,24 +270,34 @@ flash.BorderSizePixel = 0
 flash.Parent = flashGui
 
 local timedPushes = {} -- wind gusts / black hole pulls sent by the server
-local AMBIENT = {Rain = true, Wind = true, Tornado = true, Fire = true, Water = true, Void = true, Rumble = true}
+local AMBIENT = { Rain = true, Wind = true, Tornado = true, Fire = true, Water = true, Void = true, Rumble = true }
 -- leaving a game / the round ending stops every looping disaster sound
 local function stopAmbience()
 	setWeather("None")
 	SoundFX.StopAllLoops()
 end
 player:GetAttributeChangedSignal("Match"):Connect(function()
-	if not player:GetAttribute("Match") then stopAmbience() end
+	if not player:GetAttribute("Match") then
+		stopAmbience()
+	end
 end)
 GameState:GetAttributeChangedSignal("Phase"):Connect(function()
 	local ph = GameState:GetAttribute("Phase")
-	if ph == "Results" or ph == "Lobby" or ph == "Intermission" then stopAmbience() end
+	if ph == "Results" or ph == "Lobby" or ph == "Intermission" then
+		stopAmbience()
+	end
 end)
 
 -- no health bar: nobody takes damage here (AlwaysFullHealth on the server)
 task.spawn(function()
 	for _ = 1, 10 do
-		if pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) end) then break end
+		if
+			pcall(function()
+				game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+			end)
+		then
+			break
+		end
 		task.wait(1)
 	end
 end)
@@ -212,35 +317,59 @@ local function applySummonFreeze()
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not (root and hum) then return end
+	if not (root and hum) then
+		return
+	end
 	root.Anchored = false -- older builds anchored here; make sure it is never left anchored
 	local on = player:GetAttribute("SummonFrozen") == true
 	local controls = getControls()
 	if on then
 		if not frozenSaved then
-			frozenSaved = {Walk = hum.WalkSpeed, Jump = hum.UseJumpPower and hum.JumpPower or hum.JumpHeight, UseJP = hum.UseJumpPower, Rotate = hum.AutoRotate}
+			frozenSaved = {
+				Walk = hum.WalkSpeed,
+				Jump = hum.UseJumpPower and hum.JumpPower or hum.JumpHeight,
+				UseJP = hum.UseJumpPower,
+				Rotate = hum.AutoRotate,
+			}
 		end
-		if controls then controls:Disable() end
+		if controls then
+			controls:Disable()
+		end
 		hum:Move(Vector3.zero)
 		hum.WalkSpeed = 0
-		if hum.UseJumpPower then hum.JumpPower = 0 else hum.JumpHeight = 0 end
+		if hum.UseJumpPower then
+			hum.JumpPower = 0
+		else
+			hum.JumpHeight = 0
+		end
 		hum.AutoRotate = false
 		root.AssemblyLinearVelocity = Vector3.new(0, math.min(root.AssemblyLinearVelocity.Y, 0), 0)
 	elseif frozenSaved then
 		local sv = frozenSaved
 		frozenSaved = nil
 		-- the server may have changed WalkSpeed meanwhile (speed upgrades): only restore it if it is still 0
-		if hum.WalkSpeed == 0 then hum.WalkSpeed = sv.Walk end
-		if sv.UseJP then hum.JumpPower = sv.Jump else hum.JumpHeight = sv.Jump end
+		if hum.WalkSpeed == 0 then
+			hum.WalkSpeed = sv.Walk
+		end
+		if sv.UseJP then
+			hum.JumpPower = sv.Jump
+		else
+			hum.JumpHeight = sv.Jump
+		end
 		hum.AutoRotate = sv.Rotate
-		if controls then controls:Enable() end
+		if controls then
+			controls:Enable()
+		end
 	end
 end
 player:GetAttributeChangedSignal("SummonFrozen"):Connect(applySummonFreeze)
 player.CharacterAdded:Connect(function(char)
 	char:WaitForChild("HumanoidRootPart", 5)
 	frozenSaved = nil
-	local c = getControls() if c then c:Enable() end
+	local c = getControls()
+	if c then
+		c:Enable()
+	end
 	applySummonFreeze()
 end)
 
@@ -250,8 +379,12 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		local Lighting = game:GetService("Lighting")
 		local info = TweenInfo.new(c or 3, Enum.EasingStyle.Sine)
 		local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-		if a and atm then TweenService:Create(atm, info, a):Play() end
-		if b then TweenService:Create(Lighting, info, b):Play() end
+		if a and atm then
+			TweenService:Create(atm, info, a):Play()
+		end
+		if b then
+			TweenService:Create(Lighting, info, b):Play()
+		end
 		return
 	end
 	if kind == "Weather" then
@@ -269,12 +402,16 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 	elseif kind == "Flash" then
 		flash.BackgroundColor3 = a or Color3.new(1, 1, 1)
 		flash.BackgroundTransparency = 0.35
-		TweenService:Create(flash, TweenInfo.new(0.4), {BackgroundTransparency = 1}):Play()
+		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 	elseif kind == "Sound" then
 		if AMBIENT[a] then
 			-- a distant-sounding clue: fade in, then fade out
 			local snd = SoundFX.Loop(a)
-			if snd then task.delay(6, function() SoundFX.StopLoop(snd) end) end
+			if snd then
+				task.delay(6, function()
+					SoundFX.StopLoop(snd)
+				end)
+			end
 		else
 			SoundFX.Play(a) -- one-shots (coins etc.) - throttled, never looped
 		end
@@ -320,15 +457,23 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 				st.Parent = l
 				l.Parent = bb
 				bb.Parent = pg
-				TweenService:Create(bb, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.fromOffset(120, 150)}):Play()
+				TweenService:Create(
+					bb,
+					TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Size = UDim2.fromOffset(120, 150) }
+				):Play()
 				local holdT = tonumber(c) or 1.15
 				task.delay(holdT + 0.3, function()
-					local t = TweenService:Create(bb, TweenInfo.new(0.2), {Size = UDim2.fromOffset(0, 0)})
+					local t = TweenService:Create(bb, TweenInfo.new(0.2), { Size = UDim2.fromOffset(0, 0) })
 					t:Play()
 					t.Completed:Wait()
 					bb:Destroy()
 				end)
-				local tw = TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = CFrame.lookAt(eye, look)})
+				local tw = TweenService:Create(
+					cam,
+					TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ CFrame = CFrame.lookAt(eye, look) }
+				)
 				tw:Play()
 				shakeUntil = math.max(shakeUntil, os.clock() + 1.2)
 				-- keep framing it (it jumps, rises and spins while summoning)
@@ -341,8 +486,13 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 					RS.RenderStepped:Wait()
 				end
 				local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-				local back = r2 and CFrame.lookAt(r2.Position + (startCF.Position - root.Position), r2.Position) or startCF
-				local tw2 = TweenService:Create(cam, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {CFrame = back})
+				local back = r2 and CFrame.lookAt(r2.Position + (startCF.Position - root.Position), r2.Position)
+					or startCF
+				local tw2 = TweenService:Create(
+					cam,
+					TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ CFrame = back }
+				)
 				tw2:Play()
 				tw2.Completed:Wait()
 				cam.CameraType = Enum.CameraType.Custom
@@ -361,7 +511,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 			shakePower = 1.2
 			shakeUntil = os.clock() + 0.4
 			task.delay(b or 0.9, function()
-				if hum.Parent then hum:ChangeState(Enum.HumanoidStateType.GettingUp) end
+				if hum.Parent then
+					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
 			end)
 		end
 	elseif kind == "Fling" then
@@ -392,9 +544,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 			end)
 		end
 	elseif kind == "Wind" then
-		timedPushes[#timedPushes + 1] = {Accel = a, Until = os.clock() + (b or 3)}
+		timedPushes[#timedPushes + 1] = { Accel = a, Until = os.clock() + (b or 3) }
 	elseif kind == "Pull" then
-		timedPushes[#timedPushes + 1] = {PullTo = a, Until = os.clock() + (b or 0.6), Strength = c or 20}
+		timedPushes[#timedPushes + 1] = { PullTo = a, Until = os.clock() + (b or 0.6), Strength = c or 20 }
 	end
 end)
 
@@ -404,7 +556,9 @@ end)
 local force, attach = nil, nil
 local function setupCharacter(char)
 	local root = char:WaitForChild("HumanoidRootPart", 10)
-	if not root then return end
+	if not root then
+		return
+	end
 	attach = Instance.new("Attachment")
 	attach.Name = "HazardAttachment"
 	attach.Parent = root
@@ -417,12 +571,16 @@ local function setupCharacter(char)
 	force.Parent = root
 end
 player.CharacterAdded:Connect(setupCharacter)
-if player.Character then task.spawn(setupCharacter, player.Character) end
+if player.Character then
+	task.spawn(setupCharacter, player.Character)
+end
 
 RunService.Heartbeat:Connect(function(dt)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root or not force or force.Parent ~= root then return end
+	if not root or not force or force.Parent ~= root then
+		return
+	end
 	local accel = Vector3.zero
 	local pos = root.Position
 	for _, h in ipairs(CollectionService:GetTagged("Hazard")) do
@@ -472,7 +630,9 @@ RunService.Heartbeat:Connect(function(dt)
 			accel += t.Accel * 4
 		elseif t.PullTo then
 			local rel = (t.PullTo - pos) * Vector3.new(1, 0, 1)
-			if rel.Magnitude > 1 then accel += rel.Unit * t.Strength * 4 end
+			if rel.Magnitude > 1 then
+				accel += rel.Unit * t.Strength * 4
+			end
 		end
 	end
 	force.Force = accel * root.AssemblyMass
@@ -489,20 +649,36 @@ do
 		if ru and lu then
 			local r, l = ru:FindFirstChild("RightShoulder"), lu:FindFirstChild("LeftShoulder")
 			-- hug: upper arms forward and a little in, elbows bent so the hands wrap round the egg
-			if r then table.insert(list, {r, CFrame.Angles(math.rad(62), math.rad(-18), math.rad(-8))}) end
-			if l then table.insert(list, {l, CFrame.Angles(math.rad(62), math.rad(18), math.rad(8))}) end
+			if r then
+				table.insert(list, { r, CFrame.Angles(math.rad(62), math.rad(-18), math.rad(-8)) })
+			end
+			if l then
+				table.insert(list, { l, CFrame.Angles(math.rad(62), math.rad(18), math.rad(8)) })
+			end
 			local re, le = char:FindFirstChild("RightLowerArm"), char:FindFirstChild("LeftLowerArm")
-			if re and re:FindFirstChild("RightElbow") then table.insert(list, {re.RightElbow, CFrame.Angles(math.rad(38), 0, 0)}) end
-			if le and le:FindFirstChild("LeftElbow") then table.insert(list, {le.LeftElbow, CFrame.Angles(math.rad(38), 0, 0)}) end
+			if re and re:FindFirstChild("RightElbow") then
+				table.insert(list, { re.RightElbow, CFrame.Angles(math.rad(38), 0, 0) })
+			end
+			if le and le:FindFirstChild("LeftElbow") then
+				table.insert(list, { le.LeftElbow, CFrame.Angles(math.rad(38), 0, 0) })
+			end
 			local rw, lw = char:FindFirstChild("RightHand"), char:FindFirstChild("LeftHand")
-			if rw and rw:FindFirstChild("RightWrist") then table.insert(list, {rw.RightWrist, CFrame.Angles(0, 0, math.rad(25))}) end
-			if lw and lw:FindFirstChild("LeftWrist") then table.insert(list, {lw.LeftWrist, CFrame.Angles(0, 0, math.rad(-25))}) end
+			if rw and rw:FindFirstChild("RightWrist") then
+				table.insert(list, { rw.RightWrist, CFrame.Angles(0, 0, math.rad(25)) })
+			end
+			if lw and lw:FindFirstChild("LeftWrist") then
+				table.insert(list, { lw.LeftWrist, CFrame.Angles(0, 0, math.rad(-25)) })
+			end
 		else
 			local torso = char:FindFirstChild("Torso")
 			if torso then
 				local r, l = torso:FindFirstChild("Right Shoulder"), torso:FindFirstChild("Left Shoulder")
-				if r then table.insert(list, {r, CFrame.Angles(0, 0, math.rad(80))}) end
-				if l then table.insert(list, {l, CFrame.Angles(0, 0, math.rad(-80))}) end
+				if r then
+					table.insert(list, { r, CFrame.Angles(0, 0, math.rad(80)) })
+				end
+				if l then
+					table.insert(list, { l, CFrame.Angles(0, 0, math.rad(-80)) })
+				end
 			end
 		end
 		return list
@@ -513,7 +689,9 @@ do
 			local char = plr.Character
 			if char and ((plr:GetAttribute("CarryCount") or 0) > 0 or plr:GetAttribute("Holding") ~= nil) then
 				for _, j in ipairs(joints(char)) do
-					pcall(function() j[1].Transform = j[2] end)
+					pcall(function()
+						j[1].Transform = j[2]
+					end)
 				end
 			end
 		end
@@ -543,7 +721,7 @@ local function updateMusic()
 	if root and root.Position.Z < Config.SafeZoneZ then
 		SoundFX.Music("StageMusic")
 	else
-		SoundFX.Music({"LobbyMusic", "LobbyMusic2"})
+		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" })
 	end
 end
 player:GetAttributeChangedSignal("Chased"):Connect(updateMusic)
@@ -559,13 +737,17 @@ end)
 task.spawn(function()
 	local plr = game:GetService("Players").LocalPlayer
 	local cam = workspace.CurrentCamera
-	if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then return end
+	if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+		return
+	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = CFrame.lookAt(Vector3.new(0, 70, 190), Vector3.new(0, 6, 20))
 	local char = plr.Character or plr.CharacterAdded:Wait()
 	local hum = char:WaitForChild("Humanoid", 10)
 	cam.CameraType = Enum.CameraType.Custom
-	if hum then cam.CameraSubject = hum end
+	if hum then
+		cam.CameraSubject = hum
+	end
 end)
 
 -- =====================================================================
@@ -583,33 +765,53 @@ task.spawn(function()
 		local UIS = game:GetService("UserInputService")
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Include
-		params.FilterDescendantsInstances = {holder}
+		params.FilterDescendantsInstances = { holder }
 		local shown, tapUntil = nil, 0
 		local function petAt(p, isScreen)
 			local cam = workspace.CurrentCamera
 			local ray = isScreen and cam:ScreenPointToRay(p.X, p.Y) or cam:ViewportPointToRay(p.X, p.Y)
 			local hit = workspace:Raycast(ray.Origin, ray.Direction * 400, params)
 			local m = hit and hit.Instance
-			while m and m.Parent ~= holder do m = m.Parent end
+			while m and m.Parent ~= holder do
+				m = m.Parent
+			end
 			return m
 		end
 		local function show(m)
-			if shown == m then return end
-			if shown and shown.Parent then local t = shown:FindFirstChild("KGTag") if t then t.Enabled = false end end
+			if shown == m then
+				return
+			end
+			if shown and shown.Parent then
+				local t = shown:FindFirstChild("KGTag")
+				if t then
+					t.Enabled = false
+				end
+			end
 			shown = m
-			if m then local t = m:FindFirstChild("KGTag") if t then t.Enabled = true end end
+			if m then
+				local t = m:FindFirstChild("KGTag")
+				if t then
+					t.Enabled = true
+				end
+			end
 		end
 		RunService.RenderStepped:Connect(function()
 			if UIS.TouchEnabled and not UIS.MouseEnabled then
-				if os.clock() > tapUntil then show(nil) end
+				if os.clock() > tapUntil then
+					show(nil)
+				end
 				return
 			end
 			show(petAt(UIS:GetMouseLocation()))
 		end)
 		UIS.TouchTapInWorld:Connect(function(pos, processed)
-			if processed then return end
+			if processed then
+				return
+			end
 			local m = petAt(pos, true)
-			if m then tapUntil = os.clock() + 3 end
+			if m then
+				tapUntil = os.clock() + 3
+			end
 			show(m)
 		end)
 	end
@@ -647,7 +849,12 @@ task.spawn(function()
 			st.Parent = l
 			l.Parent = bb
 		end
-		line(mi and (mi.Icon .. " " .. string.upper(mi.Name) .. " " .. def.Rarity) or def.Rarity, 0, 18, mi and mi.Color or Config.RarityColors[def.Rarity] or Color3.new(1, 1, 1))
+		line(
+			mi and (mi.Icon .. " " .. string.upper(mi.Name) .. " " .. def.Rarity) or def.Rarity,
+			0,
+			18,
+			mi and mi.Color or Config.RarityColors[def.Rarity] or Color3.new(1, 1, 1)
+		)
 		line(def.Name, 18, 20, Color3.new(1, 1, 1))
 		line("$" .. Config.Format(income) .. "/s", 38, 20, Color3.fromRGB(120, 255, 140))
 		-- KG + gender: only pops up when you hover (or tap) the pet
@@ -673,7 +880,14 @@ task.spawn(function()
 		kl.Font = Enum.Font.FredokaOne
 		kl.TextScaled = true
 		kl.RichText = true
-		kl.Text = (gender == "F" and '<font color="#FFA0D2">♀</font> ' or '<font color="#8CC8FF">♂</font> ') .. Config.Format(kg or 1) .. " Kg" .. ((Config.PetSizeMult and Config.PetSizeMult(kg, def.Rarity) > 1) and ('  <font color="#FFD34D">' .. Config.PetSizeMult(kg, def.Rarity) .. 'x</font>') or "")
+		kl.Text = (gender == "F" and '<font color="#FFA0D2">♀</font> ' or '<font color="#8CC8FF">♂</font> ')
+			.. Config.Format(kg or 1)
+			.. " Kg"
+			.. (
+				(Config.PetSizeMult and Config.PetSizeMult(kg, def.Rarity) > 1)
+					and ('  <font color="#FFD34D">' .. Config.PetSizeMult(kg, def.Rarity) .. "x</font>")
+				or ""
+			)
 		kl.TextColor3 = Color3.new(1, 1, 1)
 		kl.Parent = pill
 		pill.Parent = kb
@@ -692,7 +906,9 @@ task.spawn(function()
 		if first and not mi and (def.Rarity == "Legendary" or def.Rarity == "Mythic") then
 			first.TextColor3 = Color3.new(1, 1, 1)
 			local g = Instance.new("UIGradient")
-			g.Color = def.Rarity == "Legendary" and ColorSequence.new(Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20)) or ColorSequence.new(Color3.fromRGB(255, 90, 90), Color3.fromRGB(200, 0, 30))
+			g.Color = def.Rarity == "Legendary"
+					and ColorSequence.new(Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20))
+				or ColorSequence.new(Color3.fromRGB(255, 90, 90), Color3.fromRGB(200, 0, 30))
 			g.Rotation = 90
 			g.Parent = first
 		end
@@ -700,19 +916,27 @@ task.spawn(function()
 	end
 
 	local function rebuild(pen)
-		local st = states[pen] or {Pets = {}}
+		local st = states[pen] or { Pets = {} }
 		states[pen] = st
 		local sig = (pen:GetAttribute("PetList") or "") .. "|" .. tostring(pen:GetAttribute("Size"))
-		if st.Sig == sig then return end
+		if st.Sig == sig then
+			return
+		end
 		st.Sig = sig
-		for _, p in ipairs(st.Pets) do p.Model:Destroy() end
+		for _, p in ipairs(st.Pets) do
+			p.Model:Destroy()
+		end
 		st.Pets = {}
 		local area = pen:FindFirstChild("RoamArea", true)
 		local list = pen:GetAttribute("PetList") or ""
-		if not area or list == "" then return end
+		if not area or list == "" then
+			return
+		end
 		for entry in string.gmatch(list, "[^,]+") do
 			local name, lvl, inc, mut, kgS, gender = string.match(entry, "^(.-):(%d+):(%d+):(%a*):([%d%.]+):(%a):?%d*$")
-			if not name then name, lvl, inc, mut = string.match(entry, "^(.-):(%d+):(%d+):?(%a*)$") end
+			if not name then
+				name, lvl, inc, mut = string.match(entry, "^(.-):(%d+):(%d+):?(%a*)$")
+			end
 			local def = name and Config.GetPetDef(name)
 			if def then
 				local kg = tonumber(kgS) or 1
@@ -721,14 +945,17 @@ task.spawn(function()
 				local m = PetModels.Build(def, scale)
 				local pos = groundPoint(area)
 				m:PivotTo(CFrame.new(pos + Vector3.new(0, 1.0 * scale, 0)))
-				if def.Kind == "Dragon" then addAura(m, def) end
+				if def.Kind == "Dragon" then
+					addAura(m, def)
+				end
 				-- mutations change how the pet looks
 				local mutInfo = Config.MutInfo(mut)
 				mut = mutInfo and mutInfo.Top or ""
 				local mi = mutInfo
 				local rainbowParts = nil
 				if mi then
-					local skip = {EyeWhite = true, Pupil = true, Shine = true, Blush = true, Nostril = true, Root = true}
+					local skip =
+						{ EyeWhite = true, Pupil = true, Shine = true, Blush = true, Nostril = true, Root = true }
 					rainbowParts = mut == "Rainbow" and {} or nil
 					for _, part in ipairs(m:GetDescendants()) do
 						if part:IsA("BasePart") and not skip[part.Name] then
@@ -749,7 +976,9 @@ task.spawn(function()
 						for _, mp in ipairs(m:GetDescendants()) do
 							if mp:IsA("MeshPart") then
 								mp.TextureID = skin
-								if mut == "Golden" then mp.Reflectance = 0.18 end
+								if mut == "Golden" then
+									mp.Reflectance = 0.18
+								end
 							end
 						end
 					end
@@ -757,13 +986,18 @@ task.spawn(function()
 						-- the skin says it all (sparkles below still play)
 					elseif m:FindFirstChildWhichIsA("MeshPart", true) then
 						local hl = Instance.new("Highlight")
-						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50) or mut == "Void" and Color3.fromRGB(70, 20, 120) or Color3.fromRGB(255, 120, 220)
+						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50)
+							or mut == "Void" and Color3.fromRGB(70, 20, 120)
+							or Color3.fromRGB(255, 120, 220)
 						hl.FillTransparency = skin and 0.82 or (mut == "Void" and 0.45 or 0.6) -- over a rainbow skin it's just a shimmer
 						hl.OutlineColor = mi.Color
 						hl.OutlineTransparency = 0.2
 						hl.DepthMode = Enum.HighlightDepthMode.Occluded
 						hl.Parent = m
-						if mut == "Rainbow" then rainbowParts = nil; m:SetAttribute("RainbowHL", true) end
+						if mut == "Rainbow" then
+							rainbowParts = nil
+							m:SetAttribute("RainbowHL", true)
+						end
 					end
 					local sp = Instance.new("ParticleEmitter")
 					sp.Enabled = true
@@ -804,24 +1038,58 @@ task.spawn(function()
 						local base = rootCF:ToObjectSpace(part.CFrame)
 						local kind = part:GetAttribute("Anim")
 						if kind then
-							if kind == "Step" then waddle = true end
-							table.insert(limbs, {Part = part, Base = base, Kind = kind, Pivot = part:GetAttribute("Pivot") or Vector3.zero,
-								Phase = part:GetAttribute("Phase") or 1})
+							if kind == "Step" then
+								waddle = true
+							end
+							table.insert(limbs, {
+								Part = part,
+								Base = base,
+								Kind = kind,
+								Pivot = part:GetAttribute("Pivot") or Vector3.zero,
+								Phase = part:GetAttribute("Phase") or 1,
+							})
 						else
-							table.insert(body, {Part = part, Base = base})
+							table.insert(body, { Part = part, Base = base })
 						end
 					end
 				end
 				local legless = true
 				for _, l in ipairs(limbs) do
-					if l.Kind == "Swing" or l.Kind == "Step" then legless = false end
+					if l.Kind == "Swing" or l.Kind == "Step" then
+						legless = false
+					end
 				end
-				table.insert(st.Pets, {Model = m, Pos = pos, Target = groundPoint(area), Wait = rng:NextNumber(0, 2), Scale = scale,
-					Income = tonumber(inc) or 0, NextPop = os.clock() + rng:NextNumber(1, 4), Area = area, Dir = Vector3.new(0, 0, -1),
-					Limbs = limbs, Body = body, Waddle = waddle, Legless = legless, Cycle = rng:NextNumber(0, 6), Amp = 0,
-					Speed = (def.Kind == "Bunny" and 5.5 or def.Kind == "Dragon" and 5 or (def.Kind == "Slime" or def.Kind == "Penguin" or def.Kind == "Bear") and 3.4 or 4.2),
-					Seed = rng:NextNumber(0, 10), Rainbow = rainbowParts, Kind = def.Kind, NextBubble = os.clock() + rng:NextNumber(4, 14), NextAct = os.clock() + rng:NextNumber(3, 9), Act = nil, ActUntil = 0,
-					NextPuff = os.clock() + rng:NextNumber(3, 8)})
+				table.insert(st.Pets, {
+					Model = m,
+					Pos = pos,
+					Target = groundPoint(area),
+					Wait = rng:NextNumber(0, 2),
+					Scale = scale,
+					Income = tonumber(inc) or 0,
+					NextPop = os.clock() + rng:NextNumber(1, 4),
+					Area = area,
+					Dir = Vector3.new(0, 0, -1),
+					Limbs = limbs,
+					Body = body,
+					Waddle = waddle,
+					Legless = legless,
+					Cycle = rng:NextNumber(0, 6),
+					Amp = 0,
+					Speed = (
+						def.Kind == "Bunny" and 5.5
+						or def.Kind == "Dragon" and 5
+						or (def.Kind == "Slime" or def.Kind == "Penguin" or def.Kind == "Bear") and 3.4
+						or 4.2
+					),
+					Seed = rng:NextNumber(0, 10),
+					Rainbow = rainbowParts,
+					Kind = def.Kind,
+					NextBubble = os.clock() + rng:NextNumber(4, 14),
+					NextAct = os.clock() + rng:NextNumber(3, 9),
+					Act = nil,
+					ActUntil = 0,
+					NextPuff = os.clock() + rng:NextNumber(3, 8),
+				})
 				local ent = st.Pets[#st.Pets]
 				local body = m:FindFirstChild("Body")
 				if body and body:IsA("MeshPart") then
@@ -837,29 +1105,45 @@ task.spawn(function()
 							-- LegFN / LegFP / LegBN / LegBP (or LegN / LegP for two-legged pets)
 							local fb, side = string.match(nm, "^Leg([FB]?)([NP])")
 							local phase = (side == "N") and 1 or -1
-							if fb == "B" then phase = -phase end -- diagonal pairs move together
+							if fb == "B" then
+								phase = -phase
+							end -- diagonal pairs move together
 							local piv = Vector3.new(b.Base.X, b.Base.Y + b.Part.Size.Y * 0.42, b.Base.Z) -- the hip / shoulder
-							table.insert(ent.Legs, {Part = b.Part, Base = b.Base, Pivot = piv, Phase = phase, Front = fb ~= "B"})
+							table.insert(
+								ent.Legs,
+								{ Part = b.Part, Base = b.Base, Pivot = piv, Phase = phase, Front = fb ~= "B" }
+							)
 							table.remove(ent.Body, i)
 						elseif b.Part:IsA("MeshPart") and string.sub(nm, 1, 4) == "Wing" then
 							local side = b.Base.X >= 0 and 1 or -1
 							local piv = Vector3.new(b.Base.X - side * b.Part.Size.X * 0.45, b.Base.Y, b.Base.Z)
-							table.insert(ent.Wings, {Part = b.Part, Base = b.Base, Side = side, Pivot = piv})
+							table.insert(ent.Wings, { Part = b.Part, Base = b.Base, Side = side, Pivot = piv })
 							table.remove(ent.Body, i)
 						end
 					end
-					if def.Kind == "Bird" and (string.find(def.Name, "Phoenix") or string.find(def.Name, "Thunderbird")) then ent.Kind = "Phoenix" end
+					if
+						def.Kind == "Bird"
+						and (string.find(def.Name, "Phoenix") or string.find(def.Name, "Thunderbird"))
+					then
+						ent.Kind = "Phoenix"
+					end
 				end
 			end
 		end
 	end
 
 	local function watch(pen)
-		pen:GetAttributeChangedSignal("PetList"):Connect(function() rebuild(pen) end)
-		pen:GetAttributeChangedSignal("Size"):Connect(function() task.defer(rebuild, pen) end)
+		pen:GetAttributeChangedSignal("PetList"):Connect(function()
+			rebuild(pen)
+		end)
+		pen:GetAttributeChangedSignal("Size"):Connect(function()
+			task.defer(rebuild, pen)
+		end)
 		rebuild(pen)
 	end
-	for _, pen in ipairs(pens:GetChildren()) do watch(pen) end
+	for _, pen in ipairs(pens:GetChildren()) do
+		watch(pen)
+	end
 	pens.ChildAdded:Connect(watch)
 
 	-- floating "+$12" over pets in YOUR pen
@@ -881,10 +1165,12 @@ task.spawn(function()
 		st.Parent = l
 		l.Parent = bb
 		bb.Parent = p.Model
-		TweenService:Create(bb, TweenInfo.new(1.2), {StudsOffsetWorldSpace = Vector3.new(0, 7 * p.Scale, 0)}):Play()
-		TweenService:Create(l, TweenInfo.new(1.2), {TextTransparency = 1}):Play()
-		TweenService:Create(st, TweenInfo.new(1.2), {Transparency = 1}):Play()
-		task.delay(1.3, function() bb:Destroy() end)
+		TweenService:Create(bb, TweenInfo.new(1.2), { StudsOffsetWorldSpace = Vector3.new(0, 7 * p.Scale, 0) }):Play()
+		TweenService:Create(l, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
+		TweenService:Create(st, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+		task.delay(1.3, function()
+			bb:Destroy()
+		end)
 	end
 
 	-- emoji speech bubble over a pet for a couple of seconds
@@ -914,9 +1200,9 @@ task.spawn(function()
 		local sc = Instance.new("UIScale")
 		sc.Scale = 0
 		sc.Parent = f
-		TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Scale = 1}):Play()
+		TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		task.delay(2.2, function()
-			TweenService:Create(sc, TweenInfo.new(0.2), {Scale = 0}):Play()
+			TweenService:Create(sc, TweenInfo.new(0.2), { Scale = 0 }):Play()
 			task.wait(0.22)
 			bb:Destroy()
 		end)
@@ -924,7 +1210,9 @@ task.spawn(function()
 	-- a dragon's little fire puff from its snout
 	function firePuff(p)
 		local root = p.Model.PrimaryPart
-		if not root then return end
+		if not root then
+			return
+		end
 		local a = Instance.new("Attachment")
 		a.Position = Vector3.new(0, 1.6 * p.Scale, -2.2 * p.Scale)
 		a.Parent = root
@@ -938,8 +1226,12 @@ task.spawn(function()
 		pe.SpreadAngle = Vector2.new(15, 15)
 		pe.Rate = 60
 		pe.Parent = a
-		task.delay(0.5, function() pe.Enabled = false end)
-		task.delay(1.4, function() a:Destroy() end)
+		task.delay(0.5, function()
+			pe.Enabled = false
+		end)
+		task.delay(1.4, function()
+			a:Destroy()
+		end)
 	end
 
 	-- =====================================================================
@@ -957,93 +1249,189 @@ task.spawn(function()
 	local GAITS = {}
 	GAITS.Dog = function(c, amp, t, sc) -- happy trot, constant wiggle
 		local h = math.abs(math.sin(c))
-		return CFrame.new(0, h * 0.35 * sc * amp, 0) * CFrame.Angles(math.sin(c * 2) * 0.08 * amp, math.sin(t * 9) * 0.05, 0),
-			1 - 0.08 * amp * (1 - h) ^ 3, 1
+		return CFrame.new(0, h * 0.35 * sc * amp, 0) * CFrame.Angles(
+			math.sin(c * 2) * 0.08 * amp,
+			math.sin(t * 9) * 0.05,
+			0
+		),
+			1 - 0.08 * amp * (1 - h) ^ 3,
+			1
 	end
 	GAITS.Cat = function(c, amp, t, sc) -- low smooth prowl
-		return CFrame.new(0, (-0.08 + math.abs(math.sin(c)) * 0.05) * sc * amp, 0) * CFrame.Angles(0, math.sin(c) * 0.07 * amp, math.sin(c) * 0.05 * amp + math.sin(t * 1.3) * 0.02),
-			1 - 0.05 * amp, 1 + 0.04 * amp
+		return CFrame.new(0, (-0.08 + math.abs(math.sin(c)) * 0.05) * sc * amp, 0) * CFrame.Angles(
+			0,
+			math.sin(c) * 0.07 * amp,
+			math.sin(c) * 0.05 * amp + math.sin(t * 1.3) * 0.02
+		),
+			1 - 0.05 * amp,
+			1 + 0.04 * amp
 	end
 	GAITS.Fox = function(c, amp, t, sc) -- springy bounding trot
 		local h = math.abs(math.sin(c))
-		return CFrame.new(0, h * 0.45 * sc * amp, 0) * CFrame.Angles(-math.cos(c * 2) * 0.1 * amp, math.sin(t * 6) * 0.03, 0),
-			1 + (h - 0.5) * 0.1 * amp, 1
+		return CFrame.new(0, h * 0.45 * sc * amp, 0) * CFrame.Angles(
+			-math.cos(c * 2) * 0.1 * amp,
+			math.sin(t * 6) * 0.03,
+			0
+		),
+			1 + (h - 0.5) * 0.1 * amp,
+			1
 	end
 	GAITS.Wolf = function(c, amp, t, sc) -- long rocking lope
 		return CFrame.new(0, math.abs(math.sin(c)) * 0.3 * sc * amp, 0) * CFrame.Angles(math.sin(c) * 0.14 * amp, 0, 0),
-			1 + math.sin(c) * 0.04 * amp, 1
+			1 + math.sin(c) * 0.04 * amp,
+			1
 	end
 	GAITS.Bear = function(c, amp, t, sc) -- heavy lumber, stomps squash
 		local h = math.abs(math.sin(c))
 		local stomp = amp * (1 - h) ^ 4
-		return CFrame.new(0, h * 0.12 * sc * amp, 0) * CFrame.Angles(0, 0, math.sin(c) * 0.13 * amp + math.sin(t * 0.8) * 0.03),
-			1 - 0.09 * stomp, 1 + 0.05 * stomp
+		return CFrame.new(0, h * 0.12 * sc * amp, 0) * CFrame.Angles(
+			0,
+			0,
+			math.sin(c) * 0.13 * amp + math.sin(t * 0.8) * 0.03
+		),
+			1 - 0.09 * stomp,
+			1 + 0.05 * stomp
 	end
 	GAITS.Bunny = function(c, amp, t, sc) -- big hops, squash on landing
 		local h = math.abs(math.sin(c * 0.9))
 		return CFrame.new(0, h * 1.1 * sc * amp, 0) * CFrame.Angles(0.12 * amp * (h - 0.5), 0, 0),
-			1 + amp * (0.12 * h - 0.2 * (1 - h) ^ 4), 1 + amp * 0.1 * (1 - h) ^ 4
+			1 + amp * (0.12 * h - 0.2 * (1 - h) ^ 4),
+			1 + amp * 0.1 * (1 - h) ^ 4
 	end
 	GAITS.Slime = function(c, amp, t, sc) -- always jiggling, boing boing
 		local j = math.sin(t * 5) * 0.05
 		local h = math.abs(math.sin(c * 1.1))
 		return CFrame.new(0, h * 0.8 * sc * amp, 0),
-			1 + j + amp * (0.18 * h - 0.3 * (1 - h) ^ 4), 1 - j * 0.6 + amp * (0.2 * (1 - h) ^ 4 - 0.06 * h)
+			1 + j + amp * (0.18 * h - 0.3 * (1 - h) ^ 4),
+			1 - j * 0.6 + amp * (0.2 * (1 - h) ^ 4 - 0.06 * h)
 	end
 	GAITS.Penguin = function(c, amp, t, sc) -- side-to-side waddle
-		return CFrame.new(0, math.abs(math.sin(c)) * 0.06 * sc * amp, 0) * CFrame.Angles(0, math.sin(c) * 0.1 * amp, math.sin(c) * 0.24 * amp + math.sin(t * 1.5) * 0.03),
-			1, 1
+		return CFrame.new(0, math.abs(math.sin(c)) * 0.06 * sc * amp, 0) * CFrame.Angles(
+			0,
+			math.sin(c) * 0.1 * amp,
+			math.sin(c) * 0.24 * amp + math.sin(t * 1.5) * 0.03
+		),
+			1,
+			1
 	end
 	GAITS.Owl = function(c, amp, t, sc) -- little hops, curious head tilts
-		return CFrame.new(0, math.abs(math.sin(c * 1.3)) * 0.4 * sc * amp, 0) * CFrame.Angles(math.sin(t * 2) * 0.04, 0, math.sin(t * 1.1) * 0.06),
-			1, 1
+		return CFrame.new(0, math.abs(math.sin(c * 1.3)) * 0.4 * sc * amp, 0) * CFrame.Angles(
+			math.sin(t * 2) * 0.04,
+			0,
+			math.sin(t * 1.1) * 0.06
+		),
+			1,
+			1
 	end
 	GAITS.Bird = function(c, amp, t, sc) -- fluttery hop-flights
-		return CFrame.new(0, (0.25 * amp + math.abs(math.sin(c * 1.4)) * 0.5 * amp + math.sin(t * 14) * 0.03) * sc, 0) * CFrame.Angles(-0.12 * amp, 0, 0),
-			1 + math.sin(t * 14) * 0.025, 1
+		return CFrame.new(0, (0.25 * amp + math.abs(math.sin(c * 1.4)) * 0.5 * amp + math.sin(t * 14) * 0.03) * sc, 0)
+			* CFrame.Angles(-0.12 * amp, 0, 0),
+			1 + math.sin(t * 14) * 0.025,
+			1
 	end
 	GAITS.Unicorn = function(c, amp, t, sc) -- proud prance
 		local h = math.abs(math.sin(c))
-		return CFrame.new(0, h * 0.35 * sc * amp, 0) * CFrame.Angles(math.sin(c * 2) * 0.1 * amp + math.sin(t * 1.2) * 0.02, 0, 0),
-			1 + (h - 0.5) * 0.06 * amp, 1
+		return CFrame.new(0, h * 0.35 * sc * amp, 0) * CFrame.Angles(
+			math.sin(c * 2) * 0.1 * amp + math.sin(t * 1.2) * 0.02,
+			0,
+			0
+		),
+			1 + (h - 0.5) * 0.06 * amp,
+			1
 	end
 	GAITS.Dragon = function(c, amp, t, sc) -- always flying: hovers and bobs with each wing beat, noses down when moving
 		local beat = math.sin(t * 5)
-		return CFrame.new(0, (1.3 + math.sin(t * 2) * 0.2 + beat * 0.08) * sc, 0) * CFrame.Angles(-0.12 * amp - math.cos(t * 2) * 0.05, 0, 0),
-			1 + beat * 0.02, 1
+		return CFrame.new(0, (1.3 + math.sin(t * 2) * 0.2 + beat * 0.08) * sc, 0) * CFrame.Angles(
+			-0.12 * amp - math.cos(t * 2) * 0.05,
+			0,
+			0
+		),
+			1 + beat * 0.02,
+			1
 	end
 	GAITS.Phoenix = function(c, amp, t, sc) -- soaring glide, higher and calmer
-		return CFrame.new(0, (1.5 + math.sin(t * 1.4) * 0.25) * sc, 0) * CFrame.Angles(-math.cos(t * 1.4) * 0.08 - 0.15 * amp, 0, 0),
-			1 + math.sin(t * 3) * 0.025, 1
+		return CFrame.new(0, (1.5 + math.sin(t * 1.4) * 0.25) * sc, 0) * CFrame.Angles(
+			-math.cos(t * 1.4) * 0.08 - 0.15 * amp,
+			0,
+			0
+		),
+			1 + math.sin(t * 3) * 0.025,
+			1
 	end
 	-- idle tricks: f(t 0..1, e = ease in/out bump, sc) -> offset, squashY, squashXZ
 	local ACTF = {}
-	ACTF.Sit = function(t, e, sc) return CFrame.new(0, -0.25 * sc * e, 0.15 * sc * e) * CFrame.Angles(0.35 * e, 0, 0), 1 - 0.08 * e, 1 + 0.04 * e end
-	ACTF.Shake = function(t, e, sc) return CFrame.Angles(0, 0, math.sin(t * TAU * 7) * 0.25 * e), 1, 1 end
-	ACTF.Zoomies = function(t, e, sc)
-		return CFrame.Angles(0, t * TAU * 2, 0) * CFrame.new(0, math.abs(math.sin(t * TAU * 4)) * 0.3 * sc, -1.2 * sc * e) * CFrame.Angles(0, 0, 0.25 * e), 1, 1
+	ACTF.Sit = function(t, e, sc)
+		return CFrame.new(0, -0.25 * sc * e, 0.15 * sc * e) * CFrame.Angles(0.35 * e, 0, 0), 1 - 0.08 * e, 1 + 0.04 * e
 	end
-	ACTF.Stretch = function(t, e, sc) return CFrame.new(0, -0.15 * sc * e, 0) * CFrame.Angles(-0.2 * e, 0, 0), 1 - 0.12 * e, 1 + 0.12 * e end
-	ACTF.Groom = function(t, e, sc) return CFrame.Angles(0.25 * e + math.sin(t * TAU * 5) * 0.08 * e, 0, 0.3 * e), 1, 1 end
+	ACTF.Shake = function(t, e, sc)
+		return CFrame.Angles(0, 0, math.sin(t * TAU * 7) * 0.25 * e), 1, 1
+	end
+	ACTF.Zoomies = function(t, e, sc)
+		return CFrame.Angles(0, t * TAU * 2, 0) * CFrame.new(
+			0,
+			math.abs(math.sin(t * TAU * 4)) * 0.3 * sc,
+			-1.2 * sc * e
+		) * CFrame.Angles(0, 0, 0.25 * e),
+			1,
+			1
+	end
+	ACTF.Stretch = function(t, e, sc)
+		return CFrame.new(0, -0.15 * sc * e, 0) * CFrame.Angles(-0.2 * e, 0, 0), 1 - 0.12 * e, 1 + 0.12 * e
+	end
+	ACTF.Groom = function(t, e, sc)
+		return CFrame.Angles(0.25 * e + math.sin(t * TAU * 5) * 0.08 * e, 0, 0.3 * e), 1, 1
+	end
 	ACTF.Pounce = function(t, e, sc)
-		if t < 0.4 then local k = math.sin(t / 0.4 * math.pi / 2) return CFrame.new(0, -0.1 * sc * k, 0), 1 - 0.15 * k, 1 + 0.08 * k end
+		if t < 0.4 then
+			local k = math.sin(t / 0.4 * math.pi / 2)
+			return CFrame.new(0, -0.1 * sc * k, 0), 1 - 0.15 * k, 1 + 0.08 * k
+		end
 		local k = (t - 0.4) / 0.6
-		return CFrame.new(0, math.sin(k * math.pi) * 1.1 * sc, 0) * CFrame.Angles(0.4 - k * 0.8, 0, 0), 1 + 0.1 * math.sin(k * math.pi), 1
+		return CFrame.new(0, math.sin(k * math.pi) * 1.1 * sc, 0) * CFrame.Angles(0.4 - k * 0.8, 0, 0),
+			1 + 0.1 * math.sin(k * math.pi),
+			1
 	end
 	ACTF.MousePounce = function(t, e, sc)
-		if t < 0.3 then local k = math.sin(t / 0.3 * math.pi / 2) return CFrame.new(0, -0.12 * sc * k, 0), 1 - 0.18 * k, 1 + 0.08 * k end
+		if t < 0.3 then
+			local k = math.sin(t / 0.3 * math.pi / 2)
+			return CFrame.new(0, -0.12 * sc * k, 0), 1 - 0.18 * k, 1 + 0.08 * k
+		end
 		local k = (t - 0.3) / 0.7
-		return CFrame.new(0, math.sin(k * math.pi) * 2.2 * sc, 0) * CFrame.Angles(0.6 - k * 1.6, 0, 0), 1 + 0.12 * math.sin(k * math.pi), 1
+		return CFrame.new(0, math.sin(k * math.pi) * 2.2 * sc, 0) * CFrame.Angles(0.6 - k * 1.6, 0, 0),
+			1 + 0.12 * math.sin(k * math.pi),
+			1
 	end
-	ACTF.TailChase = function(t, e, sc) return CFrame.new(0, math.abs(math.sin(t * TAU * 3)) * 0.25 * sc, 0) * CFrame.Angles(0, t * TAU * 2, 0.2 * e), 1, 1 end
-	ACTF.Howl = function(t, e, sc) return backPivot(sc, 0.55 * e), 1 + 0.1 * e, 1 end
-	ACTF.StandUp = function(t, e, sc) return backPivot(sc, 1.1 * e) * CFrame.new(0, 0.2 * sc * e, 0) * CFrame.Angles(0, 0, math.sin(t * TAU * 6) * 0.05 * e), 1 + 0.05 * e, 1 end
-	ACTF.Binky = function(t, e, sc) return CFrame.new(0, e * 1.8 * sc, 0) * CFrame.Angles(0, t * TAU, math.sin(t * TAU) * 0.4), 1 + 0.15 * e, 1 end
-	ACTF.Twitch = function(t, e, sc) return CFrame.Angles(0.1 * e, 0, 0), 1 + math.sin(t * TAU * 8) * 0.03 * e, 1 end
+	ACTF.TailChase = function(t, e, sc)
+		return CFrame.new(0, math.abs(math.sin(t * TAU * 3)) * 0.25 * sc, 0) * CFrame.Angles(0, t * TAU * 2, 0.2 * e),
+			1,
+			1
+	end
+	ACTF.Howl = function(t, e, sc)
+		return backPivot(sc, 0.55 * e), 1 + 0.1 * e, 1
+	end
+	ACTF.StandUp = function(t, e, sc)
+		return backPivot(sc, 1.1 * e) * CFrame.new(0, 0.2 * sc * e, 0) * CFrame.Angles(
+			0,
+			0,
+			math.sin(t * TAU * 6) * 0.05 * e
+		),
+			1 + 0.05 * e,
+			1
+	end
+	ACTF.Binky = function(t, e, sc)
+		return CFrame.new(0, e * 1.8 * sc, 0) * CFrame.Angles(0, t * TAU, math.sin(t * TAU) * 0.4), 1 + 0.15 * e, 1
+	end
+	ACTF.Twitch = function(t, e, sc)
+		return CFrame.Angles(0.1 * e, 0, 0), 1 + math.sin(t * TAU * 8) * 0.03 * e, 1
+	end
 	ACTF.Melt = function(t, e, sc)
 		local sy
-		if t < 0.7 then sy = 1 - 0.55 * math.sin(t / 0.7 * math.pi / 2)
-		else local k = (t - 0.7) / 0.3 sy = 0.45 + 0.55 * k + math.sin(k * math.pi) * 0.25 end
+		if t < 0.7 then
+			sy = 1 - 0.55 * math.sin(t / 0.7 * math.pi / 2)
+		else
+			local k = (t - 0.7) / 0.3
+			sy = 0.45 + 0.55 * k + math.sin(k * math.pi) * 0.25
+		end
 		local y = t > 0.7 and math.sin((t - 0.7) / 0.3 * math.pi) * 0.9 * sc or 0
 		return CFrame.new(0, y, 0), sy, 1 / math.sqrt(math.max(sy, 0.3))
 	end
@@ -1051,46 +1439,99 @@ task.spawn(function()
 		local b = math.abs(math.sin(t * math.pi * 3))
 		return CFrame.new(0, b * 1.4 * sc * (1 - t * 0.4), 0), 1 - 0.3 * (1 - b) ^ 4 + 0.15 * b, 1 + 0.2 * (1 - b) ^ 4
 	end
-	ACTF.Slide = function(t, e, sc) return CFrame.new(0, -0.3 * sc * e, 0) * CFrame.Angles(-1.2 * e, math.sin(t * TAU * 3) * 0.1 * e, 0), 1, 1 end
-	ACTF.Shiver = function(t, e, sc) return CFrame.Angles(0, 0, math.sin(t * TAU * 12) * 0.12 * e), 1 - 0.05 * e, 1 end
-	ACTF.HeadTurn = function(t, e, sc) return CFrame.Angles(0, 1.4 * math.sin(t * math.pi) ^ 0.4, 0), 1, 1 end
-	ACTF.FlyUp = function(t, e, sc) return CFrame.new(0, e * 3 * sc + math.sin(t * TAU * 6) * 0.1 * sc, 0) * CFrame.Angles(0, 0, math.sin(t * TAU * 2) * 0.15), 1, 1 end
-	ACTF.Loop = function(t, e, sc)
-		return CFrame.new(0, e * 3 * sc, 0) * CFrame.Angles(0, t * TAU, 0) * CFrame.new(2.2 * sc * e, 0, 0) * CFrame.Angles(0, 0, -0.4 * e), 1, 1
+	ACTF.Slide = function(t, e, sc)
+		return CFrame.new(0, -0.3 * sc * e, 0) * CFrame.Angles(-1.2 * e, math.sin(t * TAU * 3) * 0.1 * e, 0), 1, 1
 	end
-	ACTF.Peck = function(t, e, sc) return CFrame.Angles(-0.5 * math.abs(math.sin(t * TAU * 2)), 0, 0), 1, 1 end
-	ACTF.Rear = function(t, e, sc) return backPivot(sc, 0.9 * e), 1 + 0.05 * e, 1 end
-	ACTF.Prance = function(t, e, sc) return CFrame.new(0, math.abs(math.sin(t * TAU * 2)) * 0.8 * sc, 0) * CFrame.Angles(math.sin(t * TAU * 4) * 0.15, 0, 0), 1, 1 end
-	ACTF.BarrelRoll = function(t, e, sc) return CFrame.new(0, e * sc, 0) * CFrame.Angles(0, 0, t * TAU), 1, 1 end
-	ACTF.Roar = function(t, e, sc) return CFrame.Angles(0.45 * e, 0, 0), 1 + 0.12 * e, 1 end
-	ACTF.Swoop = function(t, e, sc) return CFrame.new(0, -e * 1.0 * sc, -e * 1.5 * sc) * CFrame.Angles(-math.sin(t * TAU) * 0.4, 0, 0), 1, 1 end
+	ACTF.Shiver = function(t, e, sc)
+		return CFrame.Angles(0, 0, math.sin(t * TAU * 12) * 0.12 * e), 1 - 0.05 * e, 1
+	end
+	ACTF.HeadTurn = function(t, e, sc)
+		return CFrame.Angles(0, 1.4 * math.sin(t * math.pi) ^ 0.4, 0), 1, 1
+	end
+	ACTF.FlyUp = function(t, e, sc)
+		return CFrame.new(0, e * 3 * sc + math.sin(t * TAU * 6) * 0.1 * sc, 0) * CFrame.Angles(
+			0,
+			0,
+			math.sin(t * TAU * 2) * 0.15
+		),
+			1,
+			1
+	end
+	ACTF.Loop = function(t, e, sc)
+		return CFrame.new(0, e * 3 * sc, 0)
+			* CFrame.Angles(0, t * TAU, 0)
+			* CFrame.new(2.2 * sc * e, 0, 0)
+			* CFrame.Angles(0, 0, -0.4 * e),
+			1,
+			1
+	end
+	ACTF.Peck = function(t, e, sc)
+		return CFrame.Angles(-0.5 * math.abs(math.sin(t * TAU * 2)), 0, 0), 1, 1
+	end
+	ACTF.Rear = function(t, e, sc)
+		return backPivot(sc, 0.9 * e), 1 + 0.05 * e, 1
+	end
+	ACTF.Prance = function(t, e, sc)
+		return CFrame.new(0, math.abs(math.sin(t * TAU * 2)) * 0.8 * sc, 0) * CFrame.Angles(
+			math.sin(t * TAU * 4) * 0.15,
+			0,
+			0
+		),
+			1,
+			1
+	end
+	ACTF.BarrelRoll = function(t, e, sc)
+		return CFrame.new(0, e * sc, 0) * CFrame.Angles(0, 0, t * TAU), 1, 1
+	end
+	ACTF.Roar = function(t, e, sc)
+		return CFrame.Angles(0.45 * e, 0, 0), 1 + 0.12 * e, 1
+	end
+	ACTF.Swoop = function(t, e, sc)
+		return CFrame.new(0, -e * 1.0 * sc, -e * 1.5 * sc) * CFrame.Angles(-math.sin(t * TAU) * 0.4, 0, 0), 1, 1
+	end
 	local MESH_ACTS = {
-		Dog = {{"Sit", 1.8}, {"Shake", 1.0}, {"Zoomies", 1.4}},
-		Cat = {{"Stretch", 1.8}, {"Groom", 1.6}, {"Pounce", 1.0}},
-		Fox = {{"MousePounce", 1.3}, {"TailChase", 1.5}},
-		Wolf = {{"Howl", 2.0}, {"Shake", 1.0}},
-		Bear = {{"StandUp", 2.0}, {"Sit", 1.8}},
-		Bunny = {{"Binky", 0.9}, {"Twitch", 1.2}},
-		Slime = {{"Melt", 1.8}, {"BigBounce", 1.5}},
-		Penguin = {{"Slide", 1.8}, {"Shiver", 1.0}},
-		Owl = {{"HeadTurn", 1.6}, {"FlyUp", 2.0}},
-		Bird = {{"FlyUp", 1.6}, {"Peck", 1.0}},
-		Unicorn = {{"Rear", 1.6}, {"Prance", 1.4}},
-		Dragon = {{"BarrelRoll", 1.4}, {"Roar", 1.6}, {"Swoop", 1.8}, {"FlyUp", 2.0}},
-		Phoenix = {{"Loop", 2.0}, {"BarrelRoll", 1.4}, {"Swoop", 1.8}},
+		Dog = { { "Sit", 1.8 }, { "Shake", 1.0 }, { "Zoomies", 1.4 } },
+		Cat = { { "Stretch", 1.8 }, { "Groom", 1.6 }, { "Pounce", 1.0 } },
+		Fox = { { "MousePounce", 1.3 }, { "TailChase", 1.5 } },
+		Wolf = { { "Howl", 2.0 }, { "Shake", 1.0 } },
+		Bear = { { "StandUp", 2.0 }, { "Sit", 1.8 } },
+		Bunny = { { "Binky", 0.9 }, { "Twitch", 1.2 } },
+		Slime = { { "Melt", 1.8 }, { "BigBounce", 1.5 } },
+		Penguin = { { "Slide", 1.8 }, { "Shiver", 1.0 } },
+		Owl = { { "HeadTurn", 1.6 }, { "FlyUp", 2.0 } },
+		Bird = { { "FlyUp", 1.6 }, { "Peck", 1.0 } },
+		Unicorn = { { "Rear", 1.6 }, { "Prance", 1.4 } },
+		Dragon = { { "BarrelRoll", 1.4 }, { "Roar", 1.6 }, { "Swoop", 1.8 }, { "FlyUp", 2.0 } },
+		Phoenix = { { "Loop", 2.0 }, { "BarrelRoll", 1.4 }, { "Swoop", 1.8 } },
 	}
-	local ACT_EMOJI = {Howl = "🌙", StandUp = "💢", Groom = "💕", Twitch = "❤️", Shiver = "❄️", HeadTurn = "❓", Peck = "🎵", Melt = "💧", Zoomies = "💨", Binky = "✨"}
+	local ACT_EMOJI = {
+		Howl = "🌙",
+		StandUp = "💢",
+		Groom = "💕",
+		Twitch = "❤️",
+		Shiver = "❄️",
+		HeadTurn = "❓",
+		Peck = "🎵",
+		Melt = "💧",
+		Zoomies = "💨",
+		Binky = "✨",
+	}
 	local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 	local ELEMENT = {
-		Volcano = {"rbxasset://textures/particles/fire_main.dds", Color3.fromRGB(255, 140, 40)},
-		Frozen = {SPARK, Color3.fromRGB(190, 235, 255)},
-		Storm = {SPARK, Color3.fromRGB(255, 240, 90)}, Thunderstorm = {SPARK, Color3.fromRGB(120, 200, 255)},
-		Cosmic = {SPARK, Color3.fromRGB(190, 140, 255)}, Candy = {SPARK, Color3.fromRGB(255, 150, 210)},
-		Crystal = {SPARK, Color3.fromRGB(140, 255, 240)}, Secret = {SPARK, Color3.fromRGB(255, 70, 90)},
+		Volcano = { "rbxasset://textures/particles/fire_main.dds", Color3.fromRGB(255, 140, 40) },
+		Frozen = { SPARK, Color3.fromRGB(190, 235, 255) },
+		Storm = { SPARK, Color3.fromRGB(255, 240, 90) },
+		Thunderstorm = { SPARK, Color3.fromRGB(120, 200, 255) },
+		Cosmic = { SPARK, Color3.fromRGB(190, 140, 255) },
+		Candy = { SPARK, Color3.fromRGB(255, 150, 210) },
+		Crystal = { SPARK, Color3.fromRGB(140, 255, 240) },
+		Secret = { SPARK, Color3.fromRGB(255, 70, 90) },
 	}
 	local function elementBurst(p)
 		local el, root = ELEMENT[p.Egg or ""], p.Model.PrimaryPart
-		if not el or not root then return end
+		if not el or not root then
+			return
+		end
 		local pe = Instance.new("ParticleEmitter")
 		pe.Texture = el[1]
 		pe.Color = ColorSequence.new(el[2])
@@ -1102,31 +1543,69 @@ task.spawn(function()
 		pe.Rate = 0
 		pe.Parent = root
 		pe:Emit(14)
-		task.delay(1.2, function() pe:Destroy() end)
+		task.delay(1.2, function()
+			pe:Destroy()
+		end)
 	end
 	local function startMeshAct(p, now)
 		local list = MESH_ACTS[p.Kind] or MESH_ACTS.Dog
 		local a = list[rng:NextInteger(1, #list)]
 		p.Act, p.ActLen, p.ActUntil = a[1], a[2], now + a[2]
 		p.Wait = math.max(p.Wait, a[2] + 0.2)
-		if ACT_EMOJI[a[1]] then bubble(p, ACT_EMOJI[a[1]]) end
-		if a[1] == "Roar" then firePuff(p) end
+		if ACT_EMOJI[a[1]] then
+			bubble(p, ACT_EMOJI[a[1]])
+		end
+		if a[1] == "Roar" then
+			firePuff(p)
+		end
 		elementBurst(p)
 	end
-	local FLYERS = {Phoenix = true, Bird = true, Dragon = true}
+	local FLYERS = { Phoenix = true, Bird = true, Dragon = true }
 	-- how fast each kind can turn (radians per second): small quick animals snap round, big flyers swing wide
 	TURN_RATE = TURN_RATE and TURN_RATE or {}
-	for k, v in pairs({Dog = 3.2, Cat = 3.0, Fox = 3.4, Wolf = 2.6, Bear = 1.8, Bunny = 3.6, Slime = 2.4, Penguin = 2.0,
-		Owl = 2.6, Bird = 3.0, Unicorn = 2.4, Dragon = 1.4, Phoenix = 1.6}) do TURN_RATE[k] = v end
+	for k, v in pairs({
+		Dog = 3.2,
+		Cat = 3.0,
+		Fox = 3.4,
+		Wolf = 2.6,
+		Bear = 1.8,
+		Bunny = 3.6,
+		Slime = 2.4,
+		Penguin = 2.0,
+		Owl = 2.6,
+		Bird = 3.0,
+		Unicorn = 2.4,
+		Dragon = 1.4,
+		Phoenix = 1.6,
+	}) do
+		TURN_RATE[k] = v
+	end
 	-- wings: {beats per second-ish, flap size, resting lift}
-	local FLAP = {Dragon = {5, 0.45, 0.12}, Phoenix = {4.2, 0.5, 0.15}, Bird = {16, 0.6, 0.05}, Owl = {14, 0.55, 0}, Unicorn = {3, 0.25, 0.06}}
-	local BUSY = {FlyUp = true, Loop = true, BarrelRoll = true, Swoop = true, Roar = true, Prance = true, Rear = true, HeadTurn = false}
+	local FLAP = {
+		Dragon = { 5, 0.45, 0.12 },
+		Phoenix = { 4.2, 0.5, 0.15 },
+		Bird = { 16, 0.6, 0.05 },
+		Owl = { 14, 0.55, 0 },
+		Unicorn = { 3, 0.25, 0.06 },
+	}
+	local BUSY = {
+		FlyUp = true,
+		Loop = true,
+		BarrelRoll = true,
+		Swoop = true,
+		Roar = true,
+		Prance = true,
+		Rear = true,
+		HeadTurn = false,
+	}
 	local function wingAngle(p, now, amp)
 		local f = FLAP[p.Kind] or FLAP.Unicorn
 		local t = (now + p.Seed) * p.Tempo
 		local busy = p.Act and now < p.ActUntil and BUSY[p.Act]
 		local power = (p.Kind == "Phoenix" or p.Kind == "Dragon") and 1 or amp
-		if busy then power = 1.3 end
+		if busy then
+			power = 1.3
+		end
 		if power < 0.05 then -- folded at rest, with a little ruffle now and then
 			return f[3] + math.max(0, math.sin(t * 0.7)) ^ 8 * 0.35 * math.sin(t * 20)
 		end
@@ -1135,8 +1614,20 @@ task.spawn(function()
 		return f[3] + (s > 0 and s or s * 0.7) * f[2] * power
 	end
 	-- how each kind's legs move: stride size, or "hop" (both legs together, tucked in the air)
-	local LEGS = {Dog = 0.65, Cat = 0.45, Fox = 0.6, Wolf = 0.72, Bear = 0.4, Unicorn = 0.75, Dragon = 0.5, Penguin = 0.3,
-		Bunny = "hop", Bird = "hop", Owl = "hop", Phoenix = 0.25}
+	local LEGS = {
+		Dog = 0.65,
+		Cat = 0.45,
+		Fox = 0.6,
+		Wolf = 0.72,
+		Bear = 0.4,
+		Unicorn = 0.75,
+		Dragon = 0.5,
+		Penguin = 0.3,
+		Bunny = "hop",
+		Bird = "hop",
+		Owl = "hop",
+		Phoenix = 0.25,
+	}
 	local function legAngle(p, l, c, amp)
 		if p.Kind == "Dragon" then
 			-- folded up against the belly in flight: hind legs swept back flat, front legs folded under the chest
@@ -1147,7 +1638,9 @@ task.spawn(function()
 			return -math.abs(math.sin(c * (p.Kind == "Bunny" and 0.9 or 1.3))) * 0.65 * amp * (l.Front and 0.7 or 1)
 		end
 		local a = math.sin(c) * g * amp * l.Phase
-		if p.Kind == "Unicorn" and a > 0 then a *= 1.4 end -- high-stepping prance
+		if p.Kind == "Unicorn" and a > 0 then
+			a *= 1.4
+		end -- high-stepping prance
 		return a
 	end
 	local function animateMesh(p, rootCF, now)
@@ -1174,7 +1667,9 @@ task.spawn(function()
 		end
 		local mesh = p.Mesh
 		local want = Vector3.new(p.MeshSize.X * sxz, p.MeshSize.Y * sy, p.MeshSize.Z * sxz)
-		if (mesh.Size - want).Magnitude > 0.002 * sc then mesh.Size = want end
+		if (mesh.Size - want).Magnitude > 0.002 * sc then
+			mesh.Size = want
+		end
 		local parts, cfs = {}, {}
 		for _, b in ipairs(p.Body) do
 			parts[#parts + 1] = b.Part
@@ -1188,14 +1683,24 @@ task.spawn(function()
 			for _, l in ipairs(p.Legs) do
 				local a = legAngle(p, l, c, amp)
 				parts[#parts + 1] = l.Part
-				cfs[#cfs + 1] = cf * CFrame.new(0, (l.Pivot.Y + sc) * (sy - 1), 0) * CFrame.new(l.Pivot) * CFrame.Angles(a, 0, 0) * CFrame.new(-l.Pivot) * l.Base
+				cfs[#cfs + 1] = cf
+					* CFrame.new(0, (l.Pivot.Y + sc) * (sy - 1), 0)
+					* CFrame.new(l.Pivot)
+					* CFrame.Angles(a, 0, 0)
+					* CFrame.new(-l.Pivot)
+					* l.Base
 			end
 		end
 		if p.Wings and p.Wings[1] then
 			local a = wingAngle(p, now, amp)
 			for _, w in ipairs(p.Wings) do
 				parts[#parts + 1] = w.Part
-				cfs[#cfs + 1] = cf * CFrame.new(0, (w.Pivot.Y + sc) * (sy - 1), 0) * CFrame.new(w.Pivot) * CFrame.Angles(0, 0, a * w.Side) * CFrame.new(-w.Pivot) * w.Base
+				cfs[#cfs + 1] = cf
+					* CFrame.new(0, (w.Pivot.Y + sc) * (sy - 1), 0)
+					* CFrame.new(w.Pivot)
+					* CFrame.Angles(0, 0, a * w.Side)
+					* CFrame.new(-w.Pivot)
+					* w.Base
 			end
 		end
 		parts[#parts + 1] = p.Model.PrimaryPart
@@ -1206,7 +1711,9 @@ task.spawn(function()
 	-- one walk cycle: legs swing in diagonal pairs, feet step, wings flap, tails wag.
 	-- the body stays level (just a tiny bob), so the pets WALK instead of bouncing.
 	local function animate(p, rootCF, now)
-		if p.Mesh then return animateMesh(p, rootCF, now) end
+		if p.Mesh then
+			return animateMesh(p, rootCF, now)
+		end
 		local c, amp, sc = p.Cycle, p.Amp, p.Scale
 		local k = p.Kind
 		local acting = p.Act and now < p.ActUntil
@@ -1217,11 +1724,15 @@ task.spawn(function()
 		elseif k == "Bunny" then
 			rootCF = rootCF * CFrame.new(0, math.abs(math.sin(c * 0.9)) * 0.9 * sc * amp, 0) -- hop hop
 		elseif k == "Slime" then
-			rootCF = rootCF * CFrame.new(0, math.abs(math.sin(c * 1.1)) * 0.7 * sc * math.max(amp, 0.25), 0) * CFrame.Angles(math.sin(c * 2.2) * 0.08, 0, 0) -- boing
+			rootCF = rootCF
+				* CFrame.new(0, math.abs(math.sin(c * 1.1)) * 0.7 * sc * math.max(amp, 0.25), 0)
+				* CFrame.Angles(math.sin(c * 2.2) * 0.08, 0, 0) -- boing
 		elseif k == "Bird" or k == "Owl" then
 			rootCF = rootCF * CFrame.new(0, math.abs(math.sin(c * 1.3)) * 0.45 * sc * amp, 0) -- little hops
 		elseif k == "Unicorn" then
-			rootCF = rootCF * CFrame.new(0, math.abs(math.sin(c)) * 0.25 * sc * amp, 0) * CFrame.Angles(math.sin(c) * 0.06 * amp, 0, 0) -- prance
+			rootCF = rootCF
+				* CFrame.new(0, math.abs(math.sin(c)) * 0.25 * sc * amp, 0)
+				* CFrame.Angles(math.sin(c) * 0.06 * amp, 0, 0) -- prance
 		elseif k == "Cat" then
 			rootCF = rootCF * CFrame.new(0, -0.12 * sc * amp, 0) -- low prowl
 		elseif k == "Penguin" or k == "Bear" then
@@ -1234,7 +1745,9 @@ task.spawn(function()
 			if p.Act == "Sit" then
 				rootCF = rootCF * CFrame.new(0, -0.25 * sc * e, 0.2 * sc * e) * CFrame.Angles(0.35 * e, 0, 0)
 			elseif p.Act == "Pounce" then
-				rootCF = rootCF * CFrame.new(0, math.sin(t * math.pi) * 1.2 * sc, -t * 0.8 * sc) * CFrame.Angles(-0.3 * e, 0, 0)
+				rootCF = rootCF
+					* CFrame.new(0, math.sin(t * math.pi) * 1.2 * sc, -t * 0.8 * sc)
+					* CFrame.Angles(-0.3 * e, 0, 0)
 			elseif p.Act == "Stretch" then
 				rootCF = rootCF * CFrame.Angles(-0.25 * e, 0, 0)
 			elseif p.Act == "Spin" then
@@ -1274,7 +1787,9 @@ task.spawn(function()
 				-- looks around; a wolf howls at the sky
 				local yaw = math.sin(now * 0.7 + p.Seed) * 0.3
 				local pitch = math.sin(now * 1.1 + p.Seed * 2) * 0.06
-				if acting and p.Act == "Howl" then pitch = -0.6 * math.sin(math.clamp(1 - (p.ActUntil - now) / 1.6, 0, 1) * math.pi) end
+				if acting and p.Act == "Howl" then
+					pitch = -0.6 * math.sin(math.clamp(1 - (p.ActUntil - now) / 1.6, 0, 1) * math.pi)
+				end
 				off = CFrame.new(l.Pivot) * CFrame.Angles(pitch, yaw, 0) * CFrame.new(-l.Pivot) * l.Base
 				table.insert(cfs, bodyCF * off)
 			else -- Wag
@@ -1342,18 +1857,31 @@ task.spawn(function()
 					-- pick an idle act now and then while standing still
 					if not moving and now >= p.NextAct then
 						p.NextAct = now + rng:NextNumber(6, 14)
-						if p.Mesh then startMeshAct(p, now) else
-						local acts = {Dog = "Sit", Wolf = "Howl", Fox = "Pounce", Cat = "Stretch", Bunny = "Spin", Slime = "Spin", Bird = "Spin", Owl = "Spin"}
-						if acts[p.Kind] then
-							p.Act, p.ActUntil = acts[p.Kind], now + 1.6
-							p.Wait = math.max(p.Wait, 1.8)
-							if p.Act == "Howl" then bubble(p, "🌙") end
-						end
+						if p.Mesh then
+							startMeshAct(p, now)
+						else
+							local acts = {
+								Dog = "Sit",
+								Wolf = "Howl",
+								Fox = "Pounce",
+								Cat = "Stretch",
+								Bunny = "Spin",
+								Slime = "Spin",
+								Bird = "Spin",
+								Owl = "Spin",
+							}
+							if acts[p.Kind] then
+								p.Act, p.ActUntil = acts[p.Kind], now + 1.6
+								p.Wait = math.max(p.Wait, 1.8)
+								if p.Act == "Howl" then
+									bubble(p, "🌙")
+								end
+							end
 						end
 					end
 					if now >= p.NextBubble then
 						p.NextBubble = now + rng:NextNumber(9, 22)
-						local list = {"😃", "❤️", "😊", "✨", "😋", "🎵", "😴", "🥰"}
+						local list = { "😃", "❤️", "😊", "✨", "😋", "🎵", "😴", "🥰" }
 						bubble(p, list[rng:NextInteger(1, #list)])
 					end
 					if p.Kind == "Dragon" and now >= p.NextPuff then
@@ -1381,10 +1909,20 @@ task.spawn(function()
 		local left = (GameState:GetAttribute("DayEnds") or now) - now
 		local goal
 		if night then
-			goal = {ClockTime = 0.5, Brightness = 1.2, OutdoorAmbient = Color3.fromRGB(120, 125, 170), Ambient = Color3.fromRGB(90, 90, 130)}
+			goal = {
+				ClockTime = 0.5,
+				Brightness = 1.2,
+				OutdoorAmbient = Color3.fromRGB(120, 125, 170),
+				Ambient = Color3.fromRGB(90, 90, 130),
+			}
 		else
-			local p = math.clamp(1 - left / dayLen, 0, 1)   -- 0 morning .. 1 sunset
-			goal = {ClockTime = 7.5 + p * 10.5, Brightness = 3 - math.max(0, p - 0.85) * 6, OutdoorAmbient = Color3.fromRGB(165, 165, 172), Ambient = Color3.fromRGB(95, 95, 105)}
+			local p = math.clamp(1 - left / dayLen, 0, 1) -- 0 morning .. 1 sunset
+			goal = {
+				ClockTime = 7.5 + p * 10.5,
+				Brightness = 3 - math.max(0, p - 0.85) * 6,
+				OutdoorAmbient = Color3.fromRGB(165, 165, 172),
+				Ambient = Color3.fromRGB(95, 95, 105),
+			}
 		end
 		if wasNight and not night then
 			Lighting.ClockTime = 6.5 -- sunrise: jump the clock forward instead of spinning backwards
@@ -1400,10 +1938,14 @@ end)
 -- =====================================================================
 task.spawn(function()
 	local stages = workspace:WaitForChild("Stages", 30)
-	if not stages then return end
+	if not stages then
+		return
+	end
 	local function puff(g)
 		local root = g.PrimaryPart
-		if not root then return end
+		if not root then
+			return
+		end
 		local h = (g:GetAttribute("Height") or 12)
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "Zzz"
@@ -1425,17 +1967,33 @@ task.spawn(function()
 		l.Parent = bb
 		bb.Parent = root
 		local drift = Vector3.new(math.random(10, 25) / 10, 5, 0)
-		TweenService:Create(bb, TweenInfo.new(2.4, Enum.EasingStyle.Sine), {StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + drift, Size = UDim2.fromOffset(70, 70)}):Play()
-		TweenService:Create(l, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {TextTransparency = 1}):Play()
-		TweenService:Create(st, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Transparency = 1}):Play()
-		task.delay(2.5, function() bb:Destroy() end)
+		TweenService:Create(
+			bb,
+			TweenInfo.new(2.4, Enum.EasingStyle.Sine),
+			{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + drift, Size = UDim2.fromOffset(70, 70) }
+		):Play()
+		TweenService
+			:Create(l, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 })
+			:Play()
+		TweenService
+			:Create(st, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 })
+			:Play()
+		task.delay(2.5, function()
+			bb:Destroy()
+		end)
 	end
 	while true do
 		task.wait(0.9)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		for _, sf in ipairs(stages:GetChildren()) do
 			local g = sf:FindFirstChild("Guardian")
-			if g and g:GetAttribute("Asleep") and g.PrimaryPart and root and (g.PrimaryPart.Position - root.Position).Magnitude < 200 then
+			if
+				g
+				and g:GetAttribute("Asleep")
+				and g.PrimaryPart
+				and root
+				and (g.PrimaryPart.Position - root.Position).Magnitude < 200
+			then
 				puff(g)
 			end
 		end

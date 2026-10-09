@@ -15,7 +15,9 @@ EggVisual.Extra = {}
 
 function EggVisual.Colors(eggKey)
 	local egg = Config.Eggs[eggKey] or EggVisual.Extra[eggKey]
-	if not egg then return Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150) end
+	if not egg then
+		return Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150)
+	end
 	return egg.Color, egg.Spots
 end
 
@@ -34,7 +36,9 @@ function EggVisual.Build(eggKey, sizeKey, scaleMul)
 			p.CanCollide = false
 			p.CanQuery = false
 			p.CanTouch = false
-			if not tpl then p.Color = (p.Name == "Spot") and spot or base end
+			if not tpl then
+				p.Color = (p.Name == "Spot") and spot or base
+			end
 		end
 	end
 	m:ScaleTo(EggVisual.BaseScale * size.Scale * (scaleMul or 1))

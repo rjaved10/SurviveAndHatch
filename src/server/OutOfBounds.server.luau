@@ -18,7 +18,9 @@ local function nearestInside(p)
 			local c = box.Position
 			local q = Vector3.new(math.clamp(p.X, c.X - h.X, c.X + h.X), 0, math.clamp(p.Z, c.Z - h.Z, c.Z + h.Z))
 			local d = (q - Vector3.new(p.X, 0, p.Z)).Magnitude
-			if not bd or d < bd then best, bd = q, d end
+			if not bd or d < bd then
+				best, bd = q, d
+			end
 		end
 	end
 	return best
@@ -36,12 +38,15 @@ while true do
 			local p = root.Position
 			local ok = false
 			for _, box in ipairs(bounds:GetChildren()) do
-				if box:IsA("BasePart") and inside(box, p) then ok = true break end
+				if box:IsA("BasePart") and inside(box, p) then
+					ok = true
+					break
+				end
 			end
 			if not ok then
 				local q = nearestInside(p)
 				if q then
-					params.FilterDescendantsInstances = {char, bounds}
+					params.FilterDescendantsInstances = { char, bounds }
 					local hit = workspace:Raycast(q + Vector3.new(0, 150, 0), Vector3.new(0, -300, 0), params)
 					local y = hit and hit.Position.Y or 0
 					root.AssemblyLinearVelocity = Vector3.zero

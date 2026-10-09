@@ -8,15 +8,52 @@ UIIcons.Sheet = "rbxassetid://133234066316050"
 UIIcons.Rays = "rbxassetid://82577890953068" -- white sunburst (tint with ImageColor3)
 
 local ORDER = {
-	"basket", "star", "ticket", "cash", "shoe", "clover", "goldenEgg", "chick",
-	"diamond", "eggs", "paw", "magnet", "coin", "bill", "trophy", "potion",
-	"gift", "thunderEgg", "bolt", "thunderPup", "staticKitty", "cloudBunny", "voltWolf", "thunderDragon",
-	"superDragon", "book", "scroll", "gear", "medal", "moneyBag", "sparkles", "lock",
-	"check", "crown", "hourglass", "egg", "calendar", "music", "shield", "arrowUp",
+	"basket",
+	"star",
+	"ticket",
+	"cash",
+	"shoe",
+	"clover",
+	"goldenEgg",
+	"chick",
+	"diamond",
+	"eggs",
+	"paw",
+	"magnet",
+	"coin",
+	"bill",
+	"trophy",
+	"potion",
+	"gift",
+	"thunderEgg",
+	"bolt",
+	"thunderPup",
+	"staticKitty",
+	"cloudBunny",
+	"voltWolf",
+	"thunderDragon",
+	"superDragon",
+	"book",
+	"scroll",
+	"gear",
+	"medal",
+	"moneyBag",
+	"sparkles",
+	"lock",
+	"check",
+	"crown",
+	"hourglass",
+	"egg",
+	"calendar",
+	"music",
+	"shield",
+	"arrowUp",
 	"house",
 }
 local INDEX = {}
-for i, name in ipairs(ORDER) do INDEX[name] = i - 1 end
+for i, name in ipairs(ORDER) do
+	INDEX[name] = i - 1
+end
 UIIcons.Names = ORDER
 
 function UIIcons.rect(name)
@@ -38,7 +75,9 @@ function UIIcons.new(name, props)
 	img.Name = "Icon_" .. name
 	img.BackgroundTransparency = 1
 	UIIcons.apply(img, name)
-	for k, v in pairs(props or {}) do img[k] = v end
+	for k, v in pairs(props or {}) do
+		img[k] = v
+	end
 	return img
 end
 

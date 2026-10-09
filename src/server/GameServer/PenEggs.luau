@@ -50,11 +50,16 @@ return function(Ctx)
 		for _, s in ipairs(spots(pen)) do
 			local ok = true
 			for _, e in ipairs(d.PenEggs) do
-				if (Vector3.new(e.X, 0, e.Z) - s).Magnitude < 5 then ok = false break end
+				if (Vector3.new(e.X, 0, e.Z) - s).Magnitude < 5 then
+					ok = false
+					break
+				end
 			end
 			if ok then
 				local dist = want and (s - want).Magnitude or (s.Magnitude + math.random())
-				if dist < bestD then best, bestD = s, dist end
+				if dist < bestD then
+					best, bestD = s, dist
+				end
 			end
 		end
 		return best
@@ -77,7 +82,9 @@ return function(Ctx)
 	end
 
 	local function clearVisuals(plr)
-		for _, v in pairs(Visuals[plr] or {}) do v.Model:Destroy() end
+		for _, v in pairs(Visuals[plr] or {}) do
+			v.Model:Destroy()
+		end
 		Visuals[plr] = {}
 	end
 
@@ -111,13 +118,25 @@ return function(Ctx)
 		bb.LightInfluence = 0
 		bb.Parent = anchor
 		local eggDef = Config.Eggs[e.Egg] or EggVisual.Extra[e.Egg]
-		local nameL = label(bb, (e.Size ~= "Small" and (string.upper(e.Size) .. " ") or "") .. (eggDef and eggDef.DisplayName or "Egg"),
-			UDim2.new(1, 0, 0.36, 0), UDim2.new(), eggDef and eggDef.Spots:Lerp(Color3.new(1, 1, 1), 0.3) or Color3.new(1, 1, 1))
+		local nameL = label(
+			bb,
+			(e.Size ~= "Small" and (string.upper(e.Size) .. " ") or "") .. (eggDef and eggDef.DisplayName or "Egg"),
+			UDim2.new(1, 0, 0.36, 0),
+			UDim2.new(),
+			eggDef and eggDef.Spots:Lerp(Color3.new(1, 1, 1), 0.3) or Color3.new(1, 1, 1)
+		)
 		local timer = label(bb, "", UDim2.new(1, 0, 0.64, 0), UDim2.fromScale(0, 0.36), Color3.new(1, 1, 1))
 		if (e.Growth or 1) > 1.01 then
 			bb.Size = UDim2.fromOffset(120, 84)
-			nameL.Size, timer.Size, timer.Position = UDim2.new(1, 0, 0.27, 0), UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.27)
-			label(bb, "🌙 x" .. string.format("%.1f", e.Growth) .. " KG", UDim2.new(1, 0, 0.28, 0), UDim2.fromScale(0, 0.72), Color3.fromRGB(190, 160, 255))
+			nameL.Size, timer.Size, timer.Position =
+				UDim2.new(1, 0, 0.27, 0), UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.27)
+			label(
+				bb,
+				"🌙 x" .. string.format("%.1f", e.Growth) .. " KG",
+				UDim2.new(1, 0, 0.28, 0),
+				UDim2.fromScale(0, 0.72),
+				Color3.fromRGB(190, 160, 255)
+			)
 		end
 		local pp = Instance.new("ProximityPrompt")
 		pp.Name = "HatchPrompt"
@@ -129,7 +148,9 @@ return function(Ctx)
 		pp.Enabled = false
 		pp.Parent = anchor
 		pp.Triggered:Connect(function(who)
-			if who == plr then API.open(plr, e.Id) end
+			if who == plr then
+				API.open(plr, e.Id)
+			end
 		end)
 		-- TEND: look after your egg today and it grows tonight (untended eggs don't)
 		local tp = Instance.new("ProximityPrompt")
@@ -143,10 +164,13 @@ return function(Ctx)
 		tp.UIOffset = Vector2.new(0, 70)
 		tp.Enabled = not e.Tended
 		tp.Parent = anchor
-		local tendL = label(bb, "💧 Tended", UDim2.new(1, 0, 0.3, 0), UDim2.fromScale(0, -0.32), Color3.fromRGB(120, 200, 255))
+		local tendL =
+			label(bb, "💧 Tended", UDim2.new(1, 0, 0.3, 0), UDim2.fromScale(0, -0.32), Color3.fromRGB(120, 200, 255))
 		tendL.Visible = e.Tended == true
 		tp.Triggered:Connect(function(who)
-			if who ~= plr or e.Tended then return end
+			if who ~= plr or e.Tended then
+				return
+			end
 			e.Tended = true
 			tp.Enabled = false
 			tendL.Visible = true
@@ -154,7 +178,7 @@ return function(Ctx)
 			notify(plr, "💧 Egg tended! It will grow tonight.", "good")
 		end)
 		m.Parent = pen.Model
-		return {Model = m, Timer = timer, Prompt = pp, Tend = tp, Entry = e, Egg = egg}
+		return { Model = m, Timer = timer, Prompt = pp, Tend = tp, Entry = e, Egg = egg }
 	end
 
 	-- (re)draw every egg on a player's pen floor
@@ -162,7 +186,9 @@ return function(Ctx)
 		local pen = PenOf[plr]
 		local d = Data[plr]
 		clearVisuals(plr)
-		if not pen or not d or not pen.Center then return end
+		if not pen or not d or not pen.Center then
+			return
+		end
 		for _, e in ipairs(d.PenEggs) do
 			-- keep eggs inside the pen even if it was bigger before
 			local half = pen.Size / 2 - 3
@@ -191,17 +217,36 @@ return function(Ctx)
 	local function place(plr, key, want)
 		local d = Data[plr]
 		local pen = PenOf[plr]
-		if not d or not pen then return false end
-		if type(key) ~= "string" or (d.EggInv[key] or 0) <= 0 then return false, "You don't have that egg!" end
+		if not d or not pen then
+			return false
+		end
+		if type(key) ~= "string" or (d.EggInv[key] or 0) <= 0 then
+			return false, "You don't have that egg!"
+		end
 		local eggKey, sizeKey = splitKey(key)
-		if not (Config.Eggs[eggKey] or EggVisual.Extra[eggKey]) then return false end
-		if #d.PenEggs >= API.maxFloor(d) then return false, "Your pen floor is full! Hatch some eggs or upgrade your pen." end
+		if not (Config.Eggs[eggKey] or EggVisual.Extra[eggKey]) then
+			return false
+		end
+		if #d.PenEggs >= API.maxFloor(d) then
+			return false, "Your pen floor is full! Hatch some eggs or upgrade your pen."
+		end
 		local spot = freeSpot(plr, pen, want)
-		if not spot then return false, "No room on your pen floor!" end
+		if not spot then
+			return false, "No room on your pen floor!"
+		end
 		d.EggInv[key] -= 1
-		if d.EggInv[key] <= 0 then d.EggInv[key] = nil end
+		if d.EggInv[key] <= 0 then
+			d.EggInv[key] = nil
+		end
 		d.NextEggId = (d.NextEggId or 0) + 1
-		local e = {Id = d.NextEggId, Egg = eggKey, Size = sizeKey, Ready = os.time() + growTime(plr, eggKey, sizeKey), X = spot.X, Z = spot.Z}
+		local e = {
+			Id = d.NextEggId,
+			Egg = eggKey,
+			Size = sizeKey,
+			Ready = os.time() + growTime(plr, eggKey, sizeKey),
+			X = spot.X,
+			Z = spot.Z,
+		}
 		table.insert(d.PenEggs, e)
 		Visuals[plr] = Visuals[plr] or {}
 		local v = makeVisual(plr, pen, e)
@@ -213,20 +258,30 @@ return function(Ctx)
 			local t0 = os.clock()
 			while os.clock() - t0 < 0.35 do
 				local a = (os.clock() - t0) / 0.35
-				if v.Egg.Parent then v.Egg:PivotTo(piv + Vector3.new(0, 5 * (1 - a * a), 0)) end
+				if v.Egg.Parent then
+					v.Egg:PivotTo(piv + Vector3.new(0, 5 * (1 - a * a), 0))
+				end
 				task.wait()
 			end
-			if v.Egg.Parent then v.Egg:PivotTo(piv) end
+			if v.Egg.Parent then
+				v.Egg:PivotTo(piv)
+			end
 		end)
 		API.tick(plr)
-		if d.Tutorial == 3 then d.Tutorial = 4 end
+		if d.Tutorial == 3 then
+			d.Tutorial = 4
+		end
 		return true
 	end
 
 	PlaceFn.OnServerInvoke = function(plr, key, worldPos)
 		local pen = PenOf[plr]
-		if not pen then return false end
-		if not Ctx.inOwnPen(plr, 6) then return false, "Go to your pen (the one with the 🏠) to place eggs!" end
+		if not pen then
+			return false
+		end
+		if not Ctx.inOwnPen(plr, 6) then
+			return false, "Go to your pen (the one with the 🏠) to place eggs!"
+		end
 		local want = nil
 		if typeof(worldPos) == "Vector3" then
 			local rel = worldPos - pen.Center
@@ -245,20 +300,30 @@ return function(Ctx)
 
 	GrowAllFn.OnServerInvoke = function(plr)
 		local d = Data[plr]
-		if not d or not PenOf[plr] then return false end
+		if not d or not PenOf[plr] then
+			return false
+		end
 		local n = 0
 		local keys = {}
-		for k, c in pairs(d.EggInv) do if c > 0 then table.insert(keys, k) end end
+		for k, c in pairs(d.EggInv) do
+			if c > 0 then
+				table.insert(keys, k)
+			end
+		end
 		table.sort(keys)
 		for _, k in ipairs(keys) do
 			while (d.EggInv[k] or 0) > 0 and #d.PenEggs < API.maxFloor(d) do
-				if not place(plr, k, nil) then break end
+				if not place(plr, k, nil) then
+					break
+				end
 				n += 1
 			end
 		end
 		Ctx.sync(plr)
 		if n == 0 then
-			return false, #d.PenEggs >= API.maxFloor(d) and "Your pen floor is full!" or "No eggs to grow - get some from the stages!"
+			return false,
+				#d.PenEggs >= API.maxFloor(d) and "Your pen floor is full!"
+					or "No eggs to grow - get some from the stages!"
 		end
 		return true, "🥚 " .. n .. " egg" .. (n == 1 and "" or "s") .. " placed in your pen!"
 	end
@@ -266,10 +331,14 @@ return function(Ctx)
 	-- hatch: the pet goes to your inventory (and into your pen if there's room)
 	function API.open(plr, id)
 		local d = Data[plr]
-		if not d or busy[plr] then return false end
+		if not d or busy[plr] then
+			return false
+		end
 		for i, e in ipairs(d.PenEggs) do
 			if e.Id == id then
-				if os.time() < e.Ready then return false, "Not ready yet!" end
+				if os.time() < e.Ready then
+					return false, "Not ready yet!"
+				end
 				busy[plr] = true
 				table.remove(d.PenEggs, i)
 				local v = Visuals[plr] and Visuals[plr][id]
@@ -278,27 +347,39 @@ return function(Ctx)
 					v.Model:Destroy()
 				end
 				Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
-				if d.Tutorial == 4 then d.Tutorial = 5 Ctx.sync(plr) end
-				task.delay(0.5, function() busy[plr] = nil end)
+				if d.Tutorial == 4 then
+					d.Tutorial = 5
+					Ctx.sync(plr)
+				end
+				task.delay(0.5, function()
+					busy[plr] = nil
+				end)
 				return true
 			end
 		end
 		return false
 	end
 	OpenFn.OnServerInvoke = function(plr, id)
-		if type(id) ~= "number" then return false end
+		if type(id) ~= "number" then
+			return false
+		end
 		return API.open(plr, id)
 	end
 
 	-- remove one egg (stealing) and hand back its entry
 	function API.takeEntry(owner, id)
 		local d = Data[owner]
-		if not d then return nil end
+		if not d then
+			return nil
+		end
 		for i, e in ipairs(d.PenEggs) do
 			if e.Id == id then
 				table.remove(d.PenEggs, i)
 				local v = Visuals[owner] and Visuals[owner][id]
-				if v then Visuals[owner][id] = nil v.Model:Destroy() end
+				if v then
+					Visuals[owner][id] = nil
+					v.Model:Destroy()
+				end
 				return e
 			end
 		end
@@ -307,7 +388,9 @@ return function(Ctx)
 	function API.addEntry(owner, e)
 		local d = Data[owner]
 		local pen = PenOf[owner]
-		if not d then return end
+		if not d then
+			return
+		end
 		table.insert(d.PenEggs, e)
 		if pen then
 			Visuals[owner] = Visuals[owner] or {}
@@ -338,7 +421,17 @@ return function(Ctx)
 				end
 				API.refresh(plr)
 				if grew > 0 then
-					notify(plr, "🌙 " .. grew .. " tended egg" .. (grew == 1 and "" or "s") .. " grew overnight! Biggest is now x" .. string.format("%.1f", best) .. " KG.", "legendary")
+					notify(
+						plr,
+						"🌙 "
+							.. grew
+							.. " tended egg"
+							.. (grew == 1 and "" or "s")
+							.. " grew overnight! Biggest is now x"
+							.. string.format("%.1f", best)
+							.. " KG.",
+						"legendary"
+					)
 				elseif missed > 0 then
 					notify(plr, "💧 Tend your pen eggs during the day so they grow at night!", "hint")
 				end
@@ -356,7 +449,9 @@ return function(Ctx)
 		while true do
 			task.wait(1)
 			for plr in pairs(Visuals) do
-				if plr.Parent then API.tick(plr) end
+				if plr.Parent then
+					API.tick(plr)
+				end
 			end
 		end
 	end)

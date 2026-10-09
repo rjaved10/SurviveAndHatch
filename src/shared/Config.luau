@@ -11,53 +11,120 @@ Config.GameName = "Survive & Hatch!"
 -- Robux (create these at create.roblox.com > your game > Monetization)
 -- ---------------------------------------------------------------
 Config.GamePasses = {
-	VIP         = 2005785063, -- 2x Coins, +2 speed, gold VIP tag
-	ExtraPets   = 2006985093, -- equip 2 more pets
-	LuckyEggs   = 2006277058, -- much better odds for rare pets
-	ExtraStorage = 0,         -- +100 pet storage (create the pass and paste its id here)
-	AutoCollect  = 0,         -- pen cash goes straight to you (create the pass and paste its id here)
+	VIP = 2005785063, -- 2x Coins, +2 speed, gold VIP tag
+	ExtraPets = 2006985093, -- equip 2 more pets
+	LuckyEggs = 2006277058, -- much better odds for rare pets
+	ExtraStorage = 0, -- +100 pet storage (create the pass and paste its id here)
+	AutoCollect = 0, -- pen cash goes straight to you (create the pass and paste its id here)
 	-- v17 passes (create them and paste the ids here)
-	Speed2x     = 0,          -- 2x speed from the treadmill
-	Carry2      = 0,          -- carry 2 eggs at once
-	FastHatch   = 0,          -- eggs grow 2x faster in your pen
-	EggLuck     = 0,          -- more Medium/Giant eggs and better pets
+	Speed2x = 0, -- 2x speed from the treadmill
+	Carry2 = 0, -- carry 2 eggs at once
+	FastHatch = 0, -- eggs grow 2x faster in your pen
+	EggLuck = 0, -- more Medium/Giant eggs and better pets
 }
 Config.Products = {
 	-- cash packs (create a developer product for each and paste its id)
-	Coins1         = 0,  -- $10K
-	CoinsSmall     = 0,  -- $50K
-	CoinsMedium    = 0,  -- $150K
-	Coins4         = 0,  -- $500K
-	CoinsLarge     = 0,  -- $1M
-	Coins6         = 0,  -- $5M
+	Coins1 = 0, -- $10K
+	CoinsSmall = 0, -- $50K
+	CoinsMedium = 0, -- $150K
+	Coins4 = 0, -- $500K
+	CoinsLarge = 0, -- $1M
+	Coins6 = 0, -- $5M
 	-- instant treadmill upgrade with Robux (one product per price tier)
-	TreadUp1       = 0,  -- upgrade to level 2-4
-	TreadUp2       = 0,  -- upgrade to level 5-7
-	TreadUp3       = 0,  -- upgrade to level 8-10
-	Revive         = 3716392074, -- come back to life during a round
-	CrystalEgg     = 0,          -- a Crystal Egg (0.5% Crystal Dragon) for Robux - create the product and paste its id
+	TreadUp1 = 0, -- upgrade to level 2-4
+	TreadUp2 = 0, -- upgrade to level 5-7
+	TreadUp3 = 0, -- upgrade to level 8-10
+	Revive = 3716392074, -- come back to life during a round
+	CrystalEgg = 0, -- a Crystal Egg (0.5% Crystal Dragon) for Robux - create the product and paste its id
 }
 
 Config.PassInfo = {
-	{Key = "VIP",         Icon = "💎", Title = "VIP",          Desc = "2x Cash forever, +2 speed and a VIP tag", Color = Color3.fromRGB(80, 200, 255)},
-	{Key = "ExtraPets",   Icon = "🐾", Title = "+2 Pen Slots", Desc = "2 more pets earn cash in your pen",       Color = Color3.fromRGB(255, 140, 60)},
-	{Key = "ExtraStorage", Icon = "📦", Title = "+100 Storage", Desc = "Keep 100 more pets",                     Color = Color3.fromRGB(170, 120, 255)},
-	{Key = "AutoCollect", Icon = "🧲", Title = "Auto Collect", Desc = "Pen cash goes straight to you",           Color = Color3.fromRGB(90, 220, 120)},
-	{Key = "LuckyEggs",   Icon = "🍀", Title = "Lucky Eggs",   Desc = "3x Legendary and 4x Mythic hatch chance",        Color = Color3.fromRGB(80, 210, 110)},
-	{Key = "Speed2x",     Icon = "👟", Title = "2x Speed Training", Desc = "Every treadmill step gives double speed", Color = Color3.fromRGB(80, 170, 255)},
-	{Key = "Carry2",      Icon = "🥚", Title = "Carry 2 Eggs", Desc = "Hold two eggs at once",                    Color = Color3.fromRGB(255, 200, 60)},
-	{Key = "FastHatch",   Icon = "⏩", Title = "Faster Hatching", Desc = "Eggs in your pen grow 2x faster",          Color = Color3.fromRGB(255, 120, 200)},
-	{Key = "EggLuck",     Icon = "🌟", Title = "Egg Luck",     Desc = "Bigger eggs in nests and luckier hatches",    Color = Color3.fromRGB(170, 120, 255)},
+	{
+		Key = "VIP",
+		Icon = "💎",
+		Title = "VIP",
+		Desc = "2x Cash forever, +2 speed and a VIP tag",
+		Color = Color3.fromRGB(80, 200, 255),
+	},
+	{
+		Key = "ExtraPets",
+		Icon = "🐾",
+		Title = "+2 Pen Slots",
+		Desc = "2 more pets earn cash in your pen",
+		Color = Color3.fromRGB(255, 140, 60),
+	},
+	{
+		Key = "ExtraStorage",
+		Icon = "📦",
+		Title = "+100 Storage",
+		Desc = "Keep 100 more pets",
+		Color = Color3.fromRGB(170, 120, 255),
+	},
+	{
+		Key = "AutoCollect",
+		Icon = "🧲",
+		Title = "Auto Collect",
+		Desc = "Pen cash goes straight to you",
+		Color = Color3.fromRGB(90, 220, 120),
+	},
+	{
+		Key = "LuckyEggs",
+		Icon = "🍀",
+		Title = "Lucky Eggs",
+		Desc = "3x Legendary and 4x Mythic hatch chance",
+		Color = Color3.fromRGB(80, 210, 110),
+	},
+	{
+		Key = "Speed2x",
+		Icon = "👟",
+		Title = "2x Speed Training",
+		Desc = "Every treadmill step gives double speed",
+		Color = Color3.fromRGB(80, 170, 255),
+	},
+	{
+		Key = "Carry2",
+		Icon = "🥚",
+		Title = "Carry 2 Eggs",
+		Desc = "Hold two eggs at once",
+		Color = Color3.fromRGB(255, 200, 60),
+	},
+	{
+		Key = "FastHatch",
+		Icon = "⏩",
+		Title = "Faster Hatching",
+		Desc = "Eggs in your pen grow 2x faster",
+		Color = Color3.fromRGB(255, 120, 200),
+	},
+	{
+		Key = "EggLuck",
+		Icon = "🌟",
+		Title = "Egg Luck",
+		Desc = "Bigger eggs in nests and luckier hatches",
+		Color = Color3.fromRGB(170, 120, 255),
+	},
 }
 -- Robux prices shown in the shop (set the SAME prices on the Creator Dashboard).
 -- Once a pass/product id is filled in, the real price from Roblox is shown instead.
 Config.Prices = {
 	-- gamepasses
-	Speed2x = 199, Carry2 = 149, FastHatch = 249, EggLuck = 299, VIP = 399, ExtraPets = 249, AutoCollect = 149,
+	Speed2x = 199,
+	Carry2 = 149,
+	FastHatch = 249,
+	EggLuck = 299,
+	VIP = 399,
+	ExtraPets = 249,
+	AutoCollect = 149,
 	-- cash packs (bigger packs = more cash per Robux)
-	Coins1 = 25, CoinsSmall = 99, CoinsMedium = 249, Coins4 = 599, CoinsLarge = 999, Coins6 = 3999,
+	Coins1 = 25,
+	CoinsSmall = 99,
+	CoinsMedium = 249,
+	Coins4 = 599,
+	CoinsLarge = 999,
+	Coins6 = 3999,
 	-- instant treadmill upgrade
-	TreadUp1 = 29, TreadUp2 = 79, TreadUp3 = 149,
+	TreadUp1 = 29,
+	TreadUp2 = 79,
+	TreadUp3 = 149,
 }
 -- which treadmill product upgrades you TO this level
 function Config.TreadProductFor(level)
@@ -65,104 +132,154 @@ function Config.TreadProductFor(level)
 end
 Config.ProductInfo = {
 	-- fixed cash per Robux pack (Base = exact $ the player gets)
-	{Key = "Coins1",      Icon = "💵", Title = "Pocket Cash", Base = 10000},
-	{Key = "CoinsSmall",  Icon = "💵", Title = "Small Cash",  Base = 50000},
-	{Key = "CoinsMedium", Icon = "💵", Title = "Big Cash",    Base = 150000},
-	{Key = "Coins4",      Icon = "💵", Title = "Mega Cash",   Base = 500000},
-	{Key = "CoinsLarge",  Icon = "💵", Title = "Huge Cash",   Base = 1000000},
-	{Key = "Coins6",      Icon = "💵", Title = "Insane Cash", Base = 5000000},
+	{ Key = "Coins1", Icon = "💵", Title = "Pocket Cash", Base = 10000 },
+	{ Key = "CoinsSmall", Icon = "💵", Title = "Small Cash", Base = 50000 },
+	{ Key = "CoinsMedium", Icon = "💵", Title = "Big Cash", Base = 150000 },
+	{ Key = "Coins4", Icon = "💵", Title = "Mega Cash", Base = 500000 },
+	{ Key = "CoinsLarge", Icon = "💵", Title = "Huge Cash", Base = 1000000 },
+	{ Key = "Coins6", Icon = "💵", Title = "Insane Cash", Base = 5000000 },
 }
 
 -- ---------------------------------------------------------------
 -- Rounds
 -- ---------------------------------------------------------------
-Config.IntermissionTime  = 75    -- lobby time: hatch eggs, do quests, vote
-Config.ExploreTime       = 15    -- players look around the map first
-Config.WarningTime       = 15    -- clues about the coming disaster
-Config.RoundTime         = 90    -- how long you must survive
-Config.DoubleExtraTime   = 20    -- extra seconds on DOUBLE DISASTER rounds
-Config.ReviveGrace       = 15    -- if the LAST player dies, they get this long to revive
-Config.DoubleChance      = 0.18  -- chance of a DOUBLE DISASTER round
-Config.MinPlayers        = 1
-Config.ArenaRadius       = 175   -- swim this far from the arena centre = eliminated
-Config.SurviveCoinsBase  = 60
-Config.SurviveCoinsTier  = 30    -- extra coins per disaster tier
-Config.ConsolationCoins  = 10
-Config.StreakBonusPer    = 0.05  -- +5% coins per win streak
-Config.StreakBonusMax    = 1.0   -- capped at +100%
-Config.StreakEggBonusAt  = 10    -- streak 10+ = egg one tier better
-Config.PremiumBonus      = 1.1   -- Roblox Premium players get +10% coins
+Config.IntermissionTime = 75 -- lobby time: hatch eggs, do quests, vote
+Config.ExploreTime = 15 -- players look around the map first
+Config.WarningTime = 15 -- clues about the coming disaster
+Config.RoundTime = 90 -- how long you must survive
+Config.DoubleExtraTime = 20 -- extra seconds on DOUBLE DISASTER rounds
+Config.ReviveGrace = 15 -- if the LAST player dies, they get this long to revive
+Config.DoubleChance = 0.18 -- chance of a DOUBLE DISASTER round
+Config.MinPlayers = 1
+Config.ArenaRadius = 175 -- swim this far from the arena centre = eliminated
+Config.SurviveCoinsBase = 60
+Config.SurviveCoinsTier = 30 -- extra coins per disaster tier
+Config.ConsolationCoins = 10
+Config.StreakBonusPer = 0.05 -- +5% coins per win streak
+Config.StreakBonusMax = 1.0 -- capped at +100%
+Config.StreakEggBonusAt = 10 -- streak 10+ = egg one tier better
+Config.PremiumBonus = 1.1 -- Roblox Premium players get +10% coins
 -- ---------------------------------------------------------------
 -- Hatch Town: queue pads + pens
 -- ---------------------------------------------------------------
 -- extra admins (Roblox user ids). The game owner (or group rank 254+) is always admin.
-Config.AdminIds = {3583453329} -- ChaosityOnEverything
+Config.AdminIds = { 3583453329 } -- ChaosityOnEverything
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer
-Config.PadRotate     = 25   -- an empty pad switches to a new map + difficulty this often
+Config.PadRotate = 25 -- an empty pad switches to a new map + difficulty this often
 Config.HardDoubleChance = 0.45 -- HARD pads: chance of a double disaster
-Config.PadWait      = 12   -- seconds a pad waits for more players before starting anyway (so solo players can always play)
-Config.PadFullWait  = 3    -- seconds once a pad is full
-Config.PadFullBonus = {[2] = 0.10, [3] = 0.20, [4] = 0.30, [7] = 0.50} -- extra coins when the pad was full
+Config.PadWait = 12 -- seconds a pad waits for more players before starting anyway (so solo players can always play)
+Config.PadFullWait = 3 -- seconds once a pad is full
+Config.PadFullBonus = { [2] = 0.10, [3] = 0.20, [4] = 0.30, [7] = 0.50 } -- extra coins when the pad was full
 -- every pad plays on its own island out on the sea (several games can run at once)
 -- every queue pad (Easy/Medium/Hard x Solo..Party) has its own arena far out at sea:
 -- 15 spots in a ring 5200 studs from the hub, about 2100 studs apart, so floods,
 -- debris and tall maps never reach the hub or another game
-Config.PadKinds = {"Solo", "Duo", "Trio", "Squad", "Party"}
+Config.PadKinds = { "Solo", "Duo", "Trio", "Squad", "Party" }
 Config.PadIslands = {}
 do
 	local i = 0
-	for _, dk in ipairs({"Easy", "Medium", "Hard"}) do
+	for _, dk in ipairs({ "Easy", "Medium", "Hard" }) do
 		for _, kind in ipairs(Config.PadKinds) do
 			local a = math.rad(i * 24)
-			Config.PadIslands[dk .. kind] = Vector3.new(math.floor(math.sin(a) * 5200), 0, math.floor(-math.cos(a) * 5200))
+			Config.PadIslands[dk .. kind] =
+				Vector3.new(math.floor(math.sin(a) * 5200), 0, math.floor(-math.cos(a) * 5200))
 			i += 1
 		end
 	end
 end
 -- pen levels: how many pets earn money in your pen, a cash multiplier and the price
 Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your pets earn while you're away
-	{Slots = 3,  Mult = 1,    Cost = 0,          Luck = 0,  Offline = 2},
-	{Slots = 4,  Mult = 1.15, Cost = 1000,       Luck = 0,  Offline = 2},
-	{Slots = 5,  Mult = 1.3,  Cost = 5000,       Luck = 2,  Offline = 3},
-	{Slots = 6,  Mult = 1.5,  Cost = 20000,      Luck = 3,  Offline = 3},
-	{Slots = 7,  Mult = 1.7,  Cost = 60000,      Luck = 5,  Offline = 4},
-	{Slots = 8,  Mult = 2.0,  Cost = 150000,     Luck = 6,  Offline = 4},
-	{Slots = 9,  Mult = 2.3,  Cost = 400000,     Luck = 8,  Offline = 5},
-	{Slots = 10, Mult = 2.6,  Cost = 1000000,    Luck = 10, Offline = 6},
-	{Slots = 11, Mult = 3.0,  Cost = 2500000,    Luck = 12, Offline = 7},
-	{Slots = 12, Mult = 3.5,  Cost = 6000000,    Luck = 15, Offline = 8},
-	{Slots = 14, Mult = 4.0,  Cost = 15000000,   Luck = 18, Offline = 10},
-	{Slots = 16, Mult = 5.0,  Cost = 40000000,   Luck = 25, Offline = 12},
+	{ Slots = 3, Mult = 1, Cost = 0, Luck = 0, Offline = 2 },
+	{ Slots = 4, Mult = 1.15, Cost = 1000, Luck = 0, Offline = 2 },
+	{ Slots = 5, Mult = 1.3, Cost = 5000, Luck = 2, Offline = 3 },
+	{ Slots = 6, Mult = 1.5, Cost = 20000, Luck = 3, Offline = 3 },
+	{ Slots = 7, Mult = 1.7, Cost = 60000, Luck = 5, Offline = 4 },
+	{ Slots = 8, Mult = 2.0, Cost = 150000, Luck = 6, Offline = 4 },
+	{ Slots = 9, Mult = 2.3, Cost = 400000, Luck = 8, Offline = 5 },
+	{ Slots = 10, Mult = 2.6, Cost = 1000000, Luck = 10, Offline = 6 },
+	{ Slots = 11, Mult = 3.0, Cost = 2500000, Luck = 12, Offline = 7 },
+	{ Slots = 12, Mult = 3.5, Cost = 6000000, Luck = 15, Offline = 8 },
+	{ Slots = 14, Mult = 4.0, Cost = 15000000, Luck = 18, Offline = 10 },
+	{ Slots = 16, Mult = 5.0, Cost = 40000000, Luck = 25, Offline = 12 },
 }
 -- money a pet makes per second in your pen (better + higher level pets earn more)
 
-
-Config.FriendBoost       = 10    -- +% coins for every friend playing in the same server...
-Config.FriendBoostMax    = 4     -- ...counting up to this many friends (so +40% max)
-Config.DamageScale       = 0.85  -- all disaster damage x this (lower = easier, 1 = full)
-Config.BeginnerWins      = 3     -- players with fewer wins than this...
-Config.BeginnerDamage    = 0.5   -- ...take this much of the damage (beginner shield)
+Config.FriendBoost = 10 -- +% coins for every friend playing in the same server...
+Config.FriendBoostMax = 4 -- ...counting up to this many friends (so +40% max)
+Config.DamageScale = 0.85 -- all disaster damage x this (lower = easier, 1 = full)
+Config.BeginnerWins = 3 -- players with fewer wins than this...
+Config.BeginnerDamage = 0.5 -- ...take this much of the damage (beginner shield)
 
 -- ---------------------------------------------------------------
 -- Maps (each lobby, 3 random maps are put up for a vote)
 -- ---------------------------------------------------------------
 Config.Maps = {
-	Village = {Name = "Sunny Village",  Icon = "🏡", Color = Color3.fromRGB(90, 190, 90),   Desc = "Market square, clock tower, windmill hill and a farm"},
-	Desert  = {Name = "Desert Oasis",   Icon = "🐪", Color = Color3.fromRGB(235, 175, 80),  Desc = "Climb the great pyramid, a bazaar, mesa and oasis"},
-	Frozen  = {Name = "Frozen Peaks",   Icon = "🏔️", Color = Color3.fromRGB(120, 190, 255), Desc = "A huge mountain, cabins and a frozen lake"},
-	City    = {Name = "Downtown",       Icon = "🏙️", Color = Color3.fromRGB(120, 130, 160), Desc = "Skyscrapers, a crane, a mall and Central Park"},
-	Pirate  = {Name = "Pirate Cove",    Icon = "⚓", Color = Color3.fromRGB(60, 170, 200), Desc = "A galleon in the bay, a cannon fort and a lighthouse"},
-	Jungle  = {Name = "Jungle Temple",  Icon = "🌴", Color = Color3.fromRGB(40, 150, 70),   Desc = "A huge temple, treehouses and a waterfall cliff"},
-	Funfair = {Name = "Funfair",        Icon = "🎡", Color = Color3.fromRGB(240, 90, 150),  Desc = "A ferris wheel, coaster and drop tower"},
-	Castle  = {Name = "Castle Keep",    Icon = "🏰", Color = Color3.fromRGB(150, 140, 125), Desc = "Walk the walls, climb the keep, cross the moat"},
-	Sky     = {Name = "Sky Islands",    Icon = "☁️", Color = Color3.fromRGB(150, 210, 255), Desc = "Floating islands linked by bridges"},
-	Cruise  = {Name = "Cruise Ship",    Icon = "🛳️", Color = Color3.fromRGB(70, 150, 230),  Desc = "A giant cruise ship: pool, water slide and funnels"},
+	Village = {
+		Name = "Sunny Village",
+		Icon = "🏡",
+		Color = Color3.fromRGB(90, 190, 90),
+		Desc = "Market square, clock tower, windmill hill and a farm",
+	},
+	Desert = {
+		Name = "Desert Oasis",
+		Icon = "🐪",
+		Color = Color3.fromRGB(235, 175, 80),
+		Desc = "Climb the great pyramid, a bazaar, mesa and oasis",
+	},
+	Frozen = {
+		Name = "Frozen Peaks",
+		Icon = "🏔️",
+		Color = Color3.fromRGB(120, 190, 255),
+		Desc = "A huge mountain, cabins and a frozen lake",
+	},
+	City = {
+		Name = "Downtown",
+		Icon = "🏙️",
+		Color = Color3.fromRGB(120, 130, 160),
+		Desc = "Skyscrapers, a crane, a mall and Central Park",
+	},
+	Pirate = {
+		Name = "Pirate Cove",
+		Icon = "⚓",
+		Color = Color3.fromRGB(60, 170, 200),
+		Desc = "A galleon in the bay, a cannon fort and a lighthouse",
+	},
+	Jungle = {
+		Name = "Jungle Temple",
+		Icon = "🌴",
+		Color = Color3.fromRGB(40, 150, 70),
+		Desc = "A huge temple, treehouses and a waterfall cliff",
+	},
+	Funfair = {
+		Name = "Funfair",
+		Icon = "🎡",
+		Color = Color3.fromRGB(240, 90, 150),
+		Desc = "A ferris wheel, coaster and drop tower",
+	},
+	Castle = {
+		Name = "Castle Keep",
+		Icon = "🏰",
+		Color = Color3.fromRGB(150, 140, 125),
+		Desc = "Walk the walls, climb the keep, cross the moat",
+	},
+	Sky = {
+		Name = "Sky Islands",
+		Icon = "☁️",
+		Color = Color3.fromRGB(150, 210, 255),
+		Desc = "Floating islands linked by bridges",
+	},
+	Cruise = {
+		Name = "Cruise Ship",
+		Icon = "🛳️",
+		Color = Color3.fromRGB(70, 150, 230),
+		Desc = "A giant cruise ship: pool, water slide and funnels",
+	},
 }
-Config.MapOrder = {"Village", "Desert", "Frozen", "City", "Pirate", "Jungle", "Funfair", "Castle", "Sky", "Cruise"}
+Config.MapOrder = { "Village", "Desert", "Frozen", "City", "Pirate", "Jungle", "Funfair", "Castle", "Sky", "Cruise" }
 Config.MapChoices = 3 -- how many maps to vote on each lobby
 Config.VoteStartPercent = 0.75 -- once this share of players has voted, the lobby skips ahead
-Config.VoteStartTime = 5        -- ...to this many seconds left
-Config.VoteMinLobby = 20        -- but the lobby always lasts at least this long (time to hatch eggs and claim quests)
+Config.VoteStartTime = 5 -- ...to this many seconds left
+Config.VoteMinLobby = 20 -- but the lobby always lasts at least this long (time to hatch eggs and claim quests)
 
 -- ---------------------------------------------------------------
 -- Difficulty (picked at random every round)
@@ -171,44 +288,169 @@ Config.VoteMinLobby = 20        -- but the lobby always lasts at least this long
 -- PetXP = multiplier for pet experience
 -- ---------------------------------------------------------------
 Config.Difficulties = {
-	Easy   = {Name = "EASY",   Icon = "🌱", Color = Color3.fromRGB(80, 220, 110), Weight = 35, Damage = 0.7,  Rate = 1.05, Coins = 1,    EggBonus = 0, PetXP = 1},
-	Medium = {Name = "MEDIUM", Icon = "🔥", Color = Color3.fromRGB(255, 160, 50), Weight = 40, Damage = 1.3,  Rate = 1.25, Coins = 1.75, EggBonus = 0, PetXP = 1.5},
-	Hard   = {Name = "HARD",   Icon = "💀", Color = Color3.fromRGB(255, 60, 60),  Weight = 25, Damage = 1.8,  Rate = 1.6,  Coins = 3,    EggBonus = 1, PetXP = 2},
+	Easy = {
+		Name = "EASY",
+		Icon = "🌱",
+		Color = Color3.fromRGB(80, 220, 110),
+		Weight = 35,
+		Damage = 0.7,
+		Rate = 1.05,
+		Coins = 1,
+		EggBonus = 0,
+		PetXP = 1,
+	},
+	Medium = {
+		Name = "MEDIUM",
+		Icon = "🔥",
+		Color = Color3.fromRGB(255, 160, 50),
+		Weight = 40,
+		Damage = 1.3,
+		Rate = 1.25,
+		Coins = 1.75,
+		EggBonus = 0,
+		PetXP = 1.5,
+	},
+	Hard = {
+		Name = "HARD",
+		Icon = "💀",
+		Color = Color3.fromRGB(255, 60, 60),
+		Weight = 25,
+		Damage = 1.8,
+		Rate = 1.6,
+		Coins = 3,
+		EggBonus = 1,
+		PetXP = 2,
+	},
 }
-Config.DifficultyOrder = {"Easy", "Medium", "Hard"}
+Config.DifficultyOrder = { "Easy", "Medium", "Hard" }
 
 -- ---------------------------------------------------------------
 -- Disasters  (Tier decides which egg survivors win)
 -- ---------------------------------------------------------------
 Config.Disasters = {
-	Meteor    = {Name = "Meteor Shower",    Icon = "☄️", Tier = 2, Color = Color3.fromRGB(255, 120, 40),  Tip = "Watch the sky - dodge the red circles!",
-		Hints = {"✨ Strange lights are streaking across the sky...", "🔭 Something big is falling from space..."}, HintFx = {Sound = "Fire"}},
-	Tsunami   = {Name = "Tsunami",          Icon = "🌊", Tier = 2, Color = Color3.fromRGB(60, 160, 255),  Tip = "Climb the tallest building - NOW!",
-		Hints = {"🌊 The sea is pulling away from the beach...", "🐟 Fish are flopping on the sand... the water is coming back BIG!"}, HintFx = {Sound = "Water"}},
-	Tornado   = {Name = "Tornado",          Icon = "🌪️", Tier = 2, Color = Color3.fromRGB(170, 170, 190), Tip = "Keep your distance from the funnel!",
-		Hints = {"🌬️ The wind is picking up...", "🌀 The clouds above are starting to spin..."}, HintFx = {Sound = "Wind", Dark = true}},
-	Quake     = {Name = "Earthquake",       Icon = "💥", Tier = 1, Color = Color3.fromRGB(190, 140, 90),  Tip = "Stay out of buildings and away from cracks!",
-		Hints = {"☕ Cups are rattling on the tables...", "🐕 All the animals are running away..."}, HintFx = {Sound = "Rumble", Shake = true}},
-	Volcano   = {Name = "Volcano Eruption", Icon = "🌋", Tier = 3, Color = Color3.fromRGB(255, 70, 30),   Tip = "Lava is rising - get as high as you can!",
-		Hints = {"♨️ The ground feels really hot...", "💨 Smoke is rising out of the sea..."}, HintFx = {Sound = "Rumble", Shake = true}},
-	Lightning = {Name = "Lightning Storm",  Icon = "⚡", Tier = 2, Color = Color3.fromRGB(255, 235, 90),  Tip = "Keep moving - yellow rings mean a strike!",
-		Hints = {"☁️ Dark clouds are gathering...", "⚡ The air feels charged... your hair is standing up!"}, HintFx = {Sound = "Thunder", Dark = true}},
-	AcidRain  = {Name = "Acid Rain",        Icon = "☣️", Tier = 1, Color = Color3.fromRGB(140, 255, 80),  Tip = "Get under a roof!",
-		Hints = {"🧪 The clouds look... green?", "👃 It smells like chemicals out here..."}, HintFx = {Sound = "Rain", Dark = true}},
-	Blizzard  = {Name = "Blizzard",         Icon = "❄️", Tier = 1, Color = Color3.fromRGB(200, 235, 255), Tip = "Stay near a campfire and dodge icicles!",
-		Hints = {"🥶 It's getting really, really cold...", "❄️ A few snowflakes are starting to fall..."}, HintFx = {Sound = "Wind"}},
-	Sandstorm = {Name = "Sandstorm",        Icon = "🏜️", Tier = 1, Color = Color3.fromRGB(230, 190, 120), Tip = "Hold your ground - don't get blown off!",
-		Hints = {"🏜️ Dust is blowing in from far away...", "😷 It's getting hard to see..."}, HintFx = {Sound = "Wind"}},
-	BlackHole = {Name = "Black Hole",       Icon = "🕳️", Tier = 3, Color = Color3.fromRGB(150, 80, 255),  Tip = "RUN! Don't get pulled in!",
-		Hints = {"🌌 The stars are disappearing one by one...", "🧲 Everything feels... lighter?"}, HintFx = {Sound = "Void", Dark = true}},
+	Meteor = {
+		Name = "Meteor Shower",
+		Icon = "☄️",
+		Tier = 2,
+		Color = Color3.fromRGB(255, 120, 40),
+		Tip = "Watch the sky - dodge the red circles!",
+		Hints = { "✨ Strange lights are streaking across the sky...", "🔭 Something big is falling from space..." },
+		HintFx = { Sound = "Fire" },
+	},
+	Tsunami = {
+		Name = "Tsunami",
+		Icon = "🌊",
+		Tier = 2,
+		Color = Color3.fromRGB(60, 160, 255),
+		Tip = "Climb the tallest building - NOW!",
+		Hints = {
+			"🌊 The sea is pulling away from the beach...",
+			"🐟 Fish are flopping on the sand... the water is coming back BIG!",
+		},
+		HintFx = { Sound = "Water" },
+	},
+	Tornado = {
+		Name = "Tornado",
+		Icon = "🌪️",
+		Tier = 2,
+		Color = Color3.fromRGB(170, 170, 190),
+		Tip = "Keep your distance from the funnel!",
+		Hints = { "🌬️ The wind is picking up...", "🌀 The clouds above are starting to spin..." },
+		HintFx = { Sound = "Wind", Dark = true },
+	},
+	Quake = {
+		Name = "Earthquake",
+		Icon = "💥",
+		Tier = 1,
+		Color = Color3.fromRGB(190, 140, 90),
+		Tip = "Stay out of buildings and away from cracks!",
+		Hints = { "☕ Cups are rattling on the tables...", "🐕 All the animals are running away..." },
+		HintFx = { Sound = "Rumble", Shake = true },
+	},
+	Volcano = {
+		Name = "Volcano Eruption",
+		Icon = "🌋",
+		Tier = 3,
+		Color = Color3.fromRGB(255, 70, 30),
+		Tip = "Lava is rising - get as high as you can!",
+		Hints = { "♨️ The ground feels really hot...", "💨 Smoke is rising out of the sea..." },
+		HintFx = { Sound = "Rumble", Shake = true },
+	},
+	Lightning = {
+		Name = "Lightning Storm",
+		Icon = "⚡",
+		Tier = 2,
+		Color = Color3.fromRGB(255, 235, 90),
+		Tip = "Keep moving - yellow rings mean a strike!",
+		Hints = { "☁️ Dark clouds are gathering...", "⚡ The air feels charged... your hair is standing up!" },
+		HintFx = { Sound = "Thunder", Dark = true },
+	},
+	AcidRain = {
+		Name = "Acid Rain",
+		Icon = "☣️",
+		Tier = 1,
+		Color = Color3.fromRGB(140, 255, 80),
+		Tip = "Get under a roof!",
+		Hints = { "🧪 The clouds look... green?", "👃 It smells like chemicals out here..." },
+		HintFx = { Sound = "Rain", Dark = true },
+	},
+	Blizzard = {
+		Name = "Blizzard",
+		Icon = "❄️",
+		Tier = 1,
+		Color = Color3.fromRGB(200, 235, 255),
+		Tip = "Stay near a campfire and dodge icicles!",
+		Hints = { "🥶 It's getting really, really cold...", "❄️ A few snowflakes are starting to fall..." },
+		HintFx = { Sound = "Wind" },
+	},
+	Sandstorm = {
+		Name = "Sandstorm",
+		Icon = "🏜️",
+		Tier = 1,
+		Color = Color3.fromRGB(230, 190, 120),
+		Tip = "Hold your ground - don't get blown off!",
+		Hints = { "🏜️ Dust is blowing in from far away...", "😷 It's getting hard to see..." },
+		HintFx = { Sound = "Wind" },
+	},
+	BlackHole = {
+		Name = "Black Hole",
+		Icon = "🕳️",
+		Tier = 3,
+		Color = Color3.fromRGB(150, 80, 255),
+		Tip = "RUN! Don't get pulled in!",
+		Hints = { "🌌 The stars are disappearing one by one...", "🧲 Everything feels... lighter?" },
+		HintFx = { Sound = "Void", Dark = true },
+	},
 }
-Config.Disasters.FlashFlood = {Name = "Flash Flood", Icon = "💧", Tier = 2, Color = Color3.fromRGB(70, 150, 230), Tip = "Get to high ground FAST - the current drags you!",
-	Hints = {"🌧️ It's been raining up in the hills for days...", "🏞️ A loud roar is coming down the valley..."}, HintFx = {Sound = "Rain", Dark = true}}
-Config.DisasterOrder = {"Meteor", "Tsunami", "Tornado", "Quake", "Volcano", "Lightning", "AcidRain", "Blizzard", "Sandstorm", "BlackHole", "FlashFlood"}
+Config.Disasters.FlashFlood = {
+	Name = "Flash Flood",
+	Icon = "💧",
+	Tier = 2,
+	Color = Color3.fromRGB(70, 150, 230),
+	Tip = "Get to high ground FAST - the current drags you!",
+	Hints = {
+		"🌧️ It's been raining up in the hills for days...",
+		"🏞️ A loud roar is coming down the valley...",
+	},
+	HintFx = { Sound = "Rain", Dark = true },
+}
+Config.DisasterOrder = {
+	"Meteor",
+	"Tsunami",
+	"Tornado",
+	"Quake",
+	"Volcano",
+	"Lightning",
+	"AcidRain",
+	"Blizzard",
+	"Sandstorm",
+	"BlackHole",
+	"FlashFlood",
+}
 Config.NoPairs = { -- these two can't happen together
-	{"Tsunami", "Volcano"},
-	{"FlashFlood", "Tsunami"},
-	{"FlashFlood", "Volcano"},
+	{ "Tsunami", "Volcano" },
+	{ "FlashFlood", "Tsunami" },
+	{ "FlashFlood", "Volcano" },
 }
 
 -- ---------------------------------------------------------------
@@ -221,103 +463,747 @@ Config.NoPairs = { -- these two can't happen together
 -- Resist = takes less damage from one kind of disaster (see Elements)
 -- ---------------------------------------------------------------
 -- v17: one egg per stage (in stage order), then the limited eggs
-Config.EggOrder = {"Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Thunderstorm", "Candy", "Crystal", "Secret"}
-Config.StageEggOrder = {"Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic"}
-Config.LimitedEggOrder = {"Thunderstorm", "Candy", "Crystal", "Secret"}
+Config.EggOrder =
+	{ "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Thunderstorm", "Candy", "Crystal", "Secret" }
+Config.StageEggOrder = { "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic" }
+Config.LimitedEggOrder = { "Thunderstorm", "Candy", "Crystal", "Secret" }
 Config.Eggs = {
-	Meadow = {Tier = 1, DisplayName = "Meadow Egg", Price = 500,
-		Color = Color3.fromRGB(255, 244, 214), Spots = Color3.fromRGB(120, 210, 110), Pets = {
-		{Name = "Puppy",          Rarity = "Common",    Chance = 50,  Boost = 10,  Kind = "Dog",     C1 = Color3.fromRGB(205, 150, 95),  C2 = Color3.fromRGB(250, 230, 200), Perk = "Health", PerkValue = 5, Resist = "Quake", ResistValue = 5},
-		{Name = "Kitty",          Rarity = "Uncommon",  Chance = 30,  Boost = 20,  Kind = "Cat",     C1 = Color3.fromRGB(255, 165, 80),  C2 = Color3.fromRGB(255, 240, 220), Perk = "Lucky", PerkValue = 2, Resist = "Acid", ResistValue = 5},
-		{Name = "Bunny",          Rarity = "Rare",      Chance = 15,  Boost = 35,  Kind = "Bunny",   C1 = Color3.fromRGB(245, 245, 250), C2 = Color3.fromRGB(255, 190, 210), Perk = "Speed", PerkValue = 1, Resist = "Quake", ResistValue = 6},
-		{Name = "Sunny Fox",      Rarity = "Legendary", Chance = 4.5, Boost = 80,  Kind = "Fox",     C1 = Color3.fromRGB(255, 200, 50),  C2 = Color3.fromRGB(255, 250, 230), Perk = "Speed", PerkValue = 1, Resist = "Fire", ResistValue = 8},
-		{Name = "Rainbow Slime",  Rarity = "Mythic",    Chance = 0.5, Boost = 175, Kind = "Slime",   C1 = Color3.fromRGB(255, 90, 200),  C2 = Color3.fromRGB(90, 220, 255), Perk = "Lucky", PerkValue = 5, Resist = "All", ResistValue = 3},
-	}},
-	Desert = {Tier = 2, DisplayName = "Desert Egg", Price = 2500,
-		Color = Color3.fromRGB(240, 205, 140), Spots = Color3.fromRGB(200, 120, 60), Pets = {
-		{Name = "Sand Bunny",     Rarity = "Common",    Chance = 50,  Boost = 18,  Kind = "Bunny",   C1 = Color3.fromRGB(230, 200, 150), C2 = Color3.fromRGB(255, 240, 215), Perk = "Speed", PerkValue = 1, Resist = "Wind", ResistValue = 10},
-		{Name = "Cactus Slime",   Rarity = "Uncommon",  Chance = 30,  Boost = 32,  Kind = "Slime",   C1 = Color3.fromRGB(90, 170, 80),   C2 = Color3.fromRGB(255, 120, 170), Perk = "Health", PerkValue = 10, Resist = "Fire", ResistValue = 15},
-		{Name = "Desert Fox",     Rarity = "Rare",      Chance = 15,  Boost = 55,  Kind = "Fox",     C1 = Color3.fromRGB(225, 160, 90),  C2 = Color3.fromRGB(255, 235, 200), Perk = "Speed", PerkValue = 1, Resist = "Wind", ResistValue = 20},
-		{Name = "Sun Hawk",       Rarity = "Legendary", Chance = 4.5, Boost = 120, Kind = "Bird",    C1 = Color3.fromRGB(200, 120, 50),  C2 = Color3.fromRGB(255, 215, 90),  Perk = "Jump", PerkValue = 8, Resist = "Fire", ResistValue = 25},
-		{Name = "Sand Dragon",    Rarity = "Mythic",    Chance = 0.5, Boost = 260, Kind = "Dragon",  C1 = Color3.fromRGB(215, 175, 100), C2 = Color3.fromRGB(150, 95, 50),   Perk = "Speed", PerkValue = 2, Resist = "All", ResistValue = 8},
-	}},
-	Frozen = {Tier = 3, DisplayName = "Frozen Egg", Price = 12000,
-		Color = Color3.fromRGB(215, 240, 255), Spots = Color3.fromRGB(110, 180, 255), Pets = {
-		{Name = "Penguin",        Rarity = "Common",    Chance = 50,  Boost = 35,  Kind = "Penguin", C1 = Color3.fromRGB(40, 45, 60),    C2 = Color3.fromRGB(245, 245, 250), Perk = "Health", PerkValue = 15, Resist = "Cold", ResistValue = 40},
-		{Name = "Frost Owl",      Rarity = "Uncommon",  Chance = 30,  Boost = 60,  Kind = "Owl",     C1 = Color3.fromRGB(200, 225, 245), C2 = Color3.fromRGB(120, 170, 230), Perk = "Shield", PerkValue = 20, Resist = "Cold", ResistValue = 30},
-		{Name = "Ice Wolf",       Rarity = "Rare",      Chance = 15,  Boost = 100, Kind = "Wolf",    C1 = Color3.fromRGB(190, 220, 245), C2 = Color3.fromRGB(245, 250, 255), Perk = "Speed", PerkValue = 2, Resist = "Cold", ResistValue = 35},
-		{Name = "Polar Bear",     Rarity = "Legendary", Chance = 4.5, Boost = 210, Kind = "Bear",    C1 = Color3.fromRGB(245, 248, 255), C2 = Color3.fromRGB(60, 60, 70),    Perk = "Health", PerkValue = 25, Resist = "Cold", ResistValue = 45},
-		{Name = "Ice Dragon",     Rarity = "Mythic",    Chance = 0.5, Boost = 430, Kind = "Dragon",  C1 = Color3.fromRGB(150, 210, 255), C2 = Color3.fromRGB(240, 250, 255), Perk = "Speed", PerkValue = 2, Resist = "All", ResistValue = 12},
-	}},
-	Storm = {Tier = 5, DisplayName = "Storm Egg", Price = 150000,
-		Color = Color3.fromRGB(120, 150, 200), Spots = Color3.fromRGB(255, 235, 90), Pets = {
-		{Name = "Storm Pup",      Rarity = "Common",    Chance = 50,  Boost = 110, Kind = "Dog",     C1 = Color3.fromRGB(110, 120, 150), C2 = Color3.fromRGB(255, 235, 90), Perk = "Health", PerkValue = 20, Resist = "Electric", ResistValue = 20},
-		{Name = "Rain Owl",       Rarity = "Uncommon",  Chance = 30,  Boost = 170, Kind = "Owl",     C1 = Color3.fromRGB(110, 130, 170), C2 = Color3.fromRGB(220, 230, 245), Perk = "Shield", PerkValue = 20, Resist = "Water", ResistValue = 30},
-		{Name = "Storm Wolf",     Rarity = "Rare",      Chance = 15,  Boost = 280, Kind = "Wolf",    C1 = Color3.fromRGB(90, 100, 130),  C2 = Color3.fromRGB(200, 210, 230), Perk = "Speed", PerkValue = 2, Resist = "Wind", ResistValue = 30},
-		{Name = "Thunderbird",    Rarity = "Legendary", Chance = 4.5, Boost = 560, Kind = "Bird",    C1 = Color3.fromRGB(255, 225, 60),  C2 = Color3.fromRGB(60, 120, 255), Perk = "Jump", PerkValue = 12, Resist = "Electric", ResistValue = 50},
-		{Name = "Storm Dragon",   Rarity = "Mythic",    Chance = 0.5, Boost = 1200, Kind = "Dragon", C1 = Color3.fromRGB(70, 110, 220),  C2 = Color3.fromRGB(255, 240, 90), Perk = "Speed", PerkValue = 2, Resist = "All", ResistValue = 12},
-	}},
-	Volcano = {Tier = 4, DisplayName = "Volcano Egg", Price = 50000,
-		Color = Color3.fromRGB(70, 40, 40), Spots = Color3.fromRGB(255, 110, 30), Pets = {
-		{Name = "Magma Slime",    Rarity = "Common",    Chance = 50,  Boost = 70,  Kind = "Slime",   C1 = Color3.fromRGB(255, 100, 30),  C2 = Color3.fromRGB(255, 220, 80), Perk = "Regen", PerkValue = 1, Resist = "Acid", ResistValue = 30},
-		{Name = "Fire Fox",       Rarity = "Uncommon",  Chance = 30,  Boost = 110, Kind = "Fox",     C1 = Color3.fromRGB(230, 60, 30),   C2 = Color3.fromRGB(255, 200, 90), Perk = "Speed", PerkValue = 2, Resist = "Fire", ResistValue = 35},
-		{Name = "Lava Bear",      Rarity = "Rare",      Chance = 15,  Boost = 180, Kind = "Bear",    C1 = Color3.fromRGB(60, 40, 40),    C2 = Color3.fromRGB(255, 120, 30), Perk = "Health", PerkValue = 25, Resist = "Quake", ResistValue = 40},
-		{Name = "Phoenix",        Rarity = "Legendary", Chance = 4.5, Boost = 350, Kind = "Bird",    C1 = Color3.fromRGB(255, 90, 30),   C2 = Color3.fromRGB(255, 220, 60), Perk = "Regen", PerkValue = 1.5, Resist = "Fire", ResistValue = 35},
-		{Name = "Inferno Dragon", Rarity = "Mythic",    Chance = 0.5, Boost = 700, Kind = "Dragon",  C1 = Color3.fromRGB(200, 30, 20),   C2 = Color3.fromRGB(255, 170, 40), Perk = "Health", PerkValue = 30, Resist = "All", ResistValue = 15},
-	}},
-	Cosmic = {Tier = 6, DisplayName = "Cosmic Egg", Price = 400000,
-		Color = Color3.fromRGB(40, 20, 80), Spots = Color3.fromRGB(150, 220, 255), Pets = {
-		{Name = "Star Bunny",     Rarity = "Common",    Chance = 50,  Boost = 160, Kind = "Bunny",   C1 = Color3.fromRGB(120, 80, 220),  C2 = Color3.fromRGB(255, 240, 140), Perk = "Jump", PerkValue = 5, Resist = "Cold", ResistValue = 25},
-		{Name = "Moon Cat",       Rarity = "Uncommon",  Chance = 30,  Boost = 240, Kind = "Cat",     C1 = Color3.fromRGB(60, 60, 110),   C2 = Color3.fromRGB(220, 230, 255), Perk = "Shield", PerkValue = 25, Resist = "Electric", ResistValue = 30},
-		{Name = "Galaxy Unicorn", Rarity = "Rare",      Chance = 15,  Boost = 400, Kind = "Unicorn", C1 = Color3.fromRGB(150, 90, 255),  C2 = Color3.fromRGB(110, 230, 255), Perk = "Speed", PerkValue = 2, Resist = "Void", ResistValue = 30},
-		{Name = "Nebula Phoenix", Rarity = "Legendary", Chance = 4.5, Boost = 800, Kind = "Bird",    C1 = Color3.fromRGB(255, 80, 200),  C2 = Color3.fromRGB(100, 180, 255), Perk = "Regen", PerkValue = 2, Resist = "Water", ResistValue = 35},
-		{Name = "Void Dragon",    Rarity = "Mythic",    Chance = 0.5, Boost = 1800,Kind = "Dragon",  C1 = Color3.fromRGB(25, 10, 45),    C2 = Color3.fromRGB(190, 90, 255), Perk = "Speed", PerkValue = 3, Resist = "All", ResistValue = 18},
-	}},
-	Candy = {Tier = 7, Limited = true, DisplayName = "Candy Egg", Price = 1500000,
-		Color = Color3.fromRGB(255, 170, 210), Spots = Color3.fromRGB(120, 230, 255), Pets = {
-		{Name = "Gummy Bear",     Rarity = "Common",    Chance = 50,  Boost = 250,  Kind = "Bear",    C1 = Color3.fromRGB(255, 90, 120),  C2 = Color3.fromRGB(255, 220, 230), Perk = "Health", PerkValue = 25, Resist = "Quake", ResistValue = 25},
-		{Name = "Jelly Slime",    Rarity = "Uncommon",  Chance = 30,  Boost = 380,  Kind = "Slime",   C1 = Color3.fromRGB(120, 255, 160), C2 = Color3.fromRGB(255, 255, 140), Perk = "Regen", PerkValue = 1.5, Resist = "Acid", ResistValue = 30},
-		{Name = "Candy Fox",      Rarity = "Rare",      Chance = 15,  Boost = 600,  Kind = "Fox",     C1 = Color3.fromRGB(255, 130, 200), C2 = Color3.fromRGB(255, 255, 255), Perk = "Speed", PerkValue = 2, Resist = "Wind", ResistValue = 30},
-		{Name = "Sprinkle Unicorn", Rarity = "Legendary", Chance = 4.5, Boost = 1100, Kind = "Unicorn", C1 = Color3.fromRGB(255, 240, 250), C2 = Color3.fromRGB(255, 120, 200), Perk = "Lucky", PerkValue = 8, Resist = "Electric", ResistValue = 35},
-		{Name = "Sugar Dragon",   Rarity = "Mythic",    Chance = 0.5, Boost = 2500, Kind = "Dragon",  C1 = Color3.fromRGB(255, 150, 210), C2 = Color3.fromRGB(130, 220, 255), Perk = "Shield", PerkValue = 30, Resist = "All", ResistValue = 18},
-	}},
-	Crystal = {Tier = 8, Limited = true, DisplayName = "Crystal Egg", Price = 6000000,
-		Color = Color3.fromRGB(170, 235, 255), Spots = Color3.fromRGB(255, 255, 255), Pets = {
-		{Name = "Crystal Penguin", Rarity = "Common",   Chance = 50,  Boost = 450,  Kind = "Penguin", C1 = Color3.fromRGB(120, 200, 255), C2 = Color3.fromRGB(235, 250, 255), Perk = "Health", PerkValue = 30, Resist = "Cold", ResistValue = 30},
-		{Name = "Gem Owl",        Rarity = "Uncommon",  Chance = 30,  Boost = 650,  Kind = "Owl",     C1 = Color3.fromRGB(150, 90, 255),  C2 = Color3.fromRGB(220, 200, 255), Perk = "Shield", PerkValue = 30, Resist = "Water", ResistValue = 30},
-		{Name = "Diamond Wolf",   Rarity = "Rare",      Chance = 15,  Boost = 1000, Kind = "Wolf",    C1 = Color3.fromRGB(190, 240, 255), C2 = Color3.fromRGB(90, 170, 255),  Perk = "Speed", PerkValue = 2, Resist = "Wind", ResistValue = 35},
-		{Name = "Prism Phoenix",  Rarity = "Legendary", Chance = 4.5, Boost = 1900, Kind = "Bird",    C1 = Color3.fromRGB(130, 255, 240), C2 = Color3.fromRGB(255, 140, 255), Perk = "Regen", PerkValue = 2, Resist = "Fire", ResistValue = 35},
-		{Name = "Crystal Dragon", Rarity = "Mythic",    Chance = 0.5, Boost = 4200, Kind = "Dragon",  C1 = Color3.fromRGB(150, 230, 255), C2 = Color3.fromRGB(255, 255, 255), Perk = "Speed", PerkValue = 3, Resist = "All", ResistValue = 20},
-	}},
-	Secret = {Tier = 9, Limited = true, DisplayName = "Secret Egg", Price = 0, Secret = true,
-		Color = Color3.fromRGB(25, 25, 35), Spots = Color3.fromRGB(0, 255, 140), Pets = {
-		{Name = "Glitch Cat",     Rarity = "Legendary", Chance = 60,  Boost = 2200, Kind = "Cat",     C1 = Color3.fromRGB(20, 20, 30),    C2 = Color3.fromRGB(0, 255, 140),  Perk = "Lucky", PerkValue = 10, Resist = "Electric", ResistValue = 35},
-		{Name = "Secret Unicorn", Rarity = "Mythic",    Chance = 35,  Boost = 3500, Kind = "Unicorn", C1 = Color3.fromRGB(40, 30, 60),    C2 = Color3.fromRGB(0, 255, 200),  Perk = "Speed", PerkValue = 3, Resist = "Void", ResistValue = 35},
-		{Name = "Omega Dragon",   Rarity = "Mythic",    Chance = 5,   Boost = 8000, Kind = "Dragon",  C1 = Color3.fromRGB(10, 10, 15),    C2 = Color3.fromRGB(0, 255, 120),  Perk = "Health", PerkValue = 35, Resist = "All", ResistValue = 22},
-	}},
+	Meadow = {
+		Tier = 1,
+		DisplayName = "Meadow Egg",
+		Price = 500,
+		Color = Color3.fromRGB(255, 244, 214),
+		Spots = Color3.fromRGB(120, 210, 110),
+		Pets = {
+			{
+				Name = "Puppy",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 10,
+				Kind = "Dog",
+				C1 = Color3.fromRGB(205, 150, 95),
+				C2 = Color3.fromRGB(250, 230, 200),
+				Perk = "Health",
+				PerkValue = 5,
+				Resist = "Quake",
+				ResistValue = 5,
+			},
+			{
+				Name = "Kitty",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 20,
+				Kind = "Cat",
+				C1 = Color3.fromRGB(255, 165, 80),
+				C2 = Color3.fromRGB(255, 240, 220),
+				Perk = "Lucky",
+				PerkValue = 2,
+				Resist = "Acid",
+				ResistValue = 5,
+			},
+			{
+				Name = "Bunny",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 35,
+				Kind = "Bunny",
+				C1 = Color3.fromRGB(245, 245, 250),
+				C2 = Color3.fromRGB(255, 190, 210),
+				Perk = "Speed",
+				PerkValue = 1,
+				Resist = "Quake",
+				ResistValue = 6,
+			},
+			{
+				Name = "Sunny Fox",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 80,
+				Kind = "Fox",
+				C1 = Color3.fromRGB(255, 200, 50),
+				C2 = Color3.fromRGB(255, 250, 230),
+				Perk = "Speed",
+				PerkValue = 1,
+				Resist = "Fire",
+				ResistValue = 8,
+			},
+			{
+				Name = "Rainbow Slime",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 175,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(255, 90, 200),
+				C2 = Color3.fromRGB(90, 220, 255),
+				Perk = "Lucky",
+				PerkValue = 5,
+				Resist = "All",
+				ResistValue = 3,
+			},
+		},
+	},
+	Desert = {
+		Tier = 2,
+		DisplayName = "Desert Egg",
+		Price = 2500,
+		Color = Color3.fromRGB(240, 205, 140),
+		Spots = Color3.fromRGB(200, 120, 60),
+		Pets = {
+			{
+				Name = "Sand Bunny",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 18,
+				Kind = "Bunny",
+				C1 = Color3.fromRGB(230, 200, 150),
+				C2 = Color3.fromRGB(255, 240, 215),
+				Perk = "Speed",
+				PerkValue = 1,
+				Resist = "Wind",
+				ResistValue = 10,
+			},
+			{
+				Name = "Cactus Slime",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 32,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(90, 170, 80),
+				C2 = Color3.fromRGB(255, 120, 170),
+				Perk = "Health",
+				PerkValue = 10,
+				Resist = "Fire",
+				ResistValue = 15,
+			},
+			{
+				Name = "Desert Fox",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 55,
+				Kind = "Fox",
+				C1 = Color3.fromRGB(225, 160, 90),
+				C2 = Color3.fromRGB(255, 235, 200),
+				Perk = "Speed",
+				PerkValue = 1,
+				Resist = "Wind",
+				ResistValue = 20,
+			},
+			{
+				Name = "Sun Hawk",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 120,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(200, 120, 50),
+				C2 = Color3.fromRGB(255, 215, 90),
+				Perk = "Jump",
+				PerkValue = 8,
+				Resist = "Fire",
+				ResistValue = 25,
+			},
+			{
+				Name = "Sand Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 260,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(215, 175, 100),
+				C2 = Color3.fromRGB(150, 95, 50),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "All",
+				ResistValue = 8,
+			},
+		},
+	},
+	Frozen = {
+		Tier = 3,
+		DisplayName = "Frozen Egg",
+		Price = 12000,
+		Color = Color3.fromRGB(215, 240, 255),
+		Spots = Color3.fromRGB(110, 180, 255),
+		Pets = {
+			{
+				Name = "Penguin",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 35,
+				Kind = "Penguin",
+				C1 = Color3.fromRGB(40, 45, 60),
+				C2 = Color3.fromRGB(245, 245, 250),
+				Perk = "Health",
+				PerkValue = 15,
+				Resist = "Cold",
+				ResistValue = 40,
+			},
+			{
+				Name = "Frost Owl",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 60,
+				Kind = "Owl",
+				C1 = Color3.fromRGB(200, 225, 245),
+				C2 = Color3.fromRGB(120, 170, 230),
+				Perk = "Shield",
+				PerkValue = 20,
+				Resist = "Cold",
+				ResistValue = 30,
+			},
+			{
+				Name = "Ice Wolf",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 100,
+				Kind = "Wolf",
+				C1 = Color3.fromRGB(190, 220, 245),
+				C2 = Color3.fromRGB(245, 250, 255),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Cold",
+				ResistValue = 35,
+			},
+			{
+				Name = "Polar Bear",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 210,
+				Kind = "Bear",
+				C1 = Color3.fromRGB(245, 248, 255),
+				C2 = Color3.fromRGB(60, 60, 70),
+				Perk = "Health",
+				PerkValue = 25,
+				Resist = "Cold",
+				ResistValue = 45,
+			},
+			{
+				Name = "Ice Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 430,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(150, 210, 255),
+				C2 = Color3.fromRGB(240, 250, 255),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "All",
+				ResistValue = 12,
+			},
+		},
+	},
+	Storm = {
+		Tier = 5,
+		DisplayName = "Storm Egg",
+		Price = 150000,
+		Color = Color3.fromRGB(120, 150, 200),
+		Spots = Color3.fromRGB(255, 235, 90),
+		Pets = {
+			{
+				Name = "Storm Pup",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 110,
+				Kind = "Dog",
+				C1 = Color3.fromRGB(110, 120, 150),
+				C2 = Color3.fromRGB(255, 235, 90),
+				Perk = "Health",
+				PerkValue = 20,
+				Resist = "Electric",
+				ResistValue = 20,
+			},
+			{
+				Name = "Rain Owl",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 170,
+				Kind = "Owl",
+				C1 = Color3.fromRGB(110, 130, 170),
+				C2 = Color3.fromRGB(220, 230, 245),
+				Perk = "Shield",
+				PerkValue = 20,
+				Resist = "Water",
+				ResistValue = 30,
+			},
+			{
+				Name = "Storm Wolf",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 280,
+				Kind = "Wolf",
+				C1 = Color3.fromRGB(90, 100, 130),
+				C2 = Color3.fromRGB(200, 210, 230),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Wind",
+				ResistValue = 30,
+			},
+			{
+				Name = "Thunderbird",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 560,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(255, 225, 60),
+				C2 = Color3.fromRGB(60, 120, 255),
+				Perk = "Jump",
+				PerkValue = 12,
+				Resist = "Electric",
+				ResistValue = 50,
+			},
+			{
+				Name = "Storm Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 1200,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(70, 110, 220),
+				C2 = Color3.fromRGB(255, 240, 90),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "All",
+				ResistValue = 12,
+			},
+		},
+	},
+	Volcano = {
+		Tier = 4,
+		DisplayName = "Volcano Egg",
+		Price = 50000,
+		Color = Color3.fromRGB(70, 40, 40),
+		Spots = Color3.fromRGB(255, 110, 30),
+		Pets = {
+			{
+				Name = "Magma Slime",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 70,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(255, 100, 30),
+				C2 = Color3.fromRGB(255, 220, 80),
+				Perk = "Regen",
+				PerkValue = 1,
+				Resist = "Acid",
+				ResistValue = 30,
+			},
+			{
+				Name = "Fire Fox",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 110,
+				Kind = "Fox",
+				C1 = Color3.fromRGB(230, 60, 30),
+				C2 = Color3.fromRGB(255, 200, 90),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Fire",
+				ResistValue = 35,
+			},
+			{
+				Name = "Lava Bear",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 180,
+				Kind = "Bear",
+				C1 = Color3.fromRGB(60, 40, 40),
+				C2 = Color3.fromRGB(255, 120, 30),
+				Perk = "Health",
+				PerkValue = 25,
+				Resist = "Quake",
+				ResistValue = 40,
+			},
+			{
+				Name = "Phoenix",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 350,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(255, 90, 30),
+				C2 = Color3.fromRGB(255, 220, 60),
+				Perk = "Regen",
+				PerkValue = 1.5,
+				Resist = "Fire",
+				ResistValue = 35,
+			},
+			{
+				Name = "Inferno Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 700,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(200, 30, 20),
+				C2 = Color3.fromRGB(255, 170, 40),
+				Perk = "Health",
+				PerkValue = 30,
+				Resist = "All",
+				ResistValue = 15,
+			},
+		},
+	},
+	Cosmic = {
+		Tier = 6,
+		DisplayName = "Cosmic Egg",
+		Price = 400000,
+		Color = Color3.fromRGB(40, 20, 80),
+		Spots = Color3.fromRGB(150, 220, 255),
+		Pets = {
+			{
+				Name = "Star Bunny",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 160,
+				Kind = "Bunny",
+				C1 = Color3.fromRGB(120, 80, 220),
+				C2 = Color3.fromRGB(255, 240, 140),
+				Perk = "Jump",
+				PerkValue = 5,
+				Resist = "Cold",
+				ResistValue = 25,
+			},
+			{
+				Name = "Moon Cat",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 240,
+				Kind = "Cat",
+				C1 = Color3.fromRGB(60, 60, 110),
+				C2 = Color3.fromRGB(220, 230, 255),
+				Perk = "Shield",
+				PerkValue = 25,
+				Resist = "Electric",
+				ResistValue = 30,
+			},
+			{
+				Name = "Galaxy Unicorn",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 400,
+				Kind = "Unicorn",
+				C1 = Color3.fromRGB(150, 90, 255),
+				C2 = Color3.fromRGB(110, 230, 255),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Void",
+				ResistValue = 30,
+			},
+			{
+				Name = "Nebula Phoenix",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 800,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(255, 80, 200),
+				C2 = Color3.fromRGB(100, 180, 255),
+				Perk = "Regen",
+				PerkValue = 2,
+				Resist = "Water",
+				ResistValue = 35,
+			},
+			{
+				Name = "Void Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 1800,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(25, 10, 45),
+				C2 = Color3.fromRGB(190, 90, 255),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "All",
+				ResistValue = 18,
+			},
+		},
+	},
+	Candy = {
+		Tier = 7,
+		Limited = true,
+		DisplayName = "Candy Egg",
+		Price = 1500000,
+		Color = Color3.fromRGB(255, 170, 210),
+		Spots = Color3.fromRGB(120, 230, 255),
+		Pets = {
+			{
+				Name = "Gummy Bear",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 250,
+				Kind = "Bear",
+				C1 = Color3.fromRGB(255, 90, 120),
+				C2 = Color3.fromRGB(255, 220, 230),
+				Perk = "Health",
+				PerkValue = 25,
+				Resist = "Quake",
+				ResistValue = 25,
+			},
+			{
+				Name = "Jelly Slime",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 380,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(120, 255, 160),
+				C2 = Color3.fromRGB(255, 255, 140),
+				Perk = "Regen",
+				PerkValue = 1.5,
+				Resist = "Acid",
+				ResistValue = 30,
+			},
+			{
+				Name = "Candy Fox",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 600,
+				Kind = "Fox",
+				C1 = Color3.fromRGB(255, 130, 200),
+				C2 = Color3.fromRGB(255, 255, 255),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Wind",
+				ResistValue = 30,
+			},
+			{
+				Name = "Sprinkle Unicorn",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 1100,
+				Kind = "Unicorn",
+				C1 = Color3.fromRGB(255, 240, 250),
+				C2 = Color3.fromRGB(255, 120, 200),
+				Perk = "Lucky",
+				PerkValue = 8,
+				Resist = "Electric",
+				ResistValue = 35,
+			},
+			{
+				Name = "Sugar Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 2500,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(255, 150, 210),
+				C2 = Color3.fromRGB(130, 220, 255),
+				Perk = "Shield",
+				PerkValue = 30,
+				Resist = "All",
+				ResistValue = 18,
+			},
+		},
+	},
+	Crystal = {
+		Tier = 8,
+		Limited = true,
+		DisplayName = "Crystal Egg",
+		Price = 6000000,
+		Color = Color3.fromRGB(170, 235, 255),
+		Spots = Color3.fromRGB(255, 255, 255),
+		Pets = {
+			{
+				Name = "Crystal Penguin",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 450,
+				Kind = "Penguin",
+				C1 = Color3.fromRGB(120, 200, 255),
+				C2 = Color3.fromRGB(235, 250, 255),
+				Perk = "Health",
+				PerkValue = 30,
+				Resist = "Cold",
+				ResistValue = 30,
+			},
+			{
+				Name = "Gem Owl",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 650,
+				Kind = "Owl",
+				C1 = Color3.fromRGB(150, 90, 255),
+				C2 = Color3.fromRGB(220, 200, 255),
+				Perk = "Shield",
+				PerkValue = 30,
+				Resist = "Water",
+				ResistValue = 30,
+			},
+			{
+				Name = "Diamond Wolf",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 1000,
+				Kind = "Wolf",
+				C1 = Color3.fromRGB(190, 240, 255),
+				C2 = Color3.fromRGB(90, 170, 255),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Wind",
+				ResistValue = 35,
+			},
+			{
+				Name = "Prism Phoenix",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 1900,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(130, 255, 240),
+				C2 = Color3.fromRGB(255, 140, 255),
+				Perk = "Regen",
+				PerkValue = 2,
+				Resist = "Fire",
+				ResistValue = 35,
+			},
+			{
+				Name = "Crystal Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 4200,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(150, 230, 255),
+				C2 = Color3.fromRGB(255, 255, 255),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "All",
+				ResistValue = 20,
+			},
+		},
+	},
+	Secret = {
+		Tier = 9,
+		Limited = true,
+		DisplayName = "Secret Egg",
+		Price = 0,
+		Secret = true,
+		Color = Color3.fromRGB(25, 25, 35),
+		Spots = Color3.fromRGB(0, 255, 140),
+		Pets = {
+			{
+				Name = "Glitch Cat",
+				Rarity = "Legendary",
+				Chance = 60,
+				Boost = 2200,
+				Kind = "Cat",
+				C1 = Color3.fromRGB(20, 20, 30),
+				C2 = Color3.fromRGB(0, 255, 140),
+				Perk = "Lucky",
+				PerkValue = 10,
+				Resist = "Electric",
+				ResistValue = 35,
+			},
+			{
+				Name = "Secret Unicorn",
+				Rarity = "Mythic",
+				Chance = 35,
+				Boost = 3500,
+				Kind = "Unicorn",
+				C1 = Color3.fromRGB(40, 30, 60),
+				C2 = Color3.fromRGB(0, 255, 200),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "Void",
+				ResistValue = 35,
+			},
+			{
+				Name = "Omega Dragon",
+				Rarity = "Mythic",
+				Chance = 5,
+				Boost = 8000,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(10, 10, 15),
+				C2 = Color3.fromRGB(0, 255, 120),
+				Perk = "Health",
+				PerkValue = 35,
+				Resist = "All",
+				ResistValue = 22,
+			},
+		},
+	},
 	-- WEEKLY LIMITED (Robux only, from the Shop's Featured tab)
-	Thunderstorm = {Tier = 10, Limited = true, Robux = true, DisplayName = "Thunderstorm Egg", Price = 0,
-		Color = Color3.fromRGB(70, 80, 130), Spots = Color3.fromRGB(255, 230, 60), Pets = {
-		{Name = "Thunder Pup",    Rarity = "Common",    Chance = 45,  Boost = 300,  Kind = "Dog",     C1 = Color3.fromRGB(80, 90, 130),   C2 = Color3.fromRGB(255, 230, 70), Perk = "Speed", PerkValue = 1},
-		{Name = "Static Kitty",   Rarity = "Uncommon",  Chance = 27,  Boost = 480,  Kind = "Cat",     C1 = Color3.fromRGB(200, 210, 230), C2 = Color3.fromRGB(90, 160, 255), Perk = "Speed", PerkValue = 1},
-		{Name = "Cloud Bunny",    Rarity = "Rare",      Chance = 17,  Boost = 750,  Kind = "Bunny",   C1 = Color3.fromRGB(235, 240, 250), C2 = Color3.fromRGB(150, 170, 220), Perk = "Speed", PerkValue = 2},
-		{Name = "Volt Wolf",      Rarity = "Legendary", Chance = 8,   Boost = 1400, Kind = "Wolf",    C1 = Color3.fromRGB(50, 60, 100),   C2 = Color3.fromRGB(255, 240, 90), Perk = "Speed", PerkValue = 2},
-		{Name = "Thunder Dragon", Rarity = "Mythic",    Chance = 2,   Boost = 3000, Kind = "Dragon",  C1 = Color3.fromRGB(60, 70, 140),   C2 = Color3.fromRGB(255, 225, 60), Perk = "Speed", PerkValue = 3},
-		{Name = "Supercharged Dragon", Rarity = "Mythic", Chance = 1, Boost = 6000, Kind = "Dragon", Chase = true, C1 = Color3.fromRGB(255, 240, 120), C2 = Color3.fromRGB(80, 200, 255), Perk = "Speed", PerkValue = 4},
-	}},
+	Thunderstorm = {
+		Tier = 10,
+		Limited = true,
+		Robux = true,
+		DisplayName = "Thunderstorm Egg",
+		Price = 0,
+		Color = Color3.fromRGB(70, 80, 130),
+		Spots = Color3.fromRGB(255, 230, 60),
+		Pets = {
+			{
+				Name = "Thunder Pup",
+				Rarity = "Common",
+				Chance = 45,
+				Boost = 300,
+				Kind = "Dog",
+				C1 = Color3.fromRGB(80, 90, 130),
+				C2 = Color3.fromRGB(255, 230, 70),
+				Perk = "Speed",
+				PerkValue = 1,
+			},
+			{
+				Name = "Static Kitty",
+				Rarity = "Uncommon",
+				Chance = 27,
+				Boost = 480,
+				Kind = "Cat",
+				C1 = Color3.fromRGB(200, 210, 230),
+				C2 = Color3.fromRGB(90, 160, 255),
+				Perk = "Speed",
+				PerkValue = 1,
+			},
+			{
+				Name = "Cloud Bunny",
+				Rarity = "Rare",
+				Chance = 17,
+				Boost = 750,
+				Kind = "Bunny",
+				C1 = Color3.fromRGB(235, 240, 250),
+				C2 = Color3.fromRGB(150, 170, 220),
+				Perk = "Speed",
+				PerkValue = 2,
+			},
+			{
+				Name = "Volt Wolf",
+				Rarity = "Legendary",
+				Chance = 8,
+				Boost = 1400,
+				Kind = "Wolf",
+				C1 = Color3.fromRGB(50, 60, 100),
+				C2 = Color3.fromRGB(255, 240, 90),
+				Perk = "Speed",
+				PerkValue = 2,
+			},
+			{
+				Name = "Thunder Dragon",
+				Rarity = "Mythic",
+				Chance = 2,
+				Boost = 3000,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(60, 70, 140),
+				C2 = Color3.fromRGB(255, 225, 60),
+				Perk = "Speed",
+				PerkValue = 3,
+			},
+			{
+				Name = "Supercharged Dragon",
+				Rarity = "Mythic",
+				Chance = 1,
+				Boost = 6000,
+				Kind = "Dragon",
+				Chase = true,
+				C1 = Color3.fromRGB(255, 240, 120),
+				C2 = Color3.fromRGB(80, 200, 255),
+				Perk = "Speed",
+				PerkValue = 4,
+			},
+		},
+	},
 }
-Config.LuckyBoost  = {Rare = 1.5, Legendary = 3, Mythic = 4}
+Config.LuckyBoost = { Rare = 1.5, Legendary = 3, Mythic = 4 }
 Config.MaxEquipped = 3
-Config.ExtraEquip  = 2
-Config.MaxPets     = 60
+Config.ExtraEquip = 2
+Config.MaxPets = 60
 Config.MaxSpeedPerk = 6
-Config.MaxResist    = 45   -- resistances add up, but never past this %
+Config.MaxResist = 45 -- resistances add up, but never past this %
 
 -- Pet levels: equipped pets earn XP when you play rounds.
 -- Every level adds PetLevelBonus % to the pet's boost, perk and resist.
-Config.PetMaxLevel   = 10
+Config.PetMaxLevel = 10
 Config.PetLevelBonus = 12
-Config.PetXP = {Survive = 25, PerTier = 10, Died = 6}
+Config.PetXP = { Survive = 25, PerTier = 10, Died = 6 }
 function Config.PetXPNeeded(level)
 	return 40 + level * 30
 end
@@ -330,42 +1216,49 @@ Config.IndexBonus = 10 -- % coins per completed egg
 
 -- What each disaster's damage counts as (for pet resistances)
 Config.Elements = {
-	Fire     = {Icon = "🔥", Name = "Fire"},
-	Water    = {Icon = "💧", Name = "Water"},
-	Wind     = {Icon = "🌪️", Name = "Wind"},
-	Quake    = {Icon = "💥", Name = "Quake"},
-	Electric = {Icon = "⚡", Name = "Lightning"},
-	Acid     = {Icon = "🧪", Name = "Acid"},
-	Cold     = {Icon = "❄️", Name = "Cold"},
-	Void     = {Icon = "🌌", Name = "Void"},
-	All      = {Icon = "🛡️", Name = "Everything"},
+	Fire = { Icon = "🔥", Name = "Fire" },
+	Water = { Icon = "💧", Name = "Water" },
+	Wind = { Icon = "🌪️", Name = "Wind" },
+	Quake = { Icon = "💥", Name = "Quake" },
+	Electric = { Icon = "⚡", Name = "Lightning" },
+	Acid = { Icon = "🧪", Name = "Acid" },
+	Cold = { Icon = "❄️", Name = "Cold" },
+	Void = { Icon = "🌌", Name = "Void" },
+	All = { Icon = "🛡️", Name = "Everything" },
 }
 Config.CauseElement = {
-	["a meteor"] = "Fire", ["lava"] = "Fire", ["a lava bomb"] = "Fire",
-	["drowning"] = "Water", ["a tsunami"] = "Water", ["a flash flood"] = "Water",
-	["a tornado"] = "Wind", ["flying debris"] = "Wind",
-	["a fissure"] = "Quake", ["falling debris"] = "Quake",
+	["a meteor"] = "Fire",
+	["lava"] = "Fire",
+	["a lava bomb"] = "Fire",
+	["drowning"] = "Water",
+	["a tsunami"] = "Water",
+	["a flash flood"] = "Water",
+	["a tornado"] = "Wind",
+	["flying debris"] = "Wind",
+	["a fissure"] = "Quake",
+	["falling debris"] = "Quake",
 	["lightning"] = "Electric",
 	["acid rain"] = "Acid",
-	["freezing"] = "Cold", ["an icicle"] = "Cold",
+	["freezing"] = "Cold",
+	["an icicle"] = "Cold",
 	["the black hole"] = "Void",
 }
 Config.PerkInfo = {
-	Speed  = {Icon = "👟", Text = "+%s Speed"},
-	Jump   = {Icon = "🦘", Text = "+%s Jump"},
-	Health = {Icon = "❤️", Text = "+%s Max HP"},
-	Regen  = {Icon = "💚", Text = "Heals %s HP/sec in rounds"},
-	Shield = {Icon = "🛡️", Text = "Blocks %s damage each round"},
-	Lucky  = {Icon = "🍀", Text = "%s%% chance of a better survival egg"},
+	Speed = { Icon = "👟", Text = "+%s Speed" },
+	Jump = { Icon = "🦘", Text = "+%s Jump" },
+	Health = { Icon = "❤️", Text = "+%s Max HP" },
+	Regen = { Icon = "💚", Text = "Heals %s HP/sec in rounds" },
+	Shield = { Icon = "🛡️", Text = "Blocks %s damage each round" },
+	Lucky = { Icon = "🍀", Text = "%s%% chance of a better survival egg" },
 }
 
-Config.RarityOrder  = {Common = 1, Uncommon = 2, Rare = 3, Legendary = 4, Mythic = 5}
+Config.RarityOrder = { Common = 1, Uncommon = 2, Rare = 3, Legendary = 4, Mythic = 5 }
 Config.RarityColors = {
-	Common    = Color3.fromRGB(190, 195, 205),
-	Uncommon  = Color3.fromRGB(90, 220, 100),
-	Rare      = Color3.fromRGB(70, 150, 255),
+	Common = Color3.fromRGB(190, 195, 205),
+	Uncommon = Color3.fromRGB(90, 220, 100),
+	Rare = Color3.fromRGB(70, 150, 255),
 	Legendary = Color3.fromRGB(255, 185, 40),
-	Mythic    = Color3.fromRGB(255, 70, 210),
+	Mythic = Color3.fromRGB(255, 70, 210),
 }
 
 -- ---------------------------------------------------------------
@@ -373,75 +1266,80 @@ Config.RarityColors = {
 -- ---------------------------------------------------------------
 Config.DailyCooldown = 20 * 3600
 Config.DailyRewards = { -- day 1..7, then repeats
-	{Coins = 250}, {Coins = 500}, {Coins = 800}, {Coins = 1200},
-	{Coins = 1800}, {Coins = 2500}, {Coins = 3000, Egg = "Storm"},
+	{ Coins = 250 },
+	{ Coins = 500 },
+	{ Coins = 800 },
+	{ Coins = 1200 },
+	{ Coins = 1800 },
+	{ Coins = 2500 },
+	{ Coins = 3000, Egg = "Storm" },
 }
 -- Daily quests: 3 random quests every day (resets at midnight UTC).
 -- Finish all 3 for the bonus. Coin rewards grow with your wins.
 Config.QuestsPerDay = 3
 -- v17 quests (open world): bring eggs home, hatch, earn, train, sell, fuse...
 Config.Quests = {
-	{Kind = "Steal",      Target = 3,     Text = "Bring %s eggs back to the SAFE ZONE", Reward = {Coins = 600}},
-	{Kind = "Steal",      Target = 8,     Text = "Bring %s eggs back to the SAFE ZONE", Reward = {Potion = "Speed"}},
-	{Kind = "Hatch",      Target = 5,     Text = "Hatch %s eggs",                       Reward = {Coins = 500}},
-	{Kind = "Hatch",      Target = 12,    Text = "Hatch %s eggs",                       Reward = {Potion = "Luck"}},
-	{Kind = "EarnCoins",  Target = 2500,  Text = "Earn $%s cash",                       Reward = {Coins = 600}},
-	{Kind = "Collect",    Target = 5000,  Text = "Collect $%s from your pen",           Reward = {Coins = 900}},
-	{Kind = "Speed",      Target = 100,   Text = "Gain %s speed on your treadmill",     Reward = {Coins = 800}},
-	{Kind = "Speed",      Target = 500,   Text = "Gain %s speed on your treadmill",     Reward = {Potion = "Cash"}},
-	{Kind = "Sell",       Target = 3,     Text = "Sell %s pets or eggs",                Reward = {Coins = 700}},
-	{Kind = "Fuse",       Target = 1,     Text = "Fuse pets in the Fuse Machine",       Reward = {Potion = "Luck"}},
-	{Kind = "UpgradePen", Target = 1,     Text = "Upgrade your pen",                    Reward = {Coins = 1500}},
+	{ Kind = "Steal", Target = 3, Text = "Bring %s eggs back to the SAFE ZONE", Reward = { Coins = 600 } },
+	{ Kind = "Steal", Target = 8, Text = "Bring %s eggs back to the SAFE ZONE", Reward = { Potion = "Speed" } },
+	{ Kind = "Hatch", Target = 5, Text = "Hatch %s eggs", Reward = { Coins = 500 } },
+	{ Kind = "Hatch", Target = 12, Text = "Hatch %s eggs", Reward = { Potion = "Luck" } },
+	{ Kind = "EarnCoins", Target = 2500, Text = "Earn $%s cash", Reward = { Coins = 600 } },
+	{ Kind = "Collect", Target = 5000, Text = "Collect $%s from your pen", Reward = { Coins = 900 } },
+	{ Kind = "Speed", Target = 100, Text = "Gain %s speed on your treadmill", Reward = { Coins = 800 } },
+	{ Kind = "Speed", Target = 500, Text = "Gain %s speed on your treadmill", Reward = { Potion = "Cash" } },
+	{ Kind = "Sell", Target = 3, Text = "Sell %s pets or eggs", Reward = { Coins = 700 } },
+	{ Kind = "Fuse", Target = 1, Text = "Fuse pets in the Fuse Machine", Reward = { Potion = "Luck" } },
+	{ Kind = "UpgradePen", Target = 1, Text = "Upgrade your pen", Reward = { Coins = 1500 } },
 }
-Config.QuestBonus = {Coins = 1500, Egg = "Storm"}
+Config.QuestBonus = { Coins = 1500, Egg = "Storm" }
 
 Config.Codes = { -- code = reward (case-insensitive)
-	SURVIVE = {Coins = 500},
-	EGGS    = {Egg = "Meadow"},
-	RELEASE = {Coins = 1000},
-	HATCH   = {Coins = 750},
+	SURVIVE = { Coins = 500 },
+	EGGS = { Egg = "Meadow" },
+	RELEASE = { Coins = 1000 },
+	HATCH = { Coins = 750 },
 }
 
 -- ---------------------------------------------------------------
 -- Sounds (Roblox-owned / free library audio, or files built into Roblox)
 -- ---------------------------------------------------------------
 Config.Sounds = {
-	Click       = {Id = "rbxassetid://72264591133889", Volume = 0.55},   -- ui pop (UI v3)
-	ClickOld    = {Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.6},
-	WindowOpen  = {Id = "rbxassetid://135869563808171", Volume = 0.5},  -- UI Popup (UI v3)
-	Hover       = {Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.15, Speed = 1.6},
-	Coins       = {Id = "rbxassetid://9040476898", Volume = 0.5},   -- Early Bird - Hit1 (APM)
-	Survive     = {Id = "rbxassetid://1840076509", Volume = 0.6},   -- Through the Roof (sting)
-	Death       = {Id = "rbxasset://sounds/oof.ogg", Volume = 0.7},
-	Announce    = {Id = "rbxassetid://9047101692", Volume = 0.6},   -- Bring The Heat Sting 2
-	Countdown   = {Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7},
-	EggTap      = {Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8},
-	EggCrack    = {Id = "rbxassetid://9118577751", Volume = 0.5},   -- Rock Burst 1 (SFX)
-	Reveal      = {Id = "rbxassetid://1839881844", Volume = 0.6},   -- Spinning Around (b)
-	RevealRare  = {Id = "rbxassetid://9045698513", Volume = 0.6},   -- Born To Be Great
-	Error       = {Id = "rbxasset://sounds/ouch.ogg", Volume = 0.3},
-	Explosion   = {Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1},
-	Thunder     = {Id = "rbxassetid://9116282646", Volume = 1},    -- Lightning Strike Sharp Hissing Crack 3
-	Rumble      = {Id = "rbxassetid://9112775165", Volume = 1},    -- Earthquake Rumble 1
-	Crumble     = {Id = "rbxassetid://9113220485", Volume = 0.8},  -- Avalanche Rocky Destruction 1
-	Rain        = {Id = "rbxassetid://9112793880", Volume = 0.6},  -- Heavy Rain 1
-	Wind        = {Id = "rbxassetid://9114057104", Volume = 0.3},  -- Desert Wind Whistley Light Gusts 1
-	Tornado     = {Id = "rbxassetid://9113324097", Volume = 1},    -- Basement Wind Tubular Airy Swirling 10
-	Fire        = {Id = "rbxassetid://9114438764", Volume = 0.8},  -- Fire Sheet 1
-	Water       = {Id = "rbxassetid://9120549346", Volume = 1},    -- Waterfall Alaska 2
-	Void        = {Id = "rbxassetid://9119807233", Volume = 0.8},  -- Synth Drone Gradual Fall In Pitch 2
-	Splash      = {Id = "rbxasset://sounds/impact_water.mp3", Volume = 1},
-	LobbyMusic  = {Id = "rbxassetid://1836009208", Volume = 0.3},  -- Classic Easter (APM) - hub
-	LobbyMusic2 = {Id = "rbxassetid://81929495044985", Volume = 0.3}, -- Grieg: Morning Mood (Kalimba) - hub
-	StageMusic  = {Id = "rbxassetid://1842374008", Volume = 0.25}, -- Pirates' Playtime - out in the stages
-	ChaseMusic  = {Id = "rbxassetid://1835245299", Volume = 0.35}, -- Fleeing the Enemy 30B - a disaster is chasing you!
-	RoundMusic  = {Id = "rbxassetid://1841012392", Volume = 0.3},  -- Dramatic Drone 3
+	Click = { Id = "rbxassetid://72264591133889", Volume = 0.55 }, -- ui pop (UI v3)
+	ClickOld = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.6 },
+	WindowOpen = { Id = "rbxassetid://135869563808171", Volume = 0.5 }, -- UI Popup (UI v3)
+	Hover = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.15, Speed = 1.6 },
+	Coins = { Id = "rbxassetid://9040476898", Volume = 0.5 }, -- Early Bird - Hit1 (APM)
+	Survive = { Id = "rbxassetid://1840076509", Volume = 0.6 }, -- Through the Roof (sting)
+	Death = { Id = "rbxasset://sounds/oof.ogg", Volume = 0.7 },
+	Announce = { Id = "rbxassetid://9047101692", Volume = 0.6 }, -- Bring The Heat Sting 2
+	Countdown = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7 },
+	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
+	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)
+	Reveal = { Id = "rbxassetid://1839881844", Volume = 0.6 }, -- Spinning Around (b)
+	RevealRare = { Id = "rbxassetid://9045698513", Volume = 0.6 }, -- Born To Be Great
+	Error = { Id = "rbxasset://sounds/ouch.ogg", Volume = 0.3 },
+	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1 },
+	Thunder = { Id = "rbxassetid://9116282646", Volume = 1 }, -- Lightning Strike Sharp Hissing Crack 3
+	Rumble = { Id = "rbxassetid://9112775165", Volume = 1 }, -- Earthquake Rumble 1
+	Crumble = { Id = "rbxassetid://9113220485", Volume = 0.8 }, -- Avalanche Rocky Destruction 1
+	Rain = { Id = "rbxassetid://9112793880", Volume = 0.6 }, -- Heavy Rain 1
+	Wind = { Id = "rbxassetid://9114057104", Volume = 0.3 }, -- Desert Wind Whistley Light Gusts 1
+	Tornado = { Id = "rbxassetid://9113324097", Volume = 1 }, -- Basement Wind Tubular Airy Swirling 10
+	Fire = { Id = "rbxassetid://9114438764", Volume = 0.8 }, -- Fire Sheet 1
+	Water = { Id = "rbxassetid://9120549346", Volume = 1 }, -- Waterfall Alaska 2
+	Void = { Id = "rbxassetid://9119807233", Volume = 0.8 }, -- Synth Drone Gradual Fall In Pitch 2
+	Splash = { Id = "rbxasset://sounds/impact_water.mp3", Volume = 1 },
+	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
+	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
+	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages
+	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
+	RoundMusic = { Id = "rbxassetid://1841012392", Volume = 0.3 }, -- Dramatic Drone 3
 }
 
 -- ---------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------
-local SUFFIXES = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"}
+local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 function Config.Format(n)
 	n = tonumber(n) or 0
 	if n < 1000 then
@@ -491,12 +1389,12 @@ Config.OfflineRate = 0.5 -- pets earn half while you're away
 
 -- mutations: rare variants that earn more. Fuse 3 of the same pet to upgrade it one step
 Config.Mutations = {
-	Golden  = {Icon = "⭐", Name = "Golden",  Mult = 2, Chance = 6,   Color = Color3.fromRGB(255, 205, 50)},
-	Rainbow = {Icon = "🌈", Name = "Rainbow", Mult = 3, Chance = 2,   Color = Color3.fromRGB(255, 120, 220)},
-	Void    = {Icon = "🌌", Name = "Void",    Mult = 5, Chance = 0.4, Color = Color3.fromRGB(150, 70, 255)},
+	Golden = { Icon = "⭐", Name = "Golden", Mult = 2, Chance = 6, Color = Color3.fromRGB(255, 205, 50) },
+	Rainbow = { Icon = "🌈", Name = "Rainbow", Mult = 3, Chance = 2, Color = Color3.fromRGB(255, 120, 220) },
+	Void = { Icon = "🌌", Name = "Void", Mult = 5, Chance = 0.4, Color = Color3.fromRGB(150, 70, 255) },
 }
-Config.MutationOrder = {"Golden", "Rainbow", "Void"}
-Config.FuseNext = {[""] = "Golden", Golden = "Rainbow", Rainbow = "Void"} -- (old single-step chain, kept for reference)
+Config.MutationOrder = { "Golden", "Rainbow", "Void" }
+Config.FuseNext = { [""] = "Golden", Golden = "Rainbow", Rainbow = "Void" } -- (old single-step chain, kept for reference)
 
 -- STACKING MUTATIONS: a pet can carry several at once. A pet's Mut is the names joined
 -- in order, e.g. "Golden", "GoldenVoid", "GoldenRainbowVoid". Cash multipliers multiply:
@@ -505,14 +1403,20 @@ function Config.MutList(mut)
 	local list = {}
 	mut = tostring(mut or "")
 	for _, k in ipairs(Config.MutationOrder) do
-		if string.find(mut, k, 1, true) then table.insert(list, k) end
+		if string.find(mut, k, 1, true) then
+			table.insert(list, k)
+		end
 	end
 	return list
 end
-function Config.MutKey(list) return table.concat(list, "") end
+function Config.MutKey(list)
+	return table.concat(list, "")
+end
 function Config.MutMult(mut)
 	local m = 1
-	for _, k in ipairs(Config.MutList(mut)) do m *= Config.Mutations[k].Mult end
+	for _, k in ipairs(Config.MutList(mut)) do
+		m *= Config.Mutations[k].Mult
+	end
 	return m
 end
 function Config.MutTop(mut) -- the strongest one (decides the skin)
@@ -522,11 +1426,24 @@ end
 -- one table that reads like a single mutation: Icon "⭐🌌", Name "Golden + Void", Mult 10
 function Config.MutInfo(mut)
 	local l = Config.MutList(mut)
-	if #l == 0 then return nil end
+	if #l == 0 then
+		return nil
+	end
 	local icons, names = {}, {}
-	for _, k in ipairs(l) do table.insert(icons, Config.Mutations[k].Icon) table.insert(names, Config.Mutations[k].Name) end
+	for _, k in ipairs(l) do
+		table.insert(icons, Config.Mutations[k].Icon)
+		table.insert(names, Config.Mutations[k].Name)
+	end
 	local top = Config.Mutations[l[#l]]
-	return {Icon = table.concat(icons, ""), Name = table.concat(names, " + "), Mult = Config.MutMult(mut), Color = top.Color, Count = #l, Top = l[#l], List = l}
+	return {
+		Icon = table.concat(icons, ""),
+		Name = table.concat(names, " + "),
+		Mult = Config.MutMult(mut),
+		Color = top.Color,
+		Count = #l,
+		Top = l[#l],
+		List = l,
+	}
 end
 -- fusing 3 of the same pet ADDS the next mutation it doesn't have yet (Golden first, then Rainbow, then Void)
 function Config.FuseResult(mut)
@@ -534,68 +1451,161 @@ function Config.FuseResult(mut)
 	for _, k in ipairs(Config.MutationOrder) do
 		if not table.find(l, k) then
 			table.insert(l, k)
-			table.sort(l, function(a, b) return table.find(Config.MutationOrder, a) < table.find(Config.MutationOrder, b) end)
+			table.sort(l, function(a, b)
+				return table.find(Config.MutationOrder, a) < table.find(Config.MutationOrder, b)
+			end)
 			return Config.MutKey(l)
 		end
 	end
 	return nil -- already has all three
 end
-Config.FuseCost = {[""] = 0, Golden = 0, Rainbow = 0} -- free: you give up 3 pets
+Config.FuseCost = { [""] = 0, Golden = 0, Rainbow = 0 } -- free: you give up 3 pets
 
 -- potions: bought with cash, run for a while (stacking adds time)
 Config.Potions = {
 	-- Diamonds = price in 💎 diamonds (earned by bringing eggs home, ranks and the Pet Index)
-	Luck  = {Icon = "🍀", Name = "Lucky Potion", Desc = "+50% chance for rare pets", Minutes = 15, Diamonds = 40, Color = Color3.fromRGB(90, 220, 110)},
-	Cash  = {Icon = "💵", Name = "Cash Potion",  Desc = "2x cash from everything",   Minutes = 15, Diamonds = 60, Color = Color3.fromRGB(255, 205, 60)},
-	Speed = {Icon = "👟", Name = "Speed Potion", Desc = "x1.5 speed",             Minutes = 10, Diamonds = 15, Color = Color3.fromRGB(90, 170, 255)},
+	Luck = {
+		Icon = "🍀",
+		Name = "Lucky Potion",
+		Desc = "+50% chance for rare pets",
+		Minutes = 15,
+		Diamonds = 40,
+		Color = Color3.fromRGB(90, 220, 110),
+	},
+	Cash = {
+		Icon = "💵",
+		Name = "Cash Potion",
+		Desc = "2x cash from everything",
+		Minutes = 15,
+		Diamonds = 60,
+		Color = Color3.fromRGB(255, 205, 60),
+	},
+	Speed = {
+		Icon = "👟",
+		Name = "Speed Potion",
+		Desc = "x1.5 speed",
+		Minutes = 10,
+		Diamonds = 15,
+		Color = Color3.fromRGB(90, 170, 255),
+	},
 }
-Config.PotionOrder = {"Speed", "Luck", "Cash"}
+Config.PotionOrder = { "Speed", "Luck", "Cash" }
 
 -- trails: buy with cash, or unlock with a win streak
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
-	{Key = "Sparkle", Name = "Sparkle", Diamonds = 10,    Speed = 0.05, C1 = Color3.fromRGB(255, 255, 255), C2 = Color3.fromRGB(180, 220, 255)},
-	{Key = "Fire",    Name = "Fire",    Diamonds = 30,    Speed = 0.08, C1 = Color3.fromRGB(255, 220, 60),  C2 = Color3.fromRGB(255, 60, 20)},
-	{Key = "Ice",     Name = "Ice",     Diamonds = 60,    Speed = 0.11, C1 = Color3.fromRGB(200, 245, 255), C2 = Color3.fromRGB(60, 150, 255)},
-	{Key = "Toxic",   Name = "Toxic",   Diamonds = 120,   Speed = 0.15, C1 = Color3.fromRGB(190, 255, 80),  C2 = Color3.fromRGB(40, 160, 40)},
-	{Key = "Rainbow", Name = "Rainbow", Diamonds = 250,   Speed = 0.2,  C1 = Color3.fromRGB(255, 80, 80),   C2 = Color3.fromRGB(80, 120, 255), Rainbow = true},
-	{Key = "Galaxy",  Name = "Galaxy",  Diamonds = 500,   Speed = 0.3,  C1 = Color3.fromRGB(200, 120, 255), C2 = Color3.fromRGB(20, 10, 60)},
-	{Key = "Hot",     Name = "Hot Streak", Streak = 5,   Diamonds = 150, Speed = 0.1,  C1 = Color3.fromRGB(255, 170, 40),  C2 = Color3.fromRGB(255, 40, 40)},
-	{Key = "Inferno", Name = "Inferno",    Streak = 10,  Diamonds = 350, Speed = 0.18, C1 = Color3.fromRGB(255, 90, 0),    C2 = Color3.fromRGB(80, 0, 0)},
-	{Key = "Legend",  Name = "Legend",     Streak = 25,  Diamonds = 800, Speed = 0.35, C1 = Color3.fromRGB(255, 240, 150), C2 = Color3.fromRGB(255, 160, 0), Rainbow = true},
+	{
+		Key = "Sparkle",
+		Name = "Sparkle",
+		Diamonds = 10,
+		Speed = 0.05,
+		C1 = Color3.fromRGB(255, 255, 255),
+		C2 = Color3.fromRGB(180, 220, 255),
+	},
+	{
+		Key = "Fire",
+		Name = "Fire",
+		Diamonds = 30,
+		Speed = 0.08,
+		C1 = Color3.fromRGB(255, 220, 60),
+		C2 = Color3.fromRGB(255, 60, 20),
+	},
+	{
+		Key = "Ice",
+		Name = "Ice",
+		Diamonds = 60,
+		Speed = 0.11,
+		C1 = Color3.fromRGB(200, 245, 255),
+		C2 = Color3.fromRGB(60, 150, 255),
+	},
+	{
+		Key = "Toxic",
+		Name = "Toxic",
+		Diamonds = 120,
+		Speed = 0.15,
+		C1 = Color3.fromRGB(190, 255, 80),
+		C2 = Color3.fromRGB(40, 160, 40),
+	},
+	{
+		Key = "Rainbow",
+		Name = "Rainbow",
+		Diamonds = 250,
+		Speed = 0.2,
+		C1 = Color3.fromRGB(255, 80, 80),
+		C2 = Color3.fromRGB(80, 120, 255),
+		Rainbow = true,
+	},
+	{
+		Key = "Galaxy",
+		Name = "Galaxy",
+		Diamonds = 500,
+		Speed = 0.3,
+		C1 = Color3.fromRGB(200, 120, 255),
+		C2 = Color3.fromRGB(20, 10, 60),
+	},
+	{
+		Key = "Hot",
+		Name = "Hot Streak",
+		Streak = 5,
+		Diamonds = 150,
+		Speed = 0.1,
+		C1 = Color3.fromRGB(255, 170, 40),
+		C2 = Color3.fromRGB(255, 40, 40),
+	},
+	{
+		Key = "Inferno",
+		Name = "Inferno",
+		Streak = 10,
+		Diamonds = 350,
+		Speed = 0.18,
+		C1 = Color3.fromRGB(255, 90, 0),
+		C2 = Color3.fromRGB(80, 0, 0),
+	},
+	{
+		Key = "Legend",
+		Name = "Legend",
+		Streak = 25,
+		Diamonds = 800,
+		Speed = 0.35,
+		C1 = Color3.fromRGB(255, 240, 150),
+		C2 = Color3.fromRGB(255, 160, 0),
+		Rainbow = true,
+	},
 }
 
 -- 💎 DIAMONDS: won for surviving a disaster round (more on harder difficulties),
 -- spent at the Potion Shop and the Trail Boutique in the hub
-Config.DiamondReward = {Easy = 1, Medium = 3, Hard = 6}
+Config.DiamondReward = { Easy = 1, Medium = 3, Hard = 6 }
 Config.DiamondWinBonus = 2 -- extra diamonds for winning (last ones standing / full survive)
 -- new players can only play EASY; Medium and Hard unlock at a rank + a one-time cash price
 Config.DiffUnlock = {
-	Medium = {Rank = 3, Cash = 25000},   -- rank 3 = Survivor
-	Hard   = {Rank = 5, Cash = 250000},  -- rank 5 = Expert
+	Medium = { Rank = 3, Cash = 25000 }, -- rank 3 = Survivor
+	Hard = { Rank = 5, Cash = 250000 }, -- rank 5 = Expert
 }
 Config.SecretEggChance = 0.005 -- each minute, 0.5% chance a Secret Egg appears in the hub
 
 -- ranks over your name: earn XP by playing, surviving and hatching
 Config.Ranks = {
-	{XP = 0,           Name = "Noob",      Color = Color3.fromRGB(190, 190, 190)},
-	{XP = 300,         Name = "Rookie",    Color = Color3.fromRGB(150, 230, 150)},
-	{XP = 1500,        Name = "Survivor",  Color = Color3.fromRGB(90, 220, 110)},
-	{XP = 5000,        Name = "Pro",       Color = Color3.fromRGB(80, 170, 255)},
-	{XP = 15000,       Name = "Expert",    Color = Color3.fromRGB(60, 120, 255)},
-	{XP = 40000,       Name = "Elite",     Color = Color3.fromRGB(170, 100, 255)},
-	{XP = 100000,      Name = "Master",    Color = Color3.fromRGB(230, 80, 255)},
-	{XP = 300000,      Name = "Champion",  Color = Color3.fromRGB(255, 130, 60)},
-	{XP = 1000000,     Name = "Legend",    Color = Color3.fromRGB(255, 200, 40)},
-	{XP = 5000000,     Name = "Mythic",    Color = Color3.fromRGB(255, 70, 160)},
-	{XP = 50000000,    Name = "Godly",     Color = Color3.fromRGB(255, 255, 255)},
-	{XP = 10000000000, Name = "Hacker",    Color = Color3.fromRGB(0, 255, 90)},
+	{ XP = 0, Name = "Noob", Color = Color3.fromRGB(190, 190, 190) },
+	{ XP = 300, Name = "Rookie", Color = Color3.fromRGB(150, 230, 150) },
+	{ XP = 1500, Name = "Survivor", Color = Color3.fromRGB(90, 220, 110) },
+	{ XP = 5000, Name = "Pro", Color = Color3.fromRGB(80, 170, 255) },
+	{ XP = 15000, Name = "Expert", Color = Color3.fromRGB(60, 120, 255) },
+	{ XP = 40000, Name = "Elite", Color = Color3.fromRGB(170, 100, 255) },
+	{ XP = 100000, Name = "Master", Color = Color3.fromRGB(230, 80, 255) },
+	{ XP = 300000, Name = "Champion", Color = Color3.fromRGB(255, 130, 60) },
+	{ XP = 1000000, Name = "Legend", Color = Color3.fromRGB(255, 200, 40) },
+	{ XP = 5000000, Name = "Mythic", Color = Color3.fromRGB(255, 70, 160) },
+	{ XP = 50000000, Name = "Godly", Color = Color3.fromRGB(255, 255, 255) },
+	{ XP = 10000000000, Name = "Hacker", Color = Color3.fromRGB(0, 255, 90) },
 }
-Config.RankXP = {Play = 20, Survive = 60, PerTier = 25, Hatch = 8, Fuse = 30}
+Config.RankXP = { Play = 20, Survive = 60, PerTier = 25, Hatch = 8, Fuse = 30 }
 function Config.RankFor(xp)
 	local idx = 1
 	for i, r in ipairs(Config.Ranks) do
-		if (xp or 0) >= r.XP then idx = i end
+		if (xp or 0) >= r.XP then
+			idx = i
+		end
 	end
 	return idx, Config.Ranks[idx]
 end
@@ -611,39 +1621,113 @@ end
 -- =====================================================================
 -- The path out of the hub is split into stages. Deeper = rarer eggs, faster
 -- disasters. Speed is a recommendation (sign turns red), never a lock.
-Config.StageLength = 240         -- studs per stage along the path
-Config.PathHalfWidth = 70        -- the path is 140 studs wide
-Config.SafeZoneZ = -22           -- the red SAFE ZONE line (hub side is safe)
+Config.StageLength = 240 -- studs per stage along the path
+Config.PathHalfWidth = 70 -- the path is 140 studs wide
+Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 Config.Stages = {
-	{Key = "Meadow",  Name = "Meadow",  Icon = "🌼", Egg = "Meadow",  Speed = 20,    Nests = 4,
-		Floor = {Color3.fromRGB(110, 205, 70), Color3.fromRGB(96, 190, 60)}, Wall = {Color3.fromRGB(150, 110, 70), Color3.fromRGB(132, 96, 60)}, Top = Color3.fromRGB(90, 210, 70),
-		Disasters = {"Boulder"}, Giant = 0.06, Medium = 0.28, ChaseSpeed = 17},
-	{Key = "Desert",  Name = "Desert",  Icon = "🌵", Egg = "Desert",  Speed = 150,  Nests = 4,
-		Floor = {Color3.fromRGB(240, 214, 150), Color3.fromRGB(228, 200, 136)}, Wall = {Color3.fromRGB(214, 168, 96), Color3.fromRGB(196, 150, 82)}, Top = Color3.fromRGB(240, 200, 110),
-		Disasters = {"Tornado", "Sandstorm"}, Giant = 0.08, Medium = 0.3, ChaseSpeed = 22},
-	{Key = "Frozen",  Name = "Frozen",  Icon = "❄️", Egg = "Frozen",  Speed = 700,  Nests = 4,
-		Floor = {Color3.fromRGB(235, 245, 255), Color3.fromRGB(215, 232, 250)}, Wall = {Color3.fromRGB(160, 200, 235), Color3.fromRGB(140, 185, 225)}, Top = Color3.fromRGB(250, 252, 255),
-		Disasters = {"Icicles"}, Giant = 0.1, Medium = 0.32, ChaseSpeed = 28},
-	{Key = "Volcano", Name = "Volcano", Icon = "🌋", Egg = "Volcano", Speed = 2500, Nests = 4,
-		Floor = {Color3.fromRGB(80, 66, 64), Color3.fromRGB(68, 56, 54)}, Wall = {Color3.fromRGB(70, 50, 48), Color3.fromRGB(56, 40, 40)}, Top = Color3.fromRGB(255, 110, 40),
-		Disasters = {"Meteor"}, Giant = 0.12, Medium = 0.34, ChaseSpeed = 35},
-	{Key = "Storm",   Name = "Storm",   Icon = "⚡", Egg = "Storm",   Speed = 9000, Nests = 4,
-		Floor = {Color3.fromRGB(120, 128, 150), Color3.fromRGB(108, 116, 138)}, Wall = {Color3.fromRGB(80, 88, 110), Color3.fromRGB(68, 76, 98)}, Top = Color3.fromRGB(255, 230, 80),
-		Disasters = {"Lightning", "Tornado"}, Giant = 0.14, Medium = 0.36, ChaseSpeed = 43},
-	{Key = "Cosmic",  Name = "Cosmic",  Icon = "🌌", Egg = "Cosmic",  Speed = 30000, Nests = 4,
-		Floor = {Color3.fromRGB(60, 40, 110), Color3.fromRGB(48, 32, 92)}, Wall = {Color3.fromRGB(40, 24, 80), Color3.fromRGB(30, 18, 64)}, Top = Color3.fromRGB(180, 120, 255),
-		Disasters = {"BlackHole", "Meteor"}, Giant = 0.16, Medium = 0.38, ChaseSpeed = 52},
+	{
+		Key = "Meadow",
+		Name = "Meadow",
+		Icon = "🌼",
+		Egg = "Meadow",
+		Speed = 20,
+		Nests = 4,
+		Floor = { Color3.fromRGB(110, 205, 70), Color3.fromRGB(96, 190, 60) },
+		Wall = { Color3.fromRGB(150, 110, 70), Color3.fromRGB(132, 96, 60) },
+		Top = Color3.fromRGB(90, 210, 70),
+		Disasters = { "Boulder" },
+		Giant = 0.06,
+		Medium = 0.28,
+		ChaseSpeed = 17,
+	},
+	{
+		Key = "Desert",
+		Name = "Desert",
+		Icon = "🌵",
+		Egg = "Desert",
+		Speed = 150,
+		Nests = 4,
+		Floor = { Color3.fromRGB(240, 214, 150), Color3.fromRGB(228, 200, 136) },
+		Wall = { Color3.fromRGB(214, 168, 96), Color3.fromRGB(196, 150, 82) },
+		Top = Color3.fromRGB(240, 200, 110),
+		Disasters = { "Tornado", "Sandstorm" },
+		Giant = 0.08,
+		Medium = 0.3,
+		ChaseSpeed = 22,
+	},
+	{
+		Key = "Frozen",
+		Name = "Frozen",
+		Icon = "❄️",
+		Egg = "Frozen",
+		Speed = 700,
+		Nests = 4,
+		Floor = { Color3.fromRGB(235, 245, 255), Color3.fromRGB(215, 232, 250) },
+		Wall = { Color3.fromRGB(160, 200, 235), Color3.fromRGB(140, 185, 225) },
+		Top = Color3.fromRGB(250, 252, 255),
+		Disasters = { "Icicles" },
+		Giant = 0.1,
+		Medium = 0.32,
+		ChaseSpeed = 28,
+	},
+	{
+		Key = "Volcano",
+		Name = "Volcano",
+		Icon = "🌋",
+		Egg = "Volcano",
+		Speed = 2500,
+		Nests = 4,
+		Floor = { Color3.fromRGB(80, 66, 64), Color3.fromRGB(68, 56, 54) },
+		Wall = { Color3.fromRGB(70, 50, 48), Color3.fromRGB(56, 40, 40) },
+		Top = Color3.fromRGB(255, 110, 40),
+		Disasters = { "Meteor" },
+		Giant = 0.12,
+		Medium = 0.34,
+		ChaseSpeed = 35,
+	},
+	{
+		Key = "Storm",
+		Name = "Storm",
+		Icon = "⚡",
+		Egg = "Storm",
+		Speed = 9000,
+		Nests = 4,
+		Floor = { Color3.fromRGB(120, 128, 150), Color3.fromRGB(108, 116, 138) },
+		Wall = { Color3.fromRGB(80, 88, 110), Color3.fromRGB(68, 76, 98) },
+		Top = Color3.fromRGB(255, 230, 80),
+		Disasters = { "Lightning", "Tornado" },
+		Giant = 0.14,
+		Medium = 0.36,
+		ChaseSpeed = 43,
+	},
+	{
+		Key = "Cosmic",
+		Name = "Cosmic",
+		Icon = "🌌",
+		Egg = "Cosmic",
+		Speed = 30000,
+		Nests = 4,
+		Floor = { Color3.fromRGB(60, 40, 110), Color3.fromRGB(48, 32, 92) },
+		Wall = { Color3.fromRGB(40, 24, 80), Color3.fromRGB(30, 18, 64) },
+		Top = Color3.fromRGB(180, 120, 255),
+		Disasters = { "BlackHole", "Meteor" },
+		Giant = 0.16,
+		Medium = 0.38,
+		ChaseSpeed = 52,
+	},
 }
 Config.StageIndex = {}
 for i, s in ipairs(Config.Stages) do
 	s.Index = i
 	s.Z0 = Config.SafeZoneZ - (i - 1) * Config.StageLength -- near end (hub side)
-	s.Z1 = s.Z0 - Config.StageLength                      -- far end
+	s.Z1 = s.Z0 - Config.StageLength -- far end
 	Config.StageIndex[s.Key] = s
 end
 -- which stage a point is in (nil = hub / safe zone)
 function Config.StageAt(z)
-	if z > Config.SafeZoneZ then return nil end
+	if z > Config.SafeZoneZ then
+		return nil
+	end
 	local i = math.floor((Config.SafeZoneZ - z) / Config.StageLength) + 1
 	return Config.Stages[math.clamp(i, 1, #Config.Stages)]
 end
@@ -659,9 +1743,9 @@ end
 -- ---------------------------------------------------------------
 -- Disaster chase maths (used by the chase AND the "speed needed" on nests)
 -- ---------------------------------------------------------------
-Config.StartSpeed = 20  -- everyone starts with this much Speed (= Meadow's recommended speed)
-Config.ChasePace = 0.97  -- a disaster runs just under the stage's recommended run speed:
-                         -- the recommended Speed is exactly what a SMALL egg needs
+Config.StartSpeed = 20 -- everyone starts with this much Speed (= Meadow's recommended speed)
+Config.ChasePace = 0.97 -- a disaster runs just under the stage's recommended run speed:
+-- the recommended Speed is exactly what a SMALL egg needs
 -- the Speed stat that gives a run speed of w
 function Config.SpeedForWalk(w)
 	return math.max(0, 25 * (2 ^ ((w - Config.BaseWalkSpeed) / 6) - 1))
@@ -676,26 +1760,40 @@ end
 function Config.SpeedNeeded(stage, sizeKey)
 	local carry = (Config.EggSizes[sizeKey] or Config.EggSizes.Small).Carry
 	local w = math.min(Config.ChaseWalk(stage, carry) * 1.03 / carry, Config.MaxWalkSpeed)
-	if sizeKey == "Small" or carry >= 1 then return stage.Speed end
+	if sizeKey == "Small" or carry >= 1 then
+		return stage.Speed
+	end
 	local s = Config.SpeedForWalk(w)
 	return s < 1 and 0 or math.ceil(s / 10) * 10
 end
 
 -- Egg sizes: bigger eggs give more KG (and cash) but you carry them slower
 Config.EggSizes = {
-	Small  = {Name = "Small",  Scale = 1,   KG = 1,   Carry = 1,    Hatch = 1,   Icon = ""},
-	Medium = {Name = "Medium", Scale = 1.4, KG = 2.5, Carry = 0.92, Hatch = 1.5, Icon = "⬆️"},
-	Giant  = {Name = "Giant",  Scale = 2.1, KG = 6,   Carry = 0.8,  Hatch = 2.2, Icon = "🔥"},
+	Small = { Name = "Small", Scale = 1, KG = 1, Carry = 1, Hatch = 1, Icon = "" },
+	Medium = { Name = "Medium", Scale = 1.4, KG = 2.5, Carry = 0.92, Hatch = 1.5, Icon = "⬆️" },
+	Giant = { Name = "Giant", Scale = 2.1, KG = 6, Carry = 0.8, Hatch = 2.2, Icon = "🔥" },
 }
-Config.EggSizeOrder = {"Small", "Medium", "Giant"}
+Config.EggSizeOrder = { "Small", "Medium", "Giant" }
 -- seconds to grow on your pen floor (x the size's Hatch multiplier)
-Config.HatchTime = {Meadow = 6, Desert = 10, Frozen = 16, Volcano = 25, Storm = 35, Cosmic = 50, Candy = 40, Crystal = 60, Secret = 45, Thunderstorm = 30}
+Config.HatchTime = {
+	Meadow = 6,
+	Desert = 10,
+	Frozen = 16,
+	Volcano = 25,
+	Storm = 35,
+	Cosmic = 50,
+	Candy = 40,
+	Crystal = 60,
+	Secret = 45,
+	Thunderstorm = 30,
+}
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
-Config.RarityKG = {Common = {1, 6}, Uncommon = {3, 12}, Rare = {8, 30}, Legendary = {25, 90}, Mythic = {80, 300}}
+Config.RarityKG =
+	{ Common = { 1, 6 }, Uncommon = { 3, 12 }, Rare = { 8, 30 }, Legendary = { 25, 90 }, Mythic = { 80, 300 } }
 -- pets get BIG: rarer pets are bigger, and heavier (KG) pets are bigger still.
 -- A heavy mythic towers over the pen fence (pens look packed, like Steal an Egg).
 Config.MaxPetScale = 9
-Config.RaritySize = {Common = 1, Uncommon = 1.3, Rare = 1.8, Legendary = 2.5, Mythic = 3.4, Secret = 3.8}
+Config.RaritySize = { Common = 1, Uncommon = 1.3, Rare = 1.8, Legendary = 2.5, Mythic = 3.4, Secret = 3.8 }
 -- how big a pet looks in its pen: grows smoothly with KG (a 1 kg pet is ~3 studs tall,
 -- 20 kg ~5, 100 kg ~7, 1000 kg ~9, never more than ~13); rarer pets are a little bigger
 -- NIGHT GROWTH: an egg left sitting on your pen floor grows every night (x1.6 KG per night, up to x25)
@@ -708,7 +1806,8 @@ function Config.PetSizeMult(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
 	return math.clamp(math.floor(math.sqrt(math.max(0, kg or 1) / r[1]) + 0.5), 1, 100)
 end
-Config.RarityLook = {Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25}
+Config.RarityLook =
+	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
 -- ONE smooth curve for every pet, anchored on the titans: a 1 kg pet is ~4 studs tall,
 -- a 1,000,000 kg pet ~100 studs. Everything in between grows steadily (no tiny pets).
 Config.PetHeight1kg = 4
@@ -735,25 +1834,27 @@ function Config.PetIncomeKG(def, level, mut, kg)
 	return math.max(1, math.floor(Config.PetIncome(def, level, mut) * Config.KGMult(kg, def.Rarity) + 0.5))
 end
 -- +1 EQUIP: price of the next extra pen slot
-function Config.ExtraSlotCost(n) return math.floor(25000 * 4 ^ (n or 0)) end
+function Config.ExtraSlotCost(n)
+	return math.floor(25000 * 4 ^ (n or 0))
+end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.
 -- Upgrade with cash (Cost) or 💎 diamonds (Gems).
 Config.TreadLevels = {
-	{Step = 1,   Cost = 0,        Gems = 0},
-	{Step = 2,   Cost = 1500,     Gems = 8},
-	{Step = 4,   Cost = 8000,     Gems = 15},
-	{Step = 7,   Cost = 30000,    Gems = 25},
-	{Step = 12,  Cost = 100000,   Gems = 40},
-	{Step = 20,  Cost = 350000,   Gems = 60},
-	{Step = 32,  Cost = 1200000,  Gems = 90},
-	{Step = 50,  Cost = 4000000,  Gems = 130},
-	{Step = 80,  Cost = 12000000, Gems = 180},
-	{Step = 125, Cost = 40000000, Gems = 250},
+	{ Step = 1, Cost = 0, Gems = 0 },
+	{ Step = 2, Cost = 1500, Gems = 8 },
+	{ Step = 4, Cost = 8000, Gems = 15 },
+	{ Step = 7, Cost = 30000, Gems = 25 },
+	{ Step = 12, Cost = 100000, Gems = 40 },
+	{ Step = 20, Cost = 350000, Gems = 60 },
+	{ Step = 32, Cost = 1200000, Gems = 90 },
+	{ Step = 50, Cost = 4000000, Gems = 130 },
+	{ Step = 80, Cost = 12000000, Gems = 180 },
+	{ Step = 125, Cost = 40000000, Gems = 250 },
 }
-Config.BeltSpeed = 16          -- how fast the belt pushes you back
-Config.SpeedPotionMult = 1.5   -- speed potion: x1.5 speed
-Config.PerkSpeedPoints = 20    -- each +1 pet Speed perk = +20 speed
+Config.BeltSpeed = 16 -- how fast the belt pushes you back
+Config.SpeedPotionMult = 1.5 -- speed potion: x1.5 speed
+Config.PerkSpeedPoints = 20 -- each +1 pet Speed perk = +20 speed
 
 -- =====================================================================
 -- SHOP > FEATURED: the weekly limited egg (Robux only).
@@ -765,40 +1866,48 @@ Config.Featured = {
 	Title = "⚡ THUNDERSTORM EGG",
 	Ends = 1791849600,
 	Bundles = { -- Price is only shown on the button; the real price is the product's
-		{Eggs = 1,  Price = 99,   Product = 0, GiftProduct = 0},
-		{Eggs = 3,  Price = 249,  Product = 0, GiftProduct = 0},
-		{Eggs = 10, Price = 799,  Product = 0, GiftProduct = 0},
-		{Eggs = 50, Price = 3499, Was = 4950, Product = 0, GiftProduct = 0},
+		{ Eggs = 1, Price = 99, Product = 0, GiftProduct = 0 },
+		{ Eggs = 3, Price = 249, Product = 0, GiftProduct = 0 },
+		{ Eggs = 10, Price = 799, Product = 0, GiftProduct = 0 },
+		{ Eggs = 50, Price = 3499, Was = 4950, Product = 0, GiftProduct = 0 },
 	},
 }
 
 -- PET INDEX: find every pet of a stage's egg -> CLAIM! cash + speed
 Config.IndexRewards = {
-	Meadow  = {Cash = 5000,     Speed = 100},
-	Desert  = {Cash = 25000,    Speed = 300},
-	Frozen  = {Cash = 120000,   Speed = 800},
-	Volcano = {Cash = 600000,   Speed = 2000},
-	Storm   = {Cash = 3000000,  Speed = 5000},
-	Cosmic  = {Cash = 15000000, Speed = 12000},
-	Thunderstorm = {Diamonds = 100, Speed = 3000},
-	Candy   = {Diamonds = 50,  Speed = 1500},
-	Crystal = {Diamonds = 80,  Speed = 2500},
-	Secret  = {Diamonds = 120, Speed = 4000},
+	Meadow = { Cash = 5000, Speed = 100 },
+	Desert = { Cash = 25000, Speed = 300 },
+	Frozen = { Cash = 120000, Speed = 800 },
+	Volcano = { Cash = 600000, Speed = 2000 },
+	Storm = { Cash = 3000000, Speed = 5000 },
+	Cosmic = { Cash = 15000000, Speed = 12000 },
+	Thunderstorm = { Diamonds = 100, Speed = 3000 },
+	Candy = { Diamonds = 50, Speed = 1500 },
+	Crystal = { Diamonds = 80, Speed = 2500 },
+	Secret = { Diamonds = 120, Speed = 4000 },
 }
 
 -- LEADERBOARD: "Rarest Pet" score (rarity > mutation > weight), and back to a name
 Config.PetNameList = {}
 do
 	for _, key in ipairs(Config.EggOrder) do
-		for _, p in ipairs(Config.Eggs[key].Pets) do table.insert(Config.PetNameList, p.Name) end
+		for _, p in ipairs(Config.Eggs[key].Pets) do
+			table.insert(Config.PetNameList, p.Name)
+		end
 	end
 end
 function Config.RarestScore(pet)
 	local def = Config.GetPetDef(pet.Name)
-	if not def then return 0 end
+	if not def then
+		return 0
+	end
 	local idx = table.find(Config.PetNameList, pet.Name) or 0
 	local mut = table.find(Config.MutationOrder, Config.MutTop(pet.Mut)) or 0
-	return (Config.RarityOrder[def.Rarity] or 1) * 1e9 + (def.Chase and 5e8 or 0) + mut * 1e8 + math.min(9999, math.floor(pet.KG or 1)) * 1000 + idx
+	return (Config.RarityOrder[def.Rarity] or 1) * 1e9
+		+ (def.Chase and 5e8 or 0)
+		+ mut * 1e8
+		+ math.min(9999, math.floor(pet.KG or 1)) * 1000
+		+ idx
 end
 function Config.RarestName(score)
 	score = math.floor(tonumber(score) or 0)
@@ -821,11 +1930,11 @@ function Config.EggSellPrice(eggKey, sizeKey)
 end
 
 -- Server-wide day/night: every night all players go home and every nest refills
-Config.DayLength = 5 * 60        -- seconds of day
-Config.ResetLength = 10          -- the "RESETTING EGGS..." wall stays up this long
+Config.DayLength = 5 * 60 -- seconds of day
+Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 
 -- secret egg event (also startable from the admin panel)
 Config.SecretEggEvery = 20 * 60 -- seconds between secret eggs
-Config.SurvivalMaxTier = 4      -- survivors win at most a Cosmic Egg
+Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
 
 return Config

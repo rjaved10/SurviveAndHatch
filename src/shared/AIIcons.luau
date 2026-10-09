@@ -7,18 +7,58 @@ AIIcons.Sheets = {
 	{
 		Id = "rbxassetid://104690081173023",
 		Order = {
-			"basket", "book", "scroll", "gear", "egg", "pet", "cash", "diamond",
-			"gift", "lock", "check", "star", "trophy", "potion", "moon", "moneyBag",
-			"shoe", "clover", "goldenEgg", "chick", "coin", "ticket", "calendar", "crown",
+			"basket",
+			"book",
+			"scroll",
+			"gear",
+			"egg",
+			"pet",
+			"cash",
+			"diamond",
+			"gift",
+			"lock",
+			"check",
+			"star",
+			"trophy",
+			"potion",
+			"moon",
+			"moneyBag",
+			"shoe",
+			"clover",
+			"goldenEgg",
+			"chick",
+			"coin",
+			"ticket",
+			"calendar",
+			"crown",
 			"hourglass",
 		},
 	},
 	{
 		Id = "rbxassetid://70989430820166",
 		Order = {
-			"shoes2", "shoePile", "shoeChest", "shoeMythic", "billFan", "cashPile", "cashChest", "vault",
-			"trail", "fuse", "priceTag", "bolt", "magnet", "house", "shield", "trash",
-			"music", "paw", "eggs", "thunderEgg", "megaphone", "run",
+			"shoes2",
+			"shoePile",
+			"shoeChest",
+			"shoeMythic",
+			"billFan",
+			"cashPile",
+			"cashChest",
+			"vault",
+			"trail",
+			"fuse",
+			"priceTag",
+			"bolt",
+			"magnet",
+			"house",
+			"shield",
+			"trash",
+			"music",
+			"paw",
+			"eggs",
+			"thunderEgg",
+			"megaphone",
+			"run",
 		},
 	},
 }
@@ -28,12 +68,14 @@ local INDEX = {}
 AIIcons.Names = {}
 for s, sheet in ipairs(AIIcons.Sheets) do
 	for i, name in ipairs(sheet.Order) do
-		INDEX[name] = {s, i - 1}
+		INDEX[name] = { s, i - 1 }
 		table.insert(AIIcons.Names, name)
 	end
 end
 
-function AIIcons.has(name) return INDEX[name] ~= nil end
+function AIIcons.has(name)
+	return INDEX[name] ~= nil
+end
 
 -- returns image id, rect offset, rect size
 function AIIcons.rect(name)
@@ -56,7 +98,9 @@ function AIIcons.new(name, props)
 	img.Name = "Icon_" .. name
 	img.BackgroundTransparency = 1
 	AIIcons.apply(img, name)
-	for k, v in pairs(props or {}) do img[k] = v end
+	for k, v in pairs(props or {}) do
+		img[k] = v
+	end
 	return img
 end
 

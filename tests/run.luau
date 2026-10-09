@@ -1,0 +1,193 @@
+-- Test runner (Lune). Run with:  lune run tests/run
+-- Exits non-zero when anything fails, so the checks script stops before Studio.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local passed, failed = 0, 0
+local current = "?"
+
+local function test(name, fn)
+	current = name
+	local ok, err = pcall(fn)
+	if ok then
+		passed += 1
+	else
+		failed += 1
+		print(("  FAIL  %s\n        %s"):format(name, tostring(err)))
+	end
+end
+
+local function eq(a, b, msg)
+	if a ~= b then
+		error(("%s: expected %s, got %s"):format(msg or current, tostring(b), tostring(a)), 2)
+	end
+end
+
+local function ok(cond, msg)
+	if not cond then
+		error(msg or current, 2)
+	end
+end
+
+-- 1. every script compiles as Luau ----------------------------------------
+local function walk(dir, out)
+	for _, name in fs.readDir(dir) do
+		local path = dir .. "/" .. name
+		if fs.isDir(path) then
+			walk(path, out)
+		elseif name:match("%.luau$") then
+			table.insert(out, path)
+		end
+	end
+	return out
+end
+
+local files = walk("src", {})
+table.sort(files)
+for _, path in files do
+	test("compiles: " .. path, function()
+		luau.compile(fs.readFile(path))
+	end)
+end
+ok(#files >= 22, "expected at least 22 scripts, found " .. #files)
+
+-- 2. Config rules -----------------------------------------------------------
+-- Config only needs Roblox data types, which Lune provides.
+-- (luau.load copies the environment table's keys, so list them explicitly)
+local env = {}
+for _, k in
+	{
+		"Color3",
+		"Vector3",
+		"Vector2",
+		"UDim",
+		"UDim2",
+		"CFrame",
+		"BrickColor",
+		"ColorSequence",
+		"ColorSequenceKeypoint",
+		"NumberRange",
+		"NumberSequence",
+		"NumberSequenceKeypoint",
+		"Enum",
+		"Font",
+		"Rect",
+	}
+do
+	env[k] = (roblox :: any)[k]
+end
+local chunk = luau.load(luau.compile(fs.readFile("src/shared/Config.luau")), {
+	debugName = "Config",
+	environment = env,
+})
+local Config = chunk()
+
+test("stage recommended speeds", function()
+	local want = { Meadow = 20, Desert = 150, Frozen = 700, Volcano = 2500, Storm = 9000, Cosmic = 30000 }
+	eq(#Config.Stages, 6, "stage count")
+	for _, st in Config.Stages do
+		eq(st.Speed, want[st.Key], st.Key .. " speed")
+	end
+end)
+
+test("stages run in order down -Z from the safe line", function()
+	eq(Config.SafeZoneZ, -22, "SafeZoneZ")
+	for i, st in Config.Stages do
+		eq(st.Index, i, st.Key .. " index")
+		ok(st.Z0 > st.Z1, st.Key .. " Z0 > Z1")
+		if i > 1 then
+			eq(st.Z0, Config.Stages[i - 1].Z1, st.Key .. " starts where the last ends")
+		end
+	end
+	eq(Config.StageAt(0), nil, "hub is not a stage")
+	eq(Config.StageAt(-30).Key, "Meadow", "just past the line is Meadow")
+end)
+
+test("run speed is capped at MaxWalkSpeed (100)", function()
+	eq(Config.MaxWalkSpeed, 100, "MaxWalkSpeed")
+	eq(Config.WalkSpeedFor(0), Config.BaseWalkSpeed, "speed 0 walks at base")
+	eq(Config.WalkSpeedFor(1e12), 100, "huge speed is capped")
+	local last = 0
+	for _, s in { 0, 20, 150, 700, 2500, 9000, 30000 } do
+		local w = Config.WalkSpeedFor(s)
+		ok(w >= last, "walk speed never goes down")
+		last = w
+	end
+end)
+
+test("bigger eggs never need less speed", function()
+	for _, st in Config.Stages do
+		local s, m, g =
+			Config.SpeedNeeded(st, "Small"), Config.SpeedNeeded(st, "Medium"), Config.SpeedNeeded(st, "Giant")
+		eq(s, st.Speed, st.Key .. " small egg needs the recommended speed")
+		ok(m >= s and g >= m, st.Key .. (" sizes: %d / %d / %d"):format(s, m, g))
+	end
+end)
+
+test("every egg can be escaped at max run speed", function()
+	for _, st in Config.Stages do
+		for _, size in Config.EggSizeOrder do
+			local carry = Config.EggSizes[size].Carry
+			ok(Config.ChaseWalk(st, carry) < Config.MaxWalkSpeed * carry, st.Key .. " " .. size .. " is escapable")
+		end
+	end
+end)
+
+test("mutations stack and multiply", function()
+	eq(Config.MutMult(nil), 1, "no mutation")
+	eq(Config.MutMult("Golden"), 2, "Golden")
+	eq(
+		Config.MutMult("GoldenRainbowVoid"),
+		Config.MutMult("Golden") * Config.MutMult("Rainbow") * Config.MutMult("Void"),
+		"all three multiply"
+	)
+	eq(Config.MutKey(Config.MutList("VoidGolden")), "GoldenVoid", "order is canonical")
+	eq(Config.MutTop("GoldenVoid"), "Void", "top mutation decides the skin")
+end)
+
+test("fusing adds the next mutation, then stops", function()
+	eq(Config.FuseResult(""), "Golden", "plain -> Golden")
+	eq(Config.FuseResult("Golden"), "GoldenRainbow", "Golden -> +Rainbow")
+	eq(Config.FuseResult("GoldenRainbow"), "GoldenRainbowVoid", "-> +Void")
+	eq(Config.FuseResult("GoldenRainbowVoid"), nil, "maxed")
+end)
+
+test("pet display size: 1 kg ~4 studs, 1M kg ~100 studs, never shrinks", function()
+	local function studs(kg)
+		return Config.PetDisplayScale(kg, "Common") * 2.8
+	end
+	ok(math.abs(studs(1) - 4) < 0.5, "1 kg is ~4 studs (" .. studs(1) .. ")")
+	ok(math.abs(studs(1e6) - 100) < 2, "1M kg is ~100 studs (" .. studs(1e6) .. ")")
+	local last = 0
+	for _, kg in { 0.5, 1, 10, 100, 1000, 1e4, 1e5, 1e6 } do
+		local h = studs(kg)
+		ok(h >= last, "bigger pets are never smaller")
+		last = h
+	end
+end)
+
+test("every pet definition is valid", function()
+	local n = 0
+	for eggKey, egg in Config.Eggs do
+		for _, def in egg.Pets do
+			n += 1
+			ok(Config.RarityOrder[def.Rarity] ~= nil, def.Name .. " has a known rarity")
+			ok(Config.GetPetDef(def.Name) ~= nil, def.Name .. " can be looked up")
+			ok(Config.PetIncome(def, 1) >= 1, def.Name .. " earns money")
+		end
+	end
+	ok(n > 0, "found pets")
+end)
+
+test("number formatting", function()
+	eq(Config.Format(999), "999", "plain")
+	ok(Config.Format(1500):find("K") ~= nil, "thousands use K: " .. Config.Format(1500))
+	ok(Config.Format(2.5e6):find("M") ~= nil, "millions use M: " .. Config.Format(2.5e6))
+end)
+
+print(("tests: %d passed, %d failed"):format(passed, failed))
+if failed > 0 then
+	process.exit(1)
+end

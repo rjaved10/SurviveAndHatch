@@ -15,7 +15,11 @@ return function(Ctx)
 	API.Nests, API.ById = Nests, ById
 	local rng = Random.new()
 
-	local SIZE_COLOR = {Small = Color3.fromRGB(235, 235, 240), Medium = Color3.fromRGB(120, 220, 255), Giant = Color3.fromRGB(255, 120, 60)}
+	local SIZE_COLOR = {
+		Small = Color3.fromRGB(235, 235, 240),
+		Medium = Color3.fromRGB(120, 220, 255),
+		Giant = Color3.fromRGB(255, 120, 60),
+	}
 
 	local function label(parent, text, size, pos, color)
 		local l = Instance.new("TextLabel")
@@ -40,20 +44,29 @@ return function(Ctx)
 		local eggKey = stage.Egg
 		-- lucky nest: 4% chance of the next stage's egg
 		local nextStage = Config.Stages[stage.Index + 1]
-		if nextStage and rng:NextNumber() < 0.04 then eggKey = nextStage.Egg end
+		if nextStage and rng:NextNumber() < 0.04 then
+			eggKey = nextStage.Egg
+		end
 		return eggKey, sizeKey
 	end
 
 	local function clearEgg(nest)
-		if nest.Visual then nest.Visual:Destroy() nest.Visual = nil end
+		if nest.Visual then
+			nest.Visual:Destroy()
+			nest.Visual = nil
+		end
 		nest.Prompt.Enabled = false
 		nest.Tag.Enabled = false
 	end
 
 	local function showEgg(nest)
-		if nest.Visual then nest.Visual:Destroy() end
+		if nest.Visual then
+			nest.Visual:Destroy()
+		end
 		local m = EggVisual.Build(nest.EggKey, nest.SizeKey)
-		m:PivotTo(CFrame.new(nest.Center + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+		m:PivotTo(
+			CFrame.new(nest.Center + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+		)
 		m.Name = "NestEgg"
 		m.Parent = nest.Model
 		nest.Visual = m
@@ -106,17 +119,21 @@ return function(Ctx)
 
 	-- someone takes the egg: returns {EggKey, SizeKey, Nest} or nil
 	function API.take(nest, plr)
-		if nest.Taken or not nest.EggKey then return nil end
+		if nest.Taken or not nest.EggKey then
+			return nil
+		end
 		nest.Taken = true
 		nest.TakenBy = plr
 		clearEgg(nest)
 		nest.Model:SetAttribute("HasEgg", false)
-		return {EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest}
+		return { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest }
 	end
 
 	-- the egg flies back to its nest (dropped or the carrier got caught)
 	function API.giveBack(nest, fromPos)
-		if not nest.Taken then return end
+		if not nest.Taken then
+			return
+		end
 		nest.Taken = false
 		nest.TakenBy = nil
 		if fromPos then
@@ -134,11 +151,15 @@ return function(Ctx)
 					local a = math.clamp((os.clock() - t0) / dur, 0, 1)
 					local p = start:Lerp(target, a) + Vector3.new(0, math.sin(a * math.pi) * peak, 0)
 					flyer:PivotTo(CFrame.new(p) * CFrame.Angles(a * 8, a * 5, 0))
-					if a >= 1 then break end
+					if a >= 1 then
+						break
+					end
 					task.wait()
 				end
 				flyer:Destroy()
-				if not nest.Taken then showEgg(nest) end
+				if not nest.Taken then
+					showEgg(nest)
+				end
 			end)
 		else
 			showEgg(nest)
@@ -175,17 +196,28 @@ return function(Ctx)
 				bb.Enabled = false
 				bb.Adornee = anchor
 				bb.Parent = anchor
-				local nest = {Model = m, Stage = stage, Center = center, Prompt = pp, Tag = bb, Id = m:GetAttribute("Id") or m.Name}
+				local nest = {
+					Model = m,
+					Stage = stage,
+					Center = center,
+					Prompt = pp,
+					Tag = bb,
+					Id = m:GetAttribute("Id") or m.Name,
+				}
 				nest.EggName = label(bb, "", UDim2.new(1, 0, 0.55, 0), UDim2.new(), Color3.new(1, 1, 1))
 				nest.SizeLabel = label(bb, "", UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.55), Color3.new(1, 1, 1))
 				pp.Triggered:Connect(function(plr)
-					if Ctx.onTake then Ctx.onTake(plr, nest) end
+					if Ctx.onTake then
+						Ctx.onTake(plr, nest)
+					end
 				end)
 				table.insert(Nests, nest)
 				ById[nest.Id] = nest
 			end
 		end
 	end
-	for _, nest in ipairs(Nests) do API.fill(nest) end
+	for _, nest in ipairs(Nests) do
+		API.fill(nest)
+	end
 	return API
 end

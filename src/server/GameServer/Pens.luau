@@ -22,8 +22,12 @@ return function(Ctx)
 	local FLOOR = Color3.fromRGB(110, 210, 76)
 	local GATE = 10 -- gate opening in the front fence
 
-	local function penLevel(d) return math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels) end
-	local function sizeFor(lv) return 44 + (lv - 1) * 1.8 end -- 44 studs at level 1 .. ~64 at level 12 (big pens for big pets)
+	local function penLevel(d)
+		return math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
+	end
+	local function sizeFor(lv)
+		return 44 + (lv - 1) * 1.8
+	end -- 44 studs at level 1 .. ~64 at level 12 (big pens for big pets)
 	API.sizeFor = sizeFor
 
 	local function part(name, size, cf, color, parent, mat)
@@ -59,17 +63,40 @@ return function(Ctx)
 	local function fencePanel(a, b, parent)
 		local mid = (a + b) / 2
 		local len = (b - a).Magnitude
-		if len < 0.5 then return end
+		if len < 0.5 then
+			return
+		end
 		local cf = CFrame.lookAt(mid, b) -- -Z along the fence
 		part("Rail", Vector3.new(0.6, 0.7, len), cf * CFrame.new(0, 3.6, 0), WOOD, parent, Enum.Material.Wood)
 		part("Rail", Vector3.new(0.6, 0.7, len), cf * CFrame.new(0, 0.7, 0), WOOD, parent, Enum.Material.Wood)
 		local diag = math.sqrt(len * len + 2.9 * 2.9)
 		local ang = math.atan2(2.9, len)
-		part("Cross", Vector3.new(0.5, 0.6, diag), cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(ang, 0, 0), WOOD_DARK, parent, Enum.Material.Wood)
-		part("Cross", Vector3.new(0.5, 0.6, diag), cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(-ang, 0, 0), WOOD_DARK, parent, Enum.Material.Wood)
+		part(
+			"Cross",
+			Vector3.new(0.5, 0.6, diag),
+			cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(ang, 0, 0),
+			WOOD_DARK,
+			parent,
+			Enum.Material.Wood
+		)
+		part(
+			"Cross",
+			Vector3.new(0.5, 0.6, diag),
+			cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(-ang, 0, 0),
+			WOOD_DARK,
+			parent,
+			Enum.Material.Wood
+		)
 	end
 	local function fencePost(pos, parent)
-		part("Post", Vector3.new(1.4, 4.8, 1.4), CFrame.new(pos + Vector3.new(0, 2.4, 0)), POST, parent, Enum.Material.Slate)
+		part(
+			"Post",
+			Vector3.new(1.4, 4.8, 1.4),
+			CFrame.new(pos + Vector3.new(0, 2.4, 0)),
+			POST,
+			parent,
+			Enum.Material.Slate
+		)
 	end
 	-- a straight fence from a to b with posts every ~9 studs (and a post at both ends)
 	local function fenceLine(a, b, parent)
@@ -78,16 +105,26 @@ return function(Ctx)
 		for i = 0, n do
 			local p = a:Lerp(b, i / n)
 			fencePost(p, parent)
-			if i > 0 then fencePanel(a:Lerp(b, (i - 1) / n), p, parent) end
+			if i > 0 then
+				fencePanel(a:Lerp(b, (i - 1) / n), p, parent)
+			end
 		end
 		-- an invisible wall so pets/players can't squeeze through the X gaps
-		local wall = part("FenceBlock", Vector3.new(1, 5, len), CFrame.lookAt((a + b) / 2 + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0)), POST, parent)
+		local wall = part(
+			"FenceBlock",
+			Vector3.new(1, 5, len),
+			CFrame.lookAt((a + b) / 2 + Vector3.new(0, 2.5, 0), b + Vector3.new(0, 2.5, 0)),
+			POST,
+			parent
+		)
 		wall.Transparency = 1
 	end
 
 	-- the pen's geometry for a level: floor, fence with a gate, upgrade sign, cash pad
 	local function build(pen, lv)
-		if pen.Built then pen.Built:Destroy() end
+		if pen.Built then
+			pen.Built:Destroy()
+		end
 		local f = Instance.new("Folder")
 		f.Name = "Built"
 		pen.Built = f
@@ -101,12 +138,21 @@ return function(Ctx)
 		local back = Vector3.new(center0.X, 0, center0.Z - s / 2)
 		pen.VBack = back
 		local R = CFrame.new(center0) * CFrame.Angles(0, yaw, 0) * CFrame.new(-center0)
-		pen.Orient = function(cf) return R * cf end
+		pen.Orient = function(cf)
+			return R * cf
+		end
 		local x0, x1 = back.X - s / 2, back.X + s / 2
 		local zBack, zFront = back.Z + s, back.Z -- the anchor is the FRONT edge: pens stay close to the path and grow backwards
 		local center = Vector3.new(back.X, 0, back.Z + s / 2)
 		pen.Center, pen.Size, pen.Front = center, s, zFront
-		local floor = part("Floor", Vector3.new(s, 0.2, s), CFrame.new(center + Vector3.new(0, 0.1, 0)), FLOOR, f, Enum.Material.Plastic)
+		local floor = part(
+			"Floor",
+			Vector3.new(s, 0.2, s),
+			CFrame.new(center + Vector3.new(0, 0.1, 0)),
+			FLOOR,
+			f,
+			Enum.Material.Plastic
+		)
 		floor.CanCollide = false
 		floor.CastShadow = false
 		floor.Transparency = 1 -- no green floor: the hub grass shows through
@@ -114,7 +160,8 @@ return function(Ctx)
 		local yard = part("Yard", Vector3.new(s, 1, s), CFrame.new(center + Vector3.new(0, 0.5, 0)), FLOOR, f)
 		yard.Transparency, yard.CanCollide, yard.CanQuery, yard.CanTouch = 1, false, false, false
 		pen.Yard = yard
-		local roam = part("RoamArea", Vector3.new(s - 7, 1, s - 9), CFrame.new(center + Vector3.new(0, 0.5, 1)), FLOOR, f)
+		local roam =
+			part("RoamArea", Vector3.new(s - 7, 1, s - 9), CFrame.new(center + Vector3.new(0, 0.5, 1)), FLOOR, f)
 		roam.Transparency, roam.CanCollide, roam.CanQuery, roam.CanTouch = 1, false, false, false
 		-- fence: back, sides, front with a gate in the middle
 		local y = 0
@@ -125,9 +172,22 @@ return function(Ctx)
 		fenceLine(Vector3.new(back.X + GATE / 2, y, zFront), Vector3.new(x1, y, zFront), f)
 		-- upgrade sign set into the front fence, left of the gate (faces the hub)
 		local signX = back.X - GATE / 2 - math.max(5.5, (s / 2 - GATE / 2) / 2)
-		local board = part("UpgradeBoard", Vector3.new(8, 5, 0.6), CFrame.new(signX, 4.6, zFront - 0.9) * CFrame.Angles(0, math.pi, 0), Color3.fromRGB(34, 34, 44), f)
-		for _, dx in ipairs({-3.4, 3.4}) do
-			part("SignLeg", Vector3.new(0.8, 3, 0.8), CFrame.new(signX + dx, 1.5, zFront - 0.9), POST, f, Enum.Material.Slate)
+		local board = part(
+			"UpgradeBoard",
+			Vector3.new(8, 5, 0.6),
+			CFrame.new(signX, 4.6, zFront - 0.9) * CFrame.Angles(0, math.pi, 0),
+			Color3.fromRGB(34, 34, 44),
+			f
+		)
+		for _, dx in ipairs({ -3.4, 3.4 }) do
+			part(
+				"SignLeg",
+				Vector3.new(0.8, 3, 0.8),
+				CFrame.new(signX + dx, 1.5, zFront - 0.9),
+				POST,
+				f,
+				Enum.Material.Slate
+			)
 		end
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Back
@@ -137,7 +197,13 @@ return function(Ctx)
 		sg.Parent = board
 		local nextLv = Config.PenLevels[lv + 1]
 		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.05), Color3.fromRGB(255, 220, 90))
-		pen.UpInfo = label(sg, nextLv and ("Level " .. lv .. " > Level " .. (lv + 1)) or ("Level " .. lv .. " (MAX)"), UDim2.fromScale(0.9, 0.24), UDim2.fromScale(0.05, 0.36), Color3.new(1, 1, 1))
+		pen.UpInfo = label(
+			sg,
+			nextLv and ("Level " .. lv .. " > Level " .. (lv + 1)) or ("Level " .. lv .. " (MAX)"),
+			UDim2.fromScale(0.9, 0.24),
+			UDim2.fromScale(0.05, 0.36),
+			Color3.new(1, 1, 1)
+		)
 		local btn = Instance.new("Frame")
 		btn.Size = UDim2.fromScale(0.7, 0.26)
 		btn.Position = UDim2.fromScale(0.15, 0.67)
@@ -146,7 +212,13 @@ return function(Ctx)
 		c.CornerRadius = UDim.new(0.3, 0)
 		c.Parent = btn
 		btn.Parent = sg
-		pen.UpCost = label(btn, nextLv and ("$" .. Format(nextLv.Cost)) or "⭐ MAX", UDim2.fromScale(0.9, 0.8), UDim2.fromScale(0.05, 0.1), Color3.new(1, 1, 1))
+		pen.UpCost = label(
+			btn,
+			nextLv and ("$" .. Format(nextLv.Cost)) or "⭐ MAX",
+			UDim2.fromScale(0.9, 0.8),
+			UDim2.fromScale(0.05, 0.1),
+			Color3.new(1, 1, 1)
+		)
 		local pp = Instance.new("ProximityPrompt")
 		pp.ActionText = nextLv and "Upgrade Pen" or "Max Level"
 		pp.ObjectText = nextLv and ("$" .. Format(nextLv.Cost)) or ""
@@ -155,11 +227,26 @@ return function(Ctx)
 		pp.RequiresLineOfSight = false
 		pp.Enabled = nextLv ~= nil
 		pp.Parent = board
-		pp.Triggered:Connect(function(plr) API.upgrade(plr, pen) end)
+		pp.Triggered:Connect(function(plr)
+			API.upgrade(plr, pen)
+		end)
 		-- cash pad just inside the gate: step on it to collect what your pets made
 		local padPos = Vector3.new(back.X + GATE / 2 + 4, 0, zFront + 4.5)
-		part("CollectBase", Vector3.new(6, 0.4, 6), CFrame.new(padPos + Vector3.new(0, 0.2, 0)), Color3.fromRGB(60, 60, 70), f)
-		local pad = part("CollectPad", Vector3.new(5, 0.5, 5), CFrame.new(padPos + Vector3.new(0, 0.3, 0)), Color3.fromRGB(80, 220, 110), f, Enum.Material.Neon)
+		part(
+			"CollectBase",
+			Vector3.new(6, 0.4, 6),
+			CFrame.new(padPos + Vector3.new(0, 0.2, 0)),
+			Color3.fromRGB(60, 60, 70),
+			f
+		)
+		local pad = part(
+			"CollectPad",
+			Vector3.new(5, 0.5, 5),
+			CFrame.new(padPos + Vector3.new(0, 0.3, 0)),
+			Color3.fromRGB(80, 220, 110),
+			f,
+			Enum.Material.Neon
+		)
 		pad.CanCollide = false
 		pen.CollectPad = pad
 		local bb = Instance.new("BillboardGui")
@@ -169,13 +256,16 @@ return function(Ctx)
 		bb.LightInfluence = 0
 		bb.Parent = pad
 		label(bb, "💰 COLLECT", UDim2.fromScale(1, 0.45), UDim2.fromScale(0, 0), Color3.fromRGB(255, 220, 90))
-		pen.BankLabel = label(bb, "$0", UDim2.fromScale(1, 0.55), UDim2.fromScale(0, 0.45), Color3.fromRGB(120, 255, 140))
+		pen.BankLabel =
+			label(bb, "$0", UDim2.fromScale(1, 0.55), UDim2.fromScale(0, 0.45), Color3.fromRGB(120, 255, 140))
 		-- you spawn just OUTSIDE your gate, looking in at your pen
 		pen.Spawn = CFrame.lookAt(Vector3.new(back.X, 3, zFront - 6), Vector3.new(back.X, 3, zFront + 10))
 		-- turn the whole pen to face the way it should
 		if yaw ~= 0 then
 			for _, d in ipairs(f:GetDescendants()) do
-				if d:IsA("BasePart") then d.CFrame = R * d.CFrame end
+				if d:IsA("BasePart") then
+					d.CFrame = R * d.CFrame
+				end
 			end
 			pen.Spawn = R * pen.Spawn
 		end
@@ -229,51 +319,70 @@ return function(Ctx)
 	for _, m in ipairs(workspace:WaitForChild("Hub"):WaitForChild("Pens"):GetChildren()) do
 		local anchor = m:FindFirstChild("Anchor")
 		if anchor then
-			local pen = {Index = m:GetAttribute("Index") or (#Pens + 1), Model = m, Owner = nil, Back = Vector3.new(anchor.Position.X, 0, anchor.Position.Z)}
+			local pen = {
+				Index = m:GetAttribute("Index") or (#Pens + 1),
+				Model = m,
+				Owner = nil,
+				Back = Vector3.new(anchor.Position.X, 0, anchor.Position.Z),
+			}
 			makeOwnerIcon(pen)
 			m:SetAttribute("Owner", 0)
 			m:SetAttribute("Level", 1)
 			table.insert(Pens, pen)
 		end
 	end
-	table.sort(Pens, function(a, b) return a.Index < b.Index end)
+	table.sort(Pens, function(a, b)
+		return a.Index < b.Index
+	end)
 
 	-- the pets on show in the pen (best ones, up to the pen's slot count) and what they earn
 	local function penPets(plr)
 		local d = Data[plr]
-		if not d then return {}, 0 end
+		if not d then
+			return {}, 0
+		end
 		-- the pets you equipped (Pets panel) live in your pen and earn cash
 		local byId = {}
-		for _, p in ipairs(d.Pets) do byId[p.Id] = p end
+		for _, p in ipairs(d.Pets) do
+			byId[p.Id] = p
+		end
 		local shown, income = {}, 0
 		for _, id in ipairs(d.Equipped) do
 			local p = byId[id]
 			local def = p and Config.GetPetDef(p.Name)
 			if def then
 				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG)
-				table.insert(shown, {Pet = p, Def = def, Income = inc})
+				table.insert(shown, { Pet = p, Def = def, Income = inc })
 				income += inc
 			end
 		end
 		income *= Config.PenLevels[penLevel(d)].Mult
-		if hasPass(plr, "VIP") then income *= 2 end
+		if hasPass(plr, "VIP") then
+			income *= 2
+		end
 		income *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100
 		income *= boostMult()
-		if potionOn(d, "Cash") then income *= 2 end
+		if potionOn(d, "Cash") then
+			income *= 2
+		end
 		return shown, income
 	end
 
 	function API.showBank(pen)
 		local d = pen.Owner and Data[pen.Owner]
 		local bank = d and math.floor(d.PenBank or 0) or 0
-		if pen.BankLabel then pen.BankLabel.Text = "$" .. Format(bank) end
+		if pen.BankLabel then
+			pen.BankLabel.Text = "$" .. Format(bank)
+		end
 		pen.Model:SetAttribute("Bank", bank)
 	end
 
 	function API.refreshPen(plr)
 		local pen = PenOf[plr]
 		local d = Data[plr]
-		if not pen or not d then return end
+		if not pen or not d then
+			return
+		end
 		local lv = penLevel(d)
 		if pen.Model:GetAttribute("Level") ~= lv or not pen.Built then
 			pen.Model:SetAttribute("Level", lv)
@@ -283,7 +392,22 @@ return function(Ctx)
 		local names = {}
 		for _, e in ipairs(shown) do
 			-- Name:Level:Income:Mut:KG:Gender:Id
-			table.insert(names, e.Def.Name .. ":" .. (e.Pet.Level or 1) .. ":" .. e.Income .. ":" .. (e.Pet.Mut or "") .. ":" .. (e.Pet.KG or 1) .. ":" .. (e.Pet.Gender or "M") .. ":" .. e.Pet.Id)
+			table.insert(
+				names,
+				e.Def.Name
+					.. ":"
+					.. (e.Pet.Level or 1)
+					.. ":"
+					.. e.Income
+					.. ":"
+					.. (e.Pet.Mut or "")
+					.. ":"
+					.. (e.Pet.KG or 1)
+					.. ":"
+					.. (e.Pet.Gender or "M")
+					.. ":"
+					.. e.Pet.Id
+			)
 		end
 		pen.Model:SetAttribute("PetList", table.concat(names, ","))
 		pen.Model:SetAttribute("Income", income)
@@ -301,8 +425,16 @@ return function(Ctx)
 				pen.IconName.Text = plr.DisplayName
 				pen.Icon.Enabled = true
 				task.spawn(function()
-					local ok, img = pcall(Players.GetUserThumbnailAsync, Players, plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
-					if ok and pen.Owner == plr then pen.IconImage.Image = img end
+					local ok, img = pcall(
+						Players.GetUserThumbnailAsync,
+						Players,
+						plr.UserId,
+						Enum.ThumbnailType.HeadShot,
+						Enum.ThumbnailSize.Size150x150
+					)
+					if ok and pen.Owner == plr then
+						pen.IconImage.Image = img
+					end
 				end)
 				return pen
 			end
@@ -312,7 +444,9 @@ return function(Ctx)
 
 	function API.releasePen(plr)
 		local pen = PenOf[plr]
-		if not pen then return end
+		if not pen then
+			return
+		end
 		PenOf[plr] = nil
 		pen.Owner = nil
 		pen.Income = 0
@@ -329,10 +463,14 @@ return function(Ctx)
 	function API.inOwnPen(plr, margin)
 		local pen = PenOf[plr]
 		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-		if not pen or not pen.Yard or not root then return false end
+		if not pen or not pen.Yard or not root then
+			return false
+		end
 		local rel = pen.Yard.CFrame:PointToObjectSpace(root.Position)
 		local m = margin or 3
-		return math.abs(rel.X) < pen.Yard.Size.X / 2 + m and math.abs(rel.Z) < pen.Yard.Size.Z / 2 + m and math.abs(rel.Y) < 20
+		return math.abs(rel.X) < pen.Yard.Size.X / 2 + m
+			and math.abs(rel.Z) < pen.Yard.Size.Z / 2 + m
+			and math.abs(rel.Y) < 20
 	end
 
 	function API.spawnCFrame(plr)
@@ -356,17 +494,24 @@ return function(Ctx)
 	-- upgrading: the pen gets bigger and holds more pets
 	local lastUpgrade = {}
 	function API.upgrade(plr, pen)
-		if lastUpgrade[plr] and os.clock() - lastUpgrade[plr] < 0.5 then return end
+		if lastUpgrade[plr] and os.clock() - lastUpgrade[plr] < 0.5 then
+			return
+		end
 		lastUpgrade[plr] = os.clock()
 		if pen.Owner ~= plr then
 			notify(plr, "That's not your pen! Yours has your picture over it.", "warn")
 			return
 		end
 		local d = Data[plr]
-		if not d then return end
+		if not d then
+			return
+		end
 		local lv = penLevel(d)
 		local nextLv = Config.PenLevels[lv + 1]
-		if not nextLv then notify(plr, "⭐ Your pen is already MAX level!", "good") return end
+		if not nextLv then
+			notify(plr, "⭐ Your pen is already MAX level!", "good")
+			return
+		end
 		if d.Coins < nextLv.Cost then
 			notify(plr, "You need $" .. Format(nextLv.Cost) .. " to upgrade your pen!", "warn")
 			return
@@ -376,19 +521,29 @@ return function(Ctx)
 		Ctx.questProgress(plr, "UpgradePen", 1)
 		API.refreshPen(plr)
 		Ctx.sync(plr)
-		notify(plr, "🏡 Pen upgraded to LEVEL " .. d.PenLevel .. "! It's bigger and holds " .. nextLv.Slots .. " pets!", "legendary")
+		notify(
+			plr,
+			"🏡 Pen upgraded to LEVEL " .. d.PenLevel .. "! It's bigger and holds " .. nextLv.Slots .. " pets!",
+			"legendary"
+		)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
 	end
 
 	-- collecting cash: step on the pad in your pen
 	local lastCollect = {}
 	local function collectBank(pen, plr)
-		if pen.Owner ~= plr then return end
+		if pen.Owner ~= plr then
+			return
+		end
 		local now = os.clock()
-		if lastCollect[plr] and now - lastCollect[plr] < 0.5 then return end
+		if lastCollect[plr] and now - lastCollect[plr] < 0.5 then
+			return
+		end
 		local d = Data[plr]
 		local bank = d and math.floor(d.PenBank or 0) or 0
-		if bank <= 0 then return end
+		if bank <= 0 then
+			return
+		end
 		lastCollect[plr] = now
 		d.PenBank -= bank
 		d.Coins += bank
@@ -402,7 +557,9 @@ return function(Ctx)
 		local padPart = pen.CollectPad
 		local plr = pen.Owner
 		local root = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-		if not padPart or not padPart.Parent or not root then return false end
+		if not padPart or not padPart.Parent or not root then
+			return false
+		end
 		local rel = root.Position - padPart.Position
 		return Vector3.new(rel.X, 0, rel.Z).Magnitude < 3.6 and rel.Y > -2 and rel.Y < 7
 	end
@@ -436,7 +593,9 @@ return function(Ctx)
 					if hasPass(plr, "AutoCollect") then
 						d.Coins += pen.Income
 						pen.AutoTick = (pen.AutoTick or 0) + 1
-						if pen.AutoTick % 4 == 0 then Ctx.sync(plr) end
+						if pen.AutoTick % 4 == 0 then
+							Ctx.sync(plr)
+						end
 					else
 						d.PenBank = (d.PenBank or 0) + pen.Income
 					end
@@ -446,6 +605,8 @@ return function(Ctx)
 		end
 	end)
 
-	for _, pen in ipairs(Pens) do build(pen, 1) end
+	for _, pen in ipairs(Pens) do
+		build(pen, 1)
+	end
 	return API
 end

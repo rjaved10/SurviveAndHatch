@@ -23,8 +23,8 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local new = UIKit.new
 local F = Config.Format
 
-local LABEL_FONT = Font.fromEnum(Enum.Font.FredokaOne) -- "Shop", "Index", window titles
-local NUMBER_FONT = Font.fromEnum(Enum.Font.LuckiestGuy) -- "264", "$1.1M", "in 1m"
+local LABEL_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy) -- "Shop", "Index" (reference: heavy, square)
+local NUMBER_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic) -- "264", "$1.1M", "in 1m"
 local INK = UIKit.INK
 
 local playerGui = player:WaitForChild("PlayerGui")
@@ -113,8 +113,27 @@ local function flatButton(name: string, size: UDim2, color: Color3, edge: Color3
 		AutoButtonColor = false,
 		Text = "",
 		Parent = holder,
-	}, { UIKit.corner(3), UIKit.border(edge, 3), UIKit.grad(UIKit.lighten(color, 0.08), UIKit.darken(color, 0.06)) })
-	UIKit.studs(face, 0.82, 10)
+	}, { UIKit.corner(3), UIKit.border(edge, 3), UIKit.grad(UIKit.lighten(color, 0.12), color) })
+	-- stud texture: faint normally; on hover the studs fade in and the button brightens (reference)
+	local studs = UIKit.studs(face, 0.7, 11)
+	studs.ZIndex = 1
+	studs.ImageColor3 = UIKit.darken(color, 0.35)
+	local glow = new("Frame", {
+		Name = "HoverGlow",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = UIKit.WHITE,
+		BackgroundTransparency = 1,
+		ZIndex = 1,
+		Parent = face,
+	}, { UIKit.corner(3) })
+	face.MouseEnter:Connect(function()
+		TweenService:Create(studs, TweenInfo.new(0.15), { ImageTransparency = 0.15 }):Play()
+		TweenService:Create(glow, TweenInfo.new(0.15), { BackgroundTransparency = 0.82 }):Play()
+	end)
+	face.MouseLeave:Connect(function()
+		TweenService:Create(studs, TweenInfo.new(0.2), { ImageTransparency = 0.7 }):Play()
+		TweenService:Create(glow, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+	end)
 	-- light inner border (the reference's double edge) and the lift line along the top
 	new("Frame", {
 		Name = "Inner",
@@ -165,10 +184,10 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 	UIKit.press(face, holder, onClick)
 	return holder
 end
-pill(1, "hud_shop", "Shop", Color3.fromRGB(96, 236, 30), Color3.fromRGB(20, 60, 10), function()
+pill(1, "hud_shop", "Shop", Color3.fromRGB(110, 250, 20), Color3.fromRGB(25, 70, 10), function()
 	main:SetAttribute("OpenStoreAt", "Featured")
 end)
-local indexPill = pill(2, "hud_index", "Index", Color3.fromRGB(40, 196, 250), Color3.fromRGB(10, 30, 70), function()
+local indexPill = pill(2, "hud_index", "Index", Color3.fromRGB(20, 215, 255), Color3.fromRGB(10, 40, 80), function()
 	main:SetAttribute("ToggleWindow", "Index")
 end)
 local setIndexBadge = numberBadge(indexPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))

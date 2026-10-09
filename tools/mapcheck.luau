@@ -720,6 +720,21 @@ line(
 	"9. SHORT FALLS vs RAGDOLL: falls never ragdoll in this game [code: FallingDown only on a disaster Knock; AlwaysFullHealth = no fall damage]"
 )
 line("   one-way drops (can't jump back up): %d edges; %d of them look climbable (< 2x jump) [live]", #drops, trap)
+-- how long do you fall? every reachable ledge, as seconds in the air
+local longest = 0
+for c in pairs(reachMax) do
+	for _, d in ipairs(DIRS) do
+		local b = cells[key(c.i + d[1], c.k + d[2])]
+		if b and b.room and c.h - b.h > 0.5 then
+			longest = math.max(longest, c.h - b.h)
+		end
+	end
+end
+line(
+	"   longest drop anywhere a player can stand: %s studs = %ss of falling [live height; t = sqrt(2h/g)]",
+	f1(longest),
+	string.format("%.2f", math.sqrt(2 * longest / g))
+)
 for i = 1, math.min(5, #drops) do
 	local d = drops[i]
 	line("   - %s stud drop from %s at (%s, %s)", f1(d.h), d.from, f1(d.x), f1(d.z))

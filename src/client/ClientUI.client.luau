@@ -4915,81 +4915,104 @@ end)();
 -- =====================================================================
 (function()
 	local AnnounceEvent = Remotes:WaitForChild("Announce", 20)
-	-- big announcement banner: a dark card like the toasts, glowing icon on the left
+	-- announcement (reference): one line across the top, no card -
+	--   green "Name" + blue verified tick + ": message" in white, all with a thick black outline
+	local ANN_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+	local ANN_SIZE = 34
 	local ann = new("Frame", {
 		Name = "Announcement",
-		Size = UDim2.fromOffset(680, 96),
+		Size = UDim2.new(1, -40, 0, ANN_SIZE + 8),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 215),
-		BackgroundColor3 = Color3.fromRGB(33, 38, 70),
+		Position = UDim2.new(0.5, 0, 0, 150),
+		BackgroundTransparency = 1,
 		Visible = false,
-		Parent = gui,
 		ZIndex = 20,
-	}, { corner(18), stroke(INK, 4) })
-	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 200, 215)),
-		Rotation = 90,
+		Parent = gui,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local function annLabel(order, color)
+		local l = new("TextLabel", {
+			Size = UDim2.fromOffset(0, ANN_SIZE + 8),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			FontFace = ANN_FONT,
+			TextSize = ANN_SIZE,
+			TextColor3 = color,
+			Text = "",
+			LayoutOrder = order,
+			ZIndex = 21,
+			Parent = ann,
+		})
+		new("UIStroke", { Color = INK, Thickness = math.max(2, ANN_SIZE * 0.1), Parent = l })
+		return l
+	end
+	local annFrom = annLabel(1, Color3.fromRGB(90, 240, 40))
+	-- the blue verified tick (drawn, so it looks the same everywhere)
+	local tickHolder = new("Frame", {
+		Size = UDim2.fromOffset(ANN_SIZE, ANN_SIZE + 8),
+		BackgroundTransparency = 1,
+		LayoutOrder = 2,
+		ZIndex = 21,
 		Parent = ann,
 	})
-	-- coloured strip along the top edge (accent follows the message)
-	local annStrip = new("Frame", {
-		Size = UDim2.new(1, -28, 0, 5),
-		Position = UDim2.fromOffset(14, 0),
-		BackgroundColor3 = GOLD,
+	local tick = new("Frame", {
+		Size = UDim2.fromOffset(ANN_SIZE - 6, ANN_SIZE - 6),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Rotation = -8,
+		BackgroundColor3 = Color3.fromRGB(10, 110, 255),
+		ZIndex = 21,
+		Parent = tickHolder,
+	}, { corner(6), new("UIStroke", { Color = Color3.fromRGB(150, 200, 255), Thickness = 1.5 }) })
+	new("Frame", { -- short arm of the tick
+		Size = UDim2.new(0.34, 0, 0, 4),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.36, 0.56),
+		Rotation = 45,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
-		ZIndex = 21,
-		Parent = ann,
-	}, { corner(3) })
-	local annGlow = new("Frame", {
-		Size = UDim2.fromOffset(74, 74),
-		Position = UDim2.fromOffset(11, 11),
-		BackgroundColor3 = GOLD,
-		BackgroundTransparency = 0.5,
-		ZIndex = 21,
-		Parent = ann,
-	}, { corner(16) })
-	local annIcon = icon(
-		"star",
-		{ Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(17, 17), ZIndex = 22, Parent = ann }
-	)
-	local annFrom = label({
-		Size = UDim2.new(1, -120, 0, 22),
-		Position = UDim2.fromOffset(100, 10),
-		Text = "",
-		Font = BODY,
-		TextColor3 = GOLD,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 21,
-		Parent = ann,
-	}, { new("UIStroke", { Color = INK, Thickness = 2 }) })
-	local annText = label({
-		Size = UDim2.new(1, -120, 0, 52),
-		Position = UDim2.fromOffset(100, 34),
-		Text = "",
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 21,
-		Parent = ann,
-	}, { new("UIStroke", { Color = INK, Thickness = 3 }) })
-	-- which icon + colour fits the message
-	local function annStyle(text)
-		local t = string.lower(text)
-		if t:find("night") then
-			return "moon", Color3.fromRGB(150, 140, 255)
-		end
-		if t:find("morning") or t:find("sunrise") or t:find("day") then
-			return "sun", Color3.fromRGB(255, 200, 60)
-		end
-		if t:find("egg") then
-			return "egg", Color3.fromRGB(120, 230, 140)
-		end
-		if t:find("cash") or t:find("%$") then
-			return "cash", Color3.fromRGB(120, 230, 140)
-		end
-		return "star", GOLD
-	end
+		ZIndex = 22,
+		Parent = tick,
+	}, { corner(2) })
+	new("Frame", { -- long arm of the tick
+		Size = UDim2.new(0.56, 0, 0, 4),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.58, 0.48),
+		Rotation = -50,
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		ZIndex = 22,
+		Parent = tick,
+	}, { corner(2) })
+	local annText = annLabel(3, Color3.new(1, 1, 1))
+	annText.TextWrapped = true
+	annText.TextXAlignment = Enum.TextXAlignment.Left
+	annText.AutomaticSize = Enum.AutomaticSize.XY
+	new("UISizeConstraint", { MaxSize = Vector2.new(900, 400), Parent = annText })
 	local annScale = new("UIScale", { Parent = ann })
 	local annToken = 0
+	local function annFade(t)
+		for _, l in ipairs({ annFrom, annText }) do
+			l.TextTransparency = t
+			l:FindFirstChildOfClass("UIStroke").Transparency = t
+		end
+		tick.BackgroundTransparency = t
+		for _, d in ipairs(tick:GetDescendants()) do
+			if d:IsA("Frame") then
+				d.BackgroundTransparency = t
+			elseif d:IsA("UIStroke") then
+				d.Transparency = t
+			end
+		end
+	end
 	if AnnounceEvent then
 		AnnounceEvent.OnClientEvent:Connect(function(text, from)
 			if player:GetAttribute("Match") and string.find(string.upper(tostring(text)), "SECRET EGG") then
@@ -4997,17 +5020,25 @@ end)();
 			end
 			annToken += 1
 			local my = annToken
-			annFrom.Text = string.upper("Announcement  ·  " .. tostring(from))
-			annText.Text = tostring(text)
-			local ic, col = annStyle(tostring(text))
-			local idx = ICON[ic] or ICON.star
-			annIcon.ImageRectOffset = Vector2.new((idx % 8) * 128, math.floor(idx / 8) * 128)
-			annGlow.BackgroundColor3, annStrip.BackgroundColor3, annFrom.TextColor3 = col, col, col
+			annFrom.Text = tostring(from or "Survive & Hatch")
+			annText.Text = ": " .. tostring(text)
+			annFade(0)
 			ann.Visible = true
 			annScale.Scale = 0.6
 			TweenService:Create(annScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			SoundFX.Play("Coins")
 			task.delay(7, function()
+				if my ~= annToken then
+					return
+				end
+				-- fade out
+				for i = 1, 10 do
+					if my ~= annToken then
+						return
+					end
+					annFade(i / 10)
+					task.wait(0.04)
+				end
 				if my == annToken then
 					ann.Visible = false
 				end

@@ -117,8 +117,7 @@ return function(Ctx)
 				st.Parent = f
 				return label(f, "", UDim2.fromScale(0.9, 0.8), UDim2.fromScale(0.05, 0.1), Color3.new(1, 1, 1))
 			end
-			m.CashL = pill(0.04, Color3.fromRGB(60, 200, 80), "E")
-			m.GemL = pill(0.52, Color3.fromRGB(20, 160, 90), "R") -- Robux button
+			m.CashL = pill(0.28, Color3.fromRGB(60, 200, 80), "E")
 			local function prompt(text, key, offset, withRobux)
 				local pp = Instance.new("ProximityPrompt")
 				pp.ActionText = text
@@ -134,7 +133,6 @@ return function(Ctx)
 				return pp
 			end
 			m.CashPrompt = prompt("Upgrade ($)", Enum.KeyCode.E, Vector2.new(0, 0), false)
-			m.GemPrompt = prompt("Upgrade (R$)", Enum.KeyCode.R, Vector2.new(0, 72), true)
 			mills[pen] = m
 		end
 	end
@@ -153,14 +151,9 @@ return function(Ctx)
 		m.StepL.Text = nx
 				and ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " → +" .. Format(nx.Step * mult) .. " speed per step")
 			or ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " speed per step")
-		local rKey = nx and Config.TreadProductFor(lv + 1)
-		local rPrice = rKey and API.robuxPrice(rKey)
 		m.CashL.Text = nx and ("$" .. Format(nx.Cost)) or "MAX"
-		m.GemL.Text = nx and ("R$ " .. tostring(rPrice or "?")) or "MAX"
 		m.CashPrompt.Enabled = nx ~= nil
-		m.GemPrompt.Enabled = nx ~= nil
 		m.CashPrompt.ObjectText = nx and ("$" .. Format(nx.Cost)) or ""
-		m.GemPrompt.ObjectText = nx and ("R$ " .. tostring(rPrice or "?") .. " - instant") or ""
 		pen.Model:SetAttribute("TreadLevel", lv)
 		-- same sign on the other side too, so it reads from both directions
 		local old = m.Sign:FindFirstChild("SurfaceGuiFront")

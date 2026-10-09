@@ -28,6 +28,9 @@
       },
       "HUDArt": {
         "$path": "src/shared/HUDArt.luau"
+      },
+      "ShopArt": {
+        "$path": "src/shared/ShopArt.luau"
       }
     },
     "ServerScriptService": {

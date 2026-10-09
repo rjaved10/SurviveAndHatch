@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
 local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
+local ShopArt = require(ReplicatedStorage:WaitForChild("ShopArt"))
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
 local GameState = ReplicatedStorage:WaitForChild("GameState")
@@ -115,9 +116,9 @@ local function flatButton(name: string, size: UDim2, color: Color3, edge: Color3
 		Parent = holder,
 	}, { UIKit.corner(3), UIKit.border(edge, 3), UIKit.grad(UIKit.lighten(color, 0.12), color) })
 	-- stud texture: faint normally; on hover the studs fade in and the button brightens (reference)
-	local studs = UIKit.studs(face, 0.7, 11)
+	local studs = UIKit.studs(face, 0.82, 11)
 	studs.ZIndex = 1
-	studs.ImageColor3 = UIKit.darken(color, 0.35)
+	studs.ImageColor3 = UIKit.darken(color, 0.18)
 	local glow = new("Frame", {
 		Name = "HoverGlow",
 		Size = UDim2.fromScale(1, 1),
@@ -127,11 +128,11 @@ local function flatButton(name: string, size: UDim2, color: Color3, edge: Color3
 		Parent = face,
 	}, { UIKit.corner(3) })
 	face.MouseEnter:Connect(function()
-		TweenService:Create(studs, TweenInfo.new(0.15), { ImageTransparency = 0.15 }):Play()
+		TweenService:Create(studs, TweenInfo.new(0.15), { ImageTransparency = 0.3 }):Play()
 		TweenService:Create(glow, TweenInfo.new(0.15), { BackgroundTransparency = 0.82 }):Play()
 	end)
 	face.MouseLeave:Connect(function()
-		TweenService:Create(studs, TweenInfo.new(0.2), { ImageTransparency = 0.7 }):Play()
+		TweenService:Create(studs, TweenInfo.new(0.2), { ImageTransparency = 0.82 }):Play()
 		TweenService:Create(glow, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
 	end)
 	-- light inner border (the reference's double edge) and the lift line along the top
@@ -163,9 +164,9 @@ local menu = new("Frame", {
 	Position = UDim2.fromOffset(12, 283),
 	BackgroundTransparency = 1,
 	Parent = root,
-}, { new("UIListLayout", { Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder }) })
+}, { new("UIListLayout", { Padding = UDim.new(0, 13), SortOrder = Enum.SortOrder.LayoutOrder }) })
 local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
-	local holder, face = flatButton(label, UDim2.fromOffset(119, 45), color, edge, menu, order)
+	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
 	HUDArt.new(art, {
 		Size = UDim2.fromOffset(32, 32),
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -184,17 +185,72 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 	UIKit.press(face, holder, onClick)
 	return holder
 end
-pill(1, "hud_shop", "Shop", Color3.fromRGB(110, 250, 20), Color3.fromRGB(25, 70, 10), function()
+pill(1, "hud_shop", "Shop", Color3.fromRGB(104, 240, 26), Color3.fromRGB(20, 60, 8), function()
 	main:SetAttribute("OpenStoreAt", "Featured")
 end)
-local indexPill = pill(2, "hud_index", "Index", Color3.fromRGB(20, 215, 255), Color3.fromRGB(10, 40, 80), function()
-	main:SetAttribute("ToggleWindow", "Index")
-end)
-local setIndexBadge = numberBadge(indexPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
-main:GetAttributeChangedSignal("BadgeIndex"):Connect(function()
-	setIndexBadge(main:GetAttribute("BadgeIndex"))
-end)
-setIndexBadge(main:GetAttribute("BadgeIndex"))
+-- "x2 Speed / ONLY 3 [robux]" (reference): the 2x speed game pass, straight from the HUD
+do
+	local MarketplaceService = game:GetService("MarketplaceService")
+	local holder, face = flatButton(
+		"x2Speed",
+		UDim2.fromOffset(126, 46),
+		Color3.fromRGB(10, 210, 255),
+		Color3.fromRGB(8, 40, 80),
+		menu,
+		2
+	)
+	ShopArt.new("bolt", {
+		Size = UDim2.fromOffset(40, 40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, -6, 0, 2),
+		Rotation = 12,
+		ZIndex = 4,
+		Parent = holder,
+	})
+	text({
+		Size = UDim2.new(1, -8, 0, 26),
+		Position = UDim2.fromOffset(4, 3),
+		Text = "x2 Speed",
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+		Parent = face,
+	}, LABEL_FONT, 2.5)
+	local row = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.new(0, 0, 1, -2),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 5,
+		Parent = holder,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	text({
+		Size = UDim2.fromOffset(0, 16),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = "ONLY 3",
+		TextSize = 15,
+		LayoutOrder = 1,
+		ZIndex = 5,
+		Parent = row,
+	}, LABEL_FONT, 2)
+	ShopArt.new("robux", { Size = UDim2.fromOffset(14, 14), LayoutOrder = 2, ZIndex = 5, Parent = row })
+	UIKit.press(face, holder, function()
+		local id = Config.GamePasses.Speed2x or 0
+		if id == 0 then
+			main:SetAttribute("OpenStoreAt", "Speed")
+			return
+		end
+		MarketplaceService:PromptGamePassPurchase(player, id)
+	end)
+end
 
 -- ---------------------------------------------------------------- bottom-left: speed + cash
 local stats = new("Frame", {
@@ -228,14 +284,14 @@ UIKit.press(plus, plus, function()
 	main:SetAttribute("OpenStoreAt", "Speed")
 end)
 local speedText = text(
-	{ Size = UDim2.fromOffset(180, 40), Position = UDim2.fromOffset(56, 0), Text = "0", TextSize = 46, Parent = stats },
+	{ Size = UDim2.fromOffset(180, 48), Position = UDim2.fromOffset(78, -4), Text = "0", TextSize = 46, Parent = stats },
 	NUMBER_FONT,
 	3
 )
-HUDArt.new("hud_cash", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-4, 42), Parent = stats })
+HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
 local cashText = text({
 	Size = UDim2.fromOffset(200, 48),
-	Position = UDim2.fromOffset(62, 46),
+	Position = UDim2.fromOffset(78, 50),
 	Text = "$0",
 	TextSize = 46,
 	TextColor3 = Color3.fromRGB(110, 255, 40),

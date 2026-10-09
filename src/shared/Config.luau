@@ -114,7 +114,7 @@ Config.PassInfo = {
 -- Once a pass/product id is filled in, the real price from Roblox is shown instead.
 Config.Prices = {
 	-- gamepasses
-	Speed2x = 199,
+	Speed2x = 3, -- the HUD says "x2 Speed ONLY 3": set the pass to 3 Robux on the Creator Dashboard
 	Carry2 = 149,
 	FastHatch = 249,
 	EggLuck = 299,

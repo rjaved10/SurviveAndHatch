@@ -844,11 +844,27 @@ local windows = {}
 local openWindow = nil
 local refreshers = {}
 local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
+local ShopArt = require(ReplicatedStorage:WaitForChild("ShopArt"))
+UIKit.glyph = ShopArt.new
+local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
+UIKit.extraArt = function(img, name)
+	if ShopArt.CELLS[name] then
+		ShopArt.apply(img, name)
+		return true
+	elseif HUDArt.CELLS[name] then
+		HUDArt.apply(img, name)
+		return true
+	end
+	return false
+end
 UIKit.robuxArt = function(parent)
 	icon("robux", { Size = UDim2.fromScale(1, 1), Parent = parent })
 end
 -- emoji -> painted AI art name (side tabs and title icons)
 local function artFor(emoji)
+	if ShopArt.CELLS[emoji] or HUDArt.CELLS[emoji] then
+		return emoji
+	end
 	if AIIcons.has(emoji) then
 		return emoji
 	end
@@ -4019,96 +4035,100 @@ end)();
 			{ CanvasPosition = Vector2.new(0, math.clamp(y, 0, maxY)) }
 		):Play()
 	end
-	-- ---------- FEATURED (UI v4: the reference shop's banner, Survive & Hatch theme) ----------
+	-- ---------- FEATURED (v5: measured from the reference shop, Survive & Hatch content) ----------
 	local fp = makePage("Featured")
 	UIKit.sectionHeader(fp, "Featured", UIKit.GOLD, 1)
 	local fe = Config.Featured
 	local egg = Config.Eggs[fe.Egg]
-	local card = new("CanvasGroup", {
+	-- the card: painted banner art, thin red -> orange border (reference)
+	local card = new("Frame", {
 		Name = "FeaturedCard",
-		Size = UDim2.new(1, -12, 0, 360),
-		BackgroundColor3 = Color3.fromRGB(70, 40, 140),
+		Size = UDim2.new(1, -12, 0, 380),
+		BackgroundColor3 = Color3.fromRGB(40, 20, 70),
+		ClipsDescendants = true,
 		LayoutOrder = 2,
 		Parent = fp,
-	}, {
-		UIKit.corner(),
+	}, { UIKit.corner(4) })
+	local edge = new("UIStroke", { Color = UIKit.WHITE, Thickness = 3, Parent = card })
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 30, 40)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 150, 30)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 30, 40)),
+		}),
+		Rotation = 30,
+		Parent = edge,
 	})
-	UIKit.fill(card, Color3.fromRGB(120, 80, 230), Color3.fromRGB(35, 25, 90))
-	new("UIStroke", { Color = Color3.fromRGB(255, 200, 60), Thickness = 3, Parent = card })
-	UIKit.studs(card, 0.88, 22)
-	-- lightning streaks behind everything (the storm the guardian summons)
-	for i, x in ipairs({ 0.18, 0.47, 0.81 }) do
-		new("Frame", {
-			Size = UDim2.fromOffset(10, 420),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, 0.5),
-			Rotation = 18 + i * 7,
-			BackgroundColor3 = Color3.fromRGB(150, 210, 255),
-			BackgroundTransparency = 0.82,
-			BorderSizePixel = 0,
-			Parent = card,
-		})
-	end
-	-- the guardian you steal it from, big on the left
-	local assets = ReplicatedStorage:FindFirstChild("V17Assets")
-	local gFolder = assets and assets:FindFirstChild("Guardians")
-	local gTpl = gFolder and gFolder:FindFirstChild("Storm")
-	if gTpl then
-		local gm = gTpl:Clone()
-		for _, d in ipairs(gm:GetDescendants()) do
-			if d:IsA("BaseScript") then
-				d:Destroy()
-			end
-		end
-		viewport(gm, card, { Size = UDim2.fromOffset(230, 230), Position = UDim2.fromOffset(-10, 70), ZIndex = 1 })
-	end
-	local newTag = new("Frame", {
-		Size = UDim2.fromOffset(118, 44),
-		Position = UDim2.fromOffset(14, 14),
-		BackgroundColor3 = UIKit.RED,
+	ShopArt.new("banner", {
+		Size = UDim2.fromScale(1, 1),
+		ScaleType = Enum.ScaleType.Crop,
+		ZIndex = 1,
 		Parent = card,
-	}, { UIKit.corner(4), UIKit.border(UIKit.WHITE, 2) })
+	})
+	-- the egg itself, big on the left, behind the first pet tiles
+	ShopArt.new("egg", {
+		Size = UDim2.fromOffset(270, 270),
+		Position = UDim2.fromOffset(-6, 64),
+		ZIndex = 2,
+		Parent = card,
+	})
+	local newTag = new("Frame", {
+		Size = UDim2.fromOffset(150, 48),
+		Position = UDim2.fromOffset(16, 14),
+		BackgroundColor3 = UIKit.RED,
+		ZIndex = 4,
+		Parent = card,
+	}, { UIKit.corner(2), UIKit.border(Color3.fromRGB(120, 0, 0), 3) })
 	UIKit.text({
-		Size = UDim2.fromScale(0.86, 0.78),
+		Size = UDim2.fromScale(0.86, 0.7),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Text = "New!",
+		ZIndex = 4,
 		Parent = newTag,
 	})
-	UIKit.text({
-		Size = UDim2.fromOffset(420, 50),
-		Position = UDim2.fromOffset(146, 10),
+	local title = UIKit.text({
+		Size = UDim2.fromOffset(500, 54),
+		Position = UDim2.fromOffset(182, 10),
 		Text = string.upper(egg and egg.DisplayName or fe.Egg),
-		TextColor3 = UIKit.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 4,
 		Parent = card,
 	})
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 240, 60), Color3.fromRGB(255, 190, 20)),
+		Rotation = 90,
+		Parent = title,
+	})
 	UIKit.text({
-		Size = UDim2.fromOffset(560, 26),
-		Position = UDim2.fromOffset(148, 60),
-		Text = "Limited Time! Steal it before the Storm Guardian's lightning catches you!",
+		Size = UDim2.fromOffset(320, 30),
+		Position = UDim2.fromOffset(186, 64),
+		Text = "Limited Time!",
 		FontFace = UIKit.FONT_BOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 4,
 		Parent = card,
 	})
 	local cd = UIKit.text({
-		Size = UDim2.fromOffset(250, 40),
+		Size = UDim2.fromOffset(280, 44),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 14),
+		Position = UDim2.new(1, -16, 0, 14),
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 4,
 		Parent = card,
 	})
-	-- pets and their odds; the best pet gets the big rainbow-framed tile
+	-- pet tiles: they grow left -> right, the rarest is the big framed one (reference)
 	local row = new("Frame", {
-		Size = UDim2.new(1, -230, 0, 160),
-		Position = UDim2.fromOffset(214, 84),
+		Size = UDim2.new(1, -24, 0, 230),
+		Position = UDim2.fromOffset(12, 96),
 		BackgroundTransparency = 1,
+		ZIndex = 3,
 		Parent = card,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
+			Padding = UDim.new(0, 10),
 			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -4119,47 +4139,72 @@ end)();
 		for _, p in ipairs(egg.Pets) do
 			tot += p.Chance
 		end
+		local n = #egg.Pets
 		for i, def in ipairs(egg.Pets) do
-			local best = i == #egg.Pets
+			local best = i == n
+			local sz = best and 210 or (96 + (i - 1) * 12)
 			local c = new("Frame", {
-				Size = UDim2.fromOffset(best and 160 or 104, best and 186 or 124),
-				BackgroundColor3 = Color3.fromRGB(28, 22, 50),
-				BackgroundTransparency = 0.2,
+				Size = UDim2.fromOffset(sz, best and 236 or sz),
+				BackgroundColor3 = Color3.fromRGB(10, 10, 16),
+				BackgroundTransparency = 0.35,
 				LayoutOrder = i,
+				ZIndex = 3,
 				Parent = row,
-			}, { UIKit.corner(4), UIKit.border(best and UIKit.WHITE or UIKit.INK, best and 3 or 2) })
+			}, { UIKit.corner(2), UIKit.border(Color3.fromRGB(15, 15, 20), 3) })
 			if best then
+				local st = c:FindFirstChildOfClass("UIStroke")
+				st.Color = UIKit.WHITE
 				new("UIGradient", {
 					Color = ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
-						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 255, 150)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 110, 255)),
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 230, 160)),
+						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 120, 255)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 80, 255)),
 					}),
 					Rotation = 45,
-					Parent = c:FindFirstChildOfClass("UIStroke"),
+					Parent = st,
 				})
-				UIKit.text({
-					Size = UDim2.new(1, -6, 0, 24),
-					Position = UDim2.fromOffset(3, 2),
-					Text = string.upper(def.Rarity),
-					TextColor3 = Color3.fromRGB(255, 225, 140),
+				-- glow burst behind the best pet
+				new("Frame", {
+					Size = UDim2.fromScale(0.9, 0.8),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.55),
+					BackgroundColor3 = Color3.fromRGB(120, 255, 140),
+					BackgroundTransparency = 0.7,
 					ZIndex = 3,
 					Parent = c,
+				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+				local tag = UIKit.text({
+					Size = UDim2.new(1, -10, 0, 30),
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, -2),
+					Text = string.upper(def.Rarity),
+					FontFace = Font.new(
+						"rbxasset://fonts/families/GothamSSm.json",
+						Enum.FontWeight.Heavy,
+						Enum.FontStyle.Italic
+					),
+					ZIndex = 5,
+					Parent = c,
+				})
+				new("UIGradient", {
+					Color = ColorSequence.new(Color3.fromRGB(255, 240, 200), Color3.fromRGB(230, 180, 90)),
+					Rotation = 90,
+					Parent = tag,
 				})
 			end
-			viewport(
-				WIN.pet(def),
-				c,
-				{ Size = UDim2.new(1, -6, 1, best and -26 or -6), Position = UDim2.fromOffset(3, best and 24 or 3) }
-			)
+			viewport(WIN.pet(def), c, {
+				Size = UDim2.new(1, -6, 1, best and -30 or -6),
+				Position = UDim2.fromOffset(3, best and 26 or 3),
+				ZIndex = 4,
+			})
 			UIKit.text({
-				Size = UDim2.fromOffset(70, 26),
+				Size = UDim2.new(1, -8, 0, best and 32 or 26),
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -4, 1, -2),
 				Text = (math.floor(def.Chance / tot * 1000 + 0.5) / 10) .. "%",
-				TextColor3 = best and UIKit.GOLD or UIKit.WHITE,
+				TextColor3 = (i >= n - 1) and Color3.fromRGB(255, 230, 40) or UIKit.WHITE,
 				TextXAlignment = Enum.TextXAlignment.Right,
-				ZIndex = 3,
+				ZIndex = 5,
 				Parent = c,
 			})
 		end
@@ -4224,11 +4269,12 @@ end)();
 			})
 		end
 	end
-	-- bundles: gift + price, biggest first (like the reference)
+	-- bundles along the bottom: [gift][price] x4, biggest first; "50 Eggs" under each price
 	local bRow = new("Frame", {
-		Size = UDim2.new(1, -24, 0, 84),
-		Position = UDim2.new(0, 12, 1, -92),
+		Size = UDim2.new(1, -24, 0, 76),
+		Position = UDim2.new(0, 12, 1, -82),
 		BackgroundTransparency = 1,
+		ZIndex = 4,
 		Parent = card,
 	}, {
 		new("UIListLayout", {
@@ -4242,7 +4288,7 @@ end)();
 		local b = fe.Bundles[i]
 		local big = i == #fe.Bundles
 		UIKit.giftButton({
-			Size = UDim2.fromOffset(52, 52),
+			Size = UDim2.fromOffset(56, 56),
 			LayoutOrder = (#fe.Bundles - i) * 2 + 1,
 			Parent = bRow,
 			OnClick = function()
@@ -4250,16 +4296,16 @@ end)();
 			end,
 		})
 		local holder = new("Frame", {
-			Size = UDim2.fromOffset(big and 178 or 148, 82),
+			Size = UDim2.fromOffset(176, 76),
 			BackgroundTransparency = 1,
 			LayoutOrder = (#fe.Bundles - i) * 2 + 2,
 			Parent = bRow,
 		})
 		local buy = UIKit.robuxButton({
-			Size = UDim2.new(1, 0, 0, 52),
-			Color = big and Color3.fromRGB(230, 60, 90) or UIKit.GREEN,
+			Size = UDim2.new(1, 0, 0, 56),
+			Color = big and Color3.fromRGB(200, 20, 30) or UIKit.GREEN,
 			Price = b.Price,
-			TextSize = 28,
+			TextSize = 34,
 			Parent = holder,
 			OnClick = function()
 				local ok, msg = FeaturedFn:InvokeServer(i)
@@ -4269,6 +4315,7 @@ end)();
 			end,
 		})
 		if big then
+			-- red that runs into a rainbow (reference)
 			local old = buy.Face:FindFirstChildOfClass("UIGradient")
 			if old then
 				old:Destroy()
@@ -4276,29 +4323,51 @@ end)();
 			buy.Face.BackgroundColor3 = UIKit.WHITE
 			new("UIGradient", {
 				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
-					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 200, 60)),
-					ColorSequenceKeypoint.new(0.7, Color3.fromRGB(80, 220, 120)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 120, 255)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(200, 10, 20)),
+					ColorSequenceKeypoint.new(0.45, Color3.fromRGB(220, 20, 60)),
+					ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 160, 40)),
+					ColorSequenceKeypoint.new(0.85, Color3.fromRGB(80, 220, 120)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 110, 255)),
 				}),
 				Parent = buy.Face,
 			})
 		end
 		UIKit.text({
-			Size = UDim2.new(1, 0, 0, 24),
-			Position = UDim2.fromOffset(0, 58),
+			Size = UDim2.new(1, 0, 0, 20),
+			Position = UDim2.fromOffset(0, 57),
 			Text = b.Eggs .. (b.Eggs == 1 and " Egg" or " Eggs"),
 			FontFace = UIKit.FONT_BOLD,
 			Parent = holder,
 		})
 		if b.Was then
-			local was = UIKit.text({
-				Size = UDim2.new(0.7, 0, 0, 22),
+			-- struck-out old price above the big button, in red with the Robux glyph
+			local was = new("Frame", {
+				Size = UDim2.fromOffset(110, 22),
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 0, -2),
-				Text = "R$ " .. b.Was,
-				TextColor3 = Color3.fromRGB(255, 90, 90),
+				Position = UDim2.new(0.5, -10, 0, 2),
+				BackgroundTransparency = 1,
+				ZIndex = 5,
 				Parent = holder,
+			}, {
+				new("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 3),
+				}),
+			})
+			local g = ShopArt.new(
+				"robux",
+				{ Size = UDim2.fromOffset(18, 18), ImageColor3 = Color3.fromRGB(255, 70, 70), ZIndex = 5, Parent = was }
+			)
+			g.LayoutOrder = 1
+			local t = UIKit.text({
+				Size = UDim2.fromOffset(80, 22),
+				Text = tostring(b.Was):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""),
+				TextColor3 = Color3.fromRGB(255, 70, 70),
+				LayoutOrder = 2,
+				ZIndex = 5,
+				Parent = was,
 			})
 			new("Frame", {
 				Size = UDim2.new(1, 0, 0, 3),
@@ -4306,7 +4375,8 @@ end)();
 				Position = UDim2.fromScale(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(255, 60, 60),
 				BorderSizePixel = 0,
-				Parent = was,
+				ZIndex = 6,
+				Parent = t,
 			})
 		end
 	end
@@ -4316,7 +4386,7 @@ end)();
 			if left > 0 then
 				local days = left // 86400
 				cd.Text = (days > 0 and (days .. "d ") or "")
-					.. string.format("%dh %02dm %02ds", (left % 86400) // 3600, (left % 3600) // 60, left % 60)
+					.. string.format("%dh %dm %ds", (left % 86400) // 3600, (left % 3600) // 60, left % 60)
 			else
 				cd.Text = "Coming back soon!"
 			end
@@ -4776,16 +4846,13 @@ end)();
 			refreshers["Daily Rewards"]()
 		end
 	end
-	w.AddTab("Featured", "priceTag", "Featured", 1, function()
+	w.AddTab("Featured", "tab_featured", "Featured", 1, function()
 		showPage("Featured")
 	end)
-	w.AddTab("Speed", "👟", "Speed", 2, function()
+	w.AddTab("Speed", "hud_speed", "Speed", 2, function()
 		showPage("Speed")
 	end)
-	w.AddTab("Passes", "💎", "Passes", 3, function()
-		showPage("Passes")
-	end)
-	w.AddTab("Money", "💵", "Money", 4, function()
+	w.AddTab("Money", "hud_cash", "Money", 3, function()
 		showPage("Money")
 	end)
 	pages.Daily.LayoutOrder, pages.Codes.LayoutOrder = 10, 11

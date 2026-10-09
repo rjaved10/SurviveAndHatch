@@ -12,21 +12,25 @@ local AIIcons = require(ReplicatedStorage:WaitForChild("AIIcons"))
 local K = {}
 -- optional: function(parent) that draws the Robux glyph filling `parent` (set by ClientUI)
 K.robuxArt = nil :: ((GuiObject) -> ())?
+-- optional: function(name, props) -> ImageLabel for flat glyphs ("gift", "robux"), set by the UI that loads ShopArt
+K.glyph = nil :: ((string, { [string]: any }) -> ImageLabel)?
+-- optional: function(img, name) -> true if it drew `name` from a newer art sheet
+K.extraArt = nil :: ((ImageLabel, string) -> boolean)?
 
 -- ---------------------------------------------------------------- the trained template
 K.STUD = "rbxassetid://85966910078391" -- the map's stud overlay, reused so UI and world match
-K.FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
-K.FONT_BOLD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+K.FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy) -- reference: heavy, squared
+K.FONT_BOLD = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold)
 K.WHITE = Color3.new(1, 1, 1)
 K.INK = Color3.fromRGB(20, 21, 28) -- every outline and border
 K.BORDER = 3 -- every border, everywhere (px)
 K.RADIUS = 6 -- windows, tiles, buttons
-K.BODY = Color3.fromRGB(48, 50, 58) -- window body (studded)
-K.INSET = Color3.fromRGB(34, 36, 44) -- panels inside the body
-K.GREEN = Color3.fromRGB(88, 214, 44) -- buy buttons, Shop title bar
+K.BODY = Color3.fromRGB(62, 62, 68) -- grey studded body (reference) -- window body (studded)
+K.INSET = Color3.fromRGB(46, 46, 52) -- panels inside the body
+K.GREEN = Color3.fromRGB(104, 236, 24) -- buy buttons, Shop title bar (bright lime)
 K.SKY = Color3.fromRGB(96, 206, 246) -- Index title bar, World tab
-K.RED = Color3.fromRGB(214, 30, 34) -- close X, "New!", cash price
-K.GIFT = Color3.fromRGB(198, 60, 222)
+K.RED = Color3.fromRGB(222, 18, 18) -- close X, "New!", cash price
+K.GIFT = Color3.fromRGB(196, 50, 230)
 K.GOLD = Color3.fromRGB(255, 222, 46) -- FEATURED header, timers on banners
 K.TILE_BLUE = Color3.fromRGB(42, 170, 240)
 K.TILE_GREEN = Color3.fromRGB(64, 196, 54)
@@ -122,7 +126,10 @@ function K.studs(parent: Instance, transparency: number?, tile: number?)
 end
 function K.art(name: string, props: { [string]: any })
 	local i = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit })
-	AIIcons.apply(i, name)
+	-- new FLUX art sheets first (ShopArt/HUDArt, wired in by the UI), the older AI icons last
+	if not (K.extraArt and K.extraArt(i, name)) then
+		AIIcons.apply(i, name)
+	end
 	for k, v in pairs(props) do
 		if k ~= "Parent" then
 			(i :: any)[k] = v
@@ -268,7 +275,9 @@ function K.robuxButton(props: { [string]: any })
 	)
 	glyph.Size = UDim2.new(0, 0, 0.92, 0)
 	glyph.AutomaticSize = Enum.AutomaticSize.None
-	if K.robuxArt then
+	if K.glyph then
+		K.glyph("robux", { Size = UDim2.fromScale(1, 1), Parent = glyph })
+	elseif K.robuxArt then
 		K.robuxArt(glyph)
 	else
 		local ring = new("Frame", {
@@ -318,8 +327,9 @@ function K.giftButton(props: { [string]: any })
 		Parent = props.Parent,
 		OnClick = props.OnClick,
 	})
-	K.art("gift", {
-		Size = UDim2.fromScale(0.78, 0.78),
+	local mk = K.glyph or K.art
+	mk("gift", {
+		Size = UDim2.fromScale(0.72, 0.72),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Parent = b.Face,

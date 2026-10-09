@@ -187,6 +187,25 @@ test("number formatting", function()
 	ok(Config.Format(2.5e6):find("M") ~= nil, "millions use M: " .. Config.Format(2.5e6))
 end)
 
+-- 3. UI rules ----------------------------------------------------------------
+test("one text-outline rule (no mixed outline thickness)", function()
+	local src = fs.readFile("src/client/ClientUI.client.luau")
+	local ratio, mn, mx =
+		src:match("local TEXT_STROKE_RATIO, TEXT_STROKE_MIN, TEXT_STROKE_MAX = ([%d%.]+), ([%d%.]+), ([%d%.]+)")
+	ok(ratio ~= nil, "ClientUI must define TEXT_STROKE_RATIO/MIN/MAX")
+	ok(src:find("playerGui.DescendantAdded:Connect", 1, true) ~= nil, "rule must also cover text created later")
+	ratio, mn, mx = tonumber(ratio), tonumber(mn), tonumber(mx)
+	ok(ratio >= 0.07 and ratio <= 0.14, "ratio in the readable range")
+	local function strokeFor(h)
+		return math.clamp(math.floor(h * ratio * 2 + 0.5) / 2, mn, mx)
+	end
+	for h = 10, 80 do
+		local t = strokeFor(h)
+		local want = math.clamp(h * ratio, mn, mx)
+		ok(math.abs(t - want) <= 0.25 + 1e-9, ("text %dpx -> outline %.1f (want ~%.2f)"):format(h, t, want))
+	end
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

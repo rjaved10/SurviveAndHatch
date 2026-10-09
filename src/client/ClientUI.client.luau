@@ -425,6 +425,52 @@ local overlayGui = new("ScreenGui", {
 })
 local uiScale = new("UIScale", { Parent = gui })
 local overlayScale = new("UIScale", { Parent = overlayGui })
+
+-- ONE outline rule for every piece of text (mixed outline thickness = the AI giveaway):
+-- a text outline is TEXT_STROKE_RATIO of the text's rendered height, rounded to 0.5 px.
+-- Applies to all text in PlayerGui, now and later, and re-fits when the text resizes.
+local TEXT_STROKE_RATIO, TEXT_STROKE_MIN, TEXT_STROKE_MAX = 0.1, 1, 6
+local function textStrokeFor(height)
+	return math.clamp(math.floor(height * TEXT_STROKE_RATIO * 2 + 0.5) / 2, TEXT_STROKE_MIN, TEXT_STROKE_MAX)
+end
+do
+	local playerGui = player:WaitForChild("PlayerGui")
+	local function isTextStroke(s)
+		local p = s.Parent
+		return s:IsA("UIStroke")
+			and s.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+			and p ~= nil
+			and (p:IsA("TextLabel") or p:IsA("TextButton") or p:IsA("TextBox"))
+	end
+	local function fit(s)
+		local h = s.Parent.TextBounds.Y
+		if h >= 1 then
+			local t = textStrokeFor(h)
+			if s.Thickness ~= t then
+				s.Thickness = t
+			end
+		end
+	end
+	local function hook(s)
+		if not isTextStroke(s) or s:GetAttribute("StrokeFitted") then
+			return
+		end
+		s:SetAttribute("StrokeFitted", true)
+		fit(s)
+		s.Parent:GetPropertyChangedSignal("TextBounds"):Connect(function()
+			if s.Parent then
+				fit(s)
+			end
+		end)
+	end
+	for _, d in ipairs(playerGui:GetDescendants()) do
+		hook(d)
+	end
+	playerGui.DescendantAdded:Connect(function(d)
+		task.defer(hook, d)
+	end)
+end
+
 local function rescale()
 	local vp = workspace.CurrentCamera.ViewportSize
 	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.5, 1.15)

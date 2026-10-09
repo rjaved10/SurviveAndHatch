@@ -6497,56 +6497,36 @@ end)();
 		local pen = pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
 		return pen and pen:FindFirstChild("Treadmill"), pen
 	end
-	-- press E at YOUR treadmill: you hop on and run in place (auto steps)
-	local running, runTrack, prompt, startedAt = false, nil, nil, 0
-	local controls
-	task.spawn(function()
-		pcall(function()
-			controls = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
-		end)
-	end)
-	local stopBtn = button3D({
-		Name = "TreadStop",
-		Size = UDim2.fromOffset(220, 58),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -130),
-		Color = RED,
-		Text = "🛑 Stop Running",
-		Parent = gui,
-		OnClick = function()
-			if running then
-				running = false
-			end
-		end,
-	})
-	stopBtn.Base.Visible = false
+	-- walk onto YOUR treadmill and you start running in place (auto steps); jump and you hop off.
+	-- No prompt, no stop button.
+	local running, runTrack = false, nil
+	local rearmed = true -- after hopping off you must leave the belt once before it grabs you again
 	local function beltOf(mill)
 		return mill and mill:FindFirstChild("Belt")
 	end
-	local function runPose(belt)
-		-- face away from the way the belt moves (toward the handles)
+	local function runPose(belt, root)
+		-- dead centre of the belt, facing away from the way it moves (toward the handles)
 		local v = belt.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 		local face = v.Magnitude > 0.1 and -v.Unit or belt.CFrame.LookVector
-		local pos = belt.Position + Vector3.new(0, belt.Size.Y / 2 + 3, 0)
+		local hip = root.Size.Y / 2
+		local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hip += hum.HipHeight
+		end
+		local pos = belt.Position + Vector3.new(0, belt.Size.Y / 2 + hip, 0)
 		return CFrame.lookAt(pos, pos + face)
 	end
-	local function startRun()
+	local function startRun(belt)
 		local char = player.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		local root = char and char:FindFirstChild("HumanoidRootPart")
-		local belt = beltOf(myMill())
 		if running or not (hum and root and belt) then
 			return
 		end
-		if (player:GetAttribute("CarryCount") or 0) > 0 then
-			return
-		end
 		running = true
-		startedAt = os.clock()
-		if controls then
-			controls:Disable()
-		end
-		root.CFrame = runPose(belt)
+		rearmed = false
+		local pose = runPose(belt, root)
+		root.CFrame = pose
 		local anim = char:FindFirstChild("Animate") and char.Animate:FindFirstChild("run")
 		anim = anim and anim:FindFirstChildOfClass("Animation")
 		local animator = hum:FindFirstChildOfClass("Animator")
@@ -6557,14 +6537,13 @@ end)();
 			runTrack:Play(0.15)
 			runTrack:AdjustSpeed(1.5)
 		end
-		stopBtn.Base.Visible = true
-		if prompt then
-			prompt.Enabled = false
-		end
-		SoundFX.Play("Click")
 		local stepAt = 0
-		local jumpConn = hum.Jumping:Connect(function(on)
-			if on then
+		-- jump = get off (the jump itself still happens)
+		local jumpConn = UserInputService.JumpRequest:Connect(function()
+			running = false
+		end)
+		local jumpConn2 = hum:GetPropertyChangedSignal("Jump"):Connect(function()
+			if hum.Jump then
 				running = false
 			end
 		end)
@@ -6573,7 +6552,10 @@ end)();
 			if not (char.Parent and root.Parent and hum.Health > 0 and belt.Parent) then
 				break
 			end
-			root.CFrame = runPose(belt)
+			if (player:GetAttribute("CarryCount") or 0) > 0 then
+				break
+			end
+			root.CFrame = pose
 			root.AssemblyLinearVelocity = Vector3.zero
 			stepAt += dt
 			if stepAt >= 0.3 then
@@ -6583,51 +6565,42 @@ end)();
 		end
 		running = false
 		jumpConn:Disconnect()
+		jumpConn2:Disconnect()
 		if runTrack then
 			runTrack:Stop(0.2)
 			runTrack = nil
 		end
-		if controls then
-			controls:Enable()
-		end
-		stopBtn.Base.Visible = false
-		if prompt then
-			prompt.Enabled = true
-		end
-		-- step off to the side of the treadmill
-		if root.Parent then
-			root.CFrame = runPose(belt) * CFrame.new(5.5, 0, 0)
+		-- hop off backward, over the end of the belt (the way it moves)
+		if hum.Parent and hum.Health > 0 and root.Parent and belt.Parent then
+			local v = belt.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+			local back = v.Magnitude > 0.1 and v.Unit or -belt.CFrame.LookVector
+			hum.Jump = true
+			root.AssemblyLinearVelocity = back * 36 + Vector3.new(0, 40, 0)
 		end
 	end
-	-- the E prompt lives on your own treadmill (only you can see it)
-	local function makePrompt()
-		if prompt then
-			prompt:Destroy()
-			prompt = nil
-		end
-		local belt = beltOf(myMill())
-		if not belt then
-			return
-		end
-		prompt = new("ProximityPrompt", {
-			Name = "RunPrompt",
-			ActionText = "Run!",
-			ObjectText = "👟 Treadmill",
-			KeyboardKeyCode = Enum.KeyCode.E,
-			HoldDuration = 0,
-			MaxActivationDistance = 11,
-			RequiresLineOfSight = false,
-			Parent = belt,
-		})
-		prompt.Triggered:Connect(function()
-			task.spawn(startRun)
-		end)
-	end
-	player:GetAttributeChangedSignal("Pen"):Connect(makePrompt)
-	task.spawn(makePrompt)
-	UserInputService.InputBegan:Connect(function(input, gp)
-		if running and not gp and input.KeyCode == Enum.KeyCode.E and os.clock() - startedAt > 0.4 then
-			running = false
+	-- what you're standing on: your own belt starts the run
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local belt = beltOf(myMill())
+			if not running and root and hum and belt then
+				-- (treadmill parts have CanQuery off, so check the belt's box instead of a raycast)
+				local loc = belt.CFrame:PointToObjectSpace(root.Position)
+				local over = math.abs(loc.X) <= belt.Size.X / 2 + 0.5 and math.abs(loc.Z) <= belt.Size.Z / 2 + 0.5
+				local onBelt = over and loc.Y > 0 and loc.Y < belt.Size.Y / 2 + 4.5
+				if not over then
+					rearmed = true -- only once you've left the belt (a jump straight up doesn't count)
+				elseif
+					rearmed
+					and hum.FloorMaterial ~= Enum.Material.Air
+					and (player:GetAttribute("CarryCount") or 0) == 0
+				then
+					task.spawn(startRun, belt)
+				end
+			end
 		end
 	end)
 	-- the shoe pop-up over your head

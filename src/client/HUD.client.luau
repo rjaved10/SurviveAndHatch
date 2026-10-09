@@ -278,8 +278,21 @@ do
 	-- only shown while you stand on a treadmill (any pen's); pops in when you step on
 	holder.Visible = false
 	local popScale = new("UIScale", { Parent = holder })
-	local ray = RaycastParams.new()
-	ray.FilterType = Enum.RaycastFilterType.Exclude
+	-- every treadmill belt (treadmill parts have CanQuery off, so a raycast can't see them: check the box)
+	local belts = {}
+	task.spawn(function()
+		local pens = workspace:WaitForChild("Hub"):WaitForChild("Pens")
+		while gui.Parent do
+			local list = {}
+			for _, d in ipairs(pens:GetDescendants()) do
+				if d.Name == "Belt" and d:IsA("BasePart") and d.Parent and d.Parent.Name == "Treadmill" then
+					table.insert(list, d)
+				end
+			end
+			belts = list
+			task.wait(5)
+		end
+	end)
 	local offSince = 0
 	local popUntil = 0
 	task.spawn(function()
@@ -288,10 +301,18 @@ do
 			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local on = false
 			if hrp then
-				ray.FilterDescendantsInstances = { char :: Instance }
-				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -8, 0), ray)
-				local m = hit and hit.Instance:FindFirstAncestorOfClass("Model")
-				on = m ~= nil and m.Name == "Treadmill"
+				for _, belt in ipairs(belts) do
+					local loc = belt.CFrame:PointToObjectSpace(hrp.Position)
+					if
+						math.abs(loc.X) <= belt.Size.X / 2 + 0.5
+						and math.abs(loc.Z) <= belt.Size.Z / 2 + 0.5
+						and loc.Y > 0
+						and loc.Y < belt.Size.Y / 2 + 4.5
+					then
+						on = true
+						break
+					end
+				end
 			end
 			if on then
 				offSince = os.clock()

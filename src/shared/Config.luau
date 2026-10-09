@@ -1776,6 +1776,10 @@ end
 
 -- Speed (the 👟 stat) -> walk speed. Grows fast at first, then slower.
 Config.BaseWalkSpeed = 16
+-- SLOW MODE (HUD toggle under Index): only offered once your Speed is this high; while it's on,
+-- your walk speed is capped so very fast players can move around precisely
+Config.SlowModeSpeed = 20000
+Config.SlowModeWalk = 30
 Config.MaxWalkSpeed = 100 -- raised from 70 so big eggs on Storm/Cosmic still need more Speed than small ones
 function Config.WalkSpeedFor(speed)
 	speed = math.max(0, tonumber(speed) or 0)

@@ -5581,6 +5581,7 @@ end)
 -- =====================================================================
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
+local holdSecuredEgg -- set by the hotbar: picks the egg you just brought home (it stays in your hands)
 -- the picked egg is held in your hands (the server welds it: HoldEgg)
 task.spawn(function()
 	local HoldEvent = Remotes:WaitForChild("HoldEgg", 30)
@@ -5628,6 +5629,11 @@ end
 		hotbarChanged:Fire(selectedEgg)
 		for kk, ss in pairs(slots) do
 			ss.Btn.SetColor(kk == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+		end
+	end
+	holdSecuredEgg = function(k)
+		if selectedEgg ~= k then
+			pick(k)
 		end
 	end
 	-- number keys 1-9 pick that slot (press it again to put the egg away)
@@ -5925,6 +5931,10 @@ end)();
 			SoundFX.Play("Death")
 		elseif kind == "Secured" then
 			local list = a or {}
+			local first = list[1]
+			if first and holdSecuredEgg then
+				holdSecuredEgg(first.SizeKey == "Small" and first.EggKey or (first.EggKey .. "|" .. first.SizeKey))
+			end
 			local names = {}
 			for _, e in ipairs(list) do
 				local egg = Config.Eggs[e.EggKey]

@@ -440,7 +440,12 @@ local function speedFor(plr)
 	if not d then
 		return 16
 	end
-	return Config.WalkSpeedFor(effSpeed(plr)) * (carrySlow[plr] or 1)
+	local walk = Config.WalkSpeedFor(effSpeed(plr))
+	-- Slow Mode (HUD toggle): only for players fast enough to be offered it
+	if plr:GetAttribute("SlowMode") == true and effSpeed(plr) >= Config.SlowModeSpeed then
+		walk = math.min(walk, Config.SlowModeWalk)
+	end
+	return walk * (carrySlow[plr] or 1)
 end
 
 local function notify(plr, msg, kind)
@@ -544,6 +549,12 @@ local function applyStats(plr, heal)
 		hum.Health = maxHp
 	end
 end
+
+-- Slow Mode toggle from the HUD (true/false); the walk-speed cap lives in speedFor
+remote("RemoteEvent", "SlowMode").OnServerEvent:Connect(function(plr, on)
+	plr:SetAttribute("SlowMode", on == true)
+	applyStats(plr, false)
+end)
 
 -- =====================================================================
 -- Daily quests

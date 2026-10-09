@@ -191,6 +191,14 @@ return function(Ctx)
 		if not quiet then
 			d.Diamonds = (d.Diamonds or 0) + gems
 		end
+		-- the egg you brought home stays in your hands (it's now your picked hotbar egg)
+		local first = got[1]
+		if not quiet and first and API.holdAfterSecure then
+			API.holdAfterSecure(
+				plr,
+				first.SizeKey == "Small" and first.EggKey or (first.EggKey .. "|" .. first.SizeKey)
+			)
+		end
 		Ctx.questProgress(plr, "Steal", #got)
 		if Ctx.addXP then
 			Ctx.addXP(plr, 15 * #got)
@@ -402,6 +410,10 @@ return function(Ctx)
 				Want[plr] = nil
 			end
 		end
+	end
+	function API.holdAfterSecure(plr, key)
+		Want[plr] = key
+		syncHeld(plr)
 	end
 	HoldEvent.OnServerEvent:Connect(function(plr, key)
 		Want[plr] = type(key) == "string" and #key < 64 and key or nil

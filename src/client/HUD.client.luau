@@ -200,6 +200,79 @@ main:GetAttributeChangedSignal("BadgeIndex"):Connect(function()
 	setIndexBadge(main:GetAttribute("BadgeIndex"))
 end)
 setIndexBadge(main:GetAttribute("BadgeIndex"))
+
+-- Slow Mode (reference): a dark track with a green square knob + "Slow Mode", under Index.
+-- Only shown once you're fast (Config.SlowModeSpeed); on = knob slides right and your walk speed is capped.
+do
+	local SlowEvent = Remotes:WaitForChild("SlowMode", 20) :: RemoteEvent?
+	local slowRow = new("Frame", {
+		Name = "SlowMode",
+		Size = UDim2.fromOffset(200, 32),
+		BackgroundTransparency = 1,
+		LayoutOrder = 4,
+		Visible = false,
+		Parent = menu,
+	})
+	local track = new("TextButton", {
+		Name = "Track",
+		Size = UDim2.fromOffset(82, 32),
+		BackgroundColor3 = Color3.fromRGB(46, 42, 38),
+		BackgroundTransparency = 0.2,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = slowRow,
+	}, { UIKit.corner(6), UIKit.border(Color3.fromRGB(28, 26, 24), 2.5) })
+	local knob = new("Frame", {
+		Name = "Knob",
+		Size = UDim2.fromOffset(24, 24),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		BackgroundColor3 = Color3.fromRGB(110, 240, 20),
+		ZIndex = 2,
+		Parent = track,
+	}, {
+		UIKit.corner(4),
+		UIKit.border(Color3.fromRGB(30, 60, 10), 2),
+		UIKit.grad(Color3.fromRGB(150, 255, 60), Color3.fromRGB(80, 210, 10)),
+	})
+	text({
+		Size = UDim2.fromOffset(110, 32),
+		Position = UDim2.fromOffset(92, 0),
+		Text = "Slow Mode",
+		TextSize = 16,
+		Parent = slowRow,
+	}, LABEL_FONT, 2)
+	local on = false
+	local function draw()
+		TweenService:Create(knob, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
+			Position = on and UDim2.new(1, -28, 0.5, 0) or UDim2.new(0, 4, 0.5, 0),
+		}):Play()
+		TweenService:Create(track, TweenInfo.new(0.15), {
+			BackgroundColor3 = on and Color3.fromRGB(40, 110, 20) or Color3.fromRGB(46, 42, 38),
+		}):Play()
+	end
+	UIKit.press(track, track, function()
+		on = not on
+		draw()
+		if SlowEvent then
+			SlowEvent:FireServer(on)
+		end
+	end)
+	local function updShow()
+		local fast = (player:GetAttribute("Speed") or 0) >= Config.SlowModeSpeed
+		slowRow.Visible = fast or on
+		if not fast and on then
+			-- dropped below the line (e.g. a potion ran out): switch it off for them
+			on = false
+			draw()
+			if SlowEvent then
+				SlowEvent:FireServer(false)
+			end
+		end
+	end
+	player:GetAttributeChangedSignal("Speed"):Connect(updShow)
+	updShow()
+end
 -- "x2 Speed / ONLY 3 [robux]" (reference): the speed boosts, straight from the HUD.
 -- Buy x2 and the pill turns into "x4 Speed ONLY 9", then x8 ... (Config.SpeedBoosts); gone at the top one.
 -- Only visible while you're standing on a treadmill.

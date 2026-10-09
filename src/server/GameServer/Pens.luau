@@ -28,7 +28,16 @@ return function(Ctx)
 			t.Texture = STUD
 			t.Face = face
 			t.StudsPerTileU, t.StudsPerTileV = tile or 2, tile or 2
+			t.ZIndex = 1
 			t.Parent = p
+			-- shade patches under the studs (reference look: squares in slightly different tones)
+			local pt = Instance.new("Texture")
+			pt.Name = "SH_Patches"
+			pt.Texture = "rbxassetid://78955959291834"
+			pt.Face = face
+			pt.StudsPerTileU, pt.StudsPerTileV = 64, 64
+			pt.ZIndex = 0
+			pt.Parent = p
 		end
 	end
 	local ALL = { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }

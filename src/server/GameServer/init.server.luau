@@ -116,7 +116,6 @@ local CodeFn = remote("RemoteFunction", "RedeemCode")
 local ReviveFn = remote("RemoteFunction", "UseRevive")
 local HatchFn = remote("RemoteFunction", "HatchEgg")
 local QuestFn = remote("RemoteFunction", "ClaimQuest")
-local SkipTutorialEvent = remote("RemoteEvent", "SkipTutorial")
 remote("RemoteEvent", "Announce")
 Remotes.Parent = ReplicatedStorage
 
@@ -181,7 +180,7 @@ local function defaultData()
 		Trail = "",
 		LastSeen = 0,
 		LastIncome = 0,
-		Tutorial = 1,
+		Tutorial = 99, -- tutorial removed for now (rebuild later); kept so saves stay compatible
 		AdminPasses = {},
 		Diamonds = 0,
 		DiffUnlocked = { Easy = true },
@@ -216,14 +215,8 @@ local function reconcile(saved)
 		p.XP = tonumber(p.XP) or 0
 		d.Index[p.Name] = true
 	end
-	-- players from before the tutorial existed skip it
-	if type(saved) == "table" and saved.Tutorial == nil and ((d.Played or 0) > 0 or #d.Pets > 1) then
-		d.Tutorial = 99
-	end
 	d.DiffUnlocked.Easy = true
-	if d.Tutorial == 6 then
-		d.Tutorial = 99
-	end -- old build parked finished players on step 6
+	d.Tutorial = 99 -- tutorial removed for now (rebuild later); every player counts as done
 	if type(d.Quests.List) ~= "table" then
 		d.Quests = { Day = 0, List = {}, Bonus = false }
 	end
@@ -2102,16 +2095,6 @@ do
 		end
 		return true, list
 	end
-	function cmds.Tutorial(admin, who, step)
-		step = math.clamp(math.floor(tonumber(step) or 1), 1, 99)
-		for _, plr in ipairs(targets(admin, who)) do
-			if Data[plr] then
-				Data[plr].Tutorial = step
-				sync(plr)
-			end
-		end
-		return true, "Tutorial step set to " .. step
-	end
 	function cmds.ForceNight()
 		DayNightApi.forceNight()
 		return true, "Night is falling - all eggs reset in 10 seconds!"
@@ -2472,8 +2455,7 @@ local function onPlayerAdded(plr)
 		end
 	end
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
-		-- brand new: the tutorial walks them through their first egg
-		d0.Tutorial = 1
+		d0.Tutorial = 99
 		d0.V17 = 1
 		sync(plr)
 		task.delay(3, function()
@@ -2525,14 +2507,6 @@ do
 		task.delay(1, refresh) -- after they have actually left
 	end)
 end
-
-SkipTutorialEvent.OnServerEvent:Connect(function(plr)
-	local d = Data[plr]
-	if d and (d.Tutorial or 99) < 99 then
-		d.Tutorial = 99
-		sync(plr)
-	end
-end)
 
 -- Studio only: a test hook for play-testing tools (never created in live servers)
 if game:GetService("RunService"):IsStudio() then

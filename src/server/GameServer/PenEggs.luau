@@ -270,9 +270,6 @@ return function(Ctx)
 			end
 		end)
 		API.tick(plr)
-		if d.Tutorial == 3 then
-			d.Tutorial = 4
-		end
 		return true
 	end
 
@@ -349,10 +346,6 @@ return function(Ctx)
 					v.Model:Destroy()
 				end
 				Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
-				if d.Tutorial == 4 then
-					d.Tutorial = 5
-					Ctx.sync(plr)
-				end
 				task.delay(0.5, function()
 					busy[plr] = nil
 				end)

@@ -288,16 +288,6 @@ return function(Ctx)
 		end
 		StepEvent:FireClient(plr, gain)
 		Ctx.questProgress(plr, "Speed", gain)
-		if d.Tutorial == 5 and steps[plr] >= 10 then
-			-- tutorial done: +$500 and a free Meadow egg, then the TUTORIAL COMPLETE card
-			d.Tutorial = 99
-			d.Coins += 500
-			if Ctx.giveEgg then
-				pcall(Ctx.giveEgg, plr, "Meadow")
-			end
-			Ctx.sync(plr)
-			plr:SetAttribute("TutorialDone", os.clock())
-		end
 	end)
 
 	Players.PlayerRemoving:Connect(function(plr)

@@ -200,10 +200,6 @@ return function(Ctx)
 			CarryEvent:FireClient(plr, "Secured", got)
 			FxEvent:FireClient(plr, "Sound", "Survive")
 		end
-		if d.Tutorial == 2 then
-			d.Tutorial = 3
-			Ctx.sync(plr)
-		end
 	end
 	API.secure = secure
 
@@ -280,10 +276,6 @@ return function(Ctx)
 			notify(plr, "🌟 Egg Luck! Your egg grew to " .. string.upper(info.SizeKey) .. "!", "legendary")
 		end
 		local d0 = Data[plr]
-		if d0 and d0.Tutorial == 1 then
-			d0.Tutorial = 2
-			Ctx.sync(plr)
-		end
 		c = c or { Eggs = {} }
 		Carrying[plr] = c
 		table.insert(c.Eggs, { EggKey = info.EggKey, SizeKey = info.SizeKey, Nest = nest, Stage = nest.Stage })

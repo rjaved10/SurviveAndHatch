@@ -5416,27 +5416,76 @@ task.spawn(function()
 			table.insert(signs, { Need = s:GetAttribute("Speed") or 0, Board = board, Text = text, Slow = nil })
 		end
 	end
-	-- little "Entering Meadow" pop-up card
+	-- stage name band (reference): a see-through dark strip across the screen that fades out at both
+	-- ends, the stage name in big rounded grey-white letters, then the stage's emoji
 	local card = new("Frame", {
 		Name = "EnteringCard",
-		Size = UDim2.fromOffset(900, 150),
+		Size = UDim2.new(1, 0, 0, 66),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(0.5, 0.2), -- reference: band centre ~20% down the screen
+		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
 		Visible = false,
 		Parent = gui,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.12, 0.25),
+				NumberSequenceKeypoint.new(0.88, 0.25),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
 	})
-	local stageBanner = label(
-		{ Size = UDim2.new(1, 0, 0, 96), Text = "", Parent = card },
-		{ new("UIStroke", { Color = INK, Thickness = 6 }) }
-	)
-	local stageSub = label(
-		{ Size = UDim2.new(1, 0, 0, 36), Position = UDim2.fromOffset(0, 100), Text = "", Font = BODY, Parent = card },
-		{ new("UIStroke", { Color = INK, Thickness = 3 }) }
-	)
-	new("UITextSizeConstraint", { MaxTextSize = 62, Parent = stageBanner })
-	new("UITextSizeConstraint", { MaxTextSize = 24, Parent = stageSub })
-	card.Position = UDim2.fromScale(0.5, 0.42)
+	local row = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Parent = card,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local stageBanner = new("TextLabel", {
+		Size = UDim2.fromOffset(0, 64),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 54,
+		TextColor3 = Color3.new(1, 1, 1),
+		Text = "",
+		LayoutOrder = 1,
+		Parent = row,
+	}, {
+		new("UIStroke", { Color = Color3.fromRGB(38, 38, 44), Thickness = 4 }),
+		-- white at the top to soft grey at the bottom, like the reference lettering
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(235, 235, 240), Color3.fromRGB(150, 150, 160)),
+			Rotation = 90,
+		}),
+	})
+	local stageEmoji = new("TextLabel", {
+		Size = UDim2.fromOffset(64, 64),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 52,
+		Text = "",
+		LayoutOrder = 2,
+		Parent = row,
+	})
+	-- (set after creation: the label helper's default italic face would win otherwise)
+	stageBanner.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular)
+	local function cardFade(t)
+		card.BackgroundTransparency = 0.45 + 0.55 * t
+		stageBanner.TextTransparency = t
+		stageBanner:FindFirstChildOfClass("UIStroke").Transparency = t
+		stageEmoji.TextTransparency = t
+	end
 	local current = nil
 	local token = 0
 	-- only announce NEW ground: the deepest stage reached on this trip. Walking back through a stage
@@ -5488,21 +5537,34 @@ task.spawn(function()
 				token += 1
 				local my = token
 				if stage then
-					stageBanner.Text = "Entering " .. stage.Icon .. " " .. stage.Name
-					local slow = speed < stage.Speed
-					stageSub.Text = slow and ("⚡ " .. F(stage.Speed) .. " speed recommended - be careful!")
-						or "Grab an egg and run back!"
-					stageSub.TextColor3 = slow and Color3.fromRGB(255, 120, 110) or Color3.fromRGB(150, 255, 150)
+					stageBanner.Text = stage.Name
+					stageEmoji.Text = stage.Icon
 				else
-					stageBanner.Text = "Entering 🛡️ Safe Zone"
-					stageSub.Text = "Disasters can't get you here"
-					stageSub.TextColor3 = Color3.fromRGB(180, 220, 255)
+					stageBanner.Text = "Safe Zone"
+					stageEmoji.Text = "🛡️"
 				end
 				card.Visible = os.clock() - (player:GetAttribute("CaughtAt") or -99) > 4
-				local sc = card:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = card })
-				sc.Scale = 0.6
+				-- fade + grow in, hold, fade out
+				cardFade(1)
+				local sc = row:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = row })
+				sc.Scale = 0.85
 				TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-				task.delay(2.6, function()
+				task.spawn(function()
+					for i = 9, 0, -1 do
+						if my ~= token then
+							return
+						end
+						cardFade(i / 10)
+						task.wait(0.025)
+					end
+					task.wait(2.4)
+					for i = 1, 10 do
+						if my ~= token then
+							return
+						end
+						cardFade(i / 10)
+						task.wait(0.04)
+					end
 					if my == token then
 						card.Visible = false
 					end

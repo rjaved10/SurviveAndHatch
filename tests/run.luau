@@ -44,7 +44,7 @@ local function walk(dir, out)
 	return out
 end
 
-local files = walk("src", {})
+local files = walk("src", walk("tools", {}))
 table.sort(files)
 for _, path in files do
 	test("compiles: " .. path, function()

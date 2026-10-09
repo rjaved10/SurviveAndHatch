@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 export PATH="$HOME/.rokit/bin:$PATH"
 
 if [[ "${1:-}" == "--fix" ]]; then
-	stylua --verify src tests
+	stylua --verify src tests tools
 fi
 
 echo "1/4  rojo build"
@@ -22,6 +22,6 @@ echo "3/4  lint (selene)"
 selene --allow-warnings --display-style quiet src | tail -n 3 # fails on errors; warnings are reported only
 
 echo "4/4  format (stylua)"
-stylua --check src tests
+stylua --check src tests tools
 
 echo "ALL 4 CHECKS PASSED - safe to sync to Studio (rojo serve)"

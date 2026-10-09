@@ -14,7 +14,7 @@ local K = {}
 K.robuxArt = nil :: ((GuiObject) -> ())?
 
 -- ---------------------------------------------------------------- the trained template
-K.STUD = "rbxassetid://135558604373361" -- the map's stud overlay, reused so UI and world match
+K.STUD = "rbxassetid://94305650846147" -- the map's stud overlay, reused so UI and world match
 K.FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
 K.FONT_BOLD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 K.WHITE = Color3.new(1, 1, 1)

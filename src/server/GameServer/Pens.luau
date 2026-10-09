@@ -16,10 +16,22 @@ return function(Ctx)
 	local Pens, PenOf = {}, {}
 	API.Pens, API.PenOf = Pens, PenOf
 
-	local WOOD = Color3.fromRGB(196, 98, 44)
-	local WOOD_DARK = Color3.fromRGB(150, 70, 30)
-	local POST = Color3.fromRGB(78, 68, 72)
-	local FLOOR = Color3.fromRGB(110, 210, 76)
+	local WOOD = Color3.fromRGB(206, 108, 70) -- rope rail
+	local POST = Color3.fromRGB(122, 56, 40) -- studded posts
+	local SIGN = Color3.fromRGB(196, 100, 74) -- studded wooden sign
+	local FLOOR = Color3.fromRGB(236, 112, 74) -- orange studded pen floor
+	local STUD = "rbxassetid://94305650846147"
+	local function studs(p, faces, tile)
+		for _, face in ipairs(faces) do
+			local t = Instance.new("Texture")
+			t.Name = "SH_StudTex"
+			t.Texture = STUD
+			t.Face = face
+			t.StudsPerTileU, t.StudsPerTileV = tile or 2, tile or 2
+			t.Parent = p
+		end
+	end
+	local ALL = { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
 	local GATE = 10 -- gate opening in the front fence
 
 	local function penLevel(d)
@@ -67,36 +79,18 @@ return function(Ctx)
 			return
 		end
 		local cf = CFrame.lookAt(mid, b) -- -Z along the fence
-		part("Rail", Vector3.new(0.6, 0.7, len), cf * CFrame.new(0, 3.6, 0), WOOD, parent, Enum.Material.Wood)
-		part("Rail", Vector3.new(0.6, 0.7, len), cf * CFrame.new(0, 0.7, 0), WOOD, parent, Enum.Material.Wood)
-		local diag = math.sqrt(len * len + 2.9 * 2.9)
-		local ang = math.atan2(2.9, len)
-		part(
-			"Cross",
-			Vector3.new(0.5, 0.6, diag),
-			cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(ang, 0, 0),
-			WOOD_DARK,
-			parent,
-			Enum.Material.Wood
+		local rope = part(
+			"Rope",
+			Vector3.new(len, 0.9, 0.9),
+			cf * CFrame.new(0, 3.5, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			WOOD,
+			parent
 		)
-		part(
-			"Cross",
-			Vector3.new(0.5, 0.6, diag),
-			cf * CFrame.new(0, 2.15, 0) * CFrame.Angles(-ang, 0, 0),
-			WOOD_DARK,
-			parent,
-			Enum.Material.Wood
-		)
+		rope.Shape = Enum.PartType.Cylinder
 	end
 	local function fencePost(pos, parent)
-		part(
-			"Post",
-			Vector3.new(1.4, 4.8, 1.4),
-			CFrame.new(pos + Vector3.new(0, 2.4, 0)),
-			POST,
-			parent,
-			Enum.Material.Slate
-		)
+		local post = part("Post", Vector3.new(1.6, 4.6, 1.6), CFrame.new(pos + Vector3.new(0, 2.3, 0)), POST, parent)
+		studs(post, ALL, 1)
 	end
 	-- a straight fence from a to b with posts every ~9 studs (and a post at both ends)
 	local function fenceLine(a, b, parent)
@@ -155,7 +149,9 @@ return function(Ctx)
 		)
 		floor.CanCollide = false
 		floor.CastShadow = false
-		floor.Transparency = 1 -- no green floor: the hub grass shows through
+		floor.Size = Vector3.new(s, 0.3, s)
+		floor.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0))
+		studs(floor, { Enum.NormalId.Top }, 2)
 		-- yard (pen area checks) and roam area (where pets wander)
 		local yard = part("Yard", Vector3.new(s, 1, s), CFrame.new(center + Vector3.new(0, 0.5, 0)), FLOOR, f)
 		yard.Transparency, yard.CanCollide, yard.CanQuery, yard.CanTouch = 1, false, false, false
@@ -174,20 +170,15 @@ return function(Ctx)
 		local signX = back.X - GATE / 2 - math.max(5.5, (s / 2 - GATE / 2) / 2)
 		local board = part(
 			"UpgradeBoard",
-			Vector3.new(8, 5, 0.6),
-			CFrame.new(signX, 4.6, zFront - 0.9) * CFrame.Angles(0, math.pi, 0),
-			Color3.fromRGB(34, 34, 44),
+			Vector3.new(8, 4.6, 0.8),
+			CFrame.new(signX, 3.4, zFront - 1.1) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-10), 0, 0),
+			SIGN,
 			f
 		)
+		studs(board, { Enum.NormalId.Front, Enum.NormalId.Top }, 1)
 		for _, dx in ipairs({ -3.4, 3.4 }) do
-			part(
-				"SignLeg",
-				Vector3.new(0.8, 3, 0.8),
-				CFrame.new(signX + dx, 1.5, zFront - 0.9),
-				POST,
-				f,
-				Enum.Material.Slate
-			)
+			local leg = part("SignLeg", Vector3.new(0.9, 1.6, 0.9), CFrame.new(signX + dx, 0.8, zFront - 1.1), POST, f)
+			studs(leg, ALL, 1)
 		end
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Back
@@ -196,7 +187,7 @@ return function(Ctx)
 		sg.LightInfluence = 0
 		sg.Parent = board
 		local nextLv = Config.PenLevels[lv + 1]
-		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.05), Color3.fromRGB(255, 220, 90))
+		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.05), Color3.new(1, 1, 1))
 		pen.UpInfo = label(
 			sg,
 			nextLv and ("Level " .. lv .. " > Level " .. (lv + 1)) or ("Level " .. lv .. " (MAX)"),
@@ -208,6 +199,16 @@ return function(Ctx)
 		btn.Size = UDim2.fromScale(0.7, 0.26)
 		btn.Position = UDim2.fromScale(0.15, 0.67)
 		btn.BackgroundColor3 = nextLv and Color3.fromRGB(60, 200, 80) or Color3.fromRGB(120, 120, 130)
+		if nextLv then -- green-to-yellow price bar, like the reference
+			btn.BackgroundColor3 = Color3.new(1, 1, 1)
+			local g = Instance.new("UIGradient")
+			g.Color = ColorSequence.new(Color3.fromRGB(60, 210, 60), Color3.fromRGB(240, 230, 40))
+			g.Parent = btn
+			local st = Instance.new("UIStroke")
+			st.Thickness = 3
+			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			st.Parent = btn
+		end
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.3, 0)
 		c.Parent = btn

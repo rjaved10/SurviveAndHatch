@@ -185,11 +185,24 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 	UIKit.press(face, holder, onClick)
 	return holder
 end
-pill(1, "hud_shop", "Shop", Color3.fromRGB(240, 30, 30), Color3.fromRGB(70, 6, 6), function()
+-- normally: green Shop + blue Index. Standing on a treadmill: red Shop + the cyan speed boost (below).
+local function openShop()
 	main:SetAttribute("OpenStoreAt", "Featured")
+end
+local shopGreen = pill(1, "hud_shop", "Shop", Color3.fromRGB(110, 250, 20), Color3.fromRGB(25, 70, 10), openShop)
+local shopRed = pill(1, "hud_shop", "Shop", Color3.fromRGB(240, 30, 30), Color3.fromRGB(70, 6, 6), openShop)
+shopRed.Visible = false
+local indexPill = pill(3, "hud_index", "Index", Color3.fromRGB(20, 215, 255), Color3.fromRGB(10, 40, 80), function()
+	main:SetAttribute("ToggleWindow", "Index")
 end)
+local setIndexBadge = numberBadge(indexPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
+main:GetAttributeChangedSignal("BadgeIndex"):Connect(function()
+	setIndexBadge(main:GetAttribute("BadgeIndex"))
+end)
+setIndexBadge(main:GetAttribute("BadgeIndex"))
 -- "x2 Speed / ONLY 3 [robux]" (reference): the speed boosts, straight from the HUD.
 -- Buy x2 and the pill turns into "x4 Speed ONLY 9", then x8 ... (Config.SpeedBoosts); gone at the top one.
+-- Only visible while you're standing on a treadmill.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
 	local holder, face = flatButton(
@@ -250,7 +263,6 @@ do
 			tier = 1 -- the old 2x pass counts as x2
 		end
 		nextBoost = Config.SpeedBoosts[tier + 1]
-		holder.Visible = nextBoost ~= nil
 		if nextBoost then
 			title.Text = "x" .. nextBoost.Mult .. " Speed"
 			price.Text = "ONLY " .. F(nextBoost.Price)
@@ -259,6 +271,40 @@ do
 	player:GetAttributeChangedSignal("SpeedTier"):Connect(upd)
 	player:GetAttributeChangedSignal("SpeedMult"):Connect(upd)
 	upd()
+	-- only shown while you stand on a treadmill (any pen's); pops in when you step on
+	holder.Visible = false
+	local popScale = new("UIScale", { Parent = holder })
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	local offSince = 0
+	task.spawn(function()
+		while holder.Parent do
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local on = false
+			if hrp then
+				ray.FilterDescendantsInstances = { char :: Instance }
+				local hit = workspace:Raycast(hrp.Position, Vector3.new(0, -8, 0), ray)
+				local m = hit and hit.Instance:FindFirstAncestorOfClass("Model")
+				on = m ~= nil and m.Name == "Treadmill"
+			end
+			if on then
+				offSince = os.clock()
+			end
+			-- a short grace so a hop on the belt doesn't make it flicker
+			local onTread = os.clock() - offSince < 0.6
+			local show = nextBoost ~= nil and onTread
+			shopRed.Visible = onTread
+			shopGreen.Visible = not onTread
+			indexPill.Visible = not show
+			if show and not holder.Visible then
+				popScale.Scale = 0.4
+				TweenService:Create(popScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+			holder.Visible = show
+			task.wait(0.1)
+		end
+	end)
 	UIKit.press(face, holder, function()
 		local id = nextBoost and Config.Products[nextBoost.Key] or 0
 		if id == 0 then

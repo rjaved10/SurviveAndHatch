@@ -12,6 +12,8 @@ return function(Ctx)
 	local API = {}
 	local Data, notify, Format, PenOf = Ctx.Data, Ctx.notify, Ctx.Format, Ctx.PenOf
 	local StepEvent = Ctx.remote("RemoteEvent", "TreadStep")
+	-- Shop > Speed: "UPGRADE TREADMILL!" banner (cash), same rules as the treadmill sign
+	local UpgradeEvent = Ctx.remote("RemoteEvent", "UpgradeTreadmill")
 	local lastStep = {}
 	local steps = {}
 
@@ -233,6 +235,13 @@ return function(Ctx)
 		d.Coins -= nx.Cost
 		levelUp(plr, pen)
 	end
+
+	UpgradeEvent.OnServerEvent:Connect(function(plr)
+		local pen = PenOf[plr]
+		if pen then
+			API.upgrade(plr, pen, false)
+		end
+	end)
 
 	-- a bought Robux upgrade: one free level on your own treadmill
 	function API.grantUpgrade(plr)

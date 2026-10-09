@@ -206,6 +206,25 @@ test("one text-outline rule (no mixed outline thickness)", function()
 	end
 end)
 
+test("speed packs: one product each, bigger pack = more speed and a higher price", function()
+	local last = 0
+	local lastPrice = 0
+	ok(#Config.SpeedPackInfo == 6, "6 speed tiles like the reference shop")
+	for _, sp in Config.SpeedPackInfo do
+		ok(Config.Products[sp.Key] ~= nil, sp.Key .. " has a product slot in Config.Products")
+		ok(sp.Speed > last, sp.Key .. " gives more speed than the pack before")
+		ok(sp.Price > lastPrice, sp.Key .. " costs more than the pack before")
+		last, lastPrice = sp.Speed, sp.Price
+	end
+	-- the smallest pack must matter: at least the Desert stage's recommended speed
+	ok(Config.SpeedPackInfo[1].Speed >= Config.Stages[2].Speed, "smallest pack beats the Desert recommendation")
+end)
+
+test("server grants every speed pack", function()
+	local src = fs.readFile("src/server/GameServer/init.server.luau")
+	ok(src:find('string.sub(key, 1, 9) == "SpeedPack"', 1, true) ~= nil, "ProcessReceipt handles SpeedPack products")
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

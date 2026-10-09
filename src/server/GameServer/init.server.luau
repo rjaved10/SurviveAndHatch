@@ -2338,6 +2338,17 @@ MarketplaceService.ProcessReceipt = function(info)
 		if TreadApi and TreadApi.grantUpgrade then
 			TreadApi.grantUpgrade(plr)
 		end
+	elseif string.sub(key, 1, 9) == "SpeedPack" then
+		local amount = 0
+		for _, sp in ipairs(Config.SpeedPackInfo) do
+			if sp.Key == key then
+				amount = sp.Speed
+			end
+		end
+		d.Speed = (d.Speed or 0) + amount
+		plr:SetAttribute("Speed", effSpeed(plr))
+		applyStats(plr)
+		notify(plr, "👟 +" .. Format(amount) .. " Speed! Thank you! 💖", "legendary")
 	elseif key == "CrystalEgg" then
 		giveEgg(plr, "Crystal")
 		notify(plr, "💎 Crystal Egg added! Place it in your pen to hatch it. Thank you! 💖", "legendary")

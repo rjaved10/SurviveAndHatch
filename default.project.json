@@ -5,19 +5,40 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "$ignoreUnknownInstances": true,
-      "Config": { "$path": "src/shared/Config.luau" },
-      "PetModels": { "$path": "src/shared/PetModels.luau" },
-      "SoundFX": { "$path": "src/shared/SoundFX.luau" },
-      "EggVisual": { "$path": "src/shared/EggVisual.luau" },
-      "UIIcons": { "$path": "src/shared/UIIcons.luau" },
-      "AIIcons": { "$path": "src/shared/AIIcons.luau" }
+      "Config": {
+        "$path": "src/shared/Config.luau"
+      },
+      "PetModels": {
+        "$path": "src/shared/PetModels.luau"
+      },
+      "SoundFX": {
+        "$path": "src/shared/SoundFX.luau"
+      },
+      "EggVisual": {
+        "$path": "src/shared/EggVisual.luau"
+      },
+      "UIIcons": {
+        "$path": "src/shared/UIIcons.luau"
+      },
+      "AIIcons": {
+        "$path": "src/shared/AIIcons.luau"
+      },
+      "UIKit": {
+        "$path": "src/shared/UIKit.luau"
+      }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "$ignoreUnknownInstances": true,
-      "GameServer": { "$path": "src/server/GameServer" },
-      "AlwaysFullHealth": { "$path": "src/server/AlwaysFullHealth.server.luau" },
-      "OutOfBounds": { "$path": "src/server/OutOfBounds.server.luau" }
+      "GameServer": {
+        "$path": "src/server/GameServer"
+      },
+      "AlwaysFullHealth": {
+        "$path": "src/server/AlwaysFullHealth.server.luau"
+      },
+      "OutOfBounds": {
+        "$path": "src/server/OutOfBounds.server.luau"
+      }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
@@ -25,8 +46,12 @@
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
         "$ignoreUnknownInstances": true,
-        "ClientUI": { "$path": "src/client/ClientUI.client.luau" },
-        "ClientFX": { "$path": "src/client/ClientFX.client.luau" }
+        "ClientUI": {
+          "$path": "src/client/ClientUI.client.luau"
+        },
+        "ClientFX": {
+          "$path": "src/client/ClientFX.client.luau"
+        }
       }
     }
   }

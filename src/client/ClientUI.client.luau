@@ -843,154 +843,93 @@ end
 local windows = {}
 local openWindow = nil
 local refreshers = {}
-local function makeWindow(title, iconEmoji, color, size) -- UI v17b: striped header, sprite icon, chunky side tabs on the left
-	-- UI v3 (example style): solid coloured title bar, big italic title, red square X, dark see-through body
+local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
+UIKit.robuxArt = function(parent)
+	icon("robux", { Size = UDim2.fromScale(1, 1), Parent = parent })
+end
+-- emoji -> painted AI art name (side tabs and title icons)
+local function artFor(emoji)
+	if AIIcons.has(emoji) then
+		return emoji
+	end
+	local n = EMO[emoji]
+	return n and (AI_NAME[n] or (AIIcons.has(n) and n)) or nil
+end
+-- UI v4 (trained on the reference game): studded coloured title bar with glass streaks,
+-- sentence-case title, red square X, dark studded body, art-only side tabs on the RIGHT
+local function makeWindow(title, iconEmoji, color, size)
 	local f = new("Frame", {
 		Name = title,
 		Size = size or UDim2.fromOffset(760, 500),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.52),
-		BackgroundColor3 = Color3.fromRGB(22, 26, 46),
-		BackgroundTransparency = 0.08,
+		BackgroundColor3 = UIKit.BODY,
 		Visible = false,
 		Parent = gui,
-	}, { corner(16), stroke(INK, 4) })
+	}, { UIKit.corner(UIKit.RADIUS + 2), UIKit.border(UIKit.INK, 4) })
+	UIKit.studs(f, 0.9, 22)
 	local sc = new("UIScale", { Parent = f })
-	local header = new(
-		"Frame",
-		{ Name = "Header", Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = color, BorderSizePixel = 0, Parent = f },
-		{ corner(16), grad(lighten(color, 0.22), darken(color, 0.1), 90) }
-	)
-	-- square off the header's bottom corners, then a dark divider line
-	new("Frame", {
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.new(0, 0, 1, -18),
-		BackgroundColor3 = darken(color, 0.1),
-		BorderSizePixel = 0,
-		Parent = header,
-	})
-	new("Frame", {
-		Size = UDim2.new(1, -24, 0, 12),
-		Position = UDim2.fromOffset(12, 5),
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.75,
-		BorderSizePixel = 0,
-		Parent = header,
-	}, { round() })
-	new("Frame", {
-		Size = UDim2.new(1, 0, 0, 4),
-		Position = UDim2.fromOffset(0, 64),
-		BackgroundColor3 = INK,
-		BorderSizePixel = 0,
-		Parent = f,
-	})
+	local BAR = 64
 	local top =
-		new("Frame", { Name = "HeadTop", Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1, Parent = f })
-	local spr = EMO[iconEmoji]
-	local tx = 20
-	if spr then
-		icon(spr, { Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(10, -4), Rotation = -8, Parent = top })
-		tx = 80
-	end
-	local titleL = label({
-		Size = UDim2.new(1, -tx - 80, 0, 46),
-		Position = UDim2.fromOffset(tx, 9),
-		Text = string.upper(title),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = top,
-	}, { new("UIStroke", { Color = INK, Thickness = 4.5 }) })
-	titleL:GetPropertyChangedSignal("Text"):Connect(function()
-		local up = string.upper(titleL.Text)
-		if titleL.Text ~= up then
-			titleL.Text = up
-		end
-	end)
-	-- inset behind the content
+		new("Frame", { Name = "HeadTop", Size = UDim2.new(1, 0, 0, BAR), BackgroundTransparency = 1, Parent = f })
+	local bar, titleL = UIKit.titleBar(top, title, color, BAR)
 	new("Frame", {
-		Size = UDim2.new(1, -20, 1, -86),
-		Position = UDim2.fromOffset(10, 76),
-		BackgroundColor3 = Color3.fromRGB(12, 14, 28),
-		BackgroundTransparency = 0.35,
+		Name = "BarEdge",
+		Size = UDim2.new(1, 0, 0, 4),
+		Position = UDim2.fromOffset(0, BAR),
+		BackgroundColor3 = UIKit.INK,
+		BorderSizePixel = 0,
 		Parent = f,
-	}, { corner(12) })
+	})
+	-- the inset panel the content sits in
+	new("Frame", {
+		Name = "Inset",
+		Size = UDim2.new(1, -20, 1, -BAR - 18),
+		Position = UDim2.fromOffset(10, BAR + 10),
+		BackgroundColor3 = UIKit.INSET,
+		BackgroundTransparency = 0.15,
+		Parent = f,
+	}, { UIKit.corner(), UIKit.border(UIKit.INK, 2) })
 	local body = new("Frame", {
-		Size = UDim2.new(1, -32, 1, -96),
-		Position = UDim2.fromOffset(16, 82),
+		Size = UDim2.new(1, -32, 1, -BAR - 30),
+		Position = UDim2.fromOffset(16, BAR + 16),
 		BackgroundTransparency = 1,
 		Parent = f,
 	})
-	-- tabs stick out of the LEFT side of the window
+	-- tabs stick out of the RIGHT side of the window (art + label, no box)
 	local side = new("Frame", {
 		Name = "SideTabs",
-		Size = UDim2.fromOffset(116, 420),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(0, -8, 0, 76),
+		Size = UDim2.fromOffset(118, 420),
+		Position = UDim2.new(1, 10, 0, BAR + 6),
 		BackgroundTransparency = 1,
 		Parent = f,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	local w = { Frame = f, Body = body, Scale = sc, Side = side }
-	local x = button3D({
-		Size = UDim2.fromOffset(54, 54),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 5),
-		Color = Color3.fromRGB(240, 50, 60),
-		Text = "X",
-		Parent = top,
-		Radius = 8,
-		OnClick = function()
-			if openWindow == title then
-				openWindow = nil
-			end
-			TweenService
-				:Create(sc, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 })
-				:Play()
-			task.delay(0.14, function()
-				if openWindow ~= title then
-					f.Visible = false
-				end
-				sc.Scale = 1
-			end)
-		end,
-	})
-	x.Base.ZIndex = 2
-	local tabs = {}
-	local TAB_ON, TAB_OFF = Color3.fromRGB(255, 205, 40), Color3.fromRGB(70, 78, 122)
-	function w.AddTab(key, tabIcon, text, order, onClick)
-		local b
-		b = button3D({
-			Size = UDim2.fromOffset(116, 66),
-			Color = TAB_OFF,
-			Text = "",
-			Parent = side,
-			LayoutOrder = order,
-			Radius = 12,
-			OnClick = function()
-				w.SelectTab(key)
-				onClick()
-			end,
-		})
-		local spr2 = EMO[tabIcon]
-		if spr2 then
-			icon(spr2, {
-				Size = UDim2.fromOffset(30, 30),
-				Position = UDim2.new(0.5, 0, 0, 2),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Parent = b.Face,
-			})
+	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local w = { Frame = f, Body = body, Scale = sc, Side = side, Title = titleL, Bar = bar }
+	UIKit.closeButton(top, 52, function()
+		if openWindow == title then
+			openWindow = nil
 		end
-		local tl = label({
-			Size = UDim2.new(1, -8, 0, spr2 and 22 or 34),
-			Position = UDim2.new(0, 4, 1, spr2 and -26 or -42),
-			Text = text,
-			Parent = b.Face,
-		}, { new("UIStroke", { Color = INK, Thickness = 2.5 }) })
-		tabs[key] = { Btn = b, Text = tl }
+		TweenService:Create(sc, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 })
+			:Play()
+		task.delay(0.14, function()
+			if openWindow ~= title then
+				f.Visible = false
+			end
+			sc.Scale = 1
+		end)
+	end).Holder.Position =
+		UDim2.new(1, -10, 0.5, 0)
+	local tabs = {}
+	function w.AddTab(key, tabIcon, text, order, onClick)
+		local t = UIKit.sideTab(side, artFor(tabIcon) or "star", text, order, function()
+			w.SelectTab(key)
+			onClick()
+		end)
+		tabs[key] = t
 	end
 	function w.SelectTab(key)
 		for k, t in pairs(tabs) do
-			local on = k == key
-			t.Btn.SetColor(on and TAB_ON or TAB_OFF)
-			t.Btn.Base.Size = UDim2.fromOffset(on and 124 or 116, 66)
+			t.Select(k == key)
 		end
 	end
 	windows[title] = w
@@ -1010,6 +949,7 @@ local function toggleWindow(name)
 	else
 		w.Frame.Visible = true
 		openWindow = name
+		gui:SetAttribute("WindowOpen", name)
 		-- pop in (UI v3)
 		w.Scale.Scale = 0.55
 		TweenService:Create(w.Scale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -2512,11 +2452,7 @@ do
 		return m
 	end
 	function WIN.titleLabel(w)
-		for _, d in ipairs(w.Frame:GetDescendants()) do
-			if d:IsA("TextLabel") and d.Parent and d.Parent.Parent == w.Frame and d.Size.Y.Offset == 46 then
-				return d
-			end
-		end
+		return w.Title
 	end
 	-- a dark studded panel
 	function WIN.panel(parent, size, pos, color)
@@ -4002,7 +3938,7 @@ end)();
 -- =====================================================================
 (function()
 	local FeaturedFn = Remotes:WaitForChild("BuyFeatured", 20)
-	local w = makeWindow("Store", "🛒", Color3.fromRGB(235, 60, 60), UDim2.fromOffset(880, 540))
+	local w = makeWindow("Store", "🛒", UIKit.GREEN, UDim2.fromOffset(960, 580))
 	local tl = WIN.titleLabel(w)
 	if tl then
 		tl.Text = "Shop"
@@ -4062,61 +3998,97 @@ end)();
 			{ CanvasPosition = Vector2.new(0, math.clamp(y, 0, maxY)) }
 		):Play()
 	end
-	-- ---------- FEATURED ----------
+	-- ---------- FEATURED (UI v4: the reference shop's banner, Survive & Hatch theme) ----------
 	local fp = makePage("Featured")
-	label({ Size = UDim2.new(1, 0, 0, 40), Text = "FEATURED", TextColor3 = GOLD, LayoutOrder = 1, Parent = fp })
-	local card = new("Frame", {
-		Size = UDim2.new(1, -20, 0, 380),
-		BackgroundColor3 = Color3.fromRGB(255, 120, 40),
+	UIKit.sectionHeader(fp, "Featured", UIKit.GOLD, 1)
+	local fe = Config.Featured
+	local egg = Config.Eggs[fe.Egg]
+	local card = new("CanvasGroup", {
+		Name = "FeaturedCard",
+		Size = UDim2.new(1, -12, 0, 360),
+		BackgroundColor3 = Color3.fromRGB(70, 40, 140),
 		LayoutOrder = 2,
 		Parent = fp,
 	}, {
-		corner(12),
-		stroke(Color3.fromRGB(80, 20, 0), 3),
-		grad(Color3.fromRGB(255, 160, 40), Color3.fromRGB(150, 30, 20), 90),
+		UIKit.corner(),
 	})
-	local fe = Config.Featured
-	local egg = Config.Eggs[fe.Egg]
-	local newTag = new(
-		"Frame",
-		{ Size = UDim2.fromOffset(110, 40), Position = UDim2.fromOffset(12, 12), BackgroundColor3 = RED, Parent = card },
-		{ corner(6), stroke(WHITE, 2) }
-	)
-	label({ Size = UDim2.fromScale(1, 1), Text = "New!", Parent = newTag })
-	label({
-		Size = UDim2.fromOffset(420, 44),
-		Position = UDim2.fromOffset(132, 8),
-		Text = fe.Title,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(255, 235, 60),
+	UIKit.fill(card, Color3.fromRGB(120, 80, 230), Color3.fromRGB(35, 25, 90))
+	new("UIStroke", { Color = Color3.fromRGB(255, 200, 60), Thickness = 3, Parent = card })
+	UIKit.studs(card, 0.88, 22)
+	-- lightning streaks behind everything (the storm the guardian summons)
+	for i, x in ipairs({ 0.18, 0.47, 0.81 }) do
+		new("Frame", {
+			Size = UDim2.fromOffset(10, 420),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.5),
+			Rotation = 18 + i * 7,
+			BackgroundColor3 = Color3.fromRGB(150, 210, 255),
+			BackgroundTransparency = 0.82,
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+	end
+	-- the guardian you steal it from, big on the left
+	local assets = ReplicatedStorage:FindFirstChild("V17Assets")
+	local gFolder = assets and assets:FindFirstChild("Guardians")
+	local gTpl = gFolder and gFolder:FindFirstChild("Storm")
+	if gTpl then
+		local gm = gTpl:Clone()
+		for _, d in ipairs(gm:GetDescendants()) do
+			if d:IsA("BaseScript") then
+				d:Destroy()
+			end
+		end
+		viewport(gm, card, { Size = UDim2.fromOffset(230, 230), Position = UDim2.fromOffset(-10, 70), ZIndex = 1 })
+	end
+	local newTag = new("Frame", {
+		Size = UDim2.fromOffset(118, 44),
+		Position = UDim2.fromOffset(14, 14),
+		BackgroundColor3 = UIKit.RED,
 		Parent = card,
-	}, { new("UIStroke", { Thickness = 4 }) })
-	label({
-		Size = UDim2.fromOffset(240, 26),
-		Position = UDim2.fromOffset(134, 52),
-		Text = "Limited Time!",
+	}, { UIKit.corner(4), UIKit.border(UIKit.WHITE, 2) })
+	UIKit.text({
+		Size = UDim2.fromScale(0.86, 0.78),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Text = "New!",
+		Parent = newTag,
+	})
+	UIKit.text({
+		Size = UDim2.fromOffset(420, 50),
+		Position = UDim2.fromOffset(146, 10),
+		Text = string.upper(egg and egg.DisplayName or fe.Egg),
+		TextColor3 = UIKit.GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = card,
 	})
-	local cd = label({
-		Size = UDim2.fromOffset(260, 36),
+	UIKit.text({
+		Size = UDim2.fromOffset(560, 26),
+		Position = UDim2.fromOffset(148, 60),
+		Text = "Limited Time! Steal it before the Storm Guardian's lightning catches you!",
+		FontFace = UIKit.FONT_BOLD,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	local cd = UIKit.text({
+		Size = UDim2.fromOffset(250, 40),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 12),
+		Position = UDim2.new(1, -14, 0, 14),
 		Text = "",
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = card,
 	})
-	-- pets and their odds
+	-- pets and their odds; the best pet gets the big rainbow-framed tile
 	local row = new("Frame", {
-		Size = UDim2.new(1, -24, 0, 170),
-		Position = UDim2.fromOffset(12, 88),
+		Size = UDim2.new(1, -230, 0, 160),
+		Position = UDim2.fromOffset(214, 84),
 		BackgroundTransparency = 1,
 		Parent = card,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 8),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -4127,52 +4099,50 @@ end)();
 			tot += p.Chance
 		end
 		for i, def in ipairs(egg.Pets) do
-			local big = def.Chase
+			local best = i == #egg.Pets
 			local c = new("Frame", {
-				Size = UDim2.fromOffset(big and 150 or 112, big and 170 or 120),
-				BackgroundColor3 = Color3.fromRGB(40, 20, 20),
-				BackgroundTransparency = 0.25,
+				Size = UDim2.fromOffset(best and 160 or 104, best and 186 or 124),
+				BackgroundColor3 = Color3.fromRGB(28, 22, 50),
+				BackgroundTransparency = 0.2,
 				LayoutOrder = i,
 				Parent = row,
-			}, { corner(8), stroke(big and Color3.fromRGB(120, 255, 200) or BLACK, big and 3 or 2) })
-			viewport(
-				WIN.pet(def),
-				c,
-				{ Size = UDim2.new(1, -6, 1, -26), Position = UDim2.fromOffset(3, big and 22 or 3) }
-			)
-			if big then
-				label({
-					Size = UDim2.new(1, -6, 0, 22),
+			}, { UIKit.corner(4), UIKit.border(best and UIKit.WHITE or UIKit.INK, best and 3 or 2) })
+			if best then
+				new("UIGradient", {
+					Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
+						ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 255, 150)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 110, 255)),
+					}),
+					Rotation = 45,
+					Parent = c:FindFirstChildOfClass("UIStroke"),
+				})
+				UIKit.text({
+					Size = UDim2.new(1, -6, 0, 24),
 					Position = UDim2.fromOffset(3, 2),
-					Text = "SUPERCHARGED",
-					TextColor3 = Color3.fromRGB(255, 240, 120),
+					Text = string.upper(def.Rarity),
+					TextColor3 = Color3.fromRGB(255, 225, 140),
+					ZIndex = 3,
 					Parent = c,
 				})
 			end
-			label({
+			viewport(
+				WIN.pet(def),
+				c,
+				{ Size = UDim2.new(1, -6, 1, best and -26 or -6), Position = UDim2.fromOffset(3, best and 24 or 3) }
+			)
+			UIKit.text({
 				Size = UDim2.fromOffset(70, 26),
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -4, 1, -2),
 				Text = (math.floor(def.Chance / tot * 1000 + 0.5) / 10) .. "%",
+				TextColor3 = best and UIKit.GOLD or UIKit.WHITE,
 				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 3,
 				Parent = c,
 			})
 		end
 	end
-	-- bundles: gift + price (biggest first, like a real shop)
-	local bRow = new("Frame", {
-		Size = UDim2.new(1, -24, 0, 90),
-		Position = UDim2.new(0, 12, 1, -102),
-		BackgroundTransparency = 1,
-		Parent = card,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
 	local function giftPicker(bi)
 		local shade = new("TextButton", {
 			Size = UDim2.fromScale(1, 1),
@@ -4182,22 +4152,22 @@ end)();
 			AutoButtonColor = false,
 			ZIndex = 40,
 			Parent = w.Frame,
-		}, { corner(16) })
+		}, { UIKit.corner() })
 		local list = new("ScrollingFrame", {
 			Size = UDim2.new(1, -60, 1, -110),
 			Position = UDim2.fromOffset(30, 80),
-			BackgroundColor3 = PANEL2,
+			BackgroundColor3 = UIKit.INSET,
 			BorderSizePixel = 0,
 			ZIndex = 41,
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollBarThickness = 8,
 			Parent = shade,
-		}, { corner(12), pad(8), new("UIListLayout", { Padding = UDim.new(0, 8) }) })
-		label({
+		}, { UIKit.corner(), pad(8), new("UIListLayout", { Padding = UDim.new(0, 8) }) })
+		UIKit.text({
 			Size = UDim2.new(1, -60, 0, 44),
 			Position = UDim2.fromOffset(30, 24),
-			Text = "🎁 Who gets the gift?",
+			Text = "Who gets the gift?",
 			ZIndex = 41,
 			Parent = shade,
 		})
@@ -4208,12 +4178,12 @@ end)();
 		for _, other in ipairs(Players:GetPlayers()) do
 			if other ~= player then
 				any = true
-				local b = button3D({
+				UIKit.button({
 					Size = UDim2.new(1, -16, 0, 54),
-					Color = PURPLE,
+					Color = UIKit.GIFT,
 					Text = other.DisplayName,
-					Parent = list,
 					ZIndex = 42,
+					Parent = list,
 					OnClick = function()
 						shade:Destroy()
 						local ok, msg = FeaturedFn:InvokeServer(bi, other.UserId)
@@ -4225,37 +4195,50 @@ end)();
 			end
 		end
 		if not any then
-			label({
+			UIKit.text({
 				Size = UDim2.new(1, -16, 0, 50),
 				Text = "Nobody else is here right now!",
-				Font = BODY,
 				ZIndex = 42,
 				Parent = list,
 			})
 		end
 	end
+	-- bundles: gift + price, biggest first (like the reference)
+	local bRow = new("Frame", {
+		Size = UDim2.new(1, -24, 0, 84),
+		Position = UDim2.new(0, 12, 1, -92),
+		BackgroundTransparency = 1,
+		Parent = card,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
 	for i = #fe.Bundles, 1, -1 do
 		local b = fe.Bundles[i]
-		local gift = button3D({
-			Size = UDim2.fromOffset(56, 62),
-			Color = Color3.fromRGB(200, 60, 230),
-			Text = "🎁",
-			Parent = bRow,
+		local big = i == #fe.Bundles
+		UIKit.giftButton({
+			Size = UDim2.fromOffset(52, 52),
 			LayoutOrder = (#fe.Bundles - i) * 2 + 1,
+			Parent = bRow,
 			OnClick = function()
 				giftPicker(i)
 			end,
 		})
 		local holder = new("Frame", {
-			Size = UDim2.fromOffset(i == #fe.Bundles and 168 or 138, 86),
+			Size = UDim2.fromOffset(big and 178 or 148, 82),
 			BackgroundTransparency = 1,
 			LayoutOrder = (#fe.Bundles - i) * 2 + 2,
 			Parent = bRow,
 		})
-		local buy = button3D({
-			Size = UDim2.new(1, 0, 0, 62),
-			Color = i == #fe.Bundles and Color3.fromRGB(230, 70, 160) or GREEN,
-			Text = "R$ " .. b.Price,
+		local buy = UIKit.robuxButton({
+			Size = UDim2.new(1, 0, 0, 52),
+			Color = big and Color3.fromRGB(230, 60, 90) or UIKit.GREEN,
+			Price = b.Price,
+			TextSize = 28,
 			Parent = holder,
 			OnClick = function()
 				local ok, msg = FeaturedFn:InvokeServer(i)
@@ -4264,29 +4247,40 @@ end)();
 				end
 			end,
 		})
-		if i == #fe.Bundles then
-			buy.Face:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 120)),
-				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 220, 120)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 150, 255)),
+		if big then
+			local old = buy.Face:FindFirstChildOfClass("UIGradient")
+			if old then
+				old:Destroy()
+			end
+			buy.Face.BackgroundColor3 = UIKit.WHITE
+			new("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 200, 60)),
+					ColorSequenceKeypoint.new(0.7, Color3.fromRGB(80, 220, 120)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 120, 255)),
+				}),
+				Parent = buy.Face,
 			})
 		end
-		label({
-			Size = UDim2.new(1, 0, 0, 22),
-			Position = UDim2.fromOffset(0, 62),
+		UIKit.text({
+			Size = UDim2.new(1, 0, 0, 24),
+			Position = UDim2.fromOffset(0, 58),
 			Text = b.Eggs .. (b.Eggs == 1 and " Egg" or " Eggs"),
+			FontFace = UIKit.FONT_BOLD,
 			Parent = holder,
 		})
 		if b.Was then
-			local was = label({
-				Size = UDim2.new(1, 0, 0, 20),
-				Position = UDim2.fromOffset(0, -20),
+			local was = UIKit.text({
+				Size = UDim2.new(0.7, 0, 0, 22),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 0, -2),
 				Text = "R$ " .. b.Was,
 				TextColor3 = Color3.fromRGB(255, 90, 90),
 				Parent = holder,
 			})
 			new("Frame", {
-				Size = UDim2.new(0.6, 0, 0, 3),
+				Size = UDim2.new(1, 0, 0, 3),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				BackgroundColor3 = Color3.fromRGB(255, 60, 60),
@@ -4299,207 +4293,362 @@ end)();
 		while true do
 			local left = math.floor((fe.Ends or 0) - workspace:GetServerTimeNow())
 			if left > 0 then
-				cd.Text = string.format(
-					"%dd %02dh %02dm %02ds",
-					left // 86400,
-					(left % 86400) // 3600,
-					(left % 3600) // 60,
-					left % 60
-				)
+				local days = left // 86400
+				cd.Text = (days > 0 and (days .. "d ") or "")
+					.. string.format("%dh %02dm %02ds", (left % 86400) // 3600, (left % 3600) // 60, left % 60)
 			else
 				cd.Text = "Coming back soon!"
 			end
 			task.wait(1)
 		end
 	end)
-	-- ---------- SPEED + MONEY: game passes and products ----------
-	local function gridOf(page, S)
-		local g = page:FindFirstChild("TileGrid")
-		if not g then
-			-- cash packs: 3 big tiles per row; passes: 4 compact tiles per row
-			local cols = page.Name == "Money" and 3 or 4
-			g = new("Frame", {
-				Name = "TileGrid",
-				Size = UDim2.new(1, -12, 0, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				BackgroundTransparency = 1,
-				LayoutOrder = 5,
-				Parent = page,
-			}, {
-				new("UIGridLayout", {
-					CellSize = UDim2.new(1 / cols, -12, 0, math.floor(178 * S)),
-					CellPadding = UDim2.fromOffset(12, 12),
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				}),
-			})
-		end
-		return g
-	end
-	-- a square shop tile: stripes, a big icon, the name, a short line and a price button
-	local function passCard(page, order, ic, title, desc, color, buyFn, priceFn)
-		local S = page.Name == "Money" and 1.05 or 1
-		local function o(v)
-			return math.floor(v * S + 0.5)
-		end
-		local c = new("TextButton", {
-			Text = "",
-			AutoButtonColor = false,
-			BackgroundColor3 = color,
+
+	-- ---------- shared tile grid ----------
+	local function grid(page, order, cols, height)
+		return new("Frame", {
+			Name = "TileGrid",
+			Size = UDim2.new(1, -12, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
 			LayoutOrder = order,
-			Parent = gridOf(page, S),
-		}, { corner(16), stroke(INK, 4) })
-		local pat = new(
-			"CanvasGroup",
-			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = color, BorderSizePixel = 0, Parent = c },
-			{ corner(16), grad(lighten(color, 0.28), darken(color, 0.15), 90) }
-		)
-		for k = -3, 14 do
-			new("Frame", {
-				Size = UDim2.fromOffset(o(16), o(320)),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0, k * o(34), 0.5, 0),
-				Rotation = 30,
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.84,
-				BorderSizePixel = 0,
-				Parent = pat,
-			})
-		end
-		new("Frame", {
-			Size = UDim2.new(1, 0, 0.4, 0),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.85,
-			BorderSizePixel = 0,
-			Parent = pat,
+			Parent = page,
+		}, {
+			new("UIGridLayout", {
+				CellSize = UDim2.new(1 / cols, -12, 0, height),
+				CellPadding = UDim2.fromOffset(12, 12),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			}),
 		})
-		local spr = EMO[ic]
-		if spr then
-			icon(spr, {
-				Size = UDim2.fromOffset(o(58), o(58)),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, o(7)),
-				Rotation = -6,
-				Parent = c,
-			})
-		else
-			label({
-				Size = UDim2.fromOffset(o(58), o(58)),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, o(7)),
-				Text = ic,
-				NoStroke = true,
-				Parent = c,
-			})
-		end
-		label(
-			{ Size = UDim2.new(1, -12, 0, o(24)), Position = UDim2.fromOffset(6, o(66)), Text = title, Parent = c },
-			{ new("UIStroke", { Color = INK, Thickness = 3 }) }
-		)
-		local d = label({
-			Size = UDim2.new(1, -14, 0, o(30)),
-			Position = UDim2.fromOffset(7, o(91)),
-			Text = desc,
-			Font = BODY,
-			TextWrapped = true,
-			Parent = c,
-		}, { new("UIStroke", { Color = INK, Thickness = 2 }) })
-		new("UITextSizeConstraint", { MaxTextSize = o(14), Parent = d })
-		local b = button3D({
-			Size = UDim2.new(1, -24, 0, o(42)),
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -8),
-			Color = GREEN,
-			Text = "Buy",
-			Parent = c,
-			Radius = 10,
-			OnClick = buyFn,
-		})
-		local rb = icon("robux", {
-			Size = UDim2.fromOffset(o(24), o(24)),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 10, 0.5, 0),
-			Visible = false,
-			Parent = b.Face,
-		})
-		c.Activated:Connect(function()
-			SoundFX.Play("Click")
-			buyFn()
-		end)
+	end
+	local function priceLater(btn, fn)
 		task.spawn(function()
-			local p = priceFn and priceFn()
+			local p = fn()
 			if p then
-				b.SetText(tostring(p))
-				rb.Visible = true
+				btn.SetPrice(p)
 			end
 		end)
-		return c, b
 	end
-	local function passBuy(key)
-		return function()
-			local id = Config.GamePasses[key] or 0
-			if id == 0 then
-				toast("Coming soon!", "info")
-				return
-			end
-			MarketplaceService:PromptGamePassPurchase(player, id)
+	local function noGift()
+		toast("Gifting this is coming soon!", "info")
+	end
+	local function promptProduct(id)
+		if (id or 0) == 0 then
+			toast("Coming soon!", "info")
+			return
 		end
+		MarketplaceService:PromptProductPurchase(player, id)
 	end
-	local function passPrice(key)
-		return function()
-			return WIN.price(Config.GamePasses[key], true) or (Config.Prices and Config.Prices[key])
+	local function promptPass(key)
+		local id = Config.GamePasses[key] or 0
+		if id == 0 then
+			toast("Coming soon!", "info")
+			return
 		end
+		MarketplaceService:PromptGamePassPurchase(player, id)
 	end
-	local passInfo = {}
-	for _, info in ipairs(Config.PassInfo) do
-		passInfo[info.Key] = info
+	-- a wide banner card (DOUBLE Your SPEED / UPGRADE TREADMILL!)
+	local function banner(page, order, height)
+		local b = new("CanvasGroup", {
+			Size = UDim2.new(1, -12, 0, height),
+			BackgroundColor3 = UIKit.TILE_BLUE,
+			LayoutOrder = order,
+			Parent = page,
+		}, { UIKit.corner() })
+		UIKit.fill(b, Color3.fromRGB(80, 215, 255), Color3.fromRGB(30, 140, 230))
+		new("UIStroke", { Color = UIKit.INK, Thickness = UIKit.BORDER, Parent = b })
+		UIKit.studs(b, 0.86, 22)
+		return b
 	end
+	local function titleRow(parent, y, size, parts)
+		local r = new("Frame", {
+			Size = UDim2.new(1, 0, 0, size + 6),
+			Position = UDim2.fromOffset(0, y),
+			BackgroundTransparency = 1,
+			Parent = parent,
+		}, {
+			new("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				Padding = UDim.new(0, 12),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		local made = {}
+		for i, p in ipairs(parts) do
+			made[i] = UIKit.text({
+				Size = UDim2.fromScale(0, 1),
+				AutomaticSize = Enum.AutomaticSize.X,
+				TextScaled = false,
+				TextSize = size,
+				Text = p[1],
+				TextColor3 = p[2] or UIKit.WHITE,
+				LayoutOrder = i,
+				Parent = r,
+			})
+		end
+		return made
+	end
+
+	-- ---------- SPEED ----------
 	local sp = makePage("Speed")
-	label({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = "GAMEPASSES",
-		TextColor3 = Color3.fromRGB(110, 190, 255),
-		LayoutOrder = 0,
-		Parent = sp,
+	UIKit.sectionHeader(sp, "Speed", Color3.fromRGB(70, 210, 255), 0)
+	-- DOUBLE Your SPEED (the 2x speed training pass)
+	local dbl = banner(sp, 1, 200)
+	titleRow(dbl, 10, 40, { { "DOUBLE", UIKit.AMOUNT_GREEN }, { "Your SPEED" } })
+	UIKit.art("shoePile", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl })
+	UIKit.text({
+		Size = UDim2.fromOffset(120, 96),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(0.5, -30, 0.62, 0),
+		Text = "x1",
+		Parent = dbl,
 	})
-	for i, key in ipairs({ "Speed2x", "Carry2", "FastHatch", "EggLuck", "VIP", "ExtraPets", "AutoCollect" }) do
-		local info = passInfo[key]
-		if info then
-			passCard(sp, i, info.Icon, info.Title, info.Desc, info.Color, passBuy(key), passPrice(key))
-		end
-	end
-	local mp = makePage("Money")
-	label({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = "CASH",
-		TextColor3 = Color3.fromRGB(130, 255, 110),
-		LayoutOrder = 0,
-		Parent = mp,
+	UIKit.text({
+		Size = UDim2.fromOffset(40, 44),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.62, 0),
+		Text = "▶",
+		Parent = dbl,
 	})
-	local order = 0
-	for _, info in ipairs(Config.ProductInfo) do
-		order += 1
-		local id = Config.Products[info.Key] or 0
-		local tile = passCard(mp, order, "💵", "$" .. F(info.Base), info.Title, GREEN, function()
-			if id == 0 then
-				toast("Coming soon!", "info")
-				return
+	UIKit.text({
+		Size = UDim2.fromOffset(120, 96),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0.5, 30, 0.62, 0),
+		Text = "x2",
+		TextColor3 = UIKit.GOLD,
+		Parent = dbl,
+	})
+	local dblBuy = UIKit.robuxButton({
+		Size = UDim2.fromOffset(200, 64),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -24, 0.62, 0),
+		Price = Config.Prices.Speed2x,
+		TextSize = 32,
+		Parent = dbl,
+		OnClick = function()
+			promptPass("Speed2x")
+		end,
+	})
+	priceLater(dblBuy, function()
+		return WIN.price(Config.GamePasses.Speed2x, true)
+	end)
+	-- UPGRADE TREADMILL! (cash): your treadmill now -> the next level
+	local up = banner(sp, 2, 290)
+	local upParts = titleRow(up, 10, 44, { { "UPGRADE" }, { "TREADMILL!" } })
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 200)),
+			ColorSequenceKeypoint.new(0.3, Color3.fromRGB(70, 160, 255)),
+			ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 230, 90)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 40)),
+		}),
+		Parent = upParts[1],
+	})
+	local nowHost = new("Frame", {
+		Size = UDim2.fromOffset(240, 170),
+		Position = UDim2.new(0.12, 0, 0, 64),
+		BackgroundTransparency = 1,
+		Parent = up,
+	})
+	local nextHost = new("Frame", {
+		Size = UDim2.fromOffset(280, 190),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(0.9, 0, 0, 56),
+		BackgroundTransparency = 1,
+		Parent = up,
+	})
+	UIKit.text({
+		Size = UDim2.fromOffset(70, 60),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Text = "▶",
+		TextColor3 = UIKit.RED,
+		Parent = up,
+	})
+	local lvNow = UIKit.text({
+		Size = UDim2.fromOffset(200, 28),
+		Position = UDim2.new(0.12, 20, 1, -40),
+		Text = "",
+		Parent = up,
+	})
+	local lvNext = UIKit.text({
+		Size = UDim2.fromOffset(200, 28),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(0.9, -40, 1, -40),
+		Text = "",
+		TextColor3 = UIKit.GOLD,
+		Parent = up,
+	})
+	local upBuy = UIKit.button({
+		Size = UDim2.fromOffset(170, 58),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Color = UIKit.RED,
+		Text = "",
+		Parent = up,
+		OnClick = function()
+			local ev = Remotes:FindFirstChild("UpgradeTreadmill")
+			if ev then
+				ev:FireServer()
 			end
-			MarketplaceService:PromptProductPurchase(player, id)
-		end, function()
-			return WIN.price(id, false) or (Config.Prices and Config.Prices[info.Key])
-		end)
-		-- each pack has its own picture: bill, small stack, big stack, money bag, treasure chest, vault
-		local main = tile:FindFirstChildOfClass("ImageLabel")
-		if main then
-			-- UI v3: painted AI cash tiers
-			local TIERS = { "billFan", "cash", "cashPile", "moneyBag", "cashChest", "vault" }
-			AIIcons.apply(main, TIERS[math.min(order, #TIERS)])
-			main.Size = UDim2.fromOffset(72, 72)
-			main.Position = UDim2.new(0.5, 0, 0, -6)
-			main.Rotation = 0
+		end,
+	})
+	local function treadModel(gold)
+		local pen = workspace.Hub.Pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
+		local src = pen and pen:FindFirstChild("Treadmill")
+		if not src then
+			return nil
+		end
+		local m = src:Clone()
+		-- the viewport camera looks at the origin: centre the treadmill there, turned three-quarter
+		local cf = m:GetBoundingBox()
+		m:PivotTo(CFrame.Angles(0, math.rad(200), 0) * (cf:Inverse() * m:GetPivot()))
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BaseScript") or d:IsA("ProximityPrompt") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then
+				d:Destroy()
+			elseif gold and d:IsA("BasePart") and d.Name ~= "Belt" and d.Name ~= "Screen" then
+				-- the next level: a golden frame (MeshParts need TextureID cleared to show the colour)
+				d.Color = Color3.fromRGB(255, 196, 40)
+				d.Material = Enum.Material.Glass
+				d.Reflectance = 0.15
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+				if sa then
+					sa:Destroy()
+				end
+			end
+		end
+		return m
+	end
+	local shownLevel = nil
+	local function refreshTread(d)
+		local lv = (d and d.TreadLevel) or 1
+		local nx = Config.TreadLevels[lv + 1]
+		lvNow.Text = "Level " .. lv
+		lvNext.Text = nx and ("Level " .. (lv + 1)) or "MAX"
+		upBuy.Label.Text = nx and ("$" .. F(nx.Cost)) or "MAX"
+		if shownLevel ~= lv then
+			local a, b = treadModel(false), treadModel(true)
+			if a then
+				shownLevel = lv
+				nowHost:ClearAllChildren()
+				nextHost:ClearAllChildren()
+				local _, camA = viewport(a, nowHost)
+				camA.FieldOfView = 22
+				if b and nx then
+					local _, camB = viewport(b, nextHost)
+					camB.FieldOfView = 19
+				end
+			end
 		end
 	end
+	table.insert(syncHooks, function(d)
+		refreshTread(d)
+	end)
+	task.defer(function()
+		refreshTread(data)
+	end)
+	-- the pen is assigned after the UI is built: draw the treadmills again whenever the shop opens
+	local prevRefresh = refreshers.Store
+	refreshers.Store = function()
+		if prevRefresh then
+			prevRefresh()
+		end
+		shownLevel = nil
+		refreshTread(data)
+	end
+	-- speed packs: 3 per row
+	local sGrid = grid(sp, 3, 3, 250)
+	for i, info in ipairs(Config.SpeedPackInfo) do
+		local id = Config.Products[info.Key] or 0
+		local _, price = UIKit.tile({
+			Name = info.Key,
+			Color = UIKit.TILE_BLUE,
+			Art = info.Art,
+			Amount = "+" .. F(info.Speed),
+			AmountColor = i >= 4 and UIKit.GOLD or UIKit.AMOUNT_GREEN,
+			Word = "SPEED",
+			Price = info.Price,
+			LayoutOrder = i,
+			Parent = sGrid,
+			OnBuy = function()
+				promptProduct(id)
+			end,
+			OnGift = noGift,
+		})
+		priceLater(price, function()
+			return WIN.price(id, false)
+		end)
+	end
+
+	-- ---------- PASSES ----------
+	local pp = makePage("Passes")
+	UIKit.sectionHeader(pp, "Passes", Color3.fromRGB(200, 130, 255), 0)
+	local PASS_ART = {
+		VIP = "crown",
+		ExtraPets = "paw",
+		ExtraStorage = "house",
+		AutoCollect = "magnet",
+		LuckyEggs = "clover",
+		Carry2 = "eggs",
+		FastHatch = "hourglass",
+		EggLuck = "goldenEgg",
+	}
+	local pGrid = grid(pp, 1, 3, 250)
+	local nPass = 0
+	for _, info in ipairs(Config.PassInfo) do
+		if info.Key ~= "Speed2x" and PASS_ART[info.Key] then
+			nPass += 1
+			local _, price = UIKit.tile({
+				Name = info.Key,
+				Color = Color3.fromRGB(150, 80, 230),
+				Art = PASS_ART[info.Key],
+				Amount = info.Title,
+				AmountColor = UIKit.WHITE,
+				Price = Config.Prices[info.Key],
+				TextSize = 22,
+				LayoutOrder = nPass,
+				Parent = pGrid,
+				OnBuy = function()
+					promptPass(info.Key)
+				end,
+				OnGift = noGift,
+			})
+			priceLater(price, function()
+				return WIN.price(Config.GamePasses[info.Key], true)
+			end)
+		end
+	end
+
+	-- ---------- MONEY ----------
+	local mp = makePage("Money")
+	UIKit.sectionHeader(mp, "Money", Color3.fromRGB(110, 255, 90), 0)
+	local mGrid = grid(mp, 1, 3, 250)
+	local TIERS = { "billFan", "cash", "cashPile", "moneyBag", "cashChest", "vault" }
+	for i, info in ipairs(Config.ProductInfo) do
+		local id = Config.Products[info.Key] or 0
+		local _, price = UIKit.tile({
+			Name = info.Key,
+			Color = UIKit.TILE_GREEN,
+			Art = TIERS[math.min(i, #TIERS)],
+			Amount = "$" .. F(info.Base),
+			AmountColor = UIKit.WHITE,
+			Price = Config.Prices[info.Key],
+			LayoutOrder = i,
+			Parent = mGrid,
+			OnBuy = function()
+				promptProduct(id)
+			end,
+			OnGift = noGift,
+		})
+		priceLater(price, function()
+			return WIN.price(id, false)
+		end)
+	end
+
 	-- ---------- CODES (inside the shop) ----------
 	local cp = makePage("Codes")
 	label({
@@ -4606,20 +4755,17 @@ end)();
 			refreshers["Daily Rewards"]()
 		end
 	end
-	w.AddTab("Featured", "🏷️", "Featured", 1, function()
+	w.AddTab("Featured", "priceTag", "Featured", 1, function()
 		showPage("Featured")
 	end)
-	w.AddTab("Speed", "👟", "Passes", 2, function()
+	w.AddTab("Speed", "👟", "Speed", 2, function()
 		showPage("Speed")
 	end)
-	w.AddTab("Money", "💵", "Cash", 3, function()
+	w.AddTab("Passes", "💎", "Passes", 3, function()
+		showPage("Passes")
+	end)
+	w.AddTab("Money", "💵", "Money", 4, function()
 		showPage("Money")
-	end)
-	w.AddTab("Daily", "🎁", "Daily", 4, function()
-		showPage("Daily")
-	end)
-	w.AddTab("Codes", "🎟️", "Codes", 5, function()
-		showPage("Codes")
 	end)
 	pages.Daily.LayoutOrder, pages.Codes.LayoutOrder = 10, 11
 	-- the gold tab follows you while you scroll
@@ -5886,6 +6032,14 @@ local panelApi = {}
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		}),
 	})
+	-- while a window is open its tabs live on the right: the Eggs/Pets buttons step aside (like the reference)
+	task.spawn(function()
+		while side.Parent do
+			local w = openWindow and windows[openWindow]
+			side.Visible = not (w and w.Frame.Visible)
+			task.wait(0.1)
+		end
+	end)
 	local function artButton(ic, text, color, order, onClick)
 		local b = button3D({
 			Size = UDim2.fromOffset(94, 94),

@@ -1,0 +1,517 @@
+--!strict
+-- UIKit: the Survive & Hatch window style, trained on the reference game's UI
+-- (studded title bars with glass streaks, red square X, dark studded body, "-- SECTION --" headers,
+-- art tiles with a gift + price button, art-only side tabs). Every builder uses the same
+-- constants, so all windows match. Depth stack on every button: shadow (blue-shifted),
+-- gradient on the face, lift highlight from the top, one outline thickness.
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
+local AIIcons = require(ReplicatedStorage:WaitForChild("AIIcons"))
+
+local K = {}
+-- optional: function(parent) that draws the Robux glyph filling `parent` (set by ClientUI)
+K.robuxArt = nil :: ((GuiObject) -> ())?
+
+-- ---------------------------------------------------------------- the trained template
+K.STUD = "rbxassetid://135558604373361" -- the map's stud overlay, reused so UI and world match
+K.FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Normal)
+K.FONT_BOLD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+K.WHITE = Color3.new(1, 1, 1)
+K.INK = Color3.fromRGB(20, 21, 28) -- every outline and border
+K.BORDER = 3 -- every border, everywhere (px)
+K.RADIUS = 6 -- windows, tiles, buttons
+K.BODY = Color3.fromRGB(48, 50, 58) -- window body (studded)
+K.INSET = Color3.fromRGB(34, 36, 44) -- panels inside the body
+K.GREEN = Color3.fromRGB(88, 214, 44) -- buy buttons, Shop title bar
+K.SKY = Color3.fromRGB(96, 206, 246) -- Index title bar, World tab
+K.RED = Color3.fromRGB(214, 30, 34) -- close X, "New!", cash price
+K.GIFT = Color3.fromRGB(198, 60, 222)
+K.GOLD = Color3.fromRGB(255, 222, 46) -- FEATURED header, timers on banners
+K.TILE_BLUE = Color3.fromRGB(42, 170, 240)
+K.TILE_GREEN = Color3.fromRGB(64, 196, 54)
+K.AMOUNT_GREEN = Color3.fromRGB(104, 255, 70)
+
+local function darken(c: Color3, a: number)
+	return c:Lerp(Color3.new(0, 0, 0), a)
+end
+local function lighten(c: Color3, a: number)
+	return c:Lerp(K.WHITE, a)
+end
+-- shadows are the base colour darkened AND shifted slightly blue (never flat grey/black)
+function K.shadowOf(c: Color3): Color3
+	local d = darken(c, 0.55)
+	return Color3.new(d.R * 0.85, d.G * 0.9, math.min(1, d.B * 1.1 + 0.06))
+end
+K.darken, K.lighten = darken, lighten
+
+function K.new(class: string, props: { [string]: any }?, children: { Instance }?): any
+	local o = Instance.new(class)
+	local parent = nil
+	for k, v in pairs(props or {}) do
+		if k == "Parent" then
+			parent = v
+		else
+			(o :: any)[k] = v
+		end
+	end
+	for _, c in ipairs(children or {}) do
+		c.Parent = o
+	end
+	if parent then
+		o.Parent = parent
+	end
+	return o
+end
+local new = K.new
+
+function K.corner(r: number?)
+	return new("UICorner", { CornerRadius = UDim.new(0, r or K.RADIUS) })
+end
+function K.border(c: Color3?, t: number?)
+	return new(
+		"UIStroke",
+		{ Color = c or K.INK, Thickness = t or K.BORDER, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }
+	)
+end
+function K.grad(top: Color3, bottom: Color3, rot: number?)
+	return new("UIGradient", { Color = ColorSequence.new(top, bottom), Rotation = rot or 90 })
+end
+-- a gradient background layer (never put a UIGradient on a CanvasGroup: it tints every child)
+function K.fill(parent: GuiObject, top: Color3, bottom: Color3)
+	return new("Frame", {
+		Name = "Fill",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = K.WHITE,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = parent,
+	}, { K.corner(), K.grad(top, bottom) })
+end
+-- text: one outline rule (ClientUI fits every text outline to 10% of its height)
+function K.text(props: { [string]: any })
+	local t = new("TextLabel", {
+		BackgroundTransparency = 1,
+		FontFace = K.FONT,
+		TextColor3 = K.WHITE,
+		TextScaled = true,
+	})
+	for k, v in pairs(props) do
+		if k == "Parent" then
+			continue
+		end
+		(t :: any)[k] = v
+	end
+	new("UIStroke", { Color = K.INK, Thickness = 2 }).Parent = t
+	t.Parent = props.Parent
+	return t
+end
+-- the stud texture over a surface (title bars, bodies, tiles)
+function K.studs(parent: Instance, transparency: number?, tile: number?)
+	return new("ImageLabel", {
+		Name = "Studs",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = K.STUD,
+		ImageTransparency = transparency or 0.82,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(tile or 22, tile or 22),
+		ZIndex = 0,
+		Parent = parent,
+	}, { K.corner() })
+end
+function K.art(name: string, props: { [string]: any })
+	local i = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit })
+	AIIcons.apply(i, name)
+	for k, v in pairs(props) do
+		if k ~= "Parent" then
+			(i :: any)[k] = v
+		end
+	end
+	i.Parent = props.Parent
+	return i
+end
+
+-- ---------------------------------------------------------------- motion (owner rule)
+-- hover grows, press dips onto the shadow, click sound
+function K.press(hit: GuiButton, body: GuiObject, onClick: (() -> ())?)
+	local scale = body:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = body })
+	local hovering = false
+	hit.MouseEnter:Connect(function()
+		hovering = true
+		TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.06 }):Play()
+		SoundFX.Play("Hover")
+	end)
+	hit.MouseLeave:Connect(function()
+		hovering = false
+		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
+	end)
+	hit.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.06), { Scale = 0.93 }):Play()
+	end)
+	hit.Activated:Connect(function()
+		scale.Scale = 0.93
+		TweenService:Create(scale, TweenInfo.new(0.24, Enum.EasingStyle.Back), { Scale = hovering and 1.06 or 1 })
+			:Play()
+		SoundFX.Play("Click")
+		if onClick then
+			onClick()
+		end
+	end)
+end
+
+-- ---------------------------------------------------------------- buttons (full depth stack)
+-- returns {Holder, Face, Label}; Face is the clickable part
+function K.button(props: { [string]: any })
+	local color: Color3 = props.Color or K.GREEN
+	local holder = new("Frame", {
+		Name = props.Name or "Button",
+		Size = props.Size,
+		Position = props.Position or UDim2.new(),
+		AnchorPoint = props.AnchorPoint or Vector2.zero,
+		BackgroundTransparency = 1,
+		LayoutOrder = props.LayoutOrder or 0,
+		ZIndex = props.ZIndex or 1,
+		Parent = props.Parent,
+	})
+	-- 1 shadow: offset down, blue-shifted
+	new("Frame", {
+		Name = "Shadow",
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 4),
+		BackgroundColor3 = K.shadowOf(color),
+		ZIndex = props.ZIndex or 1,
+		Parent = holder,
+	}, { K.corner(props.Radius), K.border() })
+	-- 2 gradient on the face
+	local face = new("TextButton", {
+		Name = "Face",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = color,
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = props.ZIndex or 1,
+		Parent = holder,
+	}, { K.corner(props.Radius), K.border(), K.grad(lighten(color, 0.12), darken(color, 0.12)) })
+	if props.Studs then
+		K.studs(face, 0.85, 14)
+	end
+	-- 3 lift from the top
+	new("Frame", {
+		Name = "Lift",
+		Size = UDim2.new(1, -8, 0, 3),
+		Position = UDim2.fromOffset(4, 3),
+		BackgroundColor3 = K.WHITE,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = props.ZIndex or 1,
+		Parent = face,
+	}, { K.corner(2) })
+	-- 4 outline: K.border() above + the one text-outline rule
+	local lbl = nil
+	if props.Text then
+		lbl = K.text({
+			Name = "Label",
+			Size = UDim2.new(1, props.IconName and -46 or -12, 0.72, 0),
+			AnchorPoint = Vector2.new(props.IconName and 0 or 0.5, 0.5),
+			Position = props.IconName and UDim2.new(0, 42, 0.5, 0) or UDim2.fromScale(0.5, 0.5),
+			Text = props.Text,
+			ZIndex = props.ZIndex or 1,
+			Parent = face,
+		})
+	end
+	if props.IconName then
+		K.art(props.IconName, {
+			Size = UDim2.new(0, 32, 0.8, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 6, 0.5, 0),
+			ZIndex = props.ZIndex or 1,
+			Parent = face,
+		})
+	end
+	K.press(face, holder, props.OnClick)
+	return { Holder = holder, Face = face, Label = lbl }
+end
+
+-- Robux price button: the robux glyph + number (a price is always a button)
+function K.robuxButton(props: { [string]: any })
+	local b = K.button({
+		Size = props.Size,
+		Position = props.Position,
+		AnchorPoint = props.AnchorPoint,
+		LayoutOrder = props.LayoutOrder,
+		Color = props.Color or K.GREEN,
+		Parent = props.Parent,
+		OnClick = props.OnClick,
+	})
+	local row = new("Frame", {
+		Size = UDim2.fromScale(1, 0.74),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Parent = b.Face,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 4),
+		}),
+	})
+	-- robux hexagon drawn with shapes (white ring, like the real glyph)
+	local glyph = new(
+		"Frame",
+		{ Size = UDim2.fromScale(0.0, 0.92), BackgroundTransparency = 1, LayoutOrder = 1, Parent = row },
+		{
+			new("UIAspectRatioConstraint", { AspectRatio = 1 }),
+		}
+	)
+	glyph.Size = UDim2.new(0, 0, 0.92, 0)
+	glyph.AutomaticSize = Enum.AutomaticSize.None
+	if K.robuxArt then
+		K.robuxArt(glyph)
+	else
+		local ring = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = K.WHITE,
+			Rotation = 30,
+			Parent = glyph,
+		}, { K.corner(5), K.border(K.INK, 2) })
+		new("Frame", {
+			Size = UDim2.fromScale(0.42, 0.42),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = props.Color or K.GREEN,
+			Parent = ring,
+		}, { K.corner(2), K.border(K.INK, 1.5) })
+	end
+	local amount = K.text({
+		Name = "Price",
+		Size = UDim2.new(0, 10, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = props.Price and tostring(props.Price) or "...",
+		TextScaled = false,
+		TextSize = props.TextSize or 26,
+		LayoutOrder = 2,
+		Parent = row,
+	})
+	-- keep the glyph square at the row height
+	local function fit()
+		local h = row.AbsoluteSize.Y * 0.92
+		glyph.Size = UDim2.fromOffset(h, h)
+	end
+	row:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	task.defer(fit)
+	b.SetPrice = function(p)
+		amount.Text = tostring(p)
+	end
+	return b
+end
+
+function K.giftButton(props: { [string]: any })
+	local b = K.button({
+		Size = props.Size,
+		Position = props.Position,
+		AnchorPoint = props.AnchorPoint,
+		LayoutOrder = props.LayoutOrder,
+		Color = K.GIFT,
+		Parent = props.Parent,
+		OnClick = props.OnClick,
+	})
+	K.art("gift", {
+		Size = UDim2.fromScale(0.78, 0.78),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Parent = b.Face,
+	})
+	return b
+end
+
+-- ---------------------------------------------------------------- window chrome
+-- a coloured, studded title bar with glass streaks; sentence-case title; red square X
+function K.titleBar(parent: GuiObject, title: string, color: Color3, height: number)
+	local bar = new("CanvasGroup", {
+		Name = "TitleBar",
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = parent,
+	}, { K.corner(K.RADIUS + 2) })
+	K.fill(bar, lighten(color, 0.18), darken(color, 0.06))
+	K.studs(bar, 0.8, 18)
+	-- glass streaks across the right half
+	for i, w in ipairs({ 54, 26, 14 }) do
+		new("Frame", {
+			Name = "Streak",
+			Size = UDim2.fromOffset(w, height * 3),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.42 + i * 0.09, 0, 0.5, 0),
+			Rotation = 32,
+			BackgroundColor3 = K.WHITE,
+			BackgroundTransparency = 0.72,
+			BorderSizePixel = 0,
+			Parent = bar,
+		})
+	end
+	-- a line of shine along the top
+	new("Frame", {
+		Size = UDim2.new(1, 0, 0, 3),
+		BackgroundColor3 = K.WHITE,
+		BackgroundTransparency = 0.6,
+		BorderSizePixel = 0,
+		Parent = bar,
+	})
+	local t = K.text({
+		Name = "Title",
+		Size = UDim2.new(0.6, 0, 0.62, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 22, 0.5, 0),
+		Text = title,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = parent,
+	})
+	t.ZIndex = 3
+	return bar, t
+end
+
+function K.closeButton(parent: GuiObject, size: number, onClick: () -> ())
+	local b = K.button({
+		Name = "Close",
+		Size = UDim2.fromOffset(size, size),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0, 0),
+		Color = K.RED,
+		Text = "X",
+		Radius = 4,
+		Parent = parent,
+		OnClick = onClick,
+	})
+	b.Holder.ZIndex = 4
+	return b
+end
+
+-- "-- FEATURED --" style section header
+function K.sectionHeader(parent: Instance, text: string, color: Color3, order: number)
+	return K.text({
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, 44),
+		Text = "-- " .. string.upper(text) .. " --",
+		TextColor3 = color,
+		LayoutOrder = order,
+		Parent = parent,
+	})
+end
+
+-- an art-only side tab (no box), label under it; selected label turns gold
+function K.sideTab(parent: Instance, art: string, text: string, order: number, onClick: () -> ())
+	local holder = new("TextButton", {
+		Name = text,
+		Size = UDim2.fromOffset(112, 88),
+		BackgroundTransparency = 1,
+		Text = "",
+		LayoutOrder = order,
+		Parent = parent,
+	})
+	local inner = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = holder })
+	K.art(art, {
+		Size = UDim2.fromOffset(62, 62),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 0),
+		Parent = inner,
+	})
+	local l = K.text({
+		Size = UDim2.new(1, 0, 0, 26),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, 0),
+		Text = text,
+		Parent = inner,
+	})
+	K.press(holder, inner, onClick)
+	return {
+		Holder = holder,
+		Label = l,
+		Select = function(on: boolean)
+			l.TextColor3 = on and K.GOLD or K.WHITE
+		end,
+	}
+end
+
+-- an art tile: coloured, studded, light burst, big art, amount line, gift + price
+function K.tile(props: { [string]: any })
+	local color: Color3 = props.Color or K.TILE_BLUE
+	local tile = new("Frame", {
+		Name = props.Name or "Tile",
+		BackgroundColor3 = color,
+		LayoutOrder = props.LayoutOrder or 0,
+		Parent = props.Parent,
+	}, { K.corner(), K.border(), K.grad(lighten(color, 0.1), darken(color, 0.08)) })
+	K.studs(tile, 0.86, 20)
+	-- light burst behind the art
+	new("Frame", {
+		Name = "Glow",
+		Size = UDim2.fromScale(0.62, 0.62),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.36),
+		BackgroundColor3 = K.WHITE,
+		BackgroundTransparency = 0.72,
+		Parent = tile,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+	K.art(props.Art, {
+		Size = UDim2.fromScale(0.62, 0.56),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.02),
+		Parent = tile,
+	})
+	-- "+150K SPEED": amount in green, word in white
+	local line = new("Frame", {
+		Size = UDim2.new(1, -10, 0.15, 0),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.56),
+		BackgroundTransparency = 1,
+		Parent = tile,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local function word(t, c, o)
+		K.text({
+			Size = UDim2.fromScale(0, 1),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = t,
+			TextColor3 = c,
+			TextScaled = false,
+			TextSize = props.TextSize or 24,
+			LayoutOrder = o,
+			Parent = line,
+		})
+	end
+	if props.Amount then
+		word(props.Amount, props.AmountColor or K.AMOUNT_GREEN, 1)
+	end
+	if props.Word then
+		word(props.Word, K.WHITE, 2)
+	end
+	-- gift + price
+	local giftW = 0.2
+	K.giftButton({
+		Size = UDim2.new(giftW, -6, 0.2, 0),
+		Position = UDim2.new(0, 8, 0.76, 0),
+		Parent = tile,
+		OnClick = props.OnGift,
+	})
+	local price = K.robuxButton({
+		Size = UDim2.new(1 - giftW, -14, 0.2, 0),
+		Position = UDim2.new(giftW, 4, 0.76, 0),
+		Price = props.Price,
+		Parent = tile,
+		OnClick = props.OnBuy,
+	})
+	return tile, price
+end
+
+return K

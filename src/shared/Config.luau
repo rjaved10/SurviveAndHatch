@@ -36,6 +36,13 @@ Config.Products = {
 	TreadUp3 = 0, -- upgrade to level 8-10
 	Revive = 3716392074, -- come back to life during a round
 	CrystalEgg = 0, -- a Crystal Egg (0.5% Crystal Dragon) for Robux - create the product and paste its id
+	-- speed packs (Shop > Speed tiles): create a developer product for each and paste its id
+	SpeedPack1 = 0,
+	SpeedPack2 = 0,
+	SpeedPack3 = 0,
+	SpeedPack4 = 0,
+	SpeedPack5 = 0,
+	SpeedPack6 = 0,
 }
 
 Config.PassInfo = {
@@ -138,6 +145,17 @@ Config.ProductInfo = {
 	{ Key = "Coins4", Icon = "💵", Title = "Mega Cash", Base = 500000 },
 	{ Key = "CoinsLarge", Icon = "💵", Title = "Huge Cash", Base = 1000000 },
 	{ Key = "Coins6", Icon = "💵", Title = "Insane Cash", Base = 5000000 },
+}
+
+-- SPEED PACKS (Shop > Speed): fixed 👟 Speed per Robux pack, sized to the stage speeds
+-- (Meadow 20 .. Cosmic 30K), so a pack is a real jump in what you can steal.
+Config.SpeedPackInfo = {
+	{ Key = "SpeedPack1", Speed = 1000, Art = "shoe", Price = 79 },
+	{ Key = "SpeedPack2", Speed = 5000, Art = "shoes2", Price = 249 },
+	{ Key = "SpeedPack3", Speed = 25000, Art = "shoePile", Price = 699 },
+	{ Key = "SpeedPack4", Speed = 100000, Art = "shoeMythic", Price = 1499 },
+	{ Key = "SpeedPack5", Speed = 500000, Art = "shoeChest", Price = 1999 },
+	{ Key = "SpeedPack6", Speed = 2000000, Art = "vault", Price = 2999 },
 }
 
 -- ---------------------------------------------------------------
@@ -1353,7 +1371,11 @@ function Config.Format(n)
 	if n >= 100 then
 		return string.format("%d%s", math.floor(n), SUFFIXES[i])
 	end
-	return string.format("%.1f%s", math.floor(n * 10) / 10, SUFFIXES[i])
+	local r = math.floor(n * 10) / 10
+	if r == math.floor(r) then
+		return string.format("%d%s", r, SUFFIXES[i]) -- 10K, not 10.0K
+	end
+	return string.format("%.1f%s", r, SUFFIXES[i])
 end
 
 local petIndex = {}

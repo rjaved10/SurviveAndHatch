@@ -20,7 +20,7 @@ return function(Ctx)
 	local POST = Color3.fromRGB(122, 56, 40) -- studded posts
 	local SIGN = Color3.fromRGB(196, 100, 74) -- studded wooden sign
 	local FLOOR = Color3.fromRGB(236, 112, 74) -- orange studded pen floor
-	local STUD = "rbxassetid://94305650846147"
+	local STUD = "rbxassetid://85966910078391"
 	local function studs(p, faces, tile)
 		for _, face in ipairs(faces) do
 			local t = Instance.new("Texture")

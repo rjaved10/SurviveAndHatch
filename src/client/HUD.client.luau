@@ -185,7 +185,7 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 	UIKit.press(face, holder, onClick)
 	return holder
 end
-pill(1, "hud_shop", "Shop", Color3.fromRGB(104, 240, 26), Color3.fromRGB(20, 60, 8), function()
+pill(1, "hud_shop", "Shop", Color3.fromRGB(240, 30, 30), Color3.fromRGB(70, 6, 6), function()
 	main:SetAttribute("OpenStoreAt", "Featured")
 end)
 -- "x2 Speed / ONLY 3 [robux]" (reference): the 2x speed game pass, straight from the HUD

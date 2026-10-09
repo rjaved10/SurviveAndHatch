@@ -186,11 +186,11 @@ local stats = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = root,
 })
-HUDArt.new("hud_speed", { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(0, -4), Parent = stats })
+HUDArt.new("hud_speed", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-2, -12), Parent = stats })
 local plus = new("TextButton", {
 	Name = "SpeedPlus",
 	Size = UDim2.fromOffset(20, 20),
-	Position = UDim2.fromOffset(32, 22),
+	Position = UDim2.fromOffset(36, 22),
 	BackgroundColor3 = Color3.fromRGB(255, 205, 30),
 	Text = "",
 	AutoButtonColor = false,
@@ -209,16 +209,16 @@ UIKit.press(plus, plus, function()
 	main:SetAttribute("OpenStoreAt", "Speed")
 end)
 local speedText = text(
-	{ Size = UDim2.fromOffset(180, 40), Position = UDim2.fromOffset(56, 0), Text = "0", TextSize = 37, Parent = stats },
+	{ Size = UDim2.fromOffset(180, 40), Position = UDim2.fromOffset(56, 0), Text = "0", TextSize = 46, Parent = stats },
 	NUMBER_FONT,
 	3
 )
-HUDArt.new("hud_cash", { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(-2, 44), Parent = stats })
+HUDArt.new("hud_cash", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-4, 42), Parent = stats })
 local cashText = text({
-	Size = UDim2.fromOffset(190, 40),
-	Position = UDim2.fromOffset(56, 48),
+	Size = UDim2.fromOffset(200, 48),
+	Position = UDim2.fromOffset(62, 46),
 	Text = "$0",
-	TextSize = 37,
+	TextSize = 46,
 	TextColor3 = Color3.fromRGB(110, 255, 40),
 	Parent = stats,
 }, NUMBER_FONT, 3)
@@ -304,7 +304,7 @@ end)
 -- ---------------------------------------------------------------- bottom-right: night timer
 local band = new("Frame", {
 	Name = "NightTimer",
-	Size = UDim2.fromOffset(190, 43),
+	Size = UDim2.fromOffset(240, 52),
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -6, 1, -10),
 	BackgroundColor3 = Color3.fromRGB(10, 10, 16),
@@ -327,7 +327,7 @@ HUDArt.new("hud_moon", {
 	Parent = band,
 })
 local nightText = text(
-	{ Size = UDim2.fromOffset(140, 36), Position = UDim2.fromOffset(52, 5), Text = "", TextSize = 30, Parent = band },
+	{ Size = UDim2.fromOffset(180, 46), Position = UDim2.fromOffset(64, 4), Text = "", TextSize = 40, Parent = band },
 	NUMBER_FONT,
 	3
 )

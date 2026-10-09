@@ -25,6 +25,9 @@
       },
       "UIKit": {
         "$path": "src/shared/UIKit.luau"
+      },
+      "HUDArt": {
+        "$path": "src/shared/HUDArt.luau"
       }
     },
     "ServerScriptService": {
@@ -51,6 +54,9 @@
         },
         "ClientFX": {
           "$path": "src/client/ClientFX.client.luau"
+        },
+        "HUD": {
+          "$path": "src/client/HUD.client.luau"
         }
       }
     }

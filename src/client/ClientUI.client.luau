@@ -963,6 +963,16 @@ local function toggleWindow(name)
 		end
 	end
 end
+-- HUD v4 (HUD.client.luau) opens windows through an attribute on this gui
+gui:GetAttributeChangedSignal("ToggleWindow"):Connect(function()
+	local n = gui:GetAttribute("ToggleWindow")
+	if n then
+		gui:SetAttribute("ToggleWindow", nil)
+		if windows[n] then
+			toggleWindow(n)
+		end
+	end
+end)
 
 -- ---------------------------------------------------------------
 -- DAILY window
@@ -3263,6 +3273,17 @@ end)();
 		end
 		return f, t
 	end
+	-- HUD v4: the red number on the Index pill = rewards ready to claim
+	table.insert(syncHooks, function(d)
+		local n = 0
+		for key in pairs(Config.IndexRewards) do
+			local f, t = countFound(key, "Normal")
+			if t > 0 and f == t and not (d.IndexClaims and d.IndexClaims[key]) then
+				n += 1
+			end
+		end
+		gui:SetAttribute("BadgeIndex", n)
+	end)
 	local function bar(parent, size, pos, color)
 		local back = new("Frame", {
 			Size = size,
@@ -6820,3 +6841,14 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+
+-- =====================================================================
+-- HUD v4 lives in HUD.client.luau (built new with the UI skill). The old HUD pieces are removed
+-- from the screen here; their code above only feeds windows/badges now.
+-- =====================================================================
+for _, name in ipairs({ "HUD", "TopRight", "Menu", "PanelButtons", "NightTimer" }) do
+	local old = gui:FindFirstChild(name)
+	if old then
+		old:Destroy()
+	end
+end

@@ -1,0 +1,32 @@
+"""Batch: make the HUD icons with local FLUX (ComfyUI) on a magenta background, for keying.
+python tools/flux_icons.py <out_dir> [name ...]   (no names = all)
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import flux  # noqa: E402
+
+TEMPLATE = (
+    "Single game UI icon: {desc}, Roblox simulator game icon style, glossy painted 3D cartoon render, "
+    "bold thick dark outline, vibrant saturated colors, soft highlights and shading, centered, "
+    "isolated on a flat solid pure magenta (#FF00FF) background, no text, no shadow on background, "
+    "generic original design, NO brand logos"
+)
+ICONS = {
+    "hud_quests": "an open treasure map scroll with a red X and a golden quill, quest icon",
+    "hud_shop": "a woven shopping basket overflowing with colourful eggs, gold coins and a gift box",
+    "hud_index": "a thick blue storybook with a pink heart on the cover and a small egg peeking out",
+    "hud_speed": "a single bright blue and white running sneaker with motion streaks",
+    "hud_cash": "a thick stack of green paper money bills with a gold band",
+    "hud_eggs": "a straw bird nest holding three spotted colourful eggs",
+    "hud_pets": "a cute round baby dragon pet face, big shiny eyes, smiling",
+    "hud_moon": "a sleepy yellow crescent moon wearing a nightcap on a small cloud",
+}
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    names = sys.argv[2:] or list(ICONS)
+    os.makedirs(out, exist_ok=True)
+    for i, n in enumerate(names):
+        flux.run(os.path.join(out, n + ".png"), TEMPLATE.format(desc=ICONS[n]), seed=100 + i)

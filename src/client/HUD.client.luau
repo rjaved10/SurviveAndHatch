@@ -1,0 +1,357 @@
+--!strict
+-- HUD v4: built new with the UI skill (UIKit + FLUX art), copied 1:1 from the owner's reference HUD.
+-- Sizes are measured from the reference (1920x1080) and drawn on a 1280x720 canvas (x 2/3).
+--   left:         Shop / Index pills (flat studded colour, white glyph, bold label, red number badge)
+--   bottom-left:  speed (shoe + yellow "+") and cash, big chunky numbers, no backgrounds
+--   right edge:   red Egg button (green count badge) and orange Paw button
+--   bottom-right: moon + "in 1m 30s" on a fading dark band
+-- Talks to ClientUI through attributes on the SurviveUI ScreenGui:
+--   ToggleWindow = "<window>", OpenPanel = "<panel>", OpenStoreAt = "<section>", BadgeIndex = <number>
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
+local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
+local GameState = ReplicatedStorage:WaitForChild("GameState")
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local new = UIKit.new
+local F = Config.Format
+
+local LABEL_FONT = Font.fromEnum(Enum.Font.FredokaOne) -- "Shop", "Index", window titles
+local NUMBER_FONT = Font.fromEnum(Enum.Font.LuckiestGuy) -- "264", "$1.1M", "in 1m"
+local INK = UIKit.INK
+
+local playerGui = player:WaitForChild("PlayerGui")
+local main = playerGui:WaitForChild("SurviveUI") :: ScreenGui
+
+local gui = new("ScreenGui", {
+	Name = "HUD4",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 1,
+	Parent = playerGui,
+})
+local root = new("Frame", { Name = "Canvas", BackgroundTransparency = 1, Parent = gui })
+local scale = new("UIScale", { Parent = root })
+local function rescale()
+	local vp = workspace.CurrentCamera.ViewportSize
+	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.75, 1.5)
+	scale.Scale = s
+	root.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
+end
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+rescale()
+
+local function text(props, font: Font, stroke: number)
+	local t = new("TextLabel", {
+		BackgroundTransparency = 1,
+		FontFace = font,
+		TextColor3 = UIKit.WHITE,
+		TextScaled = false,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	for k, v in pairs(props) do
+		if k ~= "Parent" then
+			(t :: any)[k] = v
+		end
+	end
+	new("UIStroke", { Color = INK, Thickness = stroke, Parent = t })
+	t.Parent = props.Parent
+	return t
+end
+
+-- a round number badge (red "1" on Index, green "1" on the egg button)
+local function numberBadge(parent: GuiObject, color: Color3, pos: UDim2)
+	local dot = new("Frame", {
+		Name = "Badge",
+		Size = UDim2.fromOffset(21, 21),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = pos,
+		BackgroundColor3 = color,
+		Visible = false,
+		ZIndex = 6,
+		Parent = parent,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(UIKit.WHITE, 2) })
+	local n = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = dot,
+	}, LABEL_FONT, 1.5)
+	return function(count: number?)
+		dot.Visible = (count or 0) > 0
+		n.Text = tostring(count or 0)
+	end
+end
+
+-- a flat studded button with the depth stack (shadow, face gradient, lift, one outline)
+local function flatButton(name: string, size: UDim2, color: Color3, edge: Color3, parent: Instance, order: number?)
+	local holder = new(
+		"Frame",
+		{ Name = name, Size = size, BackgroundTransparency = 1, LayoutOrder = order or 0, Parent = parent }
+	)
+	new("Frame", {
+		Name = "Shadow",
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 3),
+		BackgroundColor3 = UIKit.shadowOf(color),
+		Parent = holder,
+	}, { UIKit.corner(3), UIKit.border(edge, 3) })
+	local face = new("TextButton", {
+		Name = "Face",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = color,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = holder,
+	}, { UIKit.corner(3), UIKit.border(edge, 3), UIKit.grad(UIKit.lighten(color, 0.08), UIKit.darken(color, 0.06)) })
+	UIKit.studs(face, 0.82, 10)
+	-- light inner border (the reference's double edge) and the lift line along the top
+	new("Frame", {
+		Name = "Inner",
+		Size = UDim2.new(1, -4, 1, -4),
+		Position = UDim2.fromOffset(2, 2),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = face,
+	}, { UIKit.corner(2), UIKit.border(UIKit.lighten(color, 0.4), 1.5) })
+	new("Frame", {
+		Name = "Lift",
+		Size = UDim2.new(1, -8, 0, 2),
+		Position = UDim2.fromOffset(4, 3),
+		BackgroundColor3 = UIKit.WHITE,
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = face,
+	})
+	return holder, face
+end
+
+-- ---------------------------------------------------------------- left: Shop / Index
+local menu = new("Frame", {
+	Name = "Menu",
+	Size = UDim2.fromOffset(122, 100),
+	Position = UDim2.fromOffset(12, 283),
+	BackgroundTransparency = 1,
+	Parent = root,
+}, { new("UIListLayout", { Padding = UDim.new(0, 9), SortOrder = Enum.SortOrder.LayoutOrder }) })
+local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
+	local holder, face = flatButton(label, UDim2.fromOffset(119, 45), color, edge, menu, order)
+	HUDArt.new(art, {
+		Size = UDim2.fromOffset(32, 32),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		ZIndex = 3,
+		Parent = face,
+	})
+	text({
+		Size = UDim2.new(1, -46, 1, 0),
+		Position = UDim2.fromOffset(46, 0),
+		Text = label,
+		TextSize = 25,
+		ZIndex = 3,
+		Parent = face,
+	}, LABEL_FONT, 2.5)
+	UIKit.press(face, holder, onClick)
+	return holder
+end
+pill(1, "hud_shop", "Shop", Color3.fromRGB(96, 236, 30), Color3.fromRGB(20, 60, 10), function()
+	main:SetAttribute("OpenStoreAt", "Featured")
+end)
+local indexPill = pill(2, "hud_index", "Index", Color3.fromRGB(40, 196, 250), Color3.fromRGB(10, 30, 70), function()
+	main:SetAttribute("ToggleWindow", "Index")
+end)
+local setIndexBadge = numberBadge(indexPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
+main:GetAttributeChangedSignal("BadgeIndex"):Connect(function()
+	setIndexBadge(main:GetAttribute("BadgeIndex"))
+end)
+setIndexBadge(main:GetAttribute("BadgeIndex"))
+
+-- ---------------------------------------------------------------- bottom-left: speed + cash
+local stats = new("Frame", {
+	Name = "Stats",
+	Size = UDim2.fromOffset(240, 92),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 8, 1, -10),
+	BackgroundTransparency = 1,
+	Parent = root,
+})
+HUDArt.new("hud_speed", { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(0, -4), Parent = stats })
+local plus = new("TextButton", {
+	Name = "SpeedPlus",
+	Size = UDim2.fromOffset(20, 20),
+	Position = UDim2.fromOffset(32, 22),
+	BackgroundColor3 = Color3.fromRGB(255, 205, 30),
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 3,
+	Parent = stats,
+}, { UIKit.corner(3), UIKit.border(INK, 2) })
+text({
+	Size = UDim2.fromScale(1, 1),
+	Text = "+",
+	TextSize = 18,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 3,
+	Parent = plus,
+}, NUMBER_FONT, 2)
+UIKit.press(plus, plus, function()
+	main:SetAttribute("OpenStoreAt", "Speed")
+end)
+local speedText = text(
+	{ Size = UDim2.fromOffset(180, 40), Position = UDim2.fromOffset(56, 0), Text = "0", TextSize = 37, Parent = stats },
+	NUMBER_FONT,
+	3
+)
+HUDArt.new("hud_cash", { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(-2, 44), Parent = stats })
+local cashText = text({
+	Size = UDim2.fromOffset(190, 40),
+	Position = UDim2.fromOffset(56, 48),
+	Text = "$0",
+	TextSize = 37,
+	TextColor3 = Color3.fromRGB(110, 255, 40),
+	Parent = stats,
+}, NUMBER_FONT, 3)
+local function pop(t: TextLabel)
+	local s = t:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = t })
+	s.Scale = 1.12
+	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+local function updSpeed()
+	speedText.Text = F(player:GetAttribute("Speed") or 0)
+end
+player:GetAttributeChangedSignal("Speed"):Connect(function()
+	updSpeed()
+	pop(speedText)
+end)
+updSpeed()
+local shown, target = 0, 0
+local function updCash()
+	target = player:GetAttribute("Cash") or 0
+	if target > shown then
+		pop(cashText)
+	end
+end
+player:GetAttributeChangedSignal("Cash"):Connect(updCash)
+updCash()
+RunService.RenderStepped:Connect(function(dt)
+	if shown ~= target then
+		shown += (target - shown) * math.min(1, dt * 8)
+		if math.abs(target - shown) < 1 then
+			shown = target
+		end
+		cashText.Text = "$" .. F(math.floor(shown + 0.5))
+	end
+end)
+
+-- ---------------------------------------------------------------- right edge: Egg / Paw
+local right = new("Frame", {
+	Name = "RightButtons",
+	Size = UDim2.fromOffset(52, 124),
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -9, 0, 290),
+	BackgroundTransparency = 1,
+	Parent = root,
+}, { new("UIListLayout", { Padding = UDim.new(0, 17), SortOrder = Enum.SortOrder.LayoutOrder }) })
+local function square(order: number, art: string, color: Color3, edge: Color3, panel: string)
+	local holder, face = flatButton(panel, UDim2.fromOffset(50, 53), color, edge, right, order)
+	HUDArt.new(art, { Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), ZIndex = 3, Parent = face })
+	UIKit.press(face, holder, function()
+		main:SetAttribute("OpenPanel", panel)
+	end)
+	return holder
+end
+local eggBtn = square(1, "hud_eggs", Color3.fromRGB(232, 30, 30), Color3.fromRGB(60, 8, 8), "Growing")
+square(2, "hud_pets", Color3.fromRGB(246, 140, 40), Color3.fromRGB(70, 30, 6), "Pets")
+local setEggBadge = numberBadge(eggBtn, Color3.fromRGB(40, 180, 40), UDim2.new(1, -2, 1, -10))
+-- egg count = eggs in your hotbar + eggs growing in your pen
+Remotes:WaitForChild("DataChanged").OnClientEvent:Connect(function(d)
+	if type(d) ~= "table" then
+		return
+	end
+	local n = 0
+	for _, c in pairs(d.EggInv or {}) do
+		n += tonumber(c) or 0
+	end
+	n += #(d.PenEggs or {})
+	setEggBadge(n)
+end)
+-- step aside while a window is open (its tabs sit on the right)
+task.spawn(function()
+	while right.Parent do
+		local open = false
+		for _, c in ipairs(main:GetChildren()) do
+			if c:IsA("Frame") and c.Visible and c:FindFirstChild("HeadTop") then
+				open = true
+				break
+			end
+		end
+		right.Visible = not open
+		task.wait(0.15)
+	end
+end)
+
+-- ---------------------------------------------------------------- bottom-right: night timer
+local band = new("Frame", {
+	Name = "NightTimer",
+	Size = UDim2.fromOffset(190, 43),
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -6, 1, -10),
+	BackgroundColor3 = Color3.fromRGB(10, 10, 16),
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	Parent = root,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.3, 0.4),
+			NumberSequenceKeypoint.new(1, 0.25),
+		}),
+	}),
+})
+HUDArt.new("hud_moon", {
+	Size = UDim2.fromOffset(40, 40),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 10, 0.5, -2),
+	Parent = band,
+})
+local nightText = text(
+	{ Size = UDim2.fromOffset(140, 36), Position = UDim2.fromOffset(52, 5), Text = "", TextSize = 30, Parent = band },
+	NUMBER_FONT,
+	3
+)
+local function fmt(s: number)
+	s = math.max(0, math.floor(s))
+	if s >= 60 then
+		return (s // 60) .. "m" .. (s % 60 > 0 and (" " .. (s % 60) .. "s") or "")
+	end
+	return s .. "s"
+end
+task.spawn(function()
+	while band.Parent do
+		local now = workspace:GetServerTimeNow()
+		local ends = GameState:GetAttribute("Night") and GameState:GetAttribute("ResetEnds")
+			or GameState:GetAttribute("DayEnds")
+		nightText.Text = "in " .. fmt((ends or now) - now)
+		task.wait(0.25)
+	end
+end)
+
+-- admins: F2 opens the admin panel (no admin button on the HUD, like the reference)
+UserInputService.InputBegan:Connect(function(input, gp)
+	if not gp and input.KeyCode == Enum.KeyCode.F2 and player:GetAttribute("IsAdmin") == true then
+		SoundFX.Play("Click")
+		main:SetAttribute("ToggleWindow", "Admin")
+	end
+end)

@@ -1711,32 +1711,51 @@ do
 		bb.LightInfluence = 0
 		bb.MaxDistance = 260
 		bb.Adornee = a
+		-- reference look: heavy blocky letters, lighter at the top, thick dark outline in the same hue
 		local l = Instance.new("TextLabel")
 		l.Name = "Title"
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.fromScale(1, 0.62)
 		l.Text = text
 		l.TextScaled = true
-		l.Font = Enum.Font.FredokaOne
-		l.TextColor3 = color
+		l.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+		l.TextColor3 = Color3.new(1, 1, 1)
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color)
+		grad.Rotation = 90
+		grad.Parent = l
 		local st = Instance.new("UIStroke")
-		st.Thickness = 3
+		st.Thickness = 3.5
+		st.Color = color:Lerp(Color3.new(0, 0, 0), 0.8)
 		st.Parent = l
 		l.Parent = bb
-		local sub = l:Clone()
+		local sub = Instance.new("TextLabel")
 		sub.Name = "Sub"
+		sub.BackgroundTransparency = 1
 		sub.Position = UDim2.fromScale(0, 0.62)
 		sub.Size = UDim2.fromScale(1, 0.38)
 		sub.Text = ""
+		sub.TextScaled = true
+		sub.FontFace = l.FontFace
 		sub.TextColor3 = Color3.new(1, 1, 1)
+		local st2 = Instance.new("UIStroke")
+		st2.Thickness = 3
+		st2.Color = Color3.fromRGB(20, 20, 26)
+		st2.Parent = sub
 		sub.Parent = bb
 		bb.Parent = a
 		return bb
 	end
-	local fuseLabel = floatLabel(fuse, "Fuse Machine", Color3.fromRGB(90, 190, 255), 2)
+	-- measure the VISIBLE model (Hub.ShopModels, rebuilt by tools/build_shops.luau) so the label clears it
+	local visuals = lobby:FindFirstChild("ShopModels")
+	local function seen(logic)
+		local v = visuals and visuals:FindFirstChild(logic.Name)
+		return v and v:FindFirstChildWhichIsA("BasePart") and v or logic
+	end
+	local fuseLabel = floatLabel(seen(fuse), "Fuse Machine", Color3.fromRGB(30, 150, 255), 2)
 	fuseLabel.Sub.Text = "0/3"
-	floatLabel(sell, "SELL", Color3.fromRGB(255, 60, 60), 2)
-	floatLabel(trails, "TRAILS SHOP", Color3.fromRGB(255, 205, 50), 2)
+	floatLabel(seen(sell), "SELL", Color3.fromRGB(235, 30, 30), 2)
+	floatLabel(seen(trails), "TRAILS SHOP", Color3.fromRGB(250, 210, 20), 2)
 	floatLabel(potion, "POTION SHOP", Color3.fromRGB(190, 120, 255), 1)
 end
 

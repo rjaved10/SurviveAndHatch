@@ -249,22 +249,13 @@ return function(Ctx)
 		Visuals[plr] = Visuals[plr] or {}
 		local v = makeVisual(plr, pen, e)
 		Visuals[plr][e.Id] = v
-		-- little drop-in bounce
-		local piv = v.Egg:GetPivot()
-		v.Egg:PivotTo(piv + Vector3.new(0, 5, 0))
-		task.spawn(function()
-			local t0 = os.clock()
-			while os.clock() - t0 < 0.35 do
-				local a = (os.clock() - t0) / 0.35
-				if v.Egg.Parent then
-					v.Egg:PivotTo(piv + Vector3.new(0, 5 * (1 - a * a), 0))
-				end
-				task.wait()
-			end
-			if v.Egg.Parent then
-				v.Egg:PivotTo(piv)
-			end
-		end)
+		-- place animation (ClientFX "EggPlace"): every client flies the egg from your hands to the spot
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		Ctx.FxEvent:FireAllClients(
+			"EggPlace",
+			v.Egg,
+			root and (root.CFrame * CFrame.new(0, -0.6, -1.6)).Position or nil
+		)
 		API.tick(plr)
 		return true
 	end
@@ -337,11 +328,27 @@ return function(Ctx)
 				busy[plr] = true
 				table.remove(d.PenEggs, i)
 				local v = Visuals[plr] and Visuals[plr][id]
+				local eggCF, eggScale
 				if v then
 					Visuals[plr][id] = nil
+					if v.Egg and v.Egg.Parent then
+						eggCF, eggScale = v.Egg:GetPivot(), v.Egg:GetScale()
+					end
 					v.Model:Destroy()
 				end
-				Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
+				local names, infos = Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
+				-- hatch animation (ClientFX "EggHatch"): everyone sees the egg wobble, crack and the pet pop out
+				if eggCF and names and names[1] then
+					Ctx.FxEvent:FireAllClients("EggHatch", {
+						CF = eggCF,
+						Scale = eggScale,
+						Egg = e.Egg,
+						Size = e.Size,
+						Pet = names[1],
+						Info = infos and infos[1] or {},
+						Owner = plr.UserId,
+					})
+				end
 				task.delay(0.5, function()
 					busy[plr] = nil
 				end)

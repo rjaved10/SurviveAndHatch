@@ -1021,7 +1021,7 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 	end
 	sync(plr)
 	HatchedEvent:FireClient(plr, eggKey, names, source or "shop", infos)
-	return names
+	return names, infos
 end
 
 -- (v17: eggs come from nests in the stages, not from shops in the hub)

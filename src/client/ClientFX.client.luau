@@ -373,7 +373,417 @@ player.CharacterAdded:Connect(function(char)
 	applySummonFreeze()
 end)
 
+-- =====================================================================
+-- EGG PLACE + EGG HATCH (in the world, everyone nearby sees them)
+--   EggPlace: the egg flies from your hands to the spot, lands with a squash + dust puff
+--   EggHatch: the egg wobbles harder and harder, glows its pet's rarity colour, cracks,
+--             the shell bursts into pieces and the pet pops out with its name over it
+-- Built from blocks (built-in sparkle + smoke textures) as bursts: Enabled = false, :Emit(n)
+-- =====================================================================
+local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
+local fxFolder = Instance.new("Folder")
+fxFolder.Name = "EggFX"
+fxFolder.Parent = workspace
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+
+-- one-shot burst at a point: blocks = { {Texture, Color, Count, Size, Life, Speed, Spread, Light, Accel} }
+local function burstAt(pos: Vector3, blocks)
+	local holder = Instance.new("Part")
+	holder.Name = "Burst"
+	holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+	holder.Transparency = 1
+	holder.Size = Vector3.new(0.2, 0.2, 0.2)
+	holder.CFrame = CFrame.new(pos)
+	holder.Parent = fxFolder
+	local longest = 0
+	for _, bl in ipairs(blocks) do
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.Texture = bl.Texture
+		e.Color = ColorSequence.new(bl.Color)
+		e.LightEmission = bl.Light or 0
+		e.Lifetime = NumberRange.new(bl.Life * 0.7, bl.Life)
+		e.Speed = NumberRange.new(bl.Speed * 0.6, bl.Speed)
+		e.SpreadAngle = bl.Spread or Vector2.new(180, 180)
+		e.Acceleration = bl.Accel or Vector3.zero
+		e.Drag = bl.Drag or 0
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-120, 120)
+		-- grow a little, then shrink to nothing (no end pop)
+		e.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, bl.Size * 0.6),
+			NumberSequenceKeypoint.new(0.3, bl.Size),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.7, 0.3),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e:SetAttribute("Block", bl.Block or "Burst")
+		e:SetAttribute("EmitCount", bl.Count)
+		e.Parent = holder
+		e:Emit(bl.Count)
+		longest = math.max(longest, bl.Life)
+	end
+	task.delay(longest + 0.2, function()
+		holder:Destroy()
+	end)
+end
+
+local function near(pos: Vector3)
+	return (camera.CFrame.Position - pos).Magnitude < 220
+end
+
+-- one frame of animation time (0 while paused: set workspace attribute EggFXPause on the client to
+-- freeze the place / hatch animations for a phase check)
+local function fxDt(): number
+	local dt = RunService.RenderStepped:Wait()
+	return workspace:GetAttribute("EggFXPause") and 0 or dt
+end
+
+local function eggPlace(model: Model?, from: Vector3?)
+	if not model then
+		return
+	end
+	local t0 = os.clock()
+	while not model.Parent and os.clock() - t0 < 1 do
+		task.wait()
+	end
+	if not model.Parent or not near(model:GetPivot().Position) then
+		return
+	end
+	local final = model:GetPivot()
+	local scale0 = model:GetScale()
+	from = from or (final.Position + Vector3.new(0, 5, 0))
+	-- 1) fly from the hands to the spot in an arc, tumbling forward
+	local FLY = 0.38
+	local el = 0
+	while el < FLY do
+		local a = el / FLY
+		if not model.Parent then
+			return
+		end
+		local p = from:Lerp(final.Position, a) + Vector3.new(0, 3 * math.sin(a * math.pi), 0)
+		model:PivotTo(CFrame.new(p) * final.Rotation * CFrame.Angles(-a * math.pi * 2, 0, 0))
+		el += fxDt()
+	end
+	-- 2) land: dust puff + a few sparkles, then squash, bounce and wobble to rest
+	SoundFX.Play("EggTap", 0.9)
+	burstAt(final.Position + Vector3.new(0, 0.3, 0), {
+		{
+			Block = "Smoke",
+			Texture = SMOKE,
+			Color = Color3.fromRGB(235, 205, 160),
+			Count = 10,
+			Size = 1.6,
+			Life = 0.55,
+			Speed = 7,
+			Spread = Vector2.new(5, 180),
+			Drag = 5,
+		},
+		{
+			Block = "Spark",
+			Texture = SPARKLE,
+			Color = Color3.fromRGB(255, 250, 200),
+			Count = 6,
+			Size = 0.9,
+			Life = 0.5,
+			Speed = 6,
+			Light = 1,
+			Accel = Vector3.new(0, -10, 0),
+		},
+	})
+	local LAND = 0.55
+	el = 0
+	while el < LAND do
+		local a = el / LAND
+		if not model.Parent then
+			return
+		end
+		local decay = 1 - a
+		local hop = math.abs(math.sin(a * math.pi * 2)) * 0.7 * decay * decay
+		local tilt = math.sin(a * 22) * 0.22 * decay
+		model:PivotTo(final * CFrame.new(0, hop, 0) * CFrame.Angles(0, 0, tilt))
+		pcall(function()
+			model:ScaleTo(scale0 * (1 - math.sin(a * math.pi * 3) * 0.14 * decay))
+		end)
+		el += fxDt()
+	end
+	if model.Parent then
+		pcall(function()
+			model:ScaleTo(scale0)
+		end)
+		model:PivotTo(final)
+	end
+end
+
+local function hatchLabel(parent: Instance, text: string, size: number, color: Color3, y: number)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(1, 0, 0, size + 6)
+	l.Position = UDim2.fromOffset(0, y)
+	l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json")
+	l.TextSize = size
+	l.TextColor3 = color
+	l.Text = text
+	local st = Instance.new("UIStroke")
+	st.Thickness = math.max(2, size * 0.1)
+	st.Parent = l
+	l.Parent = parent
+	return l
+end
+
+local function eggHatch(info)
+	if type(info) ~= "table" or typeof(info.CF) ~= "CFrame" then
+		return
+	end
+	local cf: CFrame = info.CF
+	if not near(cf.Position) then
+		return
+	end
+	local def = Config.GetPetDef(info.Pet)
+	local rar = def and def.Rarity or "Common"
+	local rc = Config.RarityColors[rar] or Color3.new(1, 1, 1)
+	local best = Config.RarityOrder[rar] or 1
+	local base, spots = EggVisual.Colors(info.Egg)
+	local mine = info.Owner == player.UserId
+	-- the egg (the server already removed its own copy)
+	local egg = EggVisual.Build(info.Egg, info.Size or "Small")
+	if info.Scale then
+		pcall(function()
+			egg:ScaleTo(info.Scale)
+		end)
+	end
+	egg:PivotTo(cf)
+	egg.Parent = fxFolder
+	local glowPart = egg.PrimaryPart or egg:FindFirstChildWhichIsA("BasePart", true)
+	local light = Instance.new("PointLight")
+	light.Color = rc
+	light.Range = 10
+	light.Brightness = 0
+	light.Parent = glowPart
+	local scale0 = egg:GetScale()
+	-- 1) wobble: faster and harder, light builds up in the pet's rarity colour
+	local SHAKE = 1.5
+	local el, taps = 0, 0
+	while el < SHAKE do
+		local t = el
+		local k = t / SHAKE
+		local amp = 0.05 + k * k * 0.38
+		egg:PivotTo(
+			cf
+				* CFrame.new(0, math.abs(math.sin(t * 7)) * k * 0.3, 0)
+				* CFrame.Angles(0, 0, math.sin(t * (10 + k * 24)) * amp)
+		)
+		light.Brightness = k * 3
+		if t > taps * (0.4 - k * 0.22) then
+			taps += 1
+			if mine then
+				SoundFX.Play("EggTap", 0.85 + math.min(taps, 12) * 0.06)
+			end
+		end
+		el += fxDt()
+	end
+	-- 2) crack: a violent shiver and swell
+	SoundFX.Play("EggCrack")
+	el = 0
+	while el < 0.25 do
+		local a = el / 0.25
+		egg:PivotTo(cf * CFrame.Angles(math.random() * 0.16 - 0.08, 0, math.random() * 0.3 - 0.15))
+		pcall(function()
+			egg:ScaleTo(scale0 * (1 + a * 0.2))
+		end)
+		el += fxDt()
+	end
+	-- 3) break: the shell bursts into pieces, a flash in the rarity colour
+	local ecf, ext = egg:GetBoundingBox()
+	egg:Destroy()
+	local centre = ecf.Position
+	local rng = Random.new()
+	local shards = {}
+	for i = 1, 12 do
+		local sh = Instance.new("Part")
+		sh.Name = "Shell"
+		local w = ext.X * rng:NextNumber(0.18, 0.3)
+		sh.Size = Vector3.new(w, w * rng:NextNumber(0.25, 0.45), w * rng:NextNumber(0.7, 1))
+		sh.Color = (i % 3 == 0) and spots or base
+		sh.Material = Enum.Material.SmoothPlastic
+		sh.CanQuery, sh.CanTouch = false, false
+		sh.CanCollide = true
+		sh.Massless = true
+		local dir = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)).Unit
+		sh.CFrame = CFrame.new(centre + dir * ext.X * 0.3 + Vector3.new(0, rng:NextNumber(-0.3, 0.6) * ext.Y, 0))
+			* CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
+		sh.Parent = fxFolder
+		sh.AssemblyLinearVelocity = dir * rng:NextNumber(10, 18) + Vector3.new(0, rng:NextNumber(16, 26), 0)
+		sh.AssemblyAngularVelocity =
+			Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
+		table.insert(shards, sh)
+	end
+	task.delay(1.1, function()
+		for f = 1, 10 do
+			for _, sh in ipairs(shards) do
+				sh.Transparency = f / 10
+			end
+			task.wait(0.04)
+		end
+		for _, sh in ipairs(shards) do
+			sh:Destroy()
+		end
+	end)
+	burstAt(centre, {
+		{
+			Block = "Burst",
+			Texture = SPARKLE,
+			Color = Color3.new(1, 1, 1),
+			Count = 1,
+			Size = ext.Y * 2.6,
+			Life = 0.3,
+			Speed = 0,
+			Light = 1,
+		},
+		{
+			Block = "Spark",
+			Texture = SPARKLE,
+			Color = rc,
+			Count = best >= 4 and 40 or 24,
+			Size = 1.1,
+			Life = 0.8,
+			Speed = 16,
+			Light = 1,
+			Drag = 3,
+			Accel = Vector3.new(0, -12, 0),
+		},
+		{
+			Block = "Smoke",
+			Texture = SMOKE,
+			Color = base:Lerp(Color3.new(1, 1, 1), 0.5),
+			Count = 8,
+			Size = 2.4,
+			Life = 0.6,
+			Speed = 6,
+			Drag = 4,
+		},
+	})
+	SoundFX.Play(best >= 4 and "RevealRare" or "Reveal")
+	if not def then
+		return
+	end
+	-- 4) the pet pops out: grows from nothing with an overshoot, hops up and spins once, then bobs
+	local kg = tonumber(info.Info and info.Info.KG) or 1
+	local full = Config.PetDisplayScale(kg, rar)
+	local pet = PetModels.Build(def, full)
+	for _, d in ipairs(pet:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+		end
+	end
+	local pcf, psize = pet:GetBoundingBox()
+	local footOffset = pet:GetPivot().Position.Y - (pcf.Position.Y - psize.Y / 2)
+	local ground = cf.Position.Y
+	local face =
+		CFrame.lookAt(cf.Position, Vector3.new(camera.CFrame.Position.X, cf.Position.Y, camera.CFrame.Position.Z))
+	local function petAt(lift: number, yaw: number)
+		pet:PivotTo(
+			CFrame.new(cf.Position.X, ground + footOffset + lift, cf.Position.Z)
+				* face.Rotation
+				* CFrame.Angles(0, yaw, 0)
+		)
+	end
+	pcall(function()
+		pet:ScaleTo(full * 0.05)
+	end)
+	footOffset *= 0.05
+	petAt(0, 0)
+	pet.Parent = fxFolder
+	if def.Kind == "Dragon" then
+		addAura(pet, def)
+	end
+	-- name + rarity over its head (your own pet also shows its weight and cash)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(240, mine and 92 or 64)
+	-- it sits inside the pet, so pet:ScaleTo scales this offset too: set it for the current (tiny) size
+	bb.StudsOffsetWorldSpace = Vector3.new(0, (psize.Y * 0.75 + 2) * 0.05, 0) -- (Root is mid-body)
+	bb.LightInfluence = 0
+	bb.MaxDistance = 120 * 0.05 -- scaled up with the pet too
+	bb.Adornee = pet.PrimaryPart or pet:FindFirstChildWhichIsA("BasePart", true)
+	local mut = info.Info and info.Info.Mut
+	local mi = mut and mut ~= "" and Config.MutInfo(mut) or nil
+	hatchLabel(bb, (mi and (mi.Name .. " ") or "") .. def.Name, 28, Color3.new(1, 1, 1), 0)
+	hatchLabel(bb, string.upper(rar), 22, rc, 32)
+	if mine then
+		hatchLabel(
+			bb,
+			(info.Info.Gender == "F" and "♀ " or "♂ ")
+				.. string.format("%.1f", kg)
+				.. " kg  •  $"
+				.. Config.Format(Config.PetIncomeKG(def, 1, mut, kg))
+				.. "/s",
+			18,
+			rc:Lerp(Color3.new(1, 1, 1), 0.4),
+			60
+		)
+	end
+	local bbScale = Instance.new("UIScale")
+	bbScale.Scale = 0
+	bbScale.Parent = bb
+	bb.Parent = bb.Adornee -- (a BillboardGui only draws inside a part or PlayerGui, not a folder)
+	TweenService:Create(bbScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local POP, HOLD = 0.55, best >= 4 and 2.6 or 1.9
+	el = 0
+	local curScale = 0.05
+	while el < POP + HOLD do
+		local t = el
+		local want, lift, yaw
+		if t < POP then
+			local g = t / POP
+			want = math.max(0.05, g * (1 + math.sin(g * math.pi) * 0.25))
+			lift = math.sin(g * math.pi) * 3
+			yaw = g * math.pi * 2
+		else
+			local h = t - POP
+			want = 1
+			lift = math.abs(math.sin(h * 3)) * 0.4
+			yaw = math.sin(h * 1.8) * 0.4
+		end
+		if math.abs(want - curScale) > 1e-3 then
+			pcall(function()
+				pet:ScaleTo(full * want)
+			end)
+			footOffset *= want / curScale
+			curScale = want
+		end
+		petAt(lift, yaw)
+		el += fxDt()
+	end
+	-- 5) it shrinks away (it walks into your pen with the other pets right after)
+	TweenService:Create(bbScale, TweenInfo.new(0.2), { Scale = 0 }):Play()
+	el = 0
+	while el < 0.25 do
+		local a = 1 - el / 0.25
+		local want = math.max(0.05, a)
+		pcall(function()
+			pet:ScaleTo(full * want)
+		end)
+		footOffset *= want / curScale
+		curScale = want
+		petAt(0, 0)
+		el += fxDt()
+	end
+	pet:Destroy()
+	bb:Destroy()
+end
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
+	if kind == "EggPlace" then
+		task.spawn(eggPlace, a, b)
+		return
+	elseif kind == "EggHatch" then
+		task.spawn(eggHatch, a)
+		return
+	end
 	if kind == "Mood" or kind == "MoodReset" then
 		-- each game's sky and fog only change on its own players' screens
 		local Lighting = game:GetService("Lighting")

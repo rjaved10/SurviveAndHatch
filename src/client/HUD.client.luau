@@ -205,34 +205,38 @@ setIndexBadge(main:GetAttribute("BadgeIndex"))
 -- Only visible while you're standing on a treadmill.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
+	-- reference proportions (265x80 there): wide pill, a big bolt behind the title poking out of the top,
+	-- a big white title, and "ONLY 9 [robux]" sitting on the bottom edge
 	local holder, face = flatButton(
 		"SpeedBoost",
-		UDim2.fromOffset(126, 46),
-		Color3.fromRGB(10, 210, 255),
-		Color3.fromRGB(8, 40, 80),
+		UDim2.fromOffset(156, 50),
+		Color3.fromRGB(20, 215, 255),
+		Color3.fromRGB(8, 34, 70),
 		menu,
 		2
 	)
-	ShopArt.new("bolt", {
-		Size = UDim2.fromOffset(40, 40),
+	-- the FLUX bolt is tall and thin; stretched 1.45x wide it gets the reference's chunky shape
+	local bolt = ShopArt.new("bolt", {
+		Size = UDim2.fromOffset(96, 68),
+		ScaleType = Enum.ScaleType.Stretch,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -6, 0, 2),
-		Rotation = 12,
-		ZIndex = 4,
+		Position = UDim2.new(0.5, -4, 0, 20),
+		Rotation = 8,
+		ZIndex = 3,
 		Parent = holder,
 	})
 	local title = text({
-		Size = UDim2.new(1, -8, 0, 26),
-		Position = UDim2.fromOffset(4, 3),
+		Size = UDim2.new(1, -8, 0, 32),
+		Position = UDim2.fromOffset(4, 4),
 		Text = "x2 Speed",
-		TextSize = 24,
+		TextSize = 29,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 5,
-		Parent = face,
-	}, LABEL_FONT, 2.5)
+		Parent = holder,
+	}, LABEL_FONT, 3)
 	local row = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.new(0, 0, 1, -2),
+		Size = UDim2.new(1, 0, 0, 20),
+		Position = UDim2.new(0, 0, 1, -3),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		ZIndex = 5,
@@ -242,20 +246,20 @@ do
 			FillDirection = Enum.FillDirection.Horizontal,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 2),
+			Padding = UDim.new(0, 3),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
 	local price = text({
-		Size = UDim2.fromOffset(0, 16),
+		Size = UDim2.fromOffset(0, 20),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "ONLY 3",
-		TextSize = 15,
+		TextSize = 18,
 		LayoutOrder = 1,
 		ZIndex = 5,
 		Parent = row,
-	}, LABEL_FONT, 2)
-	ShopArt.new("robux", { Size = UDim2.fromOffset(14, 14), LayoutOrder = 2, ZIndex = 5, Parent = row })
+	}, LABEL_FONT, 2.5)
+	ShopArt.new("robux", { Size = UDim2.fromOffset(17, 17), LayoutOrder = 2, ZIndex = 5, Parent = row })
 	local nextBoost = Config.SpeedBoosts[1]
 	local function upd()
 		local tier = tonumber(player:GetAttribute("SpeedTier")) or 0
@@ -277,6 +281,7 @@ do
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	local offSince = 0
+	local popUntil = 0
 	task.spawn(function()
 		while holder.Parent do
 			local char = player.Character
@@ -298,12 +303,24 @@ do
 			shopGreen.Visible = not onTread
 			indexPill.Visible = not show
 			if show and not holder.Visible then
+				popUntil = os.clock() + 0.35
 				popScale.Scale = 0.4
 				TweenService:Create(popScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			end
 			holder.Visible = show
 			task.wait(0.1)
 		end
+	end)
+	-- pulsating: the pill breathes in and out and the bolt wiggles, so it begs to be clicked
+	RunService.RenderStepped:Connect(function()
+		if not holder.Visible then
+			return
+		end
+		local t = os.clock()
+		if t > popUntil then
+			popScale.Scale = 1 + 0.07 * (0.5 + 0.5 * math.sin(t * 6))
+		end
+		bolt.Rotation = 8 + 7 * math.sin(t * 9)
 	end)
 	UIKit.press(face, holder, function()
 		local id = nextBoost and Config.Products[nextBoost.Key] or 0

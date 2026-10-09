@@ -22,7 +22,7 @@ return function(Ctx)
 	end
 	function API.perStep(plr)
 		local d = Data[plr]
-		return Config.TreadLevels[level(d)].Step * (Ctx.hasPass(plr, "Speed2x") and 2 or 1)
+		return Config.TreadLevels[level(d)].Step * Ctx.speedMult(plr)
 	end
 
 	local function label(parent, text, size, pos, color)
@@ -147,7 +147,7 @@ return function(Ctx)
 		local nx = Config.TreadLevels[lv + 1]
 		m.StepLabel.Text = "👟 +" .. (pen.Owner and API.perStep(pen.Owner) or 1) .. "/step"
 		m.LevelL.Text = nx and ("Lv " .. lv .. "  →  Lv " .. (lv + 1)) or ("Lv " .. lv .. "  (MAX)")
-		local mult = (pen.Owner and Ctx.hasPass(pen.Owner, "Speed2x")) and 2 or 1
+		local mult = pen.Owner and Ctx.speedMult(pen.Owner) or 1
 		m.StepL.Text = nx
 				and ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " → +" .. Format(nx.Step * mult) .. " speed per step")
 			or ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " speed per step")
@@ -237,6 +237,14 @@ return function(Ctx)
 	end)
 
 	-- a bought Robux upgrade: one free level on your own treadmill
+	-- after a speed boost: redraw your treadmill's "+N/step" sign
+	function API.refreshFor(plr)
+		local pen = PenOf[plr]
+		if pen then
+			API.refresh(pen)
+		end
+	end
+
 	function API.grantUpgrade(plr)
 		local d = Data[plr]
 		local pen = PenOf[plr]

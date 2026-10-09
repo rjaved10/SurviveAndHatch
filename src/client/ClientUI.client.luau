@@ -4488,7 +4488,7 @@ end)();
 	local dbl = banner(sp, 1, 200)
 	titleRow(dbl, 10, 40, { { "DOUBLE", UIKit.AMOUNT_GREEN }, { "Your SPEED" } })
 	UIKit.art("shoePile", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl })
-	UIKit.text({
+	local dblFrom = UIKit.text({
 		Size = UDim2.fromOffset(120, 96),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(0.5, -30, 0.62, 0),
@@ -4502,7 +4502,7 @@ end)();
 		Text = "▶",
 		Parent = dbl,
 	})
-	UIKit.text({
+	local dblTo = UIKit.text({
 		Size = UDim2.fromOffset(120, 96),
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0.5, 30, 0.62, 0),
@@ -4510,20 +4510,42 @@ end)();
 		TextColor3 = UIKit.GOLD,
 		Parent = dbl,
 	})
+	-- the speed boosts go up and up: x1 > x2, then x2 > x4, x4 > x8 ... (same as the HUD pill)
+	local dblNext = Config.SpeedBoosts[1]
 	local dblBuy = UIKit.robuxButton({
 		Size = UDim2.fromOffset(200, 64),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -24, 0.62, 0),
-		Price = Config.Prices.Speed2x,
+		Price = dblNext.Price,
 		TextSize = 32,
 		Parent = dbl,
 		OnClick = function()
-			promptPass("Speed2x")
+			if dblNext then
+				promptProduct(Config.Products[dblNext.Key])
+			end
 		end,
 	})
-	priceLater(dblBuy, function()
-		return WIN.price(Config.GamePasses.Speed2x, true)
-	end)
+	local function updDbl()
+		local tier = tonumber(player:GetAttribute("SpeedTier")) or 0
+		local mult = tonumber(player:GetAttribute("SpeedMult")) or 1
+		if tier < 1 and mult >= 2 then
+			tier = 1
+		end
+		dblNext = Config.SpeedBoosts[tier + 1]
+		dblFrom.Text = "x" .. mult
+		dblTo.Text = dblNext and ("x" .. dblNext.Mult) or "MAX"
+		dblBuy.Holder.Visible = dblNext ~= nil
+		if dblNext then
+			dblBuy.SetPrice(dblNext.Price)
+			priceLater(dblBuy, function()
+				local id = Config.Products[dblNext.Key] or 0
+				return id ~= 0 and WIN.price(id, false) or nil
+			end)
+		end
+	end
+	player:GetAttributeChangedSignal("SpeedTier"):Connect(updDbl)
+	player:GetAttributeChangedSignal("SpeedMult"):Connect(updDbl)
+	updDbl()
 	-- UPGRADE TREADMILL! (cash): your treadmill now -> the next level
 	local up = banner(sp, 2, 290)
 	local upParts = titleRow(up, 10, 44, { { "UPGRADE" }, { "TREADMILL!" } })

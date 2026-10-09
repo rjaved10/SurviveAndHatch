@@ -37,6 +37,14 @@ Config.Products = {
 	Revive = 3716392074, -- come back to life during a round
 	CrystalEgg = 0, -- a Crystal Egg (0.5% Crystal Dragon) for Robux - create the product and paste its id
 	-- speed packs (Shop > Speed tiles): create a developer product for each and paste its id
+	-- speed boosts (HUD "x2 Speed ONLY 3"): x2, then x4, x8 ... one developer product per step
+	SpeedX2 = 0,
+	SpeedX4 = 0,
+	SpeedX8 = 0,
+	SpeedX16 = 0,
+	SpeedX32 = 0,
+	SpeedX64 = 0,
+	SpeedX128 = 0,
 	SpeedPack1 = 0,
 	SpeedPack2 = 0,
 	SpeedPack3 = 0,
@@ -149,6 +157,18 @@ Config.ProductInfo = {
 
 -- SPEED PACKS (Shop > Speed): fixed 👟 Speed per Robux pack, sized to the stage speeds
 -- (Meadow 20 .. Cosmic 30K), so a pack is a real jump in what you can steal.
+-- SPEED BOOSTS (HUD cyan pill): buy x2, then the pill offers x4, then x8 ... each one doubles
+-- the speed you get per treadmill step. Price = Robux (set the SAME price on each product).
+Config.SpeedBoosts = {
+	{ Key = "SpeedX2", Mult = 2, Price = 3 },
+	{ Key = "SpeedX4", Mult = 4, Price = 9 },
+	{ Key = "SpeedX8", Mult = 8, Price = 29 },
+	{ Key = "SpeedX16", Mult = 16, Price = 79 },
+	{ Key = "SpeedX32", Mult = 32, Price = 149 },
+	{ Key = "SpeedX64", Mult = 64, Price = 299 },
+	{ Key = "SpeedX128", Mult = 128, Price = 499 },
+}
+
 Config.SpeedPackInfo = {
 	{ Key = "SpeedPack1", Speed = 1000, Art = "shoe", Price = 79 },
 	{ Key = "SpeedPack2", Speed = 5000, Art = "shoes2", Price = 249 },

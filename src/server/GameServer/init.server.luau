@@ -187,6 +187,7 @@ local function defaultData()
 		-- v17
 		Speed = Config.StartSpeed or 20,
 		TreadLevel = 1,
+		SpeedTier = 0, -- speed boosts bought: 1 = x2, 2 = x4, 3 = x8 ... (Config.SpeedBoosts)
 		PenEggs = {},
 		NextEggId = 0,
 		Locked = {},
@@ -254,6 +255,17 @@ local function hasPass(plr, key)
 	end
 	local d = Data[plr]
 	return d ~= nil and type(d.AdminPasses) == "table" and d.AdminPasses[key] == true
+end
+
+-- treadmill speed multiplier from the HUD speed boosts (x2, x4, x8 ...); the old 2x pass counts as x2
+local function speedMult(plr)
+	local d = Data[plr]
+	local tier = d and math.clamp(math.floor(tonumber(d.SpeedTier) or 0), 0, #Config.SpeedBoosts) or 0
+	local mult = tier > 0 and Config.SpeedBoosts[tier].Mult or 1
+	if mult < 2 and hasPass(plr, "Speed2x") then
+		mult = 2
+	end
+	return mult
 end
 
 local function potionOn(d, key)
@@ -750,6 +762,8 @@ local function sync(plr)
 	})
 	plr:SetAttribute("Cash", math.floor(d.Coins))
 	plr:SetAttribute("Speed", effSpeed(plr))
+	plr:SetAttribute("SpeedMult", speedMult(plr))
+	plr:SetAttribute("SpeedTier", math.floor(tonumber(d.SpeedTier) or 0))
 	plr:SetAttribute("Diamonds", math.floor(d.Diamonds or 0))
 	plr:SetAttribute("Tutorial", d.Tutorial)
 	if penRefreshHook then
@@ -1331,6 +1345,7 @@ local Ctx = {
 		sync(plr)
 	end,
 	hasPass = hasPass,
+	speedMult = speedMult,
 	potionOn = potionOn,
 	boostMult = boostMult,
 	questProgress = questProgress,
@@ -2320,6 +2335,21 @@ MarketplaceService.ProcessReceipt = function(info)
 	elseif string.sub(key, 1, 7) == "TreadUp" then
 		if TreadApi and TreadApi.grantUpgrade then
 			TreadApi.grantUpgrade(plr)
+		end
+	elseif string.sub(key, 1, 6) == "SpeedX" then
+		-- a speed boost: you keep the best one you've bought (x2 -> x4 -> x8 ...)
+		for i, b in ipairs(Config.SpeedBoosts) do
+			if b.Key == key then
+				d.SpeedTier = math.max(math.floor(tonumber(d.SpeedTier) or 0), i)
+				notify(
+					plr,
+					"⚡ x" .. b.Mult .. " Speed! Every treadmill step counts x" .. b.Mult .. ". Thank you! 💖",
+					"legendary"
+				)
+			end
+		end
+		if TreadApi and TreadApi.refreshFor then
+			TreadApi.refreshFor(plr)
 		end
 	elseif string.sub(key, 1, 9) == "SpeedPack" then
 		local amount = 0

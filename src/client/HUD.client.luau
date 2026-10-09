@@ -188,11 +188,12 @@ end
 pill(1, "hud_shop", "Shop", Color3.fromRGB(240, 30, 30), Color3.fromRGB(70, 6, 6), function()
 	main:SetAttribute("OpenStoreAt", "Featured")
 end)
--- "x2 Speed / ONLY 3 [robux]" (reference): the 2x speed game pass, straight from the HUD
+-- "x2 Speed / ONLY 3 [robux]" (reference): the speed boosts, straight from the HUD.
+-- Buy x2 and the pill turns into "x4 Speed ONLY 9", then x8 ... (Config.SpeedBoosts); gone at the top one.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
 	local holder, face = flatButton(
-		"x2Speed",
+		"SpeedBoost",
 		UDim2.fromOffset(126, 46),
 		Color3.fromRGB(10, 210, 255),
 		Color3.fromRGB(8, 40, 80),
@@ -207,7 +208,7 @@ do
 		ZIndex = 4,
 		Parent = holder,
 	})
-	text({
+	local title = text({
 		Size = UDim2.new(1, -8, 0, 26),
 		Position = UDim2.fromOffset(4, 3),
 		Text = "x2 Speed",
@@ -232,7 +233,7 @@ do
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	text({
+	local price = text({
 		Size = UDim2.fromOffset(0, 16),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "ONLY 3",
@@ -242,13 +243,29 @@ do
 		Parent = row,
 	}, LABEL_FONT, 2)
 	ShopArt.new("robux", { Size = UDim2.fromOffset(14, 14), LayoutOrder = 2, ZIndex = 5, Parent = row })
+	local nextBoost = Config.SpeedBoosts[1]
+	local function upd()
+		local tier = tonumber(player:GetAttribute("SpeedTier")) or 0
+		if tier < 1 and (player:GetAttribute("SpeedMult") or 1) >= 2 then
+			tier = 1 -- the old 2x pass counts as x2
+		end
+		nextBoost = Config.SpeedBoosts[tier + 1]
+		holder.Visible = nextBoost ~= nil
+		if nextBoost then
+			title.Text = "x" .. nextBoost.Mult .. " Speed"
+			price.Text = "ONLY " .. F(nextBoost.Price)
+		end
+	end
+	player:GetAttributeChangedSignal("SpeedTier"):Connect(upd)
+	player:GetAttributeChangedSignal("SpeedMult"):Connect(upd)
+	upd()
 	UIKit.press(face, holder, function()
-		local id = Config.GamePasses.Speed2x or 0
+		local id = nextBoost and Config.Products[nextBoost.Key] or 0
 		if id == 0 then
 			main:SetAttribute("OpenStoreAt", "Speed")
 			return
 		end
-		MarketplaceService:PromptGamePassPurchase(player, id)
+		MarketplaceService:PromptProductPurchase(player, id)
 	end)
 end
 
@@ -283,11 +300,39 @@ text({
 UIKit.press(plus, plus, function()
 	main:SetAttribute("OpenStoreAt", "Speed")
 end)
-local speedText = text(
-	{ Size = UDim2.fromOffset(180, 48), Position = UDim2.fromOffset(78, -4), Text = "0", TextSize = 46, Parent = stats },
-	NUMBER_FONT,
-	3
-)
+-- "19.7K (x2)": the speed number, then your boost in green once you've bought one
+local speedRow = new("Frame", {
+	Size = UDim2.fromOffset(300, 48),
+	Position = UDim2.fromOffset(78, -4),
+	BackgroundTransparency = 1,
+	Parent = stats,
+}, {
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local speedText = text({
+	Size = UDim2.fromOffset(0, 48),
+	AutomaticSize = Enum.AutomaticSize.X,
+	Text = "0",
+	TextSize = 46,
+	LayoutOrder = 1,
+	Parent = speedRow,
+}, NUMBER_FONT, 3)
+local multText = text({
+	Name = "SpeedMult",
+	Size = UDim2.fromOffset(0, 48),
+	AutomaticSize = Enum.AutomaticSize.X,
+	Text = "(x2)",
+	TextSize = 46,
+	TextColor3 = Color3.fromRGB(110, 255, 40),
+	LayoutOrder = 2,
+	Visible = false,
+	Parent = speedRow,
+}, NUMBER_FONT, 3)
 HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
 local cashText = text({
 	Size = UDim2.fromOffset(200, 48),
@@ -305,6 +350,39 @@ end
 local function updSpeed()
 	speedText.Text = F(player:GetAttribute("Speed") or 0)
 end
+-- the green "(x2)": pops in big when you buy a boost, then breathes gently so it catches the eye
+local multScale = new("UIScale", { Parent = multText })
+local shownMult = 1
+local popping = false
+local function updMult()
+	local m = tonumber(player:GetAttribute("SpeedMult")) or 1
+	multText.Visible = m > 1
+	multText.Text = "(x" .. m .. ")"
+	if m > shownMult and shownMult > 0 then
+		popping = true
+		multScale.Scale = 1.8
+		local tw = TweenService:Create(multScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 })
+		tw.Completed:Connect(function()
+			popping = false
+		end)
+		tw:Play()
+		SoundFX.Play("Coins")
+	end
+	shownMult = m
+end
+player:GetAttributeChangedSignal("SpeedMult"):Connect(updMult)
+shownMult = 0 -- no pop on join
+updMult()
+shownMult = tonumber(player:GetAttribute("SpeedMult")) or 1
+task.spawn(function()
+	local t = 0
+	while multText.Parent do
+		t += task.wait(0.03)
+		if multText.Visible and not popping then
+			multScale.Scale = 1 + 0.05 * math.sin(t * 4)
+		end
+	end
+end)
 player:GetAttributeChangedSignal("Speed"):Connect(function()
 	updSpeed()
 	pop(speedText)

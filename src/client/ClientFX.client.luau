@@ -918,7 +918,9 @@ task.spawn(function()
 	local function rebuild(pen)
 		local st = states[pen] or { Pets = {} }
 		states[pen] = st
-		local sig = (pen:GetAttribute("PetList") or "") .. "|" .. tostring(pen:GetAttribute("Size"))
+		local sig = (pen:GetAttribute("PetList") or "")
+			.. "|"
+			.. tostring(pen:GetAttribute("SizeZ") or pen:GetAttribute("Size"))
 		if st.Sig == sig then
 			return
 		end

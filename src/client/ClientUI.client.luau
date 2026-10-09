@@ -5857,12 +5857,13 @@ end)();
 	local function inMyPen()
 		local pen = myPen()
 		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		local sz = pen and pen:GetAttribute("SizeZ") or s
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not (c and s and root) then
 			return false
 		end
 		local rel = root.Position - c
-		return math.abs(rel.X) < s / 2 + 6 and math.abs(rel.Z) < s / 2 + 6
+		return math.abs(rel.X) < s / 2 + 6 and math.abs(rel.Z) < sz / 2 + 6
 	end
 	local function place(worldPos)
 		if not selectedEgg then
@@ -5918,7 +5919,8 @@ end)();
 		end
 		local hit = mouse.Hit.Position
 		local rel = hit - c
-		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < s / 2 and hit.Y < 3 and inMyPen() then
+		local sz = pen:GetAttribute("SizeZ") or s
+		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and hit.Y < 3 and inMyPen() then
 			place(hit)
 		end
 	end)

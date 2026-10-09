@@ -37,9 +37,13 @@ return function(Ctx)
 	local function penLevel(d)
 		return math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
 	end
+	-- like the reference game: every pen is the same WIDTH and upgrading makes it LONGER,
+	-- so 7 pens fit side by side in one row. Depth: 44 studs at level 1 .. 99 at level 12.
+	local PEN_W = 44
+	API.PEN_W = PEN_W
 	local function sizeFor(lv)
-		return 44 + (lv - 1) * 1.8
-	end -- 44 studs at level 1 .. ~64 at level 12 (big pens for big pets)
+		return 44 + (lv - 1) * 5
+	end
 	API.sizeFor = sizeFor
 
 	local function part(name, size, cf, color, parent, mat)
@@ -122,26 +126,26 @@ return function(Ctx)
 		local f = Instance.new("Folder")
 		f.Name = "Built"
 		pen.Built = f
-		local s = sizeFor(lv)
+		local W, D = PEN_W, sizeFor(lv)
 		-- pens can face any way (Facing attribute, degrees: 0 = gate faces -Z). The anchor is the
 		-- middle of the FRONT edge; the pen grows away from it. We build it as if it faced -Z,
 		-- then turn everything around the pen's centre at the end.
 		local yaw = math.rad(pen.Model:GetAttribute("Facing") or 0)
 		local F = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-		local center0 = pen.Back - F * (s / 2)
-		local back = Vector3.new(center0.X, 0, center0.Z - s / 2)
+		local center0 = pen.Back - F * (D / 2)
+		local back = Vector3.new(center0.X, 0, center0.Z - D / 2)
 		pen.VBack = back
 		local R = CFrame.new(center0) * CFrame.Angles(0, yaw, 0) * CFrame.new(-center0)
 		pen.Orient = function(cf)
 			return R * cf
 		end
-		local x0, x1 = back.X - s / 2, back.X + s / 2
-		local zBack, zFront = back.Z + s, back.Z -- the anchor is the FRONT edge: pens stay close to the path and grow backwards
-		local center = Vector3.new(back.X, 0, back.Z + s / 2)
-		pen.Center, pen.Size, pen.Front = center, s, zFront
+		local x0, x1 = back.X - W / 2, back.X + W / 2
+		local zBack, zFront = back.Z + D, back.Z -- the anchor is the FRONT edge: pens stay close to the path and grow backwards
+		local center = Vector3.new(back.X, 0, back.Z + D / 2)
+		pen.Center, pen.Size, pen.Depth, pen.Front = center, W, D, zFront
 		local floor = part(
 			"Floor",
-			Vector3.new(s, 0.2, s),
+			Vector3.new(W, 0.2, D),
 			CFrame.new(center + Vector3.new(0, 0.1, 0)),
 			FLOOR,
 			f,
@@ -149,15 +153,15 @@ return function(Ctx)
 		)
 		floor.CanCollide = false
 		floor.CastShadow = false
-		floor.Size = Vector3.new(s, 0.3, s)
+		floor.Size = Vector3.new(W, 0.3, D)
 		floor.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0))
-		studs(floor, { Enum.NormalId.Top }, 2)
+		studs(floor, { Enum.NormalId.Top }, 1)
 		-- yard (pen area checks) and roam area (where pets wander)
-		local yard = part("Yard", Vector3.new(s, 1, s), CFrame.new(center + Vector3.new(0, 0.5, 0)), FLOOR, f)
+		local yard = part("Yard", Vector3.new(W, 1, D), CFrame.new(center + Vector3.new(0, 0.5, 0)), FLOOR, f)
 		yard.Transparency, yard.CanCollide, yard.CanQuery, yard.CanTouch = 1, false, false, false
 		pen.Yard = yard
 		local roam =
-			part("RoamArea", Vector3.new(s - 7, 1, s - 9), CFrame.new(center + Vector3.new(0, 0.5, 1)), FLOOR, f)
+			part("RoamArea", Vector3.new(W - 7, 1, D - 9), CFrame.new(center + Vector3.new(0, 0.5, 1)), FLOOR, f)
 		roam.Transparency, roam.CanCollide, roam.CanQuery, roam.CanTouch = 1, false, false, false
 		-- fence: back, sides, front with a gate in the middle
 		local y = 0
@@ -167,7 +171,7 @@ return function(Ctx)
 		fenceLine(Vector3.new(x0, y, zFront), Vector3.new(back.X - GATE / 2, y, zFront), f)
 		fenceLine(Vector3.new(back.X + GATE / 2, y, zFront), Vector3.new(x1, y, zFront), f)
 		-- upgrade sign set into the front fence, left of the gate (faces the hub)
-		local signX = back.X - GATE / 2 - math.max(5.5, (s / 2 - GATE / 2) / 2)
+		local signX = back.X - GATE / 2 - math.max(5.5, (W / 2 - GATE / 2) / 2)
 		local board = part(
 			"UpgradeBoard",
 			Vector3.new(8, 4.6, 0.8),
@@ -270,7 +274,9 @@ return function(Ctx)
 			end
 			pen.Spawn = R * pen.Spawn
 		end
-		pen.Model:SetAttribute("Size", s)
+		pen.Model:SetAttribute("Size", W)
+		pen.Model:SetAttribute("SizeX", W)
+		pen.Model:SetAttribute("SizeZ", D)
 		pen.Model:SetAttribute("Center", center)
 		f.Parent = pen.Model
 		API.showBank(pen)

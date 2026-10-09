@@ -307,7 +307,7 @@ return function(Ctx)
 			end
 			local bar = barriers[pen]
 			if left > 0 and pen.Owner then
-				if not bar or not bar.Parent or bar.Size.X ~= pen.Size + 1 then
+				if not bar or not bar.Parent or bar.Size.Z ~= (pen.Depth or pen.Size) + 1 then
 					if bar then
 						bar:Destroy()
 					end
@@ -316,7 +316,7 @@ return function(Ctx)
 					bar.Anchored, bar.CanCollide, bar.CanQuery, bar.CanTouch = true, false, false, false
 					bar.Material = Enum.Material.ForceField
 					bar.Color = Color3.fromRGB(110, 180, 255)
-					bar.Size = Vector3.new(pen.Size + 1, 8, pen.Size + 1)
+					bar.Size = Vector3.new(pen.Size + 1, 8, (pen.Depth or pen.Size) + 1)
 					bar.CFrame = CFrame.new(pen.Center + Vector3.new(0, 4, 0))
 					bar.Parent = pen.Model
 					barriers[pen] = bar

@@ -37,8 +37,9 @@ return function(Ctx)
 	local function spots(pen)
 		local list = {}
 		local half = pen.Size / 2 - 4
+		local halfZ = (pen.Depth or pen.Size) / 2 - 4
 		for x = -half, half, 6 do
-			for z = -half, half - 6, 6 do -- keep the front row (gate side, +z... see below) clear
+			for z = -halfZ, halfZ - 6, 6 do -- keep the front row (gate side, +z... see below) clear
 				table.insert(list, Vector3.new(x, 0, -z))
 			end
 		end
@@ -192,7 +193,8 @@ return function(Ctx)
 		for _, e in ipairs(d.PenEggs) do
 			-- keep eggs inside the pen even if it was bigger before
 			local half = pen.Size / 2 - 3
-			e.X, e.Z = math.clamp(e.X, -half, half), math.clamp(e.Z, -half, half)
+			local halfZ = (pen.Depth or pen.Size) / 2 - 3
+			e.X, e.Z = math.clamp(e.X, -half, half), math.clamp(e.Z, -halfZ, halfZ)
 			Visuals[plr][e.Id] = makeVisual(plr, pen, e)
 		end
 		API.tick(plr)

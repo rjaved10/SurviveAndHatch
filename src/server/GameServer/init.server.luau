@@ -1405,9 +1405,9 @@ do
 	local baseRefresh = refreshPen
 	refreshPen = function(plr)
 		local pen = PenOf[plr]
-		local before = pen and pen.Size
+		local before = pen and pen.Depth
 		baseRefresh(plr)
-		if PenOf[plr] and PenOf[plr].Size ~= before then
+		if PenOf[plr] and PenOf[plr].Depth ~= before then
 			PenEggsApi.refresh(plr)
 		end
 	end

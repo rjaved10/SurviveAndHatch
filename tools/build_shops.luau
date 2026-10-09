@@ -3,6 +3,8 @@
 -- to match the owner's reference (studded posts, striped awnings, glowing studded ground rings,
 -- blue studded fuse machine). Run in EDIT mode: execute_luau(datamodel = Edit, code = <this file>).
 -- The old models are moved to ServerStorage.ShopBackup first (nothing is deleted).
+-- SUPERSEDED 2026-10-09: the shops are now FLUX/TRELLIS meshes (model-3d skill, Downloads/SurviveAndHatch_Models/Shops).
+-- Re-running this replaces those meshes with the old part-built versions.
 -- Only visuals change: the logic copies in Workspace.Hub.Shops (prompts, labels) are untouched.
 local ServerStorage = game:GetService("ServerStorage")
 local CHS = game:GetService("ChangeHistoryService")

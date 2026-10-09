@@ -1,0 +1,646 @@
+-- =====================================================================
+--  GUARDIANS + DISASTERS  (GameServer > Guardians)  v5
+--  A guardian sleeps in front of every stage's eggs (Z z z...).
+--  Steal an egg: POOF - its face turns evil, a red "!" pops up and your
+--  camera stays on it while it SUMMONS the stage's disaster (a glowing
+--  circle, it rises up spinning, then SLAMS the ground). The disaster -
+--  Living Boulder, Sandstorm, Blizzard, Meteor, Tornado or Black Hole -
+--  bursts out and chases you. Too slow? It catches you: you get flung
+--  back and drop the egg. When nobody is left to chase, the disaster
+--  fizzles out and the guardian falls back asleep.
+--
+--  Templates (ReplicatedStorage.V17Assets):
+--    Guardians.<Stage>  Root + "Sleep" model (sleepy face) + "Awake" model (evil face)
+--    Disasters.<Stage>  Root + parts; parts named "Spin" whirl around while
+--                       the face keeps looking at you
+--  (no Disasters template yet = the guardian's own model is used instead)
+-- =====================================================================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, icicles, meteors...)
+local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
+local SUMMON_TIME = 2.6 -- seconds from "!" to the disaster bursting out (the thief's camera watches)
+local RELEASE_AT = 2.2
+local HOLD_TIME = 1.0 -- after bursting out, the disaster glares at you this long before it moves
+local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
+local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
+local JOIN_WINDOW = 0.8 -- a 2nd thief joins the running summon if it's at least this long before the slam
+local POOL_MAX = 8 -- disasters per stage (one per thief)
+
+-- each guardian's summoning dance:
+--   Hop/HopHeight = the surprised jump, Rise/Height = rising up while it spins Spins times,
+--   Wobble/WobbleSpeed = tilt while dancing, Jitter = buzz, Stretch/Squash = squash & stretch into the SLAM
+local DANCE = {
+	Meadow  = {Hop = 0.45, HopHeight = 3, Rise = 1.4, Height = 3, Spins = 1.5, Wobble = 0.18, WobbleSpeed = 9, Jitter = 0.25, Stretch = 0.1, Squash = 0.45}, -- heavy golem stomp
+	Desert  = {Hop = 0.35, HopHeight = 3, Rise = 1.5, Height = 4, Spins = 5, Wobble = 0.08, WobbleSpeed = 12, Jitter = 0.1, Stretch = 0.25, Squash = 0.3},   -- whirling dervish
+	Frozen  = {Hop = 0.5, HopHeight = 2, Rise = 1.35, Height = 6, Spins = 2, Wobble = 0.12, WobbleSpeed = 4, Jitter = 0.05, Stretch = 0.12, Squash = 0.35},  -- slow icy float
+	Volcano = {Hop = 0.4, HopHeight = 4, Rise = 1.45, Height = 7, Spins = 3, Wobble = 0.1, WobbleSpeed = 16, Jitter = 0.35, Stretch = 0.18, Squash = 0.5},  -- erupts upward, shaking
+	Storm   = {Hop = 0.3, HopHeight = 3, Rise = 1.55, Height = 5, Spins = 7, Wobble = 0.15, WobbleSpeed = 7, Jitter = 0.15, Stretch = 0.15, Squash = 0.35},  -- crackling spin
+	Cosmic  = {Hop = 0.45, HopHeight = 2, Rise = 1.4, Height = 5, Spins = 3, Wobble = 0.25, WobbleSpeed = 3, Jitter = 0.02, Stretch = 0.08, Squash = 0.25}, -- eerie drifting orbit
+}
+local ATTACK_EVERY = {Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5}
+local SUMMON_SOUND = {Meadow = "Crumble", Desert = "Wind", Frozen = "Wind", Volcano = "Explosion", Storm = "Thunder", Cosmic = "Void"}
+
+-- spinning disaster parts: axis + speed (radians / second)
+local SPIN = {Meadow = {"X", 5}, Desert = {"Y", 7}, Frozen = {"Y", 1.6}, Volcano = {"X", 2.5}, Storm = {"Y", 9}, Cosmic = {"Y", 2.2}}
+-- disasters that fly: how high they hover
+local FLOAT = {Frozen = 4, Volcano = 5, Cosmic = 3}
+-- guardians that float while asleep (the storm cloud and the alien)
+local G_FLOAT = {Storm = 3, Cosmic = 1}
+
+-- how each DISASTER moves while chasing. Returns: lift, squash Y, squash XZ, extra rotation, speed multiplier, landed (thud)
+local STYLE = {}
+
+-- MEADOW living boulder: rolls after you, bouncing over bumps (each thud shakes the ground)
+function STYLE.Meadow(e, t)
+	local p = (t * 2.2) % 1
+	e.CurP = p
+	local sy, sxz = 1, 1
+	if p < 0.1 then sy, sxz = 0.9, 1.06 end
+	return math.sin(p * math.pi) * 0.9, sy, sxz, CFrame.Angles(0, 0, math.sin(t * 2.2) * 0.05), (t % 5 > 4.2) and 1.6 or 1, p < e.LastP
+end
+
+-- DESERT sandstorm: a spinning twister that sways and suddenly lurches at you
+function STYLE.Desert(e, t)
+	e.CurP = 0
+	local surge = (t % 4) > 3.2
+	return math.abs(math.sin(t * 5)) * 0.4, 1 + math.sin(t * 6) * 0.04, 1 - math.sin(t * 6) * 0.03,
+		CFrame.Angles(-0.14 + math.sin(t * 2.3) * 0.06, 0, math.sin(t * 3.1) * 0.1), surge and 1.7 or 1, false
+end
+
+-- FROZEN blizzard: drifts through the air, puffing up as it blows
+function STYLE.Frozen(e, t)
+	e.CurP = 0
+	local s = math.sin(t * 3) * 0.07
+	return FLOAT.Frozen + math.sin(t * 2) * 1.2, 1 + s, 1 - s * 0.5, CFrame.Angles(-0.18, 0, math.sin(t * 1.7) * 0.12), 1, false
+end
+
+-- VOLCANO meteor: flies at you nose-down and dive-bombs every few seconds
+function STYLE.Volcano(e, t)
+	e.CurP = 0
+	local p = t % 3.5
+	local dive = p > 2.8 and math.sin((p - 2.8) / 0.7 * math.pi) or 0
+	return FLOAT.Volcano + math.sin(t * 3) * 0.8 - dive * 4.5, 1, 1, CFrame.Angles(-0.3 - dive * 0.4, 0, math.sin(t * 2.5) * 0.08), 1 + dive * 0.8, false
+end
+
+-- STORM tornado: whirls, wobbles and leans into the chase
+function STYLE.Storm(e, t)
+	e.CurP = 0
+	return math.abs(math.sin(t * 4)) * 0.3, 1 + math.sin(t * 7) * 0.03, 1,
+		CFrame.Angles(-0.16 + math.sin(t * 1.9) * 0.07, 0, math.sin(t * 2.7) * 0.12), (t % 5 > 4.1) and 1.6 or 1, false
+end
+
+-- COSMIC black hole: hovers and pulses, swallowing the light around it
+function STYLE.Cosmic(e, t)
+	e.CurP = 0
+	local j = math.sin(t * 5) * 0.08
+	return FLOAT.Cosmic + math.sin(t * 2.5) * 0.9, 1 + j, 1 + j, CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.15), 1, false
+end
+
+-- a sleeping guardian breathes slowly
+local function sleepStyle(g, t)
+	local b = math.sin(t * 1.6)
+	local f = G_FLOAT[g.Key]
+	return f and (f + math.sin(t * 1.2) * 0.5) or 0, 1 + b * 0.035, 1 - b * 0.015, CFrame.identity
+end
+
+return function(Ctx)
+	local API = {}
+	local FxEvent, Hazards = Ctx.FxEvent, Ctx.Hazards
+	local G, D = {}, {} -- [stageKey] = guardian / its disaster
+	local assets = ReplicatedStorage:WaitForChild("V17Assets")
+	local gTemplates = assets:WaitForChild("Guardians")
+	local dTemplates = assets:FindFirstChild("Disasters")
+	local offstage = Instance.new("Folder")
+	offstage.Name = "DisastersOffstage"
+	offstage.Parent = ServerStorage
+
+	local function rootOf(plr)
+		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	end
+
+	local function emitter(parent, props)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Enabled = false
+		for k, v in pairs(props) do pe[k] = v end
+		pe.Parent = parent
+		return pe
+	end
+
+	-- the visible parts of a model, with where they sit on the root
+	local function collect(e, model)
+		local list = {}
+		for _, p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") and p ~= e.Root then
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+				table.insert(list, {Part = p, Size = p.Size, Rel = e.Root.CFrame:ToObjectSpace(p.CFrame), Tr = p.Transparency,
+					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true})
+			end
+		end
+		return list
+	end
+
+	local function showFace(e, awake)
+		e.Awake = awake
+		for _, x in ipairs(e.SleepParts) do x.Part.Transparency = awake and 1 or x.Tr end
+		for _, x in ipairs(e.AwakeParts) do x.Part.Transparency = awake and x.Tr or 1 end
+		e.Model:SetAttribute("Asleep", not awake)
+	end
+
+	local function poof(e, n)
+		e.Fx.Poof:Emit(n or 40)
+		FxEvent:FireAllClients("Sound", "EggCrack")
+	end
+
+	-- move + squash: pos on the ground, face = look direction, Spin parts keep whirling
+	local function place(e, pos, face, lift, sy, sxz, rot)
+		face = face or e.Face
+		e.Face = face
+		local yaw = math.atan2(-face.X, -face.Z) + math.pi -- model front is +Z
+		local rootCF = CFrame.new(pos + Vector3.new(0, lift or 0, 0)) * CFrame.Angles(0, yaw, 0) * (rot or CFrame.identity)
+		e.Root.CFrame = rootCF
+		local list = e.Awake and e.AwakeParts or e.SleepParts
+		local now = os.clock()
+		local dtp = math.clamp(now - (e.LastPlace or now), 0, 0.1)
+		e.LastPlace = now
+		local sp = e.IsDisaster and SPIN[e.Key]
+		if sp then e.SpinA = ((e.SpinA or 0) + dtp * sp[2]) % (math.pi * 2) end
+		local spinRot = sp and (sp[1] == "X" and CFrame.Angles(e.SpinA, 0, 0) or CFrame.Angles(0, e.SpinA, 0)) or CFrame.identity
+		local parts, cfs = {}, {}
+		local scale = Vector3.new(sxz or 1, sy or 1, sxz or 1)
+		for _, x in ipairs(list) do
+			local rel = x.Rel
+			local p = rel.Position * scale
+			table.insert(parts, x.Part)
+			if x.Spin then
+				table.insert(cfs, rootCF * CFrame.new(p) * spinRot * (rel - rel.Position))
+			else
+				table.insert(cfs, rootCF * (CFrame.new(p) * (rel - rel.Position)))
+			end
+			if e.LastScale ~= scale then x.Part.Size = x.Size * scale end
+		end
+		e.LastScale = scale
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
+	local function build(tmpl, st, name)
+		local m = tmpl:Clone()
+		m.Name = name
+		m:SetAttribute("Stage", st.Key)
+		local root = m.PrimaryPart or m:FindFirstChild("Root")
+		local e = {Key = st.Key, Stage = st, Model = m, Root = root,
+			Radius = tmpl:GetAttribute("Radius") or 7, Height = tmpl:GetAttribute("Height") or 12,
+			Face = Vector3.new(0, 0, 1), LastP = 0, Fx = {}, Trail = {}}
+		root.CFrame = CFrame.new()
+		m:PivotTo(CFrame.new())
+		local sleepM, awakeM = m:FindFirstChild("Sleep"), m:FindFirstChild("Awake")
+		if sleepM and awakeM then
+			e.SleepParts = collect(e, sleepM)
+			e.AwakeParts = collect(e, awakeM)
+		else
+			e.SleepParts = collect(e, m)
+			e.AwakeParts = e.SleepParts
+		end
+		e.Fx.Poof = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(235, 235, 245)),
+			Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7)}), Transparency = NumberSequence.new(0.2, 1),
+			Lifetime = NumberRange.new(0.6, 1), Speed = NumberRange.new(10, 18), SpreadAngle = Vector2.new(180, 180), Rate = 0})
+		e.Fx.Dust = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(st.Key == "Frozen" and Color3.fromRGB(245, 250, 255) or st.Key == "Desert" and Color3.fromRGB(235, 205, 140) or Color3.fromRGB(170, 150, 120)),
+			Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 4.5)}), Transparency = NumberSequence.new(0.35, 1),
+			Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(6, 12), SpreadAngle = Vector2.new(80, 10), EmissionDirection = Enum.NormalId.Top, Rate = 0})
+		return e
+	end
+
+	-- each disaster's own trail of particles
+	local function addTrails(d, root)
+		local k = d.Key
+		if k == "Volcano" then
+			d.Trail.Fire = emitter(root, {Texture = "rbxasset://textures/particles/fire_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 70, 20)),
+				LightEmission = 0.8, Size = NumberSequence.new(4, 0.5), Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(4, 8), Rate = 45,
+				SpreadAngle = Vector2.new(30, 30), EmissionDirection = Enum.NormalId.Back})
+			d.Trail.Smoke = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(70, 60, 60)),
+				Size = NumberSequence.new(3, 9), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(4, 7), Rate = 10,
+				EmissionDirection = Enum.NormalId.Back})
+		elseif k == "Desert" then
+			d.Trail.Sand = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(235, 205, 140), Color3.fromRGB(200, 160, 100)),
+				Size = NumberSequence.new(3, 9), Transparency = NumberSequence.new(0.35, 1), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(10, 18),
+				Rate = 26, SpreadAngle = Vector2.new(180, 20), RotSpeed = NumberRange.new(-120, 120)})
+		elseif k == "Frozen" then
+			d.Trail.Snow = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 230, 255)),
+				LightEmission = 0.4, Size = NumberSequence.new(0.9, 0.2), Lifetime = NumberRange.new(1, 1.6), Speed = NumberRange.new(8, 14), Rate = 70,
+				SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -12, 0)})
+		elseif k == "Meadow" then
+			d.Trail.Dust = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(190, 165, 125)),
+				Size = NumberSequence.new(2, 6), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(3, 6),
+				Rate = 14, EmissionDirection = Enum.NormalId.Back})
+		elseif k == "Storm" then
+			d.Trail.Rain = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(140, 190, 255)),
+				Size = NumberSequence.new(0.5), Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(25, 30), Rate = 60,
+				EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(15, 15)})
+			d.Trail.Debris = emitter(root, {Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.fromRGB(110, 115, 140)),
+				Size = NumberSequence.new(3, 8), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(8, 14), Rate = 20,
+				SpreadAngle = Vector2.new(180, 15), RotSpeed = NumberRange.new(-200, 200)})
+		elseif k == "Cosmic" then
+			d.Trail.Sparkle = emitter(root, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(150, 255, 230), Color3.fromRGB(200, 120, 255)),
+				LightEmission = 1, Size = NumberSequence.new(1.2, 0), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(-8, -4), Rate = 35, SpreadAngle = Vector2.new(180, 180)})
+		end
+	end
+
+	-- the glowing summoning circle under a guardian
+	local function makeCircle(g, sf)
+		local c = Instance.new("Part")
+		c.Name = "SummonCircle"
+		c.Shape = Enum.PartType.Cylinder
+		c.Material = Enum.Material.Neon
+		c.Color = g.Stage.Top or Color3.fromRGB(255, 80, 80)
+		c.Transparency = 1
+		c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+		c.Size = Vector3.new(0.3, 1, 1)
+		c.CastShadow = false
+		c.Parent = sf
+		local light = Instance.new("PointLight")
+		light.Color = c.Color
+		light.Range = 30
+		light.Brightness = 0
+		light.Parent = c
+		g.Circle, g.CircleLight = c, light
+		g.Fx.Magic = emitter(c, {Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(c.Color, Color3.new(1, 1, 1)),
+			LightEmission = 1, Size = NumberSequence.new(1.4, 0), Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(10, 20), Rate = 90,
+			SpreadAngle = Vector2.new(10, 180), EmissionDirection = Enum.NormalId.Right})
+	end
+
+	local function sleep(g)
+		g.State = "Sleep"
+		g.Face = g.HomeFace or Vector3.new(0, 0, 1) -- stage folder attr GuardianFace (map remake)
+		if g.Awake then poof(g) end
+		showFace(g, false)
+	end
+
+	local function hideDisaster(d)
+		d.State = "Off"
+		d.Target = nil
+		for _, f in pairs(d.Trail) do f.Enabled = false end
+		d.Model.Parent = offstage
+	end
+
+	-- its thief is gone / safe / caught: the disaster fizzles out (and goes back in the pool)
+	local function vanish(d)
+		if d.State ~= "Chase" then return end
+		d.State = "Vanish"
+		d.Target = nil
+		for _, f in pairs(d.Trail) do f.Enabled = false end
+		poof(d, 50)
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.5 and d.State == "Vanish" do
+				local k = 1 - (os.clock() - t0) / 0.5
+				place(d, d.Pos, nil, 0, math.max(0.05, k), math.max(0.05, k * 1.2), CFrame.Angles(0, (1 - k) * 6, 0))
+				task.wait()
+			end
+			if d.State == "Vanish" then hideDisaster(d) end
+		end)
+	end
+
+	-- ---------------------------------------------------------------
+	-- thieves stand still (anchored on their own screen, see ClientFX)
+	-- while the guardian summons; MAX_FREEZE is a safety net
+	-- ---------------------------------------------------------------
+	local frozenTok = {}
+	local function freeze(plr, on)
+		if on then
+			local tok = {}
+			frozenTok[plr] = tok
+			plr:SetAttribute("SummonFrozen", true)
+			task.delay(MAX_FREEZE, function()
+				if frozenTok[plr] == tok and plr.Parent then
+					frozenTok[plr] = nil
+					plr:SetAttribute("SummonFrozen", nil)
+				end
+			end)
+		else
+			frozenTok[plr] = nil
+			if plr.Parent then plr:SetAttribute("SummonFrozen", nil) end
+		end
+	end
+
+	-- ---------------------------------------------------------------
+	-- disaster pool: every thief gets their own disaster
+	-- ---------------------------------------------------------------
+	local Pools, dTemplateFor = {}, {}
+	local function getDisaster(st)
+		local pool = Pools[st.Key]
+		for _, d in ipairs(pool) do
+			if d.State == "Off" then return d end
+		end
+		if #pool >= POOL_MAX then
+			-- everyone's busy: reuse the one that's been chasing longest
+			local oldest
+			for _, d in ipairs(pool) do
+				if not oldest or (d.ChaseStart or 0) < (oldest.ChaseStart or 0) then oldest = d end
+			end
+			hideDisaster(oldest)
+			return oldest
+		end
+		local d = build(dTemplateFor[st.Key], st, "Disaster")
+		d.IsDisaster = true
+		d.Kind = st.Disasters[1] == "Sandstorm" and "Tornado" or st.Disasters[1]
+		addTrails(d, d.Root)
+		showFace(d, true)
+		hideDisaster(d)
+		table.insert(pool, d)
+		return d
+	end
+
+	-- SLAM: a disaster bursts out BEHIND the thief (deeper in the stage) - a head start,
+	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
+	local HEAD_START = 40
+	local function releaseFor(g, plr)
+		local d = getDisaster(g.Stage)
+		local r = rootOf(plr)
+		local from = r and r.Position or g.Home
+		local z = math.max(from.Z - HEAD_START - d.Radius, d.Stage.Z1 + d.Radius + 4)
+		local now = os.clock()
+		d.Pos = Vector3.new(math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8), 0, z)
+		d.Face = Vector3.new(0, 0, 1)
+		d.Target = plr
+		d.HoldUntil = now + HOLD_TIME
+		d.GraceUntil = d.HoldUntil + GRACE_TIME
+		d.State = "Chase"
+		d.ChaseStart = d.HoldUntil -- its run style starts when it starts moving
+		d.GrowStart = now
+		d.NextAttack = d.GraceUntil
+		d.LastP = 0
+		d.Model.Parent = g.Folder
+		showFace(d, true)
+		poof(d, 60)
+		d.Fx.Dust:Emit(30)
+		for _, f in pairs(d.Trail) do f.Enabled = true end
+		FxEvent:FireAllClients("Shake", 1, 0.5, d.Pos)
+		FxEvent:FireAllClients("Sound", SUMMON_SOUND[g.Key] or "Thunder")
+	end
+
+	local function stillThief(plr)
+		local r = plr.Parent and rootOf(plr)
+		return r and r.Position.Z < Config.SafeZoneZ and (not Ctx.isCarrying or Ctx.isCarrying(plr))
+	end
+
+	-- the summoning dance (per stage, see DANCE), then SLAM: one disaster per pending thief
+	local summon
+	summon = function(g)
+		g.State = "Summon"
+		local t0 = os.clock()
+		g.ReleaseTime = t0 + RELEASE_AT
+		g.SummonEnd = t0 + SUMMON_TIME
+		poof(g)
+		showFace(g, true)
+		local dn = DANCE[g.Key] or DANCE.Meadow
+		local face = Vector3.new(0, 0, 1)
+		for plr in pairs(g.Pending) do
+			-- the thief's camera stays on the guardian until the disaster comes out
+			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, RELEASE_AT + 0.35)
+			local r = rootOf(plr)
+			local f = r and (r.Position - g.Home) * Vector3.new(1, 0, 1)
+			if f and f.Magnitude > 0.1 then face = f.Unit end
+		end
+		local my = {}
+		g.Token = my
+		task.spawn(function()
+			local base = G_FLOAT[g.Key] or 0
+			local released = false
+			local riseEnd = dn.Hop + dn.Rise
+			FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
+			FxEvent:FireAllClients("Sound", "Rumble")
+			g.Fx.Magic.Enabled = true
+			while os.clock() - t0 < SUMMON_TIME and g.Token == my do
+				local t = os.clock() - t0
+				local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
+				if t < dn.Hop then -- jumps up in surprise
+					lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
+				elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
+					local k = (t - dn.Hop) / dn.Rise
+					lift = k * dn.Height + math.sin(t * 24) * dn.Jitter
+					rot = CFrame.Angles(math.sin(t * dn.WobbleSpeed) * dn.Wobble, k * k * math.pi * 2 * dn.Spins, math.cos(t * dn.WobbleSpeed) * dn.Wobble)
+					sy, sxz = 1 + k * dn.Stretch, 1 - k * dn.Stretch * 0.4
+				elseif t < RELEASE_AT then -- drops and winds up
+					local k = (t - riseEnd) / (RELEASE_AT - riseEnd)
+					lift = dn.Height * (1 - k * k)
+					sy, sxz = 1 + dn.Stretch - k * (dn.Stretch + dn.Squash), 1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
+				else -- SLAM! then bounce back to normal
+					local k = math.min(1, (t - RELEASE_AT) / 0.4)
+					sy, sxz = 1 - dn.Squash * (1 - k) + math.sin(k * math.pi) * 0.12, 1 + dn.Squash * 0.65 * (1 - k)
+				end
+				-- the glowing circle grows and turns under it
+				local grow = math.min(1, t / 1.6)
+				local dia = 6 + grow * (g.Radius * 2.6)
+				g.Circle.Size = Vector3.new(0.3, dia, dia)
+				g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, t * 3, 0) * CFrame.Angles(0, 0, math.pi / 2)
+				g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08) or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
+				g.CircleLight.Brightness = t < RELEASE_AT and grow * 4 or 0
+				if t >= riseEnd then g.Fx.Magic.Enabled = false end
+				if not released and t >= RELEASE_AT then
+					released = true
+					for plr in pairs(g.Pending) do
+						if stillThief(plr) then releaseFor(g, plr) end
+						freeze(plr, false)
+					end
+					table.clear(g.Pending)
+				end
+				place(g, g.Home, face, base + lift, sy, sxz, rot)
+				task.wait()
+			end
+			g.Circle.Transparency = 1
+			g.CircleLight.Brightness = 0
+			g.Fx.Magic.Enabled = false
+			if g.Token ~= my then return end
+			if not released then
+				for plr in pairs(g.Pending) do
+					if stillThief(plr) then releaseFor(g, plr) end
+					freeze(plr, false)
+				end
+				table.clear(g.Pending)
+			end
+			-- thieves who came in too late for this summon get the next one
+			local nextUp = false
+			for _, plr in ipairs(g.Queue) do
+				if stillThief(plr) then g.Pending[plr] = true nextUp = true else freeze(plr, false) end
+			end
+			table.clear(g.Queue)
+			if nextUp then summon(g) else g.State = "Watch" end
+		end)
+	end
+
+	for _, st in ipairs(Config.Stages) do
+		local sf = workspace:WaitForChild("Stages"):FindFirstChild(st.Key)
+		local gT = gTemplates:FindFirstChild(st.Key)
+		if sf and gT then
+			local g = build(gT, st, "Guardian")
+			g.Home = sf:GetAttribute("GuardianPos") or Vector3.new(0, 0, st.Z0 - 150)
+			local hf = sf:GetAttribute("GuardianFace")
+			if typeof(hf) == "Vector3" and hf.Magnitude > 0.01 then g.HomeFace = (hf * Vector3.new(1, 0, 1)).Unit end
+			g.Pos = g.Home
+			g.Folder = sf
+			g.State = "Sleep"
+			g.Queue, g.Pending = {}, {}
+			makeCircle(g, sf)
+			g.Model.Parent = sf
+			local dT = dTemplates and dTemplates:FindFirstChild(st.Key)
+			if not dT then
+				-- placeholder until the Blender disaster is imported: a dark swirling orb
+				dT = Instance.new("Model")
+				local rt = Instance.new("Part")
+				rt.Name, rt.Size, rt.Transparency, rt.Anchored = "Root", Vector3.new(1, 1, 1), 1, true
+				rt.Parent = dT
+				local ball = Instance.new("Part")
+				ball.Name, ball.Shape, ball.Size = "Spin", Enum.PartType.Ball, Vector3.new(14, 14, 14)
+				ball.Material, ball.Color, ball.Transparency = Enum.Material.Neon, st.Top or Color3.fromRGB(120, 120, 140), 0.35
+				ball.CFrame = CFrame.new(0, 8, 0)
+				ball.Parent = dT
+				dT.PrimaryPart = rt
+				dT:SetAttribute("Radius", 7)
+				dT:SetAttribute("Height", 15)
+			end
+			dTemplateFor[st.Key] = dT
+			Pools[st.Key] = {}
+			getDisaster(st) -- one ready to go
+			G[st.Key] = g
+			sleep(g)
+			place(g, g.Home, nil, sleepStyle(g, 0))
+		end
+	end
+	API.Guardians = G
+	API.Disasters = Pools
+
+	-- someone took an egg from this stage: wake up and summon!
+	function API.wake(stage, plr)
+		local g = G[stage.Key]
+		local handle = {}
+		function handle.Stop() API.release(plr) end
+		if not g then return handle end
+		API.release(plr) -- one chase per thief
+		FxEvent:FireClient(plr, "Sound", "Announce")
+		freeze(plr, true)
+		local now = os.clock()
+		if g.State == "Summon" then
+			if (g.ReleaseTime or 0) - now > JOIN_WINDOW then
+				-- still early in the dance: this summon brings your disaster too
+				g.Pending[plr] = true
+				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, g.ReleaseTime - now + 0.35)
+			else
+				-- too late for this one: you're next in line
+				table.insert(g.Queue, plr)
+				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, math.max(0.6, g.SummonEnd - now) + RELEASE_AT + 0.35)
+			end
+		else
+			g.Pending[plr] = true
+			summon(g)
+		end
+		return handle
+	end
+
+	function API.release(plr)
+		for _, pool in pairs(Pools) do
+			for _, d in ipairs(pool) do
+				if d.Target == plr then vanish(d) end
+			end
+		end
+		for _, g in pairs(G) do
+			g.Pending[plr] = nil
+			local i = table.find(g.Queue, plr)
+			if i then table.remove(g.Queue, i) end
+		end
+		freeze(plr, false)
+	end
+
+	local lastCatch = {}
+	task.spawn(function()
+		while true do
+			local dt = task.wait()
+			local now = os.clock()
+			local resetting = workspace:GetAttribute("Resetting")
+			for key, g in pairs(G) do
+				local pool = Pools[key]
+				if resetting and (g.State ~= "Sleep" or g.Token) then
+					g.Token = nil
+					g.Circle.Transparency = 1
+					g.Fx.Magic.Enabled = false
+					for plr in pairs(g.Pending) do freeze(plr, false) end
+					for _, plr in ipairs(g.Queue) do freeze(plr, false) end
+					table.clear(g.Pending)
+					table.clear(g.Queue)
+					for _, d in ipairs(pool) do hideDisaster(d) end
+					sleep(g)
+				end
+				-- the disasters: each chases its own thief
+				local nearest, nd = nil, nil
+				local anyOut = false
+				for _, d in ipairs(pool) do
+					if d.State ~= "Off" then anyOut = true end
+					if d.State == "Chase" then
+						local plr = d.Target
+						local r = plr and plr.Parent and rootOf(plr)
+						if not r or r.Position.Z >= Config.SafeZoneZ then
+							vanish(d)
+						else
+							local to = Vector3.new(r.Position.X, 0, r.Position.Z) - d.Pos
+							local dist = to.Magnitude
+							local gk = math.clamp((now - (d.GrowStart or 0)) / 0.45, 0, 1)
+							local grow = 0.25 + 0.75 * (1 - (1 - gk) ^ 3) + math.sin(gk * math.pi) * 0.12
+							local look = (dist > 0.1) and to.Unit or nil
+							if now < (d.HoldUntil or 0) then
+								-- HOLD: it bursts out and glares at you before it moves
+								local k = math.sin(now * 14) * 0.03
+								place(d, d.Pos, look, 0, (1 + k) * grow, (1 - k) * grow, CFrame.identity)
+							else
+								local t = now - (d.ChaseStart or now)
+								local lift, sy, sxz, rot, mult, landed = STYLE[d.Key](d, t)
+								d.LastP = d.CurP or 0
+								-- CHASE_PACE x the stage's recommended run speed (no rubber-banding);
+								-- surges/dives are short bursts at 40% strength
+								local speed = Config.ChaseWalk(d.Stage, (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1)
+								speed *= (1 + ((mult or 1) - 1) * 0.4)
+								if dist > 0.1 then
+									d.Pos += to.Unit * math.min(dist, speed * dt)
+									d.Pos = Vector3.new(math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4), 0, math.min(d.Pos.Z, Config.SafeZoneZ - 3))
+								end
+								place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
+								if landed then
+									d.Fx.Dust:Emit(14)
+									FxEvent:FireAllClients("Shake", 0.45, 0.2, d.Pos)
+								end
+								if d.Key == "Storm" and now > (d.NextFlash or 0) then
+									d.NextFlash = now + math.random(15, 30) / 10
+									FxEvent:FireAllClients("Sound", "Thunder")
+								end
+							end
+							-- touch = caught: flung back, egg dropped
+							if now > (d.GraceUntil or 0) and dist < d.Radius * 0.75 + 1.5 and (not lastCatch[plr] or now - lastCatch[plr] > 1) then
+								lastCatch[plr] = now
+								if Ctx.onHit then Ctx.onHit(plr, d.Kind, d.Pos, d.Stage) end
+							end
+							-- the old extra hazard attacks are OFF (THROW_HAZARDS)
+							if THROW_HAZARDS and now >= (d.NextAttack or 0) then
+								d.NextAttack = now + (ATTACK_EVERY[d.Kind] or 2.5) / (1 + 0.08 * (d.Stage.Index - 1))
+								Hazards.attack(d.Stage, plr)
+							end
+							if d.State == "Chase" and (not nd or dist < nd) then nearest, nd = d, dist end
+						end
+					end
+				end
+				-- the guardian: asleep, or awake at home glaring at the nearest of its disasters
+				if g.State == "Sleep" then
+					place(g, g.Home, nil, sleepStyle(g, now))
+				elseif g.State == "Watch" then
+					local look = nearest and (nearest.Pos - g.Home) * Vector3.new(1, 0, 1) or Vector3.zero
+					local f = look.Magnitude > 0.5 and look.Unit or nil
+					place(g, g.Home, f, (G_FLOAT[g.Key] or 0) + math.abs(math.sin(now * 5)) * 0.8, 1 + math.sin(now * 10) * 0.03, 1, CFrame.identity)
+					if not anyOut and #g.Queue == 0 then sleep(g) end
+				end
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(plr) API.release(plr) lastCatch[plr] = nil frozenTok[plr] = nil end)
+	return API
+end

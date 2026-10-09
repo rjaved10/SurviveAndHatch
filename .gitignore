@@ -1,0 +1,4 @@
+build/
+_export/
+roblox.yml
+*.rbxl.lock

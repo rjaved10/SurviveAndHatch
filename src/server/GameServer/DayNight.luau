@@ -1,0 +1,136 @@
+-- =====================================================================
+--  DAY / NIGHT  (GameServer > DayNight)
+--  One clock for the whole server. When night falls:
+--   1. carried eggs are kept (they go to the carrier's hotbar)
+--   2. everyone out in the stages is sent back to the hub
+--   3. a glowing wall blocks the path: "RESETTING EGGS... 10"
+--   4. every nest gets a new egg
+--   5. "ALL EGGS RESET!" and the wall drops
+-- =====================================================================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+return function(Ctx)
+	local API = {}
+	local GameState = Ctx.GameState
+	local HW = Config.PathHalfWidth
+	local force = false
+
+	local function makeWall()
+		local m = Instance.new("Model")
+		m.Name = "ResetWall"
+		local wall = Instance.new("Part")
+		wall.Name = "Wall"
+		wall.Anchored = true
+		wall.CanCollide = true
+		wall.Size = Vector3.new(HW * 2 + 4, 40, 2)
+		wall.CFrame = CFrame.new(0, 20, Config.SafeZoneZ - 3)
+		wall.Material = Enum.Material.ForceField
+		wall.Color = Color3.fromRGB(120, 200, 255)
+		wall.Transparency = 0.1
+		wall.Parent = m
+		local glow = wall:Clone()
+		glow.Name = "Glow"
+		glow.Material = Enum.Material.Neon
+		glow.Transparency = 0.75
+		glow.CanCollide = false
+		glow.Size = Vector3.new(HW * 2 + 4, 40, 0.6)
+		glow.Parent = m
+		local labels = {}
+		for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = face
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			sg.PixelsPerStud = 12
+			sg.LightInfluence = 0
+			sg.AlwaysOnTop = false
+			sg.Parent = glow
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(0.9, 0.4)
+			l.Position = UDim2.fromScale(0.05, 0.3)
+			l.BackgroundTransparency = 1
+			l.TextScaled = true
+			l.Font = Enum.Font.FredokaOne
+			l.TextColor3 = Color3.new(1, 1, 1)
+			l.Text = "RESETTING EGGS... 10"
+			local st = Instance.new("UIStroke")
+			st.Thickness = 5
+			st.Color = Color3.fromRGB(20, 60, 120)
+			st.Parent = l
+			l.Parent = sg
+			table.insert(labels, l)
+		end
+		m.Parent = workspace
+		return m, labels
+	end
+
+	local function resetNow()
+		workspace:SetAttribute("Resetting", true)
+		GameState:SetAttribute("Night", true)
+		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)
+		-- 1. carried eggs are kept
+		if Ctx.Carry then Ctx.Carry.secureAll() end
+		-- 2. everyone in the stages goes home
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if r and r.Position.Z < Config.SafeZoneZ then
+				plr.Character:PivotTo(Ctx.spawnCFrame(plr))
+			end
+			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
+		end
+		Ctx.Remotes.Announce:FireAllClients("🌙 Night has fallen! Every egg is being reset...", "Day & Night")
+		-- 3. the wall with the countdown
+		local wall, labels = makeWall()
+		for t = Config.ResetLength, 1, -1 do
+			for _, l in ipairs(labels) do l.Text = "RESETTING EGGS... " .. t end
+			task.wait(1)
+		end
+		-- 4. eggs on pen floors grow, and new eggs everywhere
+		if Ctx.PenEggs and Ctx.PenEggs.nightGrowth then Ctx.PenEggs.nightGrowth() end
+		Ctx.Nests.refillAll()
+		-- 5. done!
+		for _, l in ipairs(labels) do l.Text = "ALL EGGS RESET!" end
+		GameState:SetAttribute("EggsReset", os.clock())
+		for _, plr in ipairs(Players:GetPlayers()) do Ctx.FxEvent:FireClient(plr, "Sound", "Survive") end
+		task.wait(1)
+		for _, p in ipairs(wall:GetChildren()) do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+				TweenService:Create(p, TweenInfo.new(0.8), {Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 40, 0)}):Play()
+			end
+		end
+		task.delay(0.9, function() wall:Destroy() end)
+		workspace:SetAttribute("Resetting", false)
+		GameState:SetAttribute("Night", false)
+		GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
+	end
+
+	function API.forceNight()
+		force = true
+	end
+
+	GameState:SetAttribute("Night", false)
+	GameState:SetAttribute("DayLength", Config.DayLength)
+	GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if force or os.time() >= (GameState:GetAttribute("DayEnds") or 0) then
+				force = false
+				local ok, err = pcall(resetNow)
+				if not ok then
+					warn("[DayNight] " .. tostring(err))
+					workspace:SetAttribute("Resetting", false)
+					GameState:SetAttribute("Night", false)
+					GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
+					local w = workspace:FindFirstChild("ResetWall")
+					if w then w:Destroy() end
+				end
+			end
+		end
+	end)
+
+	return API
+end

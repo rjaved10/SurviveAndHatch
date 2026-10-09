@@ -1,0 +1,357 @@
+-- =====================================================================
+--  CARRY  (GameServer > Carry)
+--  Take an egg from a nest -> carry it in front of you (bigger = slower).
+--  The stage's disaster chases you until you cross the SAFE ZONE line.
+--  Caught: "CAUGHT!", you're flung back to the safe zone and the egg flies
+--  home. Made it: the egg goes to your hotbar. Nothing else is ever lost.
+-- =====================================================================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
+
+return function(Ctx)
+	local API = {}
+	local Data, notify = Ctx.Data, Ctx.notify
+	local Nests, Hazards = Ctx.Nests, Ctx.Hazards
+	local FxEvent = Ctx.FxEvent
+	local Carrying = {} -- [plr] = {Eggs = {{EggKey, SizeKey, Nest, Stage, Model}}, Chase = {...}}
+	API.Carrying = Carrying
+	local DropEvent = Ctx.remote("RemoteEvent", "DropEgg")
+	local CarryEvent = Ctx.remote("RemoteEvent", "CarryEvent") -- client UI: ("Start"|"Secured"|"Caught"|"Dropped", ...)
+
+	local function rootOf(plr)
+		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	end
+	local function capacity(plr)
+		return Ctx.hasPass(plr, "Carry2") and 2 or 1
+	end
+
+	-- the "!" over a nest while its egg is being carried
+	local function setAlert(nest, on)
+		local pt = nest.Model:FindFirstChild("PromptPoint")
+		if not pt then return end
+		local bb = pt:FindFirstChild("Alert")
+		if on and not bb then
+			bb = Instance.new("BillboardGui")
+			bb.Name = "Alert"
+			bb.Size = UDim2.fromOffset(60, 70)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 6, 0)
+			bb.MaxDistance = 250
+			bb.LightInfluence = 0
+			bb.AlwaysOnTop = true
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Text = "!"
+			l.TextScaled = true
+			l.Font = Enum.Font.FredokaOne
+			l.TextColor3 = Color3.fromRGB(255, 50, 50)
+			local st = Instance.new("UIStroke")
+			st.Thickness = 4
+			st.Color = Color3.new(1, 1, 1)
+			st.Parent = l
+			l.Parent = bb
+			bb.Parent = pt
+		elseif not on and bb then
+			bb:Destroy()
+		end
+	end
+
+	-- egg models held in front of the chest (stacked when carrying 2)
+	local function attachEggs(plr)
+		local c = Carrying[plr]
+		local root = rootOf(plr)
+		if not c or not root then return end
+		local y = 0
+		for _, e in ipairs(c.Eggs) do
+			if not e.Model or not e.Model.Parent then
+				local m, eroot = EggVisual.BuildWelded(e.EggKey, e.SizeKey, 0.62)
+				m.Name = "CarriedEgg"
+				local _, ext = m:GetBoundingBox()
+				-- held against the chest: welded to the torso so it bobs and leans with the run
+				local chest = plr.Character:FindFirstChild("UpperTorso") or plr.Character:FindFirstChild("Torso") or root
+				local w = Instance.new("Weld")
+				w.Part0 = chest
+				w.Part1 = eroot
+				if chest == root then
+					w.C0 = CFrame.new(0, 0.2 + y + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
+				else
+					w.C0 = CFrame.new(0, -0.55 + y + ext.Y / 2 - 0.5, -0.55 - ext.Z * 0.45)
+				end
+				w.Parent = eroot
+				m.Parent = plr.Character
+				e.Model = m
+				e.Height = ext.Y
+			end
+			y += (e.Height or 2) * 0.9
+		end
+	end
+
+	local function updateSlow(plr)
+		local c = Carrying[plr]
+		if not c or #c.Eggs == 0 then
+			Ctx.carrySlow[plr] = nil
+			plr:SetAttribute("CarryCount", 0)
+		else
+			local m = 1
+			for _, e in ipairs(c.Eggs) do m = math.min(m, Config.EggSizes[e.SizeKey].Carry) end
+			if #c.Eggs > 1 then m *= 0.9 end
+			Ctx.carrySlow[plr] = m
+			plr:SetAttribute("CarryCount", #c.Eggs)
+		end
+		Ctx.applyStats(plr)
+	end
+
+	local function clear(plr)
+		local c = Carrying[plr]
+		if c then
+			for _, e in ipairs(c.Eggs) do
+				if e.Model then e.Model:Destroy() end
+				setAlert(e.Nest, false)
+			end
+		end
+		if c and c.Chaser then c.Chaser.Stop() end
+		Carrying[plr] = nil
+		plr:SetAttribute("Chased", nil)
+		plr:SetAttribute("ChaseKind", nil)
+		updateSlow(plr)
+	end
+
+	-- eggs go back to their nests (flying from where you are)
+	local function returnEggs(plr)
+		local c = Carrying[plr]
+		if not c then return end
+		for _, e in ipairs(c.Eggs) do
+			local from = (e.Model and e.Model.PrimaryPart and e.Model.PrimaryPart.Position) or (rootOf(plr) and rootOf(plr).Position)
+			if e.Nest.TakenBy == plr then Nests.giveBack(e.Nest, from) end
+		end
+		clear(plr)
+	end
+	API.returnEggs = returnEggs
+
+	function API.isCarrying(plr, nest)
+		local c = Carrying[plr]
+		if not c then return false end
+		if not nest then return #c.Eggs > 0 end
+		for _, e in ipairs(c.Eggs) do if e.Nest == nest then return true end end
+		return false
+	end
+	function API.isChased(plr)
+		return Carrying[plr] ~= nil and plr:GetAttribute("Chased") == true
+	end
+
+	-- the egg is safe: it goes to your hotbar
+	local function secure(plr, quiet)
+		local c = Carrying[plr]
+		local d = Data[plr]
+		if not c or not d then return end
+		local got = {}
+		local gems = 0
+		for _, e in ipairs(c.Eggs) do
+			-- 💎 for bringing an egg home: the stage number (x2 for a giant egg)
+			gems += (e.Stage and e.Stage.Index or 1) * (e.SizeKey == "Giant" and 2 or 1)
+			local key = e.SizeKey == "Small" and e.EggKey or (e.EggKey .. "|" .. e.SizeKey)
+			d.EggInv[key] = (d.EggInv[key] or 0) + 1
+			-- the nest stays empty until the night reset (it doesn't get this egg back)
+			e.Nest.TakenBy = nil
+			setAlert(e.Nest, false)
+			table.insert(got, {EggKey = e.EggKey, SizeKey = e.SizeKey})
+		end
+		clear(plr)
+		if not quiet then d.Diamonds = (d.Diamonds or 0) + gems end
+		Ctx.questProgress(plr, "Steal", #got)
+		if Ctx.addXP then Ctx.addXP(plr, 15 * #got) end
+		Ctx.sync(plr)
+		if not quiet then
+			CarryEvent:FireClient(plr, "Secured", got)
+			FxEvent:FireClient(plr, "Sound", "Survive")
+		end
+		if d.Tutorial == 2 then d.Tutorial = 3 Ctx.sync(plr) end
+	end
+	API.secure = secure
+
+	-- the disaster got you
+	local flinging = {}
+	local function caught(plr, kind, pos)
+		if flinging[plr] then return end
+		flinging[plr] = true
+		returnEggs(plr)
+		local root = rootOf(plr)
+		local land = Vector3.new(math.random(-30, 30), 4, Config.SafeZoneZ + math.random(8, 20))
+		local dur = root and math.clamp((root.Position - land).Magnitude / 140, 1.4, 3.2) or 1.5
+		CarryEvent:FireClient(plr, "Caught", kind)
+		FxEvent:FireClient(plr, "Fling", land, dur)
+		task.delay(dur + 0.4, function()
+			flinging[plr] = nil
+			local r = rootOf(plr)
+			if r and r.Position.Z < Config.SafeZoneZ then
+				plr.Character:PivotTo(CFrame.new(land))
+			end
+		end)
+	end
+
+	-- hazards call this when they hit someone; true = we handled it
+	Ctx.onHit = function(plr, kind, pos, stage)
+		if flinging[plr] then return true end
+		if plr:GetAttribute("God") then return true end -- admin God Mode: disasters can't touch you
+		if Carrying[plr] and #Carrying[plr].Eggs > 0 then
+			caught(plr, kind, pos)
+			return true
+		end
+		return false
+	end
+	Ctx.isCarrying = API.isCarrying
+	Ctx.isChased = API.isChased
+
+	-- E "Take" at a nest
+	Ctx.onTake = function(plr, nest)
+		local d = Data[plr]
+		local root = rootOf(plr)
+		if not d or not root or flinging[plr] then return end
+		if workspace:GetAttribute("Resetting") then return end
+		if plr:GetAttribute("Stealing") then notify(plr, "Take the stolen egg home first!", "hint") return end
+		local c = Carrying[plr]
+		if c and #c.Eggs >= capacity(plr) then
+			notify(plr, capacity(plr) == 1 and "Your hands are full! Run back to the SAFE ZONE (or get Carry 2 Eggs!)" or "You can only carry 2 eggs!", "hint")
+			return
+		end
+		local info = Nests.take(nest, plr)
+		if not info then return end
+		-- Egg Luck pass: 25% chance the egg grows one size when you pick it up
+		if Ctx.hasPass(plr, "EggLuck") and info.SizeKey ~= "Giant" and math.random() < 0.25 then
+			info.SizeKey = info.SizeKey == "Small" and "Medium" or "Giant"
+			notify(plr, "🌟 Egg Luck! Your egg grew to " .. string.upper(info.SizeKey) .. "!", "legendary")
+		end
+		local d0 = Data[plr]
+		if d0 and d0.Tutorial == 1 then d0.Tutorial = 2 Ctx.sync(plr) end
+		c = c or {Eggs = {}}
+		Carrying[plr] = c
+		table.insert(c.Eggs, {EggKey = info.EggKey, SizeKey = info.SizeKey, Nest = nest, Stage = nest.Stage})
+		-- the deepest stage you took from chases you
+		local newStage = not c.Stage or nest.Stage.Index > c.Stage.Index
+		if newStage then c.Stage = nest.Stage end
+		setAlert(nest, true)
+		do -- the stolen egg takes your hands
+			local held = plr.Character and plr.Character:FindFirstChild("HeldEgg")
+			if held then held:Destroy() end
+		end
+		attachEggs(plr)
+		updateSlow(plr)
+		plr:SetAttribute("Chased", true)
+		plr:SetAttribute("ChaseKind", c.Stage.Disasters[1])
+		CarryEvent:FireClient(plr, "Start", info.EggKey, info.SizeKey, c.Stage.Key)
+		-- SPOTTED: the stage's disaster appears behind you and gives chase
+		if newStage or not c.Chaser then
+			if c.Chaser then c.Chaser.Stop() end
+			c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
+		end
+	end
+
+	DropEvent.OnServerEvent:Connect(function(plr)
+		if Carrying[plr] then
+			returnEggs(plr)
+			CarryEvent:FireClient(plr, "Dropped")
+		end
+	end)
+
+	-- carriers who reach the SAFE ZONE keep their eggs (the chaser does the chasing)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			for plr, c in pairs(Carrying) do
+				local root = rootOf(plr)
+				if not plr.Parent or not root then
+					returnEggs(plr)
+				elseif root.Position.Z > Config.SafeZoneZ + 1 then
+					secure(plr)
+				end
+			end
+		end
+	end)
+
+	-- leaving / respawning: the eggs go home
+	Players.PlayerRemoving:Connect(function(plr)
+		if Carrying[plr] then returnEggs(plr) end
+		flinging[plr] = nil
+	end)
+	function API.onCharacter(plr)
+		if Carrying[plr] then returnEggs(plr) end
+	end
+
+	-- ---------------------------------------------------------------
+	-- HOLD: the egg you picked in the hotbar sits in your hands (HeldEgg).
+	-- Hidden while you carry a stolen egg; gone when you run out of it.
+	-- ---------------------------------------------------------------
+	local HoldEvent = Ctx.remote("RemoteEvent", "HoldEgg")
+	local Want, Held = {}, {} -- [plr] = inventory key they picked / {Key, Model} currently in hands
+	local function dropHeld(plr)
+		local h = Held[plr]
+		if h and h.Model then h.Model:Destroy() end
+		Held[plr] = nil
+		if plr.Parent then plr:SetAttribute("Holding", nil) end
+	end
+	local function buildHeld(plr, key)
+		local root = rootOf(plr)
+		if not root then return end
+		local eggKey, sizeKey = string.match(key, "^(.-)|(%a+)$")
+		eggKey, sizeKey = eggKey or key, sizeKey or "Small"
+		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, 0.62) -- same size as a carried egg
+		if not ok or not m or not eroot then return end
+		m.Name = "HeldEgg"
+		local _, ext = m:GetBoundingBox()
+		local chest = plr.Character:FindFirstChild("UpperTorso") or plr.Character:FindFirstChild("Torso") or root
+		local w = Instance.new("Weld")
+		w.Part0 = chest
+		w.Part1 = eroot
+		-- hugged against the chest exactly like a carried egg (ClientFX poses the arms round it)
+		w.C0 = chest == root and CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2) or CFrame.new(0, -0.55 + ext.Y / 2 - 0.5, -0.55 - ext.Z * 0.45)
+		w.Parent = eroot
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true end
+		end
+		m.Parent = plr.Character
+		Held[plr] = {Key = key, Model = m}
+		plr:SetAttribute("Holding", key)
+	end
+	local function syncHeld(plr)
+		local d = Data[plr]
+		local key = Want[plr]
+		local should = key and d and (d.EggInv[key] or 0) > 0 and not Carrying[plr] and rootOf(plr) ~= nil
+		local h = Held[plr]
+		if should then
+			if not h or h.Key ~= key or not h.Model.Parent or h.Model.Parent ~= plr.Character then
+				dropHeld(plr)
+				buildHeld(plr, key)
+			end
+		elseif h then
+			dropHeld(plr)
+			if key and d and (d.EggInv[key] or 0) <= 0 then Want[plr] = nil end
+		end
+	end
+	HoldEvent.OnServerEvent:Connect(function(plr, key)
+		Want[plr] = type(key) == "string" and #key < 64 and key or nil
+		syncHeld(plr)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+			for plr in pairs(Want) do
+				if plr.Parent then syncHeld(plr) else Want[plr], Held[plr] = nil, nil end
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(plr) Want[plr], Held[plr] = nil, nil end)
+
+	-- night reset: carried eggs are KEPT (they go straight to your hotbar)
+	function API.secureAll()
+		for plr in pairs(Carrying) do
+			if plr.Parent then
+				secure(plr, true)
+				notify(plr, "🌙 Night fell while you carried an egg - you get to keep it!", "good")
+			end
+		end
+	end
+
+	return API
+end

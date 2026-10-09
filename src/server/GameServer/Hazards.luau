@@ -1,0 +1,542 @@
+-- =====================================================================
+--  HAZARDS  (GameServer > Hazards)
+--  Disasters only happen when someone grabs an egg (see API.chase). Everything warns
+--  first (red circles, yellow rings, a red lane, a dust swirl...). Getting
+--  hit only knocks you back - unless you're carrying an egg (see Carry).
+--  Hazards.attack(stageKey, plr) aims that stage's disaster at a player
+--  (used for the chase).
+-- =====================================================================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+return function(Ctx)
+	local API = {}
+	local FxEvent = Ctx.FxEvent
+	local rng = Random.new()
+	local folder = Instance.new("Folder")
+	folder.Name = "Hazards"
+	folder.Parent = workspace
+	local HW = Config.PathHalfWidth
+
+	local function part(props)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		for k, v in pairs(props) do p[k] = v end
+		p.Parent = props.Parent or folder
+		return p
+	end
+
+	local function rootOf(plr)
+		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	end
+
+	function API.playersInStage(stage, margin)
+		local list = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = rootOf(plr)
+			if r and r.Position.Z <= stage.Z0 + (margin or 0) and r.Position.Z >= stage.Z1 - (margin or 0) then table.insert(list, plr) end
+		end
+		return list
+	end
+
+	local function randomPoint(stage)
+		return Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, rng:NextNumber(stage.Z1 + 6, stage.Z0 - 6))
+	end
+
+	-- knock a player back (their own client moves them: smooth, no lag)
+	function API.knock(plr, fromPos, power, up)
+		local r = rootOf(plr)
+		if not r then return end
+		local flat = (r.Position - fromPos) * Vector3.new(1, 0, 1)
+		local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
+		FxEvent:FireClient(plr, "Knock", dir * (power or 45) + Vector3.new(0, up or 35, 0), 0.9)
+	end
+
+	-- every player within radius of pos gets hit
+	local lastHit = {}
+	local function hitNear(pos, radius, kind, stage)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = rootOf(plr)
+			if r and r.Position.Z < Config.SafeZoneZ then
+				local d = r.Position - pos
+				if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < radius + 6 then
+					if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
+						lastHit[plr] = os.clock()
+						local handled = Ctx.onHit and Ctx.onHit(plr, kind, pos, stage)
+						if not handled then API.knock(plr, pos, 45, 35) end
+					end
+				end
+			end
+		end
+	end
+
+	local function stageSound(stage, name)
+		for _, plr in ipairs(API.playersInStage(stage, 60)) do FxEvent:FireClient(plr, "Sound", name) end
+	end
+
+	-- flat warning ring on the ground that fills in, then disappears
+	local function warnCircle(pos, radius, color, dur)
+		local ring = part({Name = "Warning", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, radius * 2, radius * 2), Color = color,
+			Material = Enum.Material.Neon, Transparency = 0.45, CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)})
+		local fill = part({Name = "WarningFill", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.22, 0.5, 0.5), Color = color,
+			Material = Enum.Material.Neon, Transparency = 0.15, CFrame = ring.CFrame})
+		TweenService:Create(fill, TweenInfo.new(dur, Enum.EasingStyle.Linear), {Size = Vector3.new(0.22, radius * 2, radius * 2)}):Play()
+		task.delay(dur, function() ring:Destroy() fill:Destroy() end)
+	end
+
+	local function burst(pos, color, n, size)
+		for _ = 1, n do
+			local p = part({Size = Vector3.new(size, size, size), Color = color, Material = Enum.Material.SmoothPlastic, CFrame = CFrame.new(pos + Vector3.new(0, 1, 0))})
+			local to = pos + Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(2, 8), rng:NextNumber(-8, 8))
+			TweenService:Create(p, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {CFrame = CFrame.new(to) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0), Transparency = 1}):Play()
+			Debris:AddItem(p, 0.7)
+		end
+	end
+
+	-- ===================== the disasters =====================
+	local H = {}
+
+	-- METEOR: red circle, then a burning rock smashes down
+	function H.Meteor(stage, target)
+		local pos = target or randomPoint(stage)
+		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
+		warnCircle(pos, 8, Color3.fromRGB(255, 50, 40), warn)
+		task.wait(warn - 0.45)
+		local rock = part({Name = "Meteor", Shape = Enum.PartType.Ball, Size = Vector3.new(6, 6, 6), Color = Color3.fromRGB(60, 45, 40), Material = Enum.Material.Slate,
+			CFrame = CFrame.new(pos + Vector3.new(30, 110, 18))})
+		local fire = Instance.new("Fire")
+		fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 9, 15, Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 60, 20)
+		fire.Parent = rock
+		TweenService:Create(rock, TweenInfo.new(0.45, Enum.EasingStyle.Linear), {CFrame = CFrame.new(pos + Vector3.new(0, 2, 0))}):Play()
+		task.wait(0.45)
+		rock:Destroy()
+		burst(pos, Color3.fromRGB(255, 120, 40), 8, 1.4)
+		local boom = part({Shape = Enum.PartType.Ball, Size = Vector3.new(4, 4, 4), Color = Color3.fromRGB(255, 160, 60), Material = Enum.Material.Neon, Transparency = 0.2, CFrame = CFrame.new(pos)})
+		TweenService:Create(boom, TweenInfo.new(0.35), {Size = Vector3.new(18, 18, 18), Transparency = 1}):Play()
+		Debris:AddItem(boom, 0.4)
+		stageSound(stage, "Explosion")
+		hitNear(pos, 8.5, "Meteor", stage)
+	end
+
+	-- ICICLES: a circle, then a sharp icicle drops straight down
+	function H.Icicles(stage, target)
+		local pos = target or randomPoint(stage)
+		local warn = 1.25
+		warnCircle(pos, 6, Color3.fromRGB(255, 70, 70), warn)
+		task.wait(warn - 0.35)
+		local ice = part({Name = "Icicle", Size = Vector3.new(2.6, 9, 2.6), Color = Color3.fromRGB(190, 235, 255), Material = Enum.Material.Ice, Transparency = 0.15,
+			CFrame = CFrame.new(pos + Vector3.new(0, 70, 0)) * CFrame.Angles(0, math.rad(45), 0)})
+		local tip = part({Name = "IcicleTip", Size = Vector3.new(1.4, 3, 1.4), Color = Color3.fromRGB(220, 245, 255), Material = Enum.Material.Ice,
+			CFrame = ice.CFrame * CFrame.new(0, -6, 0)})
+		TweenService:Create(ice, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {CFrame = CFrame.new(pos + Vector3.new(0, 5, 0)) * CFrame.Angles(0, math.rad(45), 0)}):Play()
+		TweenService:Create(tip, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {CFrame = CFrame.new(pos + Vector3.new(0, -1, 0)) * CFrame.Angles(0, math.rad(45), 0)}):Play()
+		task.wait(0.35)
+		ice:Destroy()
+		tip:Destroy()
+		burst(pos, Color3.fromRGB(200, 240, 255), 10, 1)
+		stageSound(stage, "EggCrack")
+		hitNear(pos, 6.5, "Icicles", stage)
+	end
+
+	-- LIGHTNING: a yellow ring, then a bolt
+	function H.Lightning(stage, target)
+		local pos = target or randomPoint(stage)
+		local warn = 1.1
+		warnCircle(pos, 7, Color3.fromRGB(255, 230, 60), warn)
+		task.wait(warn)
+		local top = pos + Vector3.new(rng:NextNumber(-10, 10), 130, rng:NextNumber(-10, 10))
+		local last = top
+		local segs = {}
+		for i = 1, 8 do
+			local a = i / 8
+			local p = top:Lerp(pos, a) + (i < 8 and Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5)) or Vector3.zero)
+			local len = (p - last).Magnitude
+			table.insert(segs, part({Name = "Bolt", Size = Vector3.new(1.1, 1.1, len), Color = Color3.fromRGB(255, 250, 170), Material = Enum.Material.Neon,
+				CFrame = CFrame.lookAt((p + last) / 2, p)}))
+			last = p
+		end
+		local flash = part({Shape = Enum.PartType.Ball, Size = Vector3.new(10, 10, 10), Color = Color3.fromRGB(255, 255, 200), Material = Enum.Material.Neon, Transparency = 0.3, CFrame = CFrame.new(pos)})
+		stageSound(stage, "Thunder")
+		hitNear(pos, 7.5, "Lightning", stage)
+		task.wait(0.18)
+		for _, s in ipairs(segs) do s:Destroy() end
+		TweenService:Create(flash, TweenInfo.new(0.3), {Transparency = 1, Size = Vector3.new(16, 16, 16)}):Play()
+		Debris:AddItem(flash, 0.35)
+	end
+
+	-- BOULDER: a red lane appears, then a big rock rolls down it toward the hub
+	function H.Boulder(stage, target)
+		local x = target and math.clamp(target.X + rng:NextNumber(-4, 4), -HW + 6, HW - 6) or rng:NextNumber(-HW + 8, HW - 8)
+		local startZ = target and math.max(stage.Z1 + 5, target.Z - 70) or (stage.Z1 + 5)
+		local endZ = math.min(stage.Z0, Config.SafeZoneZ) - 2
+		local laneLen = math.abs(endZ - startZ)
+		local lane = part({Name = "Warning", Size = Vector3.new(9, 0.2, laneLen), Color = Color3.fromRGB(255, 60, 50), Material = Enum.Material.Neon, Transparency = 0.6,
+			CFrame = CFrame.new(x, 0.15, (startZ + endZ) / 2)})
+		stageSound(stage, "Rumble")
+		task.wait(1.4)
+		lane:Destroy()
+		local r = 4.5
+		local ball = part({Name = "Boulder", Shape = Enum.PartType.Ball, Size = Vector3.new(r * 2, r * 2, r * 2), Color = Color3.fromRGB(130, 120, 110), Material = Enum.Material.Slate,
+			CFrame = CFrame.new(x, r, startZ)})
+		local speed = stage.ChaseSpeed + 4
+		local z = startZ
+		local ang = 0
+		while z < endZ do
+			local dt = task.wait()
+			z += speed * dt
+			ang -= speed * dt / r
+			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(ang, 0, 0)
+			hitNear(ball.Position - Vector3.new(0, r - 1, 0), r + 1.5, "Boulder", stage)
+		end
+		burst(ball.Position, ball.Color, 8, 1.6)
+		ball:Destroy()
+	end
+
+	-- TORNADO: a dust swirl warns where it forms, then it wanders (or chases)
+	local function makeTornado(pos)
+		local m = Instance.new("Model")
+		m.Name = "Tornado"
+		local rings = {}
+		for i = 1, 6 do
+			local w = 4 + i * 2.6
+			table.insert(rings, part({Name = "Funnel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6, w, w), Color = Color3.fromRGB(170, 160, 145):Lerp(Color3.fromRGB(95, 92, 90), i / 6),
+				Material = Enum.Material.SmoothPlastic, Transparency = 0.12 + i * 0.05, Parent = m}))
+		end
+		m.Parent = folder
+		return m, rings
+	end
+	function H.Tornado(stage, target, chasePlr)
+		local pos = target and (target + Vector3.new(rng:NextNumber(-25, 25), 0, -rng:NextNumber(30, 45))) or randomPoint(stage)
+		pos = Vector3.new(math.clamp(pos.X, -HW + 8, HW - 8), 0, math.clamp(pos.Z, stage.Z1 + 8, stage.Z0 + (chasePlr and 400 or -8)))
+		warnCircle(pos, 9, Color3.fromRGB(230, 200, 140), 1.6)
+		task.wait(1.6)
+		local m, rings = makeTornado(pos)
+		stageSound(stage, "Tornado")
+		local life = chasePlr and 9 or rng:NextNumber(10, 16)
+		local speed = chasePlr and (stage.ChaseSpeed * 0.95) or 12
+		local goal = randomPoint(stage)
+		local t0 = os.clock()
+		local spin = 0
+		while os.clock() - t0 < life do
+			local dt = task.wait()
+			if chasePlr then
+				local r = rootOf(chasePlr)
+				if not r or r.Position.Z > Config.SafeZoneZ or not (Ctx.isChased and Ctx.isChased(chasePlr)) then break end
+				goal = Vector3.new(r.Position.X, 0, r.Position.Z)
+			elseif (goal - pos).Magnitude < 4 then
+				goal = randomPoint(stage)
+			end
+			local to = (goal - pos) * Vector3.new(1, 0, 1)
+			if to.Magnitude > 0.1 then pos += to.Unit * math.min(to.Magnitude, speed * dt) end
+			spin += dt * 9
+			for i, ring in ipairs(rings) do
+				local wob = Vector3.new(math.sin(spin * 0.7 + i) * i * 0.5, 0, math.cos(spin * 0.6 + i) * i * 0.5)
+				ring.CFrame = CFrame.new(pos + wob + Vector3.new(0, 3 + (i - 1) * 5.5, 0)) * CFrame.Angles(0, spin + i, math.pi / 2)
+			end
+			hitNear(pos, 7, "Tornado", stage)
+		end
+		for _, ring in ipairs(rings) do TweenService:Create(ring, TweenInfo.new(0.5), {Transparency = 1}):Play() end
+		Debris:AddItem(m, 0.6)
+	end
+
+	-- SANDSTORM: "Wind!" warning, then a strong gust pushes everyone sideways
+	function H.Sandstorm(stage)
+		local dir = Vector3.new(rng:NextNumber() < 0.5 and -1 or 1, 0, rng:NextNumber(-0.3, 0.3)).Unit
+		local list = API.playersInStage(stage, 10)
+		for _, plr in ipairs(list) do
+			Ctx.notify(plr, "🌬️ Sandstorm coming! Hold on!", "hint")
+			FxEvent:FireClient(plr, "Sound", "Wind")
+		end
+		task.wait(2)
+		for _, plr in ipairs(API.playersInStage(stage, 10)) do FxEvent:FireClient(plr, "Wind", dir * 28, 3.5) end
+	end
+
+	-- BLACK HOLE: a purple swirl grows, then pulls everyone close toward it
+	function H.BlackHole(stage, target, chasePlr)
+		local pos = target and (target + Vector3.new(rng:NextNumber(-20, 20), 0, -35)) or randomPoint(stage)
+		pos = Vector3.new(math.clamp(pos.X, -HW + 10, HW - 10), 0, pos.Z)
+		local core = part({Name = "BlackHole", Shape = Enum.PartType.Ball, Size = Vector3.new(1, 1, 1), Color = Color3.fromRGB(10, 0, 20), Material = Enum.Material.SmoothPlastic,
+			CFrame = CFrame.new(pos + Vector3.new(0, 6, 0))})
+		local halo = part({Name = "BlackHoleRing", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 2, 2), Color = Color3.fromRGB(170, 90, 255), Material = Enum.Material.Neon, Transparency = 0.3,
+			CFrame = CFrame.new(pos + Vector3.new(0, 6, 0)) * CFrame.Angles(0, 0, math.pi / 2)})
+		TweenService:Create(core, TweenInfo.new(2.2), {Size = Vector3.new(8, 8, 8)}):Play()
+		TweenService:Create(halo, TweenInfo.new(2.2), {Size = Vector3.new(0.4, 16, 16)}):Play()
+		stageSound(stage, "Void")
+		task.wait(2.2)
+		local life = chasePlr and 9 or 10
+		local t0 = os.clock()
+		local spin = 0
+		local lastPull = 0
+		while os.clock() - t0 < life do
+			local dt = task.wait()
+			if chasePlr then
+				local r = rootOf(chasePlr)
+				if not r or r.Position.Z > Config.SafeZoneZ or not (Ctx.isChased and Ctx.isChased(chasePlr)) then break end
+				local to = (Vector3.new(r.Position.X, 0, r.Position.Z) - pos)
+				if to.Magnitude > 0.1 then pos += to.Unit * math.min(to.Magnitude, stage.ChaseSpeed * 0.9 * dt) end
+			else
+				pos += Vector3.new(math.sin(os.clock()) * 4 * dt, 0, 3 * dt)
+			end
+			spin += dt * 3
+			core.CFrame = CFrame.new(pos + Vector3.new(0, 6, 0))
+			halo.CFrame = CFrame.new(pos + Vector3.new(0, 6, 0)) * CFrame.Angles(spin, 0, math.pi / 2)
+			if os.clock() - lastPull > 0.5 then
+				lastPull = os.clock()
+				for _, plr in ipairs(API.playersInStage(stage, 30)) do
+					local r = rootOf(plr)
+					if r and (r.Position - pos).Magnitude < 45 then FxEvent:FireClient(plr, "Pull", pos, 0.6, 22) end
+				end
+			end
+			hitNear(pos, 6, "BlackHole", stage)
+		end
+		TweenService:Create(core, TweenInfo.new(0.5), {Size = Vector3.new(0.5, 0.5, 0.5)}):Play()
+		TweenService:Create(halo, TweenInfo.new(0.5), {Size = Vector3.new(0.4, 0.5, 0.5), Transparency = 1}):Play()
+		Debris:AddItem(core, 0.6)
+		Debris:AddItem(halo, 0.6)
+	end
+
+	API.Kinds = H
+
+	-- aim one of this stage's disasters at a player (the chase)
+	function API.attack(stage, plr)
+		local r = rootOf(plr)
+		if not r then return end
+		local kind = stage.Disasters[1]
+		if kind == "Sandstorm" then kind = "Tornado" end
+		local fn = H[kind]
+		if not fn then return end
+		-- aim a little ahead of where they're running
+		local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+		local lead = (kind == "Meteor" and 1.25) or (kind == "Lightning" and 1.0) or (kind == "Icicles" and 1.1) or 0
+		local target = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * lead
+		target = Vector3.new(math.clamp(target.X, -HW + 3, HW - 3), 0, target.Z)
+		task.spawn(fn, stage, target, plr)
+		return kind
+	end
+
+	-- ===================== THE CHASER =====================
+	-- Disasters only happen when someone grabs an egg. Then that stage's
+	-- disaster appears behind them, a big red "!" pops up over it, and after
+	-- a short wind-up it chases them until they cross the SAFE ZONE line.
+	-- Ground chasers (boulder, tornado, black hole) catch you by touching you;
+	-- sky chasers (meteor storm, blizzard, thundercloud) fly after you and
+	-- drop their attacks (with warning circles) where you're running.
+	local SKY = {Meteor = true, Icicles = true, Lightning = true}
+	local SKY_LOOK = {
+		Meteor = {Color3.fromRGB(70, 40, 35), Color3.fromRGB(255, 110, 40)},
+		Icicles = {Color3.fromRGB(215, 235, 250), Color3.fromRGB(150, 210, 255)},
+		Lightning = {Color3.fromRGB(70, 74, 92), Color3.fromRGB(255, 240, 120)},
+	}
+	local ATTACK_EVERY = {Icicles = 1.15, Meteor = 1.35, Lightning = 1.2}
+
+	local function alertGui(adornee, offset)
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "SpottedAlert"
+		bb.Size = UDim2.fromOffset(0, 0)
+		bb.StudsOffsetWorldSpace = offset
+		bb.AlwaysOnTop = true
+		bb.LightInfluence = 0
+		bb.MaxDistance = 400
+		bb.Adornee = adornee
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.Text = "!"
+		l.TextColor3 = Color3.fromRGB(255, 45, 45)
+		local st = Instance.new("UIStroke")
+		st.Thickness = 5
+		st.Color = Color3.new(1, 1, 1)
+		st.Parent = l
+		l.Parent = bb
+		bb.Parent = adornee
+		TweenService:Create(bb, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.fromOffset(90, 110)}):Play()
+		return bb
+	end
+
+	local function makeBoulder()
+		local m = Instance.new("Model")
+		m.Name = "ChaserBoulder"
+		local r = 5.5
+		local core = part({Name = "Core", Shape = Enum.PartType.Ball, Size = Vector3.new(r * 2, r * 2, r * 2), Color = Color3.fromRGB(128, 118, 108), Material = Enum.Material.Slate, Parent = m, CastShadow = true})
+		local bits = {}
+		for k = 1, 7 do
+			local dir = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)).Unit
+			local s = rng:NextNumber(2.4, 3.6)
+			table.insert(bits, {part({Name = "Chunk", Size = Vector3.new(s, s * 0.8, s), Color = Color3.fromRGB(100, 92, 84), Material = Enum.Material.Slate, Parent = m}),
+				CFrame.new(dir * (r - 0.6)) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)})
+		end
+		m.PrimaryPart = core
+		m.Parent = folder
+		return m, core, r, function(cf)
+			core.CFrame = cf
+			for _, b in ipairs(bits) do b[1].CFrame = cf * b[2] end
+		end
+	end
+
+	local function makeCloud(kind)
+		local look = SKY_LOOK[kind]
+		local m = Instance.new("Model")
+		m.Name = "Chaser" .. kind
+		local puffs = {}
+		for k = 1, 9 do
+			local s = rng:NextNumber(9, 15)
+			local off = Vector3.new(rng:NextNumber(-11, 11), rng:NextNumber(-2, 3), rng:NextNumber(-8, 8))
+			table.insert(puffs, {part({Name = "Puff", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 0.8, s), Color = look[1], Material = Enum.Material.SmoothPlastic, Parent = m}), off})
+		end
+		local glow = part({Name = "Glow", Shape = Enum.PartType.Ball, Size = Vector3.new(10, 6, 10), Color = look[2], Material = Enum.Material.Neon, Transparency = 0.35, Parent = m})
+		table.insert(puffs, {glow, Vector3.new(0, -3.5, 0)})
+		if kind == "Meteor" then
+			local f = Instance.new("Fire")
+			f.Size, f.Heat, f.Color, f.SecondaryColor = 14, 4, Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 60, 20)
+			f.Parent = glow
+		elseif kind == "Icicles" then
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			pe.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			pe.Size = NumberSequence.new(0.6)
+			pe.Rate = 30
+			pe.Lifetime = NumberRange.new(1.5)
+			pe.Speed = NumberRange.new(10)
+			pe.EmissionDirection = Enum.NormalId.Bottom
+			pe.SpreadAngle = Vector2.new(30, 30)
+			pe.Parent = glow
+		end
+		m.PrimaryPart = glow
+		m.Parent = folder
+		return m, glow, function(pos, t)
+			for k, p in ipairs(puffs) do
+				local bob = Vector3.new(0, math.sin(t * 1.7 + k) * 0.8, 0)
+				p[1].CFrame = CFrame.new(pos + p[2] + bob)
+			end
+		end
+	end
+
+	function API.chase(stage, plr, fromPos)
+		local kind = stage.Disasters[1]
+		if kind == "Sandstorm" then kind = "Tornado" end
+		local handle = {Alive = true}
+		function handle.Stop() handle.Alive = false end
+		local r0 = rootOf(plr)
+		if not r0 then return handle end
+		-- appear behind the player (deeper in the stage)
+		local start = Vector3.new(math.clamp(fromPos.X + rng:NextNumber(-8, 8), -HW + 8, HW - 8), 0, math.max(stage.Z1 + 6, fromPos.Z - 28))
+		local walk = Config.WalkSpeedFor(stage.Speed)
+		task.spawn(function()
+			local pos = start
+			local model, anchorPart, radius, place, spin
+			local sky = SKY[kind]
+			local height = sky and 34 or 0
+			if kind == "Boulder" then
+				local m, core, r, pl = makeBoulder()
+				model, anchorPart, radius, place = m, core, r, pl
+				place(CFrame.new(pos + Vector3.new(0, r, 0)))
+			elseif kind == "Tornado" then
+				local m, rings = makeTornado(pos)
+				model, radius = m, 7
+				anchorPart = rings[3]
+				place = function(p, t)
+					for k, ring in ipairs(rings) do
+						local wob = Vector3.new(math.sin(t * 6 + k) * k * 0.5, 0, math.cos(t * 5 + k) * k * 0.5)
+						ring.CFrame = CFrame.new(p + wob + Vector3.new(0, 3 + (k - 1) * 5.5, 0)) * CFrame.Angles(0, t * 9 + k, math.pi / 2)
+					end
+				end
+				place(pos, 0)
+			elseif kind == "BlackHole" then
+				local m = Instance.new("Model")
+				m.Name = "ChaserBlackHole"
+				local core = part({Name = "BlackHole", Shape = Enum.PartType.Ball, Size = Vector3.new(9, 9, 9), Color = Color3.fromRGB(10, 0, 20), Material = Enum.Material.SmoothPlastic, Parent = m})
+				local halo = part({Name = "Ring", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.5, 18, 18), Color = Color3.fromRGB(170, 90, 255), Material = Enum.Material.Neon, Transparency = 0.3, Parent = m})
+				m.Parent = folder
+				model, anchorPart, radius = m, core, 6.5
+				place = function(p, t)
+					core.CFrame = CFrame.new(p + Vector3.new(0, 7, 0))
+					halo.CFrame = CFrame.new(p + Vector3.new(0, 7, 0)) * CFrame.Angles(t * 2, 0, math.pi / 2)
+				end
+				place(pos, 0)
+			else
+				local m, glow, pl = makeCloud(kind)
+				model, anchorPart, place = m, glow, function(p, t) pl(p + Vector3.new(0, height, 0), t) end
+				place(pos, 0)
+			end
+			-- SPOTTED! the "!" pops up and the disaster winds up
+			FxEvent:FireClient(plr, "Sound", "Announce")
+			FxEvent:FireClient(plr, "Spotted", anchorPart, sky and 10 or (radius or 6) + 4)
+			stageSound(stage, kind == "Meteor" and "Fire" or kind == "Lightning" and "Thunder" or kind == "Icicles" and "Wind" or kind == "Tornado" and "Tornado" or kind == "BlackHole" and "Void" or "Rumble")
+			local t0 = os.clock()
+			while os.clock() - t0 < 1.9 and handle.Alive do
+				local t = os.clock() - t0
+				local shake = Vector3.new(math.sin(t * 40) * 0.5, 0, math.cos(t * 37) * 0.5)
+				if kind == "Boulder" then place(CFrame.new(pos + shake + Vector3.new(0, radius, 0))) else place(pos + shake, t) end
+				task.wait()
+			end
+			-- the chase
+			local ang, nextAttack, tStart = 0, os.clock() + 0.3, os.clock()
+			while handle.Alive do
+				local dt = task.wait()
+				local r = rootOf(plr)
+				if not r or not plr.Parent or r.Position.Z > Config.SafeZoneZ then break end
+				local goal = Vector3.new(r.Position.X, 0, r.Position.Z)
+				local to = goal - pos
+				local dist = to.Magnitude
+				-- ramps up over a few seconds; a bit faster when far behind (stays tense)
+				local ramp = math.clamp((os.clock() - tStart) / 5, 0, 1)
+				local speed = walk * (0.8 + 0.15 * ramp) * (dist > 70 and 1.35 or 1) * (sky and 1.15 or 1)
+				if sky then
+					-- stay slightly behind the player, overhead
+					goal = goal + Vector3.new(0, 0, 14)
+					to = goal - pos
+				end
+				if to.Magnitude > 0.1 then
+					local step = to.Unit * math.min(to.Magnitude, speed * dt)
+					pos += step
+					ang -= step.Magnitude / (radius or 5)
+				end
+				local t = os.clock() - tStart
+				if kind == "Boulder" then
+					local dir = to.Magnitude > 0.1 and to.Unit or Vector3.new(0, 0, 1)
+					local axis = dir:Cross(Vector3.yAxis)
+					place(CFrame.new(pos + Vector3.new(0, radius, 0)) * CFrame.fromAxisAngle(axis.Magnitude > 0 and axis.Unit or Vector3.xAxis, -ang))
+				else
+					place(pos, t)
+				end
+				if sky then
+					if os.clock() >= nextAttack then
+						nextAttack = os.clock() + ATTACK_EVERY[kind] / (1 + 0.08 * (stage.Index - 1))
+						local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+						local lead = (kind == "Meteor" and 1.25) or (kind == "Lightning" and 1.0) or 1.1
+						local target = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * lead
+						target = Vector3.new(math.clamp(target.X, -HW + 3, HW - 3), 0, math.min(target.Z, Config.SafeZoneZ - 4))
+						task.spawn(H[kind], stage, target)
+					end
+				else
+					if kind == "BlackHole" and dist < 45 and math.floor(t * 2) ~= math.floor((t - dt) * 2) then
+						FxEvent:FireClient(plr, "Pull", pos, 0.6, 18)
+					end
+					hitNear(pos, (radius or 6) + 1.5, kind, stage)
+				end
+			end
+			-- gone: shrink and fade away
+			if model then
+				for _, p in ipairs(model:GetDescendants()) do
+					if p:IsA("BasePart") then TweenService:Create(p, TweenInfo.new(0.6), {Transparency = 1}):Play() end
+				end
+				Debris:AddItem(model, 0.7)
+			end
+		end)
+		return handle
+	end
+
+	return API
+end

@@ -96,10 +96,6 @@ return function(Ctx)
 		m:SetAttribute("EggId", e.Id)
 		local pos = pen.Center + Vector3.new(e.X, 0, e.Z)
 		local size = Config.EggSizes[e.Size] or Config.EggSizes.Small
-		local nest = Assets.Nest:Clone()
-		nest:ScaleTo((0.55 + size.Scale * 0.25) * (e.Growth or 1) ^ 0.3)
-		nest:PivotTo(CFrame.new(pos))
-		nest.Parent = m
 		local grow = e.Growth or 1
 		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * grow ^ 0.3) -- grown eggs are bigger (x25 growth = ~2.6x size)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))

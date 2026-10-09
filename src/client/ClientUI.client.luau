@@ -5823,22 +5823,6 @@ end)();
 		Parent = gui,
 	})
 	local runScale = new("UIScale", { Parent = run })
-	local drop = button3D({
-		Name = "DropButton",
-		Size = UDim2.fromOffset(170, 70),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -104),
-		Color = Color3.fromRGB(220, 50, 50),
-		Text = "🗑️ Drop",
-		Parent = gui,
-		Radius = 14,
-		OnClick = function()
-			if DropEvent then
-				DropEvent:FireServer()
-			end
-		end,
-	})
-	drop.Base.Visible = false
 	local big = label({
 		Size = UDim2.fromOffset(700, 120),
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -5879,7 +5863,7 @@ end)();
 		run.Size = UDim2.fromOffset(420, 90)
 		run.Position = UDim2.new(0.5, 0, 0, 70)
 		runSub.Position = UDim2.new(0.5, 0, 0, 158)
-		vig.Visible, run.Visible, runSub.Visible, drop.Base.Visible = on, on, on, on
+		vig.Visible, run.Visible, runSub.Visible = on, on, on
 	end
 	local function refreshChase()
 		setChase(player:GetAttribute("Chased") == true and not player:GetAttribute("SpottedCam"))
@@ -6047,8 +6031,7 @@ end)();
 end)();
 
 -- =====================================================================
--- PLACE an egg: pick it in the hotbar, then the big Place button (or click
--- your pen floor on a computer)
+-- PLACE an egg: pick it in the hotbar, then click / tap anywhere on your pen floor
 -- =====================================================================
 (function()
 	local PlaceFn = Remotes:WaitForChild("PlaceEgg", 20)
@@ -6081,20 +6064,6 @@ end)();
 			toast(msg, "warn")
 		end
 	end
-	local btn = button3D({
-		Name = "PlaceButton",
-		Size = UDim2.fromOffset(190, 70),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -104),
-		Color = Color3.fromRGB(60, 200, 90),
-		Text = "🥚 Place",
-		Parent = gui,
-		Radius = 14,
-		OnClick = function()
-			place(nil)
-		end,
-	})
-	btn.Base.Visible = false
 	local hint = label({
 		Size = UDim2.fromOffset(460, 26),
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -6107,26 +6076,46 @@ end)();
 	RunService.Heartbeat:Connect(function()
 		local show = selectedEgg ~= nil and player:GetAttribute("Chased") ~= true
 		local here = show and inMyPen()
-		btn.Base.Visible = here == true
-		hint.Visible = show and not here
-		hint.Text = "🏠 Go to your pen to place this egg"
+		hint.Visible = show
+		hint.Text = here and "👆 Tap your pen floor to place the egg" or "🏠 Go to your pen to place this egg"
 	end)
-	-- computer: click on your pen floor
-	local mouse = player:GetMouse()
-	mouse.Button1Down:Connect(function()
-		if not selectedEgg or UserInputService.TouchEnabled then
+	-- click (computer) or tap (phone) anywhere on YOUR pen floor: the egg goes right there.
+	-- (mouse positions are viewport points, touch positions are screen points below the top bar)
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Exclude
+	local function tryPlaceAt(screen: Vector2, isTouch: boolean)
+		if not selectedEgg or player:GetAttribute("Chased") == true then
 			return
 		end
 		local pen = myPen()
 		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
-		if not (c and s) then
+		if not (c and s) or not inMyPen() then
 			return
 		end
-		local hit = mouse.Hit.Position
-		local rel = hit - c
+		local cam = workspace.CurrentCamera
+		local r = if isTouch
+			then cam:ScreenPointToRay(screen.X, screen.Y)
+			else cam:ViewportPointToRay(screen.X, screen.Y)
+		ray.FilterDescendantsInstances = { player.Character :: Instance }
+		local hit = workspace:Raycast(r.Origin, r.Direction * 500, ray)
+		if not hit then
+			return
+		end
+		local pos = hit.Position
+		local rel = pos - c
 		local sz = pen:GetAttribute("SizeZ") or s
-		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and hit.Y < 3 and inMyPen() then
-			place(hit)
+		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
+			place(pos)
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input, gp)
+		if not gp and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			tryPlaceAt(UserInputService:GetMouseLocation(), false)
+		end
+	end)
+	UserInputService.TouchTap:Connect(function(points, gp)
+		if not gp and points[1] then
+			tryPlaceAt(points[1], true)
 		end
 	end)
 end)()

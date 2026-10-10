@@ -2621,6 +2621,25 @@ do
 			SpreadAngle = Vector2.new(4, 4),
 			Acceleration = Vector3.new(6, 0, 0), -- a little wind
 		}),
+		Frozen = emitter({
+			Name = "Snow",
+			Color = ColorSequence.new(Color3.new(1, 1, 1)),
+			LightEmission = 0.2,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.1, 0.05),
+				NumberSequenceKeypoint.new(0.85, 0.1),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.3) }),
+			Speed = NumberRange.new(5, 9),
+			Lifetime = NumberRange.new(5, 7),
+			Rate = 380,
+			SpreadAngle = Vector2.new(30, 30),
+			Acceleration = Vector3.new(2, -1, 0), -- drifting gently sideways
+			RotSpeed = NumberRange.new(-60, 60),
+			Rotation = NumberRange.new(0, 360),
+		}),
 		Volcano = emitter({
 			Name = "Embers",
 			Color = ColorSequence.new({

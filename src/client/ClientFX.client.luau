@@ -374,6 +374,34 @@ player.CharacterAdded:Connect(function(char)
 end)
 
 -- =====================================================================
+-- SPAWN CAMERA: the server moves you to your treadmill facing the stages right after you spawn;
+-- put the camera behind you so you look down the stages too (not back at the pens)
+-- =====================================================================
+local function cameraBehind(char)
+	local root = char:WaitForChild("HumanoidRootPart", 10)
+	if not root then
+		return
+	end
+	local start = root.Position
+	local t0 = os.clock()
+	-- wait for the server's move (or give up after 2 s)
+	while (root.Position - start).Magnitude < 1 and os.clock() - t0 < 2 do
+		task.wait(0.05)
+	end
+	task.wait(0.05)
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.1 then
+		return
+	end
+	look = look.Unit
+	camera.CFrame = CFrame.lookAt(root.Position - look * 14 + Vector3.new(0, 7, 0), root.Position + look * 12)
+end
+player.CharacterAdded:Connect(cameraBehind)
+if player.Character then
+	task.spawn(cameraBehind, player.Character)
+end
+
+-- =====================================================================
 -- EGG PLACE + EGG HATCH (in the world, everyone nearby sees them)
 --   EggPlace: the egg flies from your hands to the spot, lands with a squash + dust puff
 --   EggHatch: the egg wobbles harder and harder, glows its pet's rarity colour, cracks,

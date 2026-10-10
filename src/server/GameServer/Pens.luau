@@ -501,8 +501,10 @@ return function(Ctx)
 			end
 			return CFrame.lookAt(sp, c)
 		end
+		-- owner: you appear just outside your gate (as before), facing the stages (-Z)
 		if pen and pen.Spawn then
-			return pen.Spawn + Vector3.new(math.random() * 3 - 1.5, 0, math.random() * 2 - 1)
+			local pos = pen.Spawn.Position + Vector3.new(math.random() * 3 - 1.5, 0, math.random() * 2 - 1)
+			return CFrame.lookAt(pos, pos + Vector3.new(0, 0, -10))
 		end
 		return CFrame.new(Ctx.HUB_SPAWN)
 	end

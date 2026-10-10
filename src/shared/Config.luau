@@ -1356,7 +1356,7 @@ Config.Sounds = {
 	Reveal = { Id = "rbxassetid://1839881844", Volume = 0.6 }, -- Spinning Around (b)
 	RevealRare = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (was Born To Be Great - owner: too harsh)
 	Reward = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (CoreKit): claims / gifts
-	Error = { Id = "rbxasset://sounds/ouch.ogg", Volume = 0.3 },
+	Error = { Id = "rbxassetid://87519554692663", Volume = 0.4 }, -- ui-simple-negative-error (was the Roblox "ouch")
 	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1 },
 	Thunder = { Id = "rbxassetid://9116282646", Volume = 1 }, -- Lightning Strike Sharp Hissing Crack 3
 	Rumble = { Id = "rbxassetid://9112775165", Volume = 1 }, -- Earthquake Rumble 1

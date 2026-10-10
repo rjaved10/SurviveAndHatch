@@ -104,7 +104,7 @@ def is_eye(fi, p):
 
 def _median_lum():
     ls = []
-    for f in base.faces[:: max(1, len(base.faces) // 400)]:
+    for f in list(base.faces)[:: max(1, len(base.faces) // 400)]:
         c = texel(f.index, f.calc_center_median())
         if c:
             ls.append(0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2])

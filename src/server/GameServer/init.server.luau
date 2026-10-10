@@ -2225,7 +2225,7 @@ do
 				:FilterStringAsync(text, admin.UserId)
 				:GetNonChatStringForBroadcastAsync()
 		end)
-		AnnounceEvent:FireAllClients(ok and filtered or text, admin.DisplayName)
+		AnnounceEvent:FireAllClients(ok and filtered or text, admin.DisplayName, true) -- true = admin: blue tick
 		return true, "Announced!"
 	end
 	function cmds.CashEvent(admin, mult, minutes)

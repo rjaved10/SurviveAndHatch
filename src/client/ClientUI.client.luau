@@ -4762,13 +4762,14 @@ end)();
 		end
 	end
 	if AnnounceEvent then
-		AnnounceEvent.OnClientEvent:Connect(function(text, from)
+		AnnounceEvent.OnClientEvent:Connect(function(text, from, isAdmin)
 			if player:GetAttribute("Match") and string.find(string.upper(tostring(text)), "SECRET EGG") then
 				return
 			end
 			annToken += 1
 			local my = annToken
 			annFrom.Text = tostring(from or "Survive & Hatch")
+			tickHolder.Visible = isAdmin == true -- the blue tick is only for admin announcements
 			annText.Text = ": " .. tostring(text)
 			annFade(0)
 			ann.Visible = true

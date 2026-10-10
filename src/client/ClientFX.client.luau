@@ -2455,43 +2455,45 @@ task.spawn(function()
 end)
 
 -- =====================================================================
--- SNORING GUARDIANS: a looping 3D snore from every guardian while it's asleep (stops when it wakes)
+-- SLEEPING GUARDIANS BREATHE: a deep, quiet beast breath every few seconds from each sleeping guardian
+-- (3D: you only hear it close by; stops the moment it wakes)
 -- =====================================================================
 task.spawn(function()
 	local stages = workspace:WaitForChild("Stages", 30)
 	if not stages then
 		return
 	end
-	local snores = {}
+	local breaths = {}
 	local function attach(g)
 		local root = g.PrimaryPart or g:FindFirstChild("Root")
-		if not root or snores[g] then
+		if not root or breaths[g] then
 			return
 		end
 		local s = Instance.new("Sound")
-		s.Name = "Snore"
-		s.SoundId = "rbxassetid://72969831580223" -- Cartoon snoring
-		s.Looped = true
-		s.Volume = 0.7
+		s.Name = "SleepBreath"
+		s.SoundId = "rbxassetid://9113972977" -- Creature Growls Lion 5: deep quiet breathy rumble (Pro Sound Effects)
+		s.Volume = 0.55
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.RollOffMinDistance = 12
-		s.RollOffMaxDistance = 90
-		s.PlaybackSpeed = 0.9 + math.random() * 0.2 -- each guardian snores a little differently
+		s.RollOffMinDistance = 10
+		s.RollOffMaxDistance = 70
 		s.Parent = root
-		snores[g] = s
-		local function upd()
-			local asleep = g:GetAttribute("Asleep") ~= false
-			if asleep and SoundFX.SfxOn then
-				if not s.IsPlaying then
-					s.TimePosition = math.random() * 4
-					s:Play()
-				end
-			else
+		breaths[g] = s
+		g:GetAttributeChangedSignal("Asleep"):Connect(function()
+			if g:GetAttribute("Asleep") == false then
 				s:Stop()
 			end
-		end
-		g:GetAttributeChangedSignal("Asleep"):Connect(upd)
-		upd()
+		end)
+		task.spawn(function()
+			task.wait(math.random() * 3) -- not all in sync
+			while g.Parent do
+				if g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn then
+					s.PlaybackSpeed = 0.72 + math.random() * 0.08 -- deeper = bigger, sleepier
+					s:Play()
+				end
+				task.wait(3.6 + math.random() * 1.2)
+			end
+			breaths[g] = nil
+		end)
 	end
 	while true do
 		for _, sf in ipairs(stages:GetChildren()) do
@@ -2500,17 +2502,7 @@ task.spawn(function()
 				attach(g)
 			end
 		end
-		-- the sound setting can be switched off any time
-		for g, s in pairs(snores) do
-			if not g.Parent then
-				snores[g] = nil
-			elseif not SoundFX.SfxOn and s.IsPlaying then
-				s:Stop()
-			elseif SoundFX.SfxOn and not s.IsPlaying and g:GetAttribute("Asleep") ~= false then
-				s:Play()
-			end
-		end
-		task.wait(2)
+		task.wait(3)
 	end
 end)
 

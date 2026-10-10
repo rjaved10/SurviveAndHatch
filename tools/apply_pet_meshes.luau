@@ -37,6 +37,9 @@ for petName, id in pairs(CFG.meshes) do
 	for _, old in ipairs(pet:GetChildren()) do
 		if old:IsA("MeshPart") then
 			local new = src:FindFirstChild(old.Name, true)
+			if not new and old.Name == "Body" then -- single-mesh pets (slimes) export under the pet name
+				new = src:FindFirstChild(petName, true)
+			end
 			if new and new:IsA("MeshPart") then
 				local mp = new:Clone()
 				for _, ch in ipairs(mp:GetChildren()) do
@@ -48,7 +51,8 @@ for petName, id in pairs(CFG.meshes) do
 				mp.TextureID = old.TextureID
 				mp.Color = old.Color
 				mp.Material = old.Material
-				mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = old.Anchored, old.CanCollide, old.CanQuery, old.CanTouch
+				mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch =
+					old.Anchored, old.CanCollide, old.CanQuery, old.CanTouch
 				mp.CastShadow, mp.Massless = old.CastShadow, old.Massless
 				for k, v in pairs(old:GetAttributes()) do
 					mp:SetAttribute(k, v)

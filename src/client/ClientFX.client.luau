@@ -1244,7 +1244,7 @@ end)
 -- =====================================================================
 -- Music follows the game phase
 -- =====================================================================
--- hub = happy, stages = adventure, a disaster chasing you = chase music
+-- hub = happy, each stage = its own track, a disaster chasing you = chase music
 local function updateMusic()
 	if player:GetAttribute("Chased") then
 		SoundFX.Music("ChaseMusic", 0.4)
@@ -1252,7 +1252,10 @@ local function updateMusic()
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root and root.Position.Z < Config.SafeZoneZ then
-		SoundFX.Music("StageMusic")
+		-- the stage you're in plays its own track (falls back to the general stage music)
+		local st = Config.StageAt(root.Position.Z)
+		local key = st and ("Music" .. st.Key)
+		SoundFX.Music((key and Config.Sounds[key]) and key or "StageMusic")
 	else
 		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" })
 	end

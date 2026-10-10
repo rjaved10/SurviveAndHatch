@@ -631,7 +631,14 @@ return function(Ctx)
 	--   Extra = a big one every ExtraEvery s, Gust = a sandstorm gust every Gust s
 	local STORM = {
 		Meadow = { Name = "🪨 AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
-		Desert = { Name = "🌪️ SANDSTORM!", Ambient = { "Tornado" }, Gap = 3, Gust = 7 },
+		Desert = {
+			Name = "🌪️ SANDSTORM!",
+			Ambient = { "Tornado" },
+			Gap = 3,
+			Gust = 7,
+			Aim = "Tornado",
+			AimEvery = 2.6,
+		},
 		Frozen = { Name = "🧊 BLIZZARD!", Ambient = { "Icicles" }, Gap = 0.4, Aim = "Icicles", AimEvery = 1.3 },
 		Volcano = {
 			Name = "🌋 ERUPTION!",
@@ -659,10 +666,36 @@ return function(Ctx)
 			ExtraEvery = 11,
 		},
 	}
-	local LEAD = { Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0 }
+	-- (a tornado forms ~35 studs back from its target, so aiming it 1.6 s ahead drops it in your path)
+	local LEAD = { Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0, Tornado = 1.6 }
 	local storming = {}
+	-- THE WAVE: steal an egg and the disaster erupts out of that nest and rolls after you toward the
+	-- safe zone at the stage's chase pace (Config.ChaseWalk: just under its recommended run speed).
+	-- Strikes land along the wave; if it reaches you, you're caught. Faster than recommended = you
+	-- pull away; slower = it swallows you. [plr] = { Z = the wave's front, T0, Stage }
+	local frontOf = {}
+	local WAVE_HEAD_START = 16 -- studs behind you when the summon lets you go
+	local WAVE_REACT = 0.35 -- seconds before it starts rolling (time to react)
+	function API.frontOf(plr)
+		local f = frontOf[plr]
+		return f and f.Z or nil
+	end
 	local function carrying(plr)
 		return Ctx.isCarrying ~= nil and Ctx.isCarrying(plr)
+	end
+	local function chased(stage)
+		local list = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = rootOf(plr)
+			local f = frontOf[plr]
+			if r and carrying(plr) and r.Position.Z < Config.SafeZoneZ then
+				local inStage = r.Position.Z <= stage.Z0 + 4 and r.Position.Z >= stage.Z1 - 4
+				if (f and f.Stage == stage.Key) or (inStage and not f) then
+					table.insert(list, plr)
+				end
+			end
+		end
+		return list
 	end
 	function API.stormActive(stage)
 		if workspace:GetAttribute("Resetting") then
@@ -671,12 +704,7 @@ return function(Ctx)
 		if workspace:GetAttribute("Forecast") == stage.Key then
 			return true
 		end
-		for _, plr in ipairs(API.playersInStage(stage, 4)) do
-			if carrying(plr) then
-				return true
-			end
-		end
-		return false
+		return #chased(stage) > 0
 	end
 	function API.isStorming(stage)
 		return storming[stage.Key] == true
@@ -696,13 +724,48 @@ return function(Ctx)
 				end
 			end
 			local mult = 1 + 0.06 * (stage.Index - 1)
+			local key = stage.Key
 			local now0 = os.clock()
 			local nextAmb, nextExtra, nextGust = now0, now0 + (cfg.ExtraEvery or 0) * 0.4, now0 + 2
 			local nextAim = {}
 			local calm = 0
 			while true do
-				local dt = task.wait(0.1)
+				local dt = task.wait(0.05)
 				local now = os.clock()
+				-- move every carrier's wave; it catches whoever it reaches
+				local waves = {}
+				local hunted = chased(stage)
+				for plr, f in pairs(frontOf) do
+					if f.Stage == key and not table.find(hunted, plr) then
+						frontOf[plr] = nil -- home safe / dropped it / caught
+					end
+				end
+				for _, plr in ipairs(hunted) do
+					local r = rootOf(plr)
+					if r then
+						local f = frontOf[plr]
+						if not f or f.Stage ~= key then
+							-- it bursts out of the nest you just robbed
+							f = { Z = r.Position.Z - 6, T0 = now, Stage = key }
+							frontOf[plr] = f
+							burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
+						end
+						if plr:GetAttribute("SummonFrozen") then
+							-- you're frozen watching the summon: the wave waits at the nest, a short
+							-- head start behind you, and starts rolling when you're free to run
+							f.Z = math.min(f.Z, r.Position.Z - WAVE_HEAD_START)
+							f.T0 = now + WAVE_REACT
+						else
+							local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
+							local speed = Config.ChaseWalk(stage, carry) * math.clamp((now - f.T0) / 0.6, 0, 1)
+							f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2)
+							if f.Z >= r.Position.Z - 2 then
+								hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)
+							end
+							table.insert(waves, f)
+						end
+					end
+				end
 				if API.stormActive(stage) then
 					calm = 0
 				else
@@ -712,8 +775,18 @@ return function(Ctx)
 					end
 				end
 				if now >= nextAmb then
-					nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
-					task.spawn(H[cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]], stage)
+					local kind = cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]
+					if #waves > 0 then
+						-- strikes pile up along the wave (just behind and around its front)
+						nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
+						local f = waves[rng:NextInteger(1, #waves)]
+						local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
+						task.spawn(H[kind], stage, Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, z))
+					else
+						-- (a forecast with nobody carrying: the whole stage)
+						nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
+						task.spawn(H[kind], stage)
+					end
 				end
 				if cfg.Extra and now >= nextExtra then
 					nextExtra = now + cfg.ExtraEvery
@@ -724,9 +797,16 @@ return function(Ctx)
 					task.spawn(H.Sandstorm, stage)
 				end
 				if cfg.Aim then
-					for _, plr in ipairs(API.playersInStage(stage, 4)) do
+					for _, plr in ipairs(hunted) do
 						local r = rootOf(plr)
-						if r and carrying(plr) then
+						local f = frontOf[plr]
+						-- aimed strikes only while the wave is close behind you (it's hunting you)
+						if
+							r
+							and carrying(plr)
+							and not plr:GetAttribute("SummonFrozen")
+							and (not f or r.Position.Z - f.Z < 70)
+						then
 							if not nextAim[plr] then
 								nextAim[plr] = now + 1 -- a moment to start running
 							elseif now >= nextAim[plr] then

@@ -680,6 +680,10 @@ return function(Ctx)
 		local from = r and r.Position or g.Home
 		local z = math.max(from.Z - HEAD_START - d.Radius, d.Stage.Z1 + d.Radius + 4)
 		local now = os.clock()
+		local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
+		if fz then
+			z = fz -- it bursts out where the wave is (behind you, coming from the nest you robbed)
+		end
 		d.Pos = Vector3.new(math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8), 0, z)
 		d.Face = Vector3.new(0, 0, 1)
 		d.Target = plr
@@ -946,6 +950,9 @@ return function(Ctx)
 			return handle
 		end
 		API.release(plr) -- one chase per thief
+		if Hazards and Hazards.storm then
+			Hazards.storm(stage) -- the wave erupts from this nest right away (the summon plays meanwhile)
+		end
 		FxEvent:FireClient(plr, "Sound", "Announce")
 		freeze(plr, true)
 		local now = os.clock()
@@ -1045,10 +1052,15 @@ return function(Ctx)
 								-- surges/dives are short bursts at 40% strength
 								local speed = Config.ChaseWalk(d.Stage, (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1)
 								speed *= (1 + ((mult or 1) - 1) * 0.4)
-								-- it doesn't hunt you any more: it storms around the stage (the whole
-								-- stage is the disaster now); touching it still catches you
+								-- it leads the WAVE (Hazards.frontOf): right behind you, as fast as the wave;
+								-- with no wave (forecast) it storms around the stage. Touching it catches you.
 								local st = d.Stage
-								if not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
+								local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
+								if fz then
+									d.Roam = Vector3.new(r.Position.X, 0, fz - d.Radius * 0.8) -- its body ends at the front
+									d.RoamUntil = now + 0.2
+									speed *= 2 -- keeps up with the wave front
+								elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
 									local hw = Config.PathHalfWidth - 10
 									local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14
 									d.Roam = Vector3.new(

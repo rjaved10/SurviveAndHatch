@@ -894,8 +894,9 @@ local function luckPct(plr)
 	return (lv.Luck or 0) + (potionOn(d, "Luck") and 50 or 0)
 end
 
-local function rollMutation(plr)
-	local bonus = 1 + luckPct(plr) / 100
+local function rollMutation(plr, sizeKey)
+	local size = Config.EggSizes[sizeKey or "Small"]
+	local bonus = (1 + luckPct(plr) / 100) * (size and size.MutLuck or 1)
 	local r = rng:NextNumber() * 100
 	for i = #Config.MutationOrder, 1, -1 do
 		local key = Config.MutationOrder[i]
@@ -918,9 +919,10 @@ local function rollMutation(plr)
 	return nil
 end
 
-local function rollPet(plr, egg)
+local function rollPet(plr, egg, sizeKey)
 	local lucky = hasPass(plr, "LuckyEggs")
-	local extraLuck = 1 + luckPct(plr) / 100 + (hasPass(plr, "EggLuck") and 0.25 or 0)
+	local size = Config.EggSizes[sizeKey or "Small"]
+	local extraLuck = (1 + luckPct(plr) / 100 + (hasPass(plr, "EggLuck") and 0.25 or 0)) * (size and size.Luck or 1)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
 		local w = p.Chance
@@ -952,13 +954,13 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 	end
 	local names, infos = {}, {}
 	for _ = 1, count do
-		local def = rollPet(plr, egg)
+		local def = rollPet(plr, egg, sizeKey)
 		if #d.Pets >= maxPets(plr) then
 			local refund = math.floor(egg.Price * 0.25)
 			d.Coins += refund
 			notify(plr, "Pet storage full! Got $" .. Format(refund) .. " instead.", "warn")
 		else
-			local mut = rollMutation(plr)
+			local mut = rollMutation(plr, sizeKey)
 			local pet = {
 				Id = d.NextPetId,
 				Name = def.Name,
@@ -1417,6 +1419,7 @@ local HazardsApi = require(script:WaitForChild("Hazards"))(Ctx)
 Ctx.Nests = NestsApi
 Ctx.Hazards = HazardsApi
 Ctx.Guardians = require(script:WaitForChild("Guardians"))(Ctx)
+Ctx.Forecast = require(script:WaitForChild("Forecast"))(Ctx)
 -- Studio only: lets a test script reach the game (e.g. trigger a steal); never set in a live server
 if game:GetService("RunService"):IsStudio() then
 	local hook = Instance.new("BindableFunction")
@@ -2007,6 +2010,19 @@ do
 	end)
 
 	local cmds = {}
+	-- Disaster Forecast: start one now (a stage key, or the next one up) / end the live one
+	function cmds.Forecast(admin, stageKey)
+		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
+		if key and not Config.StageIndex[key] then
+			return false, "No stage called '" .. key .. "'"
+		end
+		Ctx.Forecast.startNow(key)
+		return true, "Forecast starting" .. (key and (" in " .. key) or "") .. "!"
+	end
+	function cmds.ForecastStop()
+		Ctx.Forecast.stop()
+		return true, "Forecast ended"
+	end
 	function cmds.GivePet(admin, who, name, mut, kg)
 		local def = Config.GetPetDef(tostring(name or ""))
 		if not def then

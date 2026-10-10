@@ -5256,6 +5256,19 @@ end)();
 	btn(r8, "Stop Event", RED, function()
 		run("CashEvent", 1, 0)
 	end)
+	section("⛈️ Disaster Forecast: a stage goes LIVE (non-stop disaster + storm eggs)")
+	local r8b = row()
+	btn(r8b, "▶ Next Up", ORANGE, function()
+		run("Forecast", "")
+	end)
+	for _, st in ipairs(Config.Stages) do
+		btn(r8b, st.Name, Color3.fromRGB(90, 100, 170), function()
+			run("Forecast", st.Key)
+		end)
+	end
+	btn(r8b, "■ End It", RED, function()
+		run("ForecastStop")
+	end)
 
 	page("Players", "👤", PURPLE)
 	section("🛡️ Moderate the target")

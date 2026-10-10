@@ -665,6 +665,63 @@ task.spawn(function()
 	end
 end)
 
+-- ---------------------------------------------------------------- bottom-right: Disaster Forecast
+-- (GameServer > Forecast) "⚡ Thunderstorm in 3m 12s" / red + pulsing "LIVE in Storm 4m 10s"
+local fband = new("Frame", {
+	Name = "Forecast",
+	Size = UDim2.fromOffset(330, 44),
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -6, 1, -66),
+	BackgroundColor3 = Color3.fromRGB(10, 10, 16),
+	BackgroundTransparency = 0.45,
+	BorderSizePixel = 0,
+	Parent = root,
+}, {
+	new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.25, 0.4),
+			NumberSequenceKeypoint.new(1, 0.25),
+		}),
+	}),
+})
+local fText = text({
+	Size = UDim2.new(1, -14, 1, -6),
+	Position = UDim2.fromOffset(0, 3),
+	Text = "",
+	TextSize = 26,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = fband,
+}, LABEL_FONT, 2.5)
+local fScale = new("UIScale", { Parent = fband })
+task.spawn(function()
+	while fband.Parent do
+		local now = workspace:GetServerTimeNow()
+		local liveKey = GameState:GetAttribute("Forecast")
+		local nextKey = GameState:GetAttribute("ForecastNext")
+		if liveKey then
+			local st = Config.StageIndex[liveKey]
+			fText.Text = (Config.ForecastNames[liveKey] or "Disaster")
+				.. " LIVE · "
+				.. (st and st.Name or liveKey)
+				.. " "
+				.. fmt((GameState:GetAttribute("ForecastEnds") or now) - now)
+			fText.TextColor3 = Color3.fromRGB(255, 90, 70)
+			fScale.Scale = 1 + 0.04 * math.abs(math.sin(os.clock() * 4))
+		elseif nextKey then
+			fText.Text = (Config.ForecastNames[nextKey] or "Disaster")
+				.. " in "
+				.. fmt((GameState:GetAttribute("ForecastAt") or now) - now)
+			fText.TextColor3 = Color3.new(1, 1, 1)
+			fScale.Scale = 1
+		else
+			fText.Text = ""
+		end
+		fband.Visible = band.Visible and fText.Text ~= ""
+		task.wait(liveKey and 0.05 or 0.25)
+	end
+end)
+
 -- admins: an Admin pill right above the speed counter (same style as Shop / Index), plus F2
 do
 	local holder, face =

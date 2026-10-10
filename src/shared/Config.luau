@@ -1821,6 +1821,23 @@ Config.EggSizes = {
 	Small = { Name = "Small", Scale = 1, KG = 1, Carry = 1, Hatch = 1, Icon = "" },
 	Medium = { Name = "Medium", Scale = 1.4, KG = 2.5, Carry = 0.92, Hatch = 1.5, Icon = "⬆️" },
 	Giant = { Name = "Giant", Scale = 2.1, KG = 6, Carry = 0.8, Hatch = 2.2, Icon = "🔥" },
+	-- STORM EGG: only during a stage's Disaster Forecast. Heavier (you need more speed), bigger pets,
+	-- and Luck / MutLuck = x2 chance of rare pets and of mutations when it hatches
+	Storm = { Name = "Storm", Scale = 1.25, KG = 2, Carry = 0.9, Hatch = 1.2, Icon = "⚡", Luck = 2, MutLuck = 2 },
+}
+
+-- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes
+-- LIVE for ForecastLength seconds (non-stop, with storm eggs); the HUD warns ForecastWarn before
+Config.ForecastEvery = 15 * 60
+Config.ForecastLength = 5 * 60
+Config.ForecastWarn = 60
+Config.ForecastNames = {
+	Meadow = "🪨 Avalanche",
+	Desert = "🌪️ Sandstorm",
+	Frozen = "🧊 Blizzard",
+	Volcano = "🌋 Eruption",
+	Storm = "⚡ Thunderstorm",
+	Cosmic = "🕳️ Black Hole",
 }
 Config.EggSizeOrder = { "Small", "Medium", "Giant" }
 -- seconds to grow on your pen floor (x the size's Hatch multiplier)

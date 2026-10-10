@@ -113,6 +113,25 @@ return function(Ctx)
 				* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		)
 		m.Name = "NestEgg"
+		if nest.SizeKey == "Storm" then
+			-- a STORM EGG (Disaster Forecast): it crackles with light so you can spot it from afar
+			local core = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+			if core then
+				local light = Instance.new("PointLight")
+				light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 230, 90), 14, 2.5
+				light.Parent = core
+				local sp = Instance.new("ParticleEmitter")
+				sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				sp.Color = ColorSequence.new(Color3.fromRGB(255, 240, 120), Color3.fromRGB(120, 220, 255))
+				sp.LightEmission = 1
+				sp.Rate = 14
+				sp.Lifetime = NumberRange.new(0.5, 1)
+				sp.Speed = NumberRange.new(2, 5)
+				sp.SpreadAngle = Vector2.new(180, 180)
+				sp.Size = NumberSequence.new(0.9, 0)
+				sp.Parent = core
+			end
+		end
 		m.Parent = nest.Model
 		nest.Visual = m
 		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey]
@@ -123,6 +142,9 @@ return function(Ctx)
 
 	function API.fill(nest)
 		nest.EggKey, nest.SizeKey = roll(nest.Stage)
+		if workspace:GetAttribute("Forecast") == nest.Stage.Key then
+			nest.SizeKey = "Storm"
+		end
 		nest.Taken = false
 		nest.TakenBy = nil
 		showEgg(nest)
@@ -135,6 +157,18 @@ return function(Ctx)
 				nest.TakenBy = nil
 			end
 			API.fill(nest)
+		end
+	end
+
+	-- Disaster Forecast: every egg still sitting in this stage's nests turns into a Storm egg (and back)
+	function API.setForecast(stageKey, on)
+		for _, nest in ipairs(Nests) do
+			if nest.Stage.Key == stageKey and nest.EggKey then
+				nest.SizeKey = on and "Storm" or "Small"
+				if not nest.Taken then
+					showEgg(nest)
+				end
+			end
 		end
 	end
 

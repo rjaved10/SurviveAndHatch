@@ -151,11 +151,12 @@ return function(Ctx)
 			local nl = nest.SizeLabel:Clone()
 			nl.Name = "NeedLabel"
 			nl.Parent = nest.SizeLabel.Parent
-			-- three lines: egg name / size / speed needed
-			nest.Tag.Size = UDim2.fromOffset(150, 68)
-			nest.EggName.Size, nest.EggName.Position = UDim2.fromScale(1, 0.4), UDim2.fromScale(0, 0)
-			nest.SizeLabel.Size, nest.SizeLabel.Position = UDim2.fromScale(1, 0.31), UDim2.fromScale(0, 0.4)
-			nl.Size, nl.Position = UDim2.fromScale(1, 0.29), UDim2.fromScale(0, 0.71)
+			-- two lines: egg name / speed needed (no size line: the nest's size shows it)
+			nest.Tag.Size = UDim2.fromOffset(150, 48)
+			nest.EggName.Size, nest.EggName.Position = UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0)
+			nest.SizeLabel.Visible = false
+			nl.Visible = true
+			nl.Size, nl.Position = UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.58)
 			nest.NeedLabel = nl
 		end
 		nest.NeedLabel.Text = need <= 0 and "👟 any speed" or ("👟 " .. Config.Format(need) .. " speed")

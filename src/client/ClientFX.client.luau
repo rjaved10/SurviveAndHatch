@@ -402,6 +402,87 @@ if player.Character then
 end
 
 -- =====================================================================
+-- UPGRADE SIGNS (pen board + treadmill screen) are clicked, not E-pressed:
+-- hover = glowing outline, click / tap = the sign presses in and springs back (only on your screen)
+-- =====================================================================
+do
+	local UIS = game:GetService("UserInputService")
+	local SIGNS = { TreadSign = true, UpgradeBoard = true }
+	local hovered = nil
+	local glow = Instance.new("Highlight")
+	glow.FillTransparency = 1
+	glow.OutlineColor = Color3.fromRGB(255, 230, 80)
+	glow.OutlineTransparency = 0
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Enabled = false
+	glow.Parent = workspace
+	local busy = {}
+	local function press(part)
+		if busy[part] then
+			return
+		end
+		busy[part] = true
+		SoundFX.Play("Click")
+		local home = part.CFrame
+		-- push into the sign's face (the side with the SurfaceGui), then spring back
+		local sg = part:FindFirstChildOfClass("SurfaceGui")
+		local n = sg and Vector3.FromNormalId(sg.Face) or Vector3.new(0, 0, -1)
+		local pushed = home * CFrame.new(-n * 0.35)
+		local tIn = TweenService:Create(part, TweenInfo.new(0.07, Enum.EasingStyle.Quad), { CFrame = pushed })
+		tIn:Play()
+		tIn.Completed:Wait()
+		local tOut = TweenService:Create(part, TweenInfo.new(0.3, Enum.EasingStyle.Back), { CFrame = home })
+		tOut:Play()
+		tOut.Completed:Wait()
+		part.CFrame = home
+		busy[part] = nil
+	end
+	local function hook(cd)
+		if not cd:IsA("ClickDetector") or not (cd.Parent and SIGNS[cd.Parent.Name]) then
+			return
+		end
+		local part = cd.Parent
+		cd.MouseHoverEnter:Connect(function()
+			hovered = part
+			glow.Adornee = part
+			glow.Enabled = true
+		end)
+		cd.MouseHoverLeave:Connect(function()
+			if hovered == part then
+				hovered = nil
+				glow.Enabled = false
+			end
+		end)
+	end
+	task.spawn(function()
+		local pens = workspace:WaitForChild("Hub"):WaitForChild("Pens")
+		for _, d in ipairs(pens:GetDescendants()) do
+			hook(d)
+		end
+		pens.DescendantAdded:Connect(hook)
+	end)
+	UIS.InputBegan:Connect(function(input, gp)
+		if gp then
+			return
+		end
+		local t = input.UserInputType
+		if t ~= Enum.UserInputType.MouseButton1 and t ~= Enum.UserInputType.Touch then
+			return
+		end
+		-- what did the click / tap land on?
+		local ray = camera:ViewportPointToRay(input.Position.X, input.Position.Y)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { player.Character :: Instance }
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 60, rp)
+		local part = hit and hit.Instance
+		if part and SIGNS[part.Name] and part:FindFirstChildOfClass("ClickDetector") then
+			task.spawn(press, part)
+		end
+	end)
+end
+
+-- =====================================================================
 -- EGG PLACE + EGG HATCH (in the world, everyone nearby sees them)
 --   EggPlace: the egg flies from your hands to the spot, lands with a squash + dust puff
 --   EggHatch: the egg wobbles harder and harder, glows its pet's rarity colour, cracks,

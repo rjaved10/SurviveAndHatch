@@ -240,8 +240,11 @@ return function(Ctx)
 		pp.MaxActivationDistance = 10
 		pp.RequiresLineOfSight = false
 		pp.Enabled = nextLv ~= nil
-		pp.Parent = board
-		pp.Triggered:Connect(function(plr)
+		-- (kept unparented: the refresh code still updates it, but players CLICK the sign instead of pressing E)
+		local cd = Instance.new("ClickDetector")
+		cd.MaxActivationDistance = 40
+		cd.Parent = board
+		cd.MouseClick:Connect(function(plr)
 			API.upgrade(plr, pen)
 		end)
 		-- cash pad just inside the gate: step on it to collect what your pets made

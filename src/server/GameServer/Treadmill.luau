@@ -126,8 +126,11 @@ return function(Ctx)
 				pp.MaxActivationDistance = 12
 				pp.RequiresLineOfSight = false
 				pp.UIOffset = offset
-				pp.Parent = sign
-				pp.Triggered:Connect(function(plr)
+				-- (kept unparented: refresh still updates it, but players CLICK the treadmill screen instead of pressing E)
+				local cd = Instance.new("ClickDetector")
+				cd.MaxActivationDistance = 40
+				cd.Parent = sign
+				cd.MouseClick:Connect(function(plr)
 					API.upgrade(plr, pen, withRobux)
 				end)
 				return pp

@@ -2492,28 +2492,35 @@ task.spawn(function()
 		if not root or breaths[g] then
 			return
 		end
+		-- a real snore, looped (only the snoring part: the recording ends in a wake-up snort)
 		local s = Instance.new("Sound")
 		s.Name = "SleepBreath"
-		s.SoundId = "rbxassetid://9113972977" -- Creature Growls Lion 5: deep quiet breathy rumble (Pro Sound Effects)
-		s.Volume = 0.55
+		s.SoundId = "rbxassetid://9113587042" -- Breath Snoring 3 (Pro Sound Effects)
+		s.PlaybackRegionsEnabled = true
+		s.PlaybackRegion = NumberRange.new(0, 12)
+		s.LoopRegion = NumberRange.new(0, 12)
+		s.Looped = true
+		s.Volume = 0.9
+		s.PlaybackSpeed = 0.78 + math.random() * 0.06 -- deeper = bigger guardian, each a bit different
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.RollOffMinDistance = 10
-		s.RollOffMaxDistance = 70
+		s.RollOffMinDistance = 16
+		s.RollOffMaxDistance = 110
 		s.Parent = root
 		breaths[g] = s
-		g:GetAttributeChangedSignal("Asleep"):Connect(function()
-			if g:GetAttribute("Asleep") == false then
+		local function upd()
+			local asleep = g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn
+			if asleep and not s.IsPlaying then
+				s.TimePosition = math.random() * 10 -- not all in sync
+				s:Play()
+			elseif not asleep and s.IsPlaying then
 				s:Stop()
 			end
-		end)
+		end
+		g:GetAttributeChangedSignal("Asleep"):Connect(upd)
 		task.spawn(function()
-			task.wait(math.random() * 3) -- not all in sync
 			while g.Parent do
-				if g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn then
-					s.PlaybackSpeed = 0.72 + math.random() * 0.08 -- deeper = bigger, sleepier
-					s:Play()
-				end
-				task.wait(3.6 + math.random() * 1.2)
+				upd()
+				task.wait(1)
 			end
 			breaths[g] = nil
 		end)

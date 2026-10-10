@@ -73,74 +73,82 @@ def tris(o):
 
 hi_tris = tris(hi)
 
-# ---- high-poly material: TRELLIS texture (+ optional stud bump)
-mat = hi.data.materials[0]
-nt = mat.node_tree
-bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-# TRELLIS GLBs leave metallicFactor at its default of 1.0: metal has no diffuse colour, so the colour bake
-# comes out black. These are painted plastic/cartoon models.
-for l in list(nt.links):
-    if l.to_socket == bsdf.inputs["Metallic"]:
-        nt.links.remove(l)
-bsdf.inputs["Metallic"].default_value = 0.0
-if SOLID:
-    # TRELLIS shell textures with holes (dark specks) are replaced by clean colour: the base colour everywhere,
-    # and the accent where the original texture was bright and saturated (the pattern: stripes, bolts, marks)
-    def rgb(h):
-        h = h.lstrip("#")
-        lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
-        return (lin(int(h[0:2], 16)), lin(int(h[2:4], 16)), lin(int(h[4:6], 16)), 1)
-    cA, cB = [rgb(x) for x in SOLID.split(",")]
-    src = next((l.from_socket for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
-    # accent = yellow-ish: red AND green both clearly above blue (bolts/stripes); the blue base and the dark
-    # holes both fail this test, so holes become base colour
-    sep = nt.nodes.new("ShaderNodeSeparateColor")
-    nt.links.new(src, sep.inputs[0])
-    mn = nt.nodes.new("ShaderNodeMath"); mn.operation = "MINIMUM"
-    nt.links.new(sep.outputs[0], mn.inputs[0]); nt.links.new(sep.outputs[1], mn.inputs[1])
-    df = nt.nodes.new("ShaderNodeMath"); df.operation = "SUBTRACT"
-    nt.links.new(mn.outputs[0], df.inputs[0]); nt.links.new(sep.outputs[2], df.inputs[1])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.12
-    ramp.color_ramp.elements[1].position = 0.2
-    nt.links.new(df.outputs[0], ramp.inputs[0])
-    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
-    nt.links.new(ramp.outputs[0], mix.inputs["Factor"])
-    mix.inputs[6].default_value = cA
-    mix.inputs[7].default_value = cB
-    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-if STUDS > 0:
-    img = bpy.data.images.load(STUD_PNG, check_existing=True)
-    img.colorspace_settings.name = "Non-Color"
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (STUDS,) * 3
-    nt.links.new(tc.outputs["Object"], mp.inputs[0])
-    st = nt.nodes.new("ShaderNodeTexImage")
-    st.image = img
-    st.projection = "BOX"
-    st.projection_blend = 0.15
-    nt.links.new(mp.outputs[0], st.inputs[0])
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Distance"].default_value = 0.004
-    nt.links.new(st.outputs["Color"], bump.inputs["Height"])
-    nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
-    # studs also read in the colour map: darken the gaps a touch
-    base_link = next((l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
-    if base_link:
-        mul = nt.nodes.new("ShaderNodeMix")
-        mul.data_type = "RGBA"
-        mul.blend_type = "MULTIPLY"
-        mul.inputs["Factor"].default_value = 1
-        sh = nt.nodes.new("ShaderNodeMath")
-        sh.operation = "MULTIPLY_ADD"
-        sh.inputs[1].default_value = 0.14
-        sh.inputs[2].default_value = 0.86
-        nt.links.new(st.outputs["Color"], sh.inputs[0])
-        src_sock = base_link.from_socket
-        nt.links.new(src_sock, mul.inputs[6])
-        nt.links.new(sh.outputs[0], mul.inputs[7])
-        nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+# ---- high-poly materials: every material gets metallic 0 (+ optional pattern, + optional stud bump)
+for mat in hi.data.materials:
+    if not mat or not mat.use_nodes:
+        continue
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    # TRELLIS GLBs leave metallicFactor at its default of 1.0: metal has no diffuse colour, so the colour bake
+    # comes out black. These are painted plastic/cartoon models.
+    for l in list(nt.links):
+        if l.to_socket == bsdf.inputs["Metallic"]:
+            nt.links.remove(l)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    if SOLID:
+        # TRELLIS shell textures with holes (dark specks) are replaced by clean colour: the base colour everywhere,
+        # and the accent where the original texture was bright and saturated (the pattern: stripes, bolts, marks)
+        def rgb(h):
+            h = h.lstrip("#")
+            lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
+            return (lin(int(h[0:2], 16)), lin(int(h[2:4], 16)), lin(int(h[4:6], 16)), 1)
+        cA, cB = [rgb(x) for x in SOLID.split(",")]
+        src = next((l.from_socket for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
+        if src is None:
+            continue
+        # accent = yellow-ish: red AND green both clearly above blue (bolts/stripes); the blue base and the dark
+        # holes both fail this test, so holes become base colour
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(src, sep.inputs[0])
+        mn = nt.nodes.new("ShaderNodeMath"); mn.operation = "MINIMUM"
+        nt.links.new(sep.outputs[0], mn.inputs[0]); nt.links.new(sep.outputs[1], mn.inputs[1])
+        df = nt.nodes.new("ShaderNodeMath"); df.operation = "SUBTRACT"
+        nt.links.new(mn.outputs[0], df.inputs[0]); nt.links.new(sep.outputs[2], df.inputs[1])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].position = 0.12
+        ramp.color_ramp.elements[1].position = 0.2
+        nt.links.new(df.outputs[0], ramp.inputs[0])
+        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+        nt.links.new(ramp.outputs[0], mix.inputs["Factor"])
+        mix.inputs[6].default_value = cA
+        mix.inputs[7].default_value = cB
+        nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    if STUDS > 0:
+        img = bpy.data.images.load(STUD_PNG, check_existing=True)
+        img.colorspace_settings.name = "Non-Color"
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (STUDS,) * 3
+        nt.links.new(tc.outputs["Object"], mp.inputs[0])
+        st = nt.nodes.new("ShaderNodeTexImage")
+        st.image = img
+        st.projection = "BOX"
+        st.projection_blend = 0.15
+        nt.links.new(mp.outputs[0], st.inputs[0])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 0.004
+        nt.links.new(st.outputs["Color"], bump.inputs["Height"])
+        nt.links.new(bump.outputs[0], bsdf.inputs["Normal"])
+        # studs also read in the colour map: darken the gaps a touch
+        base_link = next((l for l in nt.links if l.to_socket == bsdf.inputs["Base Color"]), None)
+        if not base_link:
+            rgbn = nt.nodes.new("ShaderNodeRGB")
+            rgbn.outputs[0].default_value = tuple(bsdf.inputs["Base Color"].default_value)
+            base_link = nt.links.new(rgbn.outputs[0], bsdf.inputs["Base Color"])
+        if base_link:
+            mul = nt.nodes.new("ShaderNodeMix")
+            mul.data_type = "RGBA"
+            mul.blend_type = "MULTIPLY"
+            mul.inputs["Factor"].default_value = 1
+            sh = nt.nodes.new("ShaderNodeMath")
+            sh.operation = "MULTIPLY_ADD"
+            sh.inputs[1].default_value = 0.14
+            sh.inputs[2].default_value = 0.86
+            nt.links.new(st.outputs["Color"], sh.inputs[0])
+            src_sock = base_link.from_socket
+            nt.links.new(src_sock, mul.inputs[6])
+            nt.links.new(sh.outputs[0], mul.inputs[7])
+            nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
 
 # ---- low-poly
 lo = hi.copy()
@@ -157,11 +165,15 @@ bpy.context.view_layer.objects.active = lo
 bpy.ops.object.modifier_apply(modifier="dec")
 # keep TRELLIS's own UV atlas (big clean charts): a fresh smart-UV of the decimated mesh makes thousands of
 # tiny islands -> blurry texture and black seam cracks in game
+if "--newuv" in a:  # hand-modelled meshes: every primitive's UVs overlap -> lay out a fresh atlas
+    while lo.data.uv_layers:
+        lo.data.uv_layers.remove(lo.data.uv_layers[0])
 if not lo.data.uv_layers:
     lo.data.uv_layers.new(name="UV")
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.006)
+    bpy.ops.uv.pack_islands(margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
 lo_tris = tris(lo)
 assert lo_tris <= 6000, f"{name}: {lo_tris} triangles is over the 6,000 budget"

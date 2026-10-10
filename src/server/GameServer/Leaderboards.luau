@@ -1,6 +1,6 @@
 -- =====================================================================
 --  LEADERBOARDS  (GameServer > Leaderboards)
---  Three boards on the hub's front wall: Top Speed, Total Cash and Rarest
+--  Boards on the hub's front wall: Top Speed, Total Cash and Rarest
 --  Pet (global, from OrderedDataStores; this server's players if the
 --  DataStore isn't available), plus a "How to play" board for new kids.
 -- =====================================================================
@@ -48,38 +48,50 @@ return function(Ctx)
 		sg.Parent = screen
 		return sg
 	end
-	-- build the rows
-	local boards = {}
-	for kind, info in pairs(INFO) do
+	-- build the rows: one top-10 list inside a column of a board's screen (x0/w = scale across the screen)
+	local boards = {} -- [kind] = { rows, rows, ... } (a kind can show on more than one board)
+	local function list(sg, kind, x0, w)
+		local info = INFO[kind]
+		label(sg, info.Title, UDim2.fromScale(w * 0.92, 0.11), UDim2.fromScale(x0 + w * 0.04, 0.02), info.Color)
+		local rows = {}
+		for i = 1, 10 do
+			local y = 0.15 + (i - 1) * 0.083
+			local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
+			label(sg, medal, UDim2.fromScale(w * 0.12, 0.07), UDim2.fromScale(x0 + w * 0.03, y))
+			local n = label(
+				sg,
+				"",
+				UDim2.fromScale(w * 0.45, 0.065),
+				UDim2.fromScale(x0 + w * 0.16, y + 0.003),
+				Color3.new(1, 1, 1),
+				Enum.TextXAlignment.Left
+			)
+			local v = label(
+				sg,
+				"",
+				UDim2.fromScale(w * 0.36, 0.065),
+				UDim2.fromScale(x0 + w * 0.61, y + 0.003),
+				info.Color,
+				Enum.TextXAlignment.Right
+			)
+			rows[i] = { Name = n, Value = v }
+		end
+		boards[kind] = boards[kind] or {}
+		table.insert(boards[kind], rows)
+	end
+	for kind in pairs(INFO) do
 		local m = folder:FindFirstChild("Board_" .. kind)
 		if m then
-			local sg = gui(m.Screen)
-			label(sg, info.Title, UDim2.fromScale(0.92, 0.11), UDim2.fromScale(0.04, 0.02), info.Color)
-			local rows = {}
-			for i = 1, 10 do
-				local y = 0.15 + (i - 1) * 0.083
-				local medal = i == 1 and "🥇" or i == 2 and "🥈" or i == 3 and "🥉" or ("#" .. i)
-				label(sg, medal, UDim2.fromScale(0.12, 0.07), UDim2.fromScale(0.03, y))
-				local n = label(
-					sg,
-					"",
-					UDim2.fromScale(0.45, 0.065),
-					UDim2.fromScale(0.16, y + 0.003),
-					Color3.new(1, 1, 1),
-					Enum.TextXAlignment.Left
-				)
-				local v = label(
-					sg,
-					"",
-					UDim2.fromScale(0.36, 0.065),
-					UDim2.fromScale(0.61, y + 0.003),
-					info.Color,
-					Enum.TextXAlignment.Right
-				)
-				rows[i] = { Name = n, Value = v }
-			end
-			boards[kind] = rows
+			list(gui(m.Screen), kind, 0, 1)
 		end
+	end
+	-- the studded board behind the Free Chest: Top Speed and Total Cash side by side
+	local top = folder:FindFirstChild("Board_Top")
+	if top then
+		local sg = gui(top.Screen)
+		sg.PixelsPerStud = 40
+		list(sg, "Speed", 0, 0.5)
+		list(sg, "Cash", 0.5, 0.5)
 	end
 	-- the "How to play" board
 	do
@@ -173,7 +185,7 @@ return function(Ctx)
 	-- read the top 10 every minute
 	task.spawn(function()
 		while true do
-			for kind, rows in pairs(boards) do
+			for kind, sets in pairs(boards) do
 				local entries = nil
 				local store = stores[kind]
 				if store then
@@ -198,10 +210,12 @@ return function(Ctx)
 						return a.Value > b.Value
 					end)
 				end
-				for i = 1, 10 do
-					local e = entries[i]
-					rows[i].Name.Text = e and e.Name or (i == 1 and "Be the first!" or "")
-					rows[i].Value.Text = e and show(kind, e.Value) or ""
+				for _, rows in ipairs(sets) do
+					for i = 1, 10 do
+						local e = entries[i]
+						rows[i].Name.Text = e and e.Name or (i == 1 and "Be the first!" or "")
+						rows[i].Value.Text = e and show(kind, e.Value) or ""
+					end
 				end
 			end
 			task.wait(60)

@@ -2588,6 +2588,7 @@ local function onPlayerAdded(plr)
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
 		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
 		d0.TreadUnlocked = false -- ...and buys their treadmill in it
+		d0.Coins = math.max(d0.Coins or 0, Config.TreadUnlockCost) -- starting cash = the treadmill unlock
 		d0.V17 = 1
 		sync(plr)
 		task.delay(3, function()

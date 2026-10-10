@@ -21,7 +21,7 @@ a = sys.argv[sys.argv.index("--") + 1:]
 src, out, name = a[0], a[1], a[2]
 opt = {a[i]: a[i + 1] for i in range(3, len(a) - 1) if a[i].startswith("--")}
 STUDS = float(opt.get("--studs", 0))
-TEX = int(opt.get("--tex", 1024))
+TEX = int(opt.get("--tex", 2048))
 TRIS = min(6000, int(opt.get("--tris", 5800)))
 TRIM = float(opt.get("--trim", 0))  # delete faces in the bottom TRIM fraction of the height (shadow plates under eggs)
 CPU = "--cpu" in a
@@ -155,14 +155,14 @@ bpy.ops.object.select_all(action="DESELECT")
 lo.select_set(True)
 bpy.context.view_layer.objects.active = lo
 bpy.ops.object.modifier_apply(modifier="dec")
-while lo.data.uv_layers:
-    lo.data.uv_layers.remove(lo.data.uv_layers[0])
-lo.data.uv_layers.new(name="UV")
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
-bpy.ops.uv.pack_islands(margin=0.004)
-bpy.ops.object.mode_set(mode="OBJECT")
+# keep TRELLIS's own UV atlas (big clean charts): a fresh smart-UV of the decimated mesh makes thousands of
+# tiny islands -> blurry texture and black seam cracks in game
+if not lo.data.uv_layers:
+    lo.data.uv_layers.new(name="UV")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
+    bpy.ops.object.mode_set(mode="OBJECT")
 lo_tris = tris(lo)
 assert lo_tris <= 6000, f"{name}: {lo_tris} triangles is over the 6,000 budget"
 
@@ -182,7 +182,7 @@ except Exception:
 sc.cycles.samples = 4
 bk = sc.render.bake
 bk.use_selected_to_active = True
-bk.margin = 8
+bk.margin = 64  # bleed colours far past every chart edge (no black at seams / mip levels)
 ext = max(hi.dimensions) * float(opt.get("--cage", 0.05))
 bk.cage_extrusion = ext
 bk.max_ray_distance = ext * 2

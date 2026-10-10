@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local SoundService = game:GetService("SoundService")
 
 local player = Players.LocalPlayer
+local flungUntil = 0 -- set while a disaster flings you back to the safe zone
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
 local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
@@ -1056,6 +1057,8 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if root and hum then
 			local start, land, dur = root.Position, a, b or 2
+			flungUntil = os.clock() + dur + 0.5 -- no stage sounds flipping by while you fly home
+			SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }) -- straight to the hub's music
 			local peak = math.clamp((land - start).Magnitude * 0.3, 25, 90)
 			local t0 = os.clock()
 			hum.PlatformStand = true
@@ -1246,6 +1249,9 @@ end)
 -- =====================================================================
 -- hub = happy, each stage = its own track, a disaster chasing you = chase music
 local function updateMusic()
+	if os.clock() < flungUntil then
+		return -- being flung home over the stages: keep what's playing until you land
+	end
 	if player:GetAttribute("Chased") then
 		SoundFX.Music("ChaseMusic", 0.4)
 		return

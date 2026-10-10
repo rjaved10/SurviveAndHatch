@@ -2595,3 +2595,217 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- =====================================================================
+-- STAGE WEATHER: walk into a stage and its particles fall around you (your screen only)
+--   Storm = rain streaks, Volcano = little red embers drifting down
+-- =====================================================================
+do
+	local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+	local sky = Instance.new("Part")
+	sky.Name = "StageWeather"
+	sky.Size = Vector3.new(110, 1, 110)
+	sky.Transparency = 1
+	sky.Anchored, sky.CanCollide, sky.CanQuery, sky.CanTouch = true, false, false, false
+	sky.Parent = workspace
+	local function emitter(props)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = SPARK
+		e.EmissionDirection = Enum.NormalId.Bottom
+		e.Enabled = false
+		e.LightInfluence = 0
+		for k, v in pairs(props) do
+			(e :: any)[k] = v
+		end
+		e.Parent = sky
+		return e
+	end
+	local WEATHER = {
+		Storm = emitter({
+			Name = "Rain",
+			Texture = "rbxassetid://107181572552725", -- a thin white streak (drawn for this)
+			Color = ColorSequence.new(Color3.fromRGB(200, 220, 255)),
+			LightEmission = 0.3,
+			Transparency = NumberSequence.new(0.25),
+			Size = NumberSequence.new(3.2),
+			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, -- streaks stay upright
+			Speed = NumberRange.new(90, 120),
+			Lifetime = NumberRange.new(0.5, 0.65),
+			Rate = 900,
+			SpreadAngle = Vector2.new(4, 4),
+			Acceleration = Vector3.new(6, 0, 0), -- a little wind
+		}),
+		Volcano = emitter({
+			Name = "Embers",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 220, 90)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 90, 30)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 30, 20)),
+			}),
+			LightEmission = 1,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.1, 0.1),
+				NumberSequenceKeypoint.new(0.8, 0.2),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.2) }),
+			Speed = NumberRange.new(6, 12),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 420,
+			SpreadAngle = Vector2.new(35, 35),
+			Acceleration = Vector3.new(0, -1.5, 0),
+			RotSpeed = NumberRange.new(-90, 90),
+			Rotation = NumberRange.new(0, 360),
+		}),
+	}
+	local current = nil
+	RunService.RenderStepped:Connect(function()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+		local key = st and st.Key
+		if os.clock() < flungUntil then
+			key = nil -- flying home: no weather
+		end
+		if key ~= current then
+			for k, e in pairs(WEATHER) do
+				e.Enabled = k == key
+			end
+			current = key
+		end
+		if current and root then
+			-- the cloud of particles follows you, a little ahead of where you're looking
+			local ahead = camera.CFrame.LookVector * Vector3.new(1, 0, 1) * 20
+			sky.CFrame = CFrame.new(root.Position + ahead + Vector3.new(0, current == "Storm" and 45 or 24, 0))
+		end
+	end)
+end
+
+-- =====================================================================
+-- STAGE ATMOSPHERE: the Volcano turns the air red (fades in / out as you cross the border)
+-- =====================================================================
+do
+	local Lighting = game:GetService("Lighting")
+	local atm = Instance.new("Atmosphere")
+	atm.Name = "StageAtmosphere"
+	atm.Density, atm.Offset, atm.Haze, atm.Glare = 0, 0, 0, 0
+	atm.Parent = Lighting
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "StageTint"
+	tint.Parent = Lighting
+	local LOOK = {
+		Volcano = {
+			Atm = {
+				Density = 0.55,
+				Offset = 0.6,
+				Haze = 3.2,
+				Glare = 0.5,
+				Color = Color3.fromRGB(255, 80, 50),
+				Decay = Color3.fromRGB(170, 30, 15),
+			},
+			Tint = { TintColor = Color3.fromRGB(255, 190, 170), Saturation = 0.08 },
+		},
+	}
+	LOOK.Storm = {
+		Atm = {
+			Density = 0.6,
+			Offset = 0.7,
+			Haze = 3.5,
+			Glare = 0,
+			Color = Color3.fromRGB(90, 98, 118),
+			Decay = Color3.fromRGB(40, 44, 58),
+		},
+		Tint = { TintColor = Color3.fromRGB(175, 185, 210), Saturation = -0.3, Brightness = -0.05 },
+	}
+	local NONE = {
+		Atm = {
+			Density = 0,
+			Offset = 0,
+			Haze = 0,
+			Glare = 0,
+			Color = Color3.fromRGB(199, 199, 199),
+			Decay = Color3.fromRGB(106, 112, 125),
+		},
+		Tint = { TintColor = Color3.new(1, 1, 1), Saturation = 0, Brightness = 0 },
+	}
+	local shown = nil
+	task.spawn(function()
+		while true do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+			local key = st and LOOK[st.Key] and st.Key or nil
+			if os.clock() < flungUntil then
+				key = nil
+			end
+			if key ~= shown then
+				shown = key
+				local look = key and LOOK[key] or NONE
+				local info = TweenInfo.new(1.6, Enum.EasingStyle.Sine)
+				TweenService:Create(atm, info, look.Atm):Play()
+				TweenService:Create(tint, info, look.Tint):Play()
+			end
+			task.wait(0.25)
+		end
+	end)
+end
+
+-- =====================================================================
+-- THUNDERSTORM (Storm stage only): every few seconds a lightning bolt cracks down in the distance,
+-- the sky flashes white and the thunder rolls. Only you see / hear it, only while you're in Storm.
+-- =====================================================================
+do
+	local Lighting = game:GetService("Lighting")
+	local flash = Instance.new("ColorCorrectionEffect")
+	flash.Name = "ThunderFlash"
+	flash.Parent = Lighting
+	local function bolt(top: Vector3, bottom: Vector3)
+		-- a jagged neon bolt from the clouds to the wall tops, made of a few segments
+		local model = Instance.new("Model")
+		model.Name = "LightningBolt"
+		local pts = { top }
+		local n = 7
+		for i = 1, n - 1 do
+			local p = top:Lerp(bottom, i / n)
+			table.insert(pts, p + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)))
+		end
+		table.insert(pts, bottom)
+		for i = 1, #pts - 1 do
+			local a, b = pts[i], pts[i + 1]
+			local seg = Instance.new("Part")
+			seg.Anchored, seg.CanCollide, seg.CanQuery, seg.CanTouch, seg.CastShadow = true, false, false, false, false
+			seg.Material = Enum.Material.Neon
+			seg.Color = Color3.fromRGB(220, 235, 255)
+			seg.Size = Vector3.new(0.8, 0.8, (b - a).Magnitude)
+			seg.CFrame = CFrame.lookAt((a + b) / 2, b)
+			seg.Parent = model
+		end
+		local light = Instance.new("PointLight")
+		light.Brightness, light.Range, light.Color = 6, 60, Color3.fromRGB(200, 220, 255)
+		light.Parent = model:FindFirstChildWhichIsA("BasePart")
+		model.Parent = workspace
+		task.delay(0.25, function()
+			model:Destroy()
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(math.random(50, 110) / 10) -- every 5 - 11 seconds
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+			if st and st.Key == "Storm" and os.clock() >= flungUntil then
+				-- strike somewhere ahead of you, out on the wall tops or above them
+				local side = math.random() < 0.5 and -1 or 1
+				local x = side * math.random(70, 110)
+				local z = math.clamp(root.Position.Z - math.random(20, 90), st.Z1 + 10, st.Z0 - 10)
+				bolt(Vector3.new(x + math.random(-10, 10), 140, z), Vector3.new(x, 30, z))
+				flash.Brightness, flash.Contrast = 0.45, 0.2
+				TweenService:Create(flash, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Brightness = 0, Contrast = 0 })
+					:Play()
+				-- the thunder rolls in a moment after the flash
+				task.delay(math.random(2, 8) / 10, function()
+					SoundFX.Play("Thunder")
+				end)
+			end
+		end
+	end)
+end

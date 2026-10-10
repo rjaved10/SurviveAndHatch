@@ -114,7 +114,7 @@ Config.PassInfo = {
 		Key = "EggLuck",
 		Icon = "🌟",
 		Title = "Egg Luck",
-		Desc = "Bigger eggs in nests and luckier hatches",
+		Desc = "Luckier hatches",
 		Color = Color3.fromRGB(170, 120, 255),
 	},
 }
@@ -1679,8 +1679,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(150, 110, 70), Color3.fromRGB(132, 96, 60) },
 		Top = Color3.fromRGB(90, 210, 70),
 		Disasters = { "Boulder" },
-		Giant = 0.06,
-		Medium = 0.28,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 17,
 	},
 	{
@@ -1694,8 +1694,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(214, 168, 96), Color3.fromRGB(196, 150, 82) },
 		Top = Color3.fromRGB(240, 200, 110),
 		Disasters = { "Tornado", "Sandstorm" },
-		Giant = 0.08,
-		Medium = 0.3,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 22,
 	},
 	{
@@ -1709,8 +1709,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(160, 200, 235), Color3.fromRGB(140, 185, 225) },
 		Top = Color3.fromRGB(250, 252, 255),
 		Disasters = { "Icicles" },
-		Giant = 0.1,
-		Medium = 0.32,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 28,
 	},
 	{
@@ -1724,8 +1724,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(70, 50, 48), Color3.fromRGB(56, 40, 40) },
 		Top = Color3.fromRGB(255, 110, 40),
 		Disasters = { "Meteor" },
-		Giant = 0.12,
-		Medium = 0.34,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 35,
 	},
 	{
@@ -1739,8 +1739,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(80, 88, 110), Color3.fromRGB(68, 76, 98) },
 		Top = Color3.fromRGB(255, 230, 80),
 		Disasters = { "Lightning", "Tornado" },
-		Giant = 0.14,
-		Medium = 0.36,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 43,
 	},
 	{
@@ -1754,8 +1754,8 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(40, 24, 80), Color3.fromRGB(30, 18, 64) },
 		Top = Color3.fromRGB(180, 120, 255),
 		Disasters = { "BlackHole", "Meteor" },
-		Giant = 0.16,
-		Medium = 0.38,
+		Giant = 0, -- egg sizes removed: every nest egg is the same
+		Medium = 0,
 		ChaseSpeed = 52,
 	},
 }

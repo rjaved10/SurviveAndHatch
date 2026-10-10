@@ -279,10 +279,6 @@ return function(Ctx)
 			return
 		end
 		-- Egg Luck pass: 25% chance the egg grows one size when you pick it up
-		if Ctx.hasPass(plr, "EggLuck") and info.SizeKey ~= "Giant" and math.random() < 0.25 then
-			info.SizeKey = info.SizeKey == "Small" and "Medium" or "Giant"
-			notify(plr, "🌟 Egg Luck! Your egg grew to " .. string.upper(info.SizeKey) .. "!", "legendary")
-		end
 		local d0 = Data[plr]
 		c = c or { Eggs = {} }
 		Carrying[plr] = c

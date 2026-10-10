@@ -1,6 +1,6 @@
 -- =====================================================================
 --  NESTS  (GameServer > Nests)
---  Every stage has nests with an egg in them (small / medium / giant).
+--  Every stage has nests with an egg in them (all eggs are the same size).
 --  Press E "Take" to pick one up. Taken eggs stay gone until the egg is
 --  dropped (it flies back) or the night reset refills every nest.
 -- =====================================================================
@@ -15,32 +15,9 @@ return function(Ctx)
 	API.Nests, API.ById = Nests, ById
 	local rng = Random.new()
 
-	local SIZE_COLOR = {
-		Small = Color3.fromRGB(235, 235, 240),
-		Medium = Color3.fromRGB(120, 220, 255),
-		Giant = Color3.fromRGB(255, 120, 60),
-	}
-
-	local function label(parent, text, size, pos, color)
-		local l = Instance.new("TextLabel")
-		l.BackgroundTransparency = 1
-		l.Size = size
-		l.Position = pos
-		l.Text = text
-		l.TextScaled = true
-		l.Font = Enum.Font.FredokaOne
-		l.TextColor3 = color
-		local st = Instance.new("UIStroke")
-		st.Thickness = 2.5
-		st.Parent = l
-		l.Parent = parent
-		return l
-	end
-
 	-- what egg a nest gets this night
 	local function roll(stage)
-		local r = rng:NextNumber()
-		local sizeKey = (r < stage.Giant) and "Giant" or (r < stage.Giant + stage.Medium) and "Medium" or "Small"
+		local sizeKey = "Small" -- every egg is the same size
 		local eggKey = stage.Egg
 		-- lucky nest: 4% chance of the next stage's egg
 		local nextStage = Config.Stages[stage.Index + 1]
@@ -120,7 +97,6 @@ return function(Ctx)
 			nest.Visual = nil
 		end
 		nest.Prompt.Enabled = false
-		nest.Tag.Enabled = false
 	end
 
 	local function showEgg(nest)
@@ -140,32 +116,7 @@ return function(Ctx)
 		m.Parent = nest.Model
 		nest.Visual = m
 		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey]
-		local size = Config.EggSizes[nest.SizeKey]
-		nest.EggName.Text = egg and egg.DisplayName or nest.EggKey
-		nest.EggName.TextColor3 = egg and egg.Spots:Lerp(Color3.new(1, 1, 1), 0.35) or Color3.new(1, 1, 1)
-		nest.SizeLabel.Text = string.upper(size.Name) .. (size.Icon ~= "" and (" " .. size.Icon) or "")
-		nest.SizeLabel.TextColor3 = SIZE_COLOR[nest.SizeKey]
-		-- how much speed you need to outrun the disaster with this egg (coloured per player on their screen)
-		local need = Config.SpeedNeeded(nest.Stage, nest.SizeKey)
-		if not nest.NeedLabel then
-			local nl = nest.SizeLabel:Clone()
-			nl.Name = "NeedLabel"
-			nl.Parent = nest.SizeLabel.Parent
-			-- two lines: egg name / speed needed (no size line: the nest's size shows it)
-			nest.Tag.Size = UDim2.fromOffset(150, 48)
-			nest.EggName.Size, nest.EggName.Position = UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0)
-			nest.SizeLabel.Visible = false
-			nl.Visible = true
-			nl.Size, nl.Position = UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.58)
-			nest.NeedLabel = nl
-		end
-		nest.NeedLabel.Text = need <= 0 and "any speed" or (Config.Format(need) .. " speed")
-		nest.NeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-		nest.Model:SetAttribute("NeedSpeed", need)
-		local _, ext = m:GetBoundingBox()
-		nest.Tag.StudsOffsetWorldSpace = Vector3.new(0, ext.Y + 2.2, 0)
-		nest.Tag.Enabled = true
-		nest.Prompt.ObjectText = (egg and egg.DisplayName or "Egg") .. " • " .. size.Name -- UI v3: "Meadow Egg • Giant"
+		nest.Prompt.ObjectText = egg and egg.DisplayName or "Egg"
 		nest.Prompt.Enabled = true
 		nest.Model:SetAttribute("HasEgg", true)
 	end
@@ -258,24 +209,13 @@ return function(Ctx)
 				pp.RequiresLineOfSight = false
 				pp.Enabled = false
 				pp.Parent = anchor
-				local bb = Instance.new("BillboardGui")
-				bb.Name = "EggTag"
-				bb.Size = UDim2.fromOffset(150, 46)
-				bb.MaxDistance = 30 -- only up close (the cluster stays readable)
-				bb.LightInfluence = 0
-				bb.Enabled = false
-				bb.Adornee = anchor
-				bb.Parent = anchor
 				local nest = {
 					Model = m,
 					Stage = stage,
 					Center = center,
 					Prompt = pp,
-					Tag = bb,
 					Id = m:GetAttribute("Id") or m.Name,
 				}
-				nest.EggName = label(bb, "", UDim2.new(1, 0, 0.55, 0), UDim2.new(), Color3.new(1, 1, 1))
-				nest.SizeLabel = label(bb, "", UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.55), Color3.new(1, 1, 1))
 				pp.Triggered:Connect(function(plr)
 					if Ctx.onTake then
 						Ctx.onTake(plr, nest)

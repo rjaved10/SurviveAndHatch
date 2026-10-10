@@ -1829,6 +1829,21 @@ Config.EggSizes = {
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes
 -- LIVE for ForecastLength seconds (non-stop, with storm eggs); the HUD warns ForecastWarn before
 Config.ForecastEvery = 15 * 60
+-- GUARDIAN RAIDS (GameServer > Raids): every RaidEvery seconds a guardian wakes up huge in its stage;
+-- the server has RaidLength seconds to beat it. Tap ATTACK within RaidRange studs of it.
+Config.RaidEvery = 30 * 60
+Config.RaidLength = 3 * 60
+Config.RaidWarn = 60
+Config.RaidRange = 70
+Config.RaidBossScale = 2.2
+Config.RaidNames = {
+	Meadow = "🪨 Stone Golem",
+	Desert = "🦂 Sand Scorpion",
+	Frozen = "🧊 Blizzard Yeti",
+	Volcano = "🦖 Fire T-Rex",
+	Storm = "⚡ Thunder Colossus",
+	Cosmic = "👁️ Void Horror",
+}
 Config.ForecastLength = 5 * 60
 Config.ForecastWarn = 60
 Config.ForecastNames = {

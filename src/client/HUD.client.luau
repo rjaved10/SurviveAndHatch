@@ -722,6 +722,238 @@ task.spawn(function()
 	end
 end)
 
+-- ---------------------------------------------------------------- GUARDIAN RAIDS (GameServer > Raids)
+-- bottom-right: "⚔️ Raid in 12m" / top-centre while live: the boss's health bar + timer + GO!
+-- big ATTACK button (bottom-right) when you're close enough: your pets fire at it (F / tap)
+do
+	local AttackFn = Remotes:WaitForChild("RaidAttack", 30) :: RemoteFunction?
+	local JoinEvent = Remotes:WaitForChild("RaidJoin", 30) :: RemoteEvent?
+	local rband = fband:Clone()
+	rband.Name = "RaidTimer"
+	rband.Position = UDim2.new(1, -6, 1, -114)
+	rband.Parent = root
+	local rText = rband:FindFirstChildWhichIsA("TextLabel")
+	-- the boss bar
+	local bar = new("Frame", {
+		Name = "RaidBar",
+		Size = UDim2.fromOffset(460, 74),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 74),
+		BackgroundColor3 = Color3.fromRGB(20, 14, 24),
+		BackgroundTransparency = 0.2,
+		Visible = false,
+		Parent = root,
+	}, { UIKit.corner(4), UIKit.border(Color3.fromRGB(255, 60, 60), 3) })
+	local bName = text({
+		Size = UDim2.new(1, -120, 0, 30),
+		Position = UDim2.fromOffset(10, 4),
+		Text = "",
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = bar,
+	}, LABEL_FONT, 2.5)
+	local bTime = text({
+		Size = UDim2.fromOffset(110, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 4),
+		Text = "",
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Parent = bar,
+	}, NUMBER_FONT, 2.5)
+	local track = new("Frame", {
+		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 40),
+		BackgroundColor3 = Color3.fromRGB(50, 20, 24),
+		Parent = bar,
+	}, { UIKit.corner(3) })
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		Parent = track,
+	}, {
+		UIKit.corner(3),
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 70, 50), Color3.fromRGB(200, 20, 40)),
+			Rotation = 90,
+		}),
+	})
+	local hpText = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextSize = 20,
+		ZIndex = 3,
+		Parent = track,
+	}, NUMBER_FONT, 2)
+	local goHolder, goFace =
+		flatButton("RaidGo", UDim2.fromOffset(110, 40), Color3.fromRGB(60, 200, 60), Color3.fromRGB(10, 60, 10), bar)
+	goHolder.AnchorPoint = Vector2.new(0.5, 0)
+	goHolder.Position = UDim2.new(0.5, 0, 1, 8)
+	text(
+		{ Size = UDim2.fromScale(1, 1), Text = "GO! ⚔️", TextSize = 24, ZIndex = 3, Parent = goFace },
+		LABEL_FONT,
+		2.5
+	)
+	UIKit.press(goFace, goHolder, function()
+		if JoinEvent then
+			JoinEvent:FireServer()
+		end
+	end)
+	-- the ATTACK button
+	local atkHolder, atkFace = flatButton(
+		"RaidAttack",
+		UDim2.fromOffset(150, 150),
+		Color3.fromRGB(235, 50, 40),
+		Color3.fromRGB(80, 6, 6),
+		root
+	)
+	atkHolder.AnchorPoint = Vector2.new(1, 1)
+	atkHolder.Position = UDim2.new(1, -24, 1, -170)
+	atkHolder.Visible = false
+	for _, c in ipairs(atkHolder:GetDescendants()) do
+		if c:IsA("UICorner") then
+			c.CornerRadius = UDim.new(1, 0)
+		end
+	end
+	text({
+		Size = UDim2.new(1, 0, 0.5, 0),
+		Position = UDim2.fromScale(0, 0.12),
+		Text = "⚔️",
+		TextSize = 54,
+		ZIndex = 3,
+		Parent = atkFace,
+	}, LABEL_FONT, 2)
+	text({
+		Size = UDim2.new(1, 0, 0.3, 0),
+		Position = UDim2.fromScale(0, 0.6),
+		Text = "ATTACK",
+		TextSize = 28,
+		ZIndex = 3,
+		Parent = atkFace,
+	}, LABEL_FONT, 3)
+	local atkScale = new("UIScale", { Parent = atkHolder })
+
+	-- your pets' shot: a glowing bolt flies from you to the boss, then the damage pops up there
+	local function shot(dmg)
+		local char = player.Character
+		local r = char and char:FindFirstChild("HumanoidRootPart")
+		local bossPos = GameState:GetAttribute("RaidPos")
+		local boss = workspace:FindFirstChild("RaidBoss")
+		if not r or not bossPos then
+			return
+		end
+		local target = boss and boss:GetBoundingBox().Position or (bossPos + Vector3.new(0, 10, 0))
+		local from = r.Position + Vector3.new(math.random(-3, 3), 3, math.random(-3, 3))
+		local b = new("Part", {
+			Name = "PetShot",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(1.4, 1.4, 1.4),
+			Color = Color3.fromHSV(math.random(), 0.6, 1),
+			Material = Enum.Material.Neon,
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CFrame = CFrame.new(from),
+			Parent = workspace,
+		})
+		local tw = TweenService:Create(b, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			CFrame = CFrame.new(target + Vector3.new(math.random(-3, 3), math.random(-2, 3), math.random(-3, 3))),
+		})
+		tw:Play()
+		tw.Completed:Connect(function()
+			b:Destroy()
+			if not dmg then
+				return
+			end
+			local bb = new("BillboardGui", {
+				Size = UDim2.fromOffset(160, 60),
+				StudsOffsetWorldSpace = Vector3.new(math.random(-4, 4), math.random(4, 9), 0),
+				AlwaysOnTop = true,
+				Adornee = boss and boss.PrimaryPart or nil,
+				Parent = playerGui,
+			})
+			local l = text({
+				Size = UDim2.fromScale(1, 1),
+				Text = "-" .. tostring(dmg),
+				TextSize = 34,
+				TextColor3 = Color3.fromRGB(255, 230, 70),
+				Parent = bb,
+			}, NUMBER_FONT, 3)
+			TweenService
+				:Create(
+					bb,
+					TweenInfo.new(0.7),
+					{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 5, 0) }
+				)
+				:Play()
+			TweenService:Create(l, TweenInfo.new(0.7), { TextTransparency = 1 }):Play()
+			task.delay(0.75, function()
+				bb:Destroy()
+			end)
+		end)
+	end
+	local busy = false
+	local function attack()
+		if busy or not AttackFn or not atkHolder.Visible then
+			return
+		end
+		busy = true
+		SoundFX.Play("Click")
+		atkScale.Scale = 0.9
+		TweenService:Create(atkScale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.spawn(function()
+			local ok, dmg = pcall(function()
+				return AttackFn:InvokeServer()
+			end)
+			busy = false
+			if ok and dmg then
+				shot(dmg)
+			end
+		end)
+	end
+	atkFace.Activated:Connect(attack)
+	UserInputService.InputBegan:Connect(function(input, gp)
+		if not gp and input.KeyCode == Enum.KeyCode.F then
+			attack()
+		end
+	end)
+	task.spawn(function()
+		while rband.Parent do
+			local now = workspace:GetServerTimeNow()
+			local live = GameState:GetAttribute("Raid")
+			local nextKey = GameState:GetAttribute("RaidNext")
+			-- bottom-right countdown to the next one
+			if not live and nextKey then
+				rText.Text = "⚔️ Raid in " .. fmt((GameState:GetAttribute("RaidAt") or now) - now)
+				rText.TextColor3 = Color3.fromRGB(255, 200, 120)
+				rband.Visible = band.Visible
+			else
+				rband.Visible = false
+			end
+			-- the live fight
+			bar.Visible = live ~= nil and band.Visible
+			if live then
+				local hp = GameState:GetAttribute("RaidHP") or 0
+				local max = math.max(GameState:GetAttribute("RaidMax") or 1, 1)
+				bName.Text = "RAID: " .. tostring(GameState:GetAttribute("RaidName") or "")
+				bTime.Text = fmt((GameState:GetAttribute("RaidEnds") or now) - now)
+				fill.Size = UDim2.fromScale(math.clamp(hp / max, 0, 1), 1)
+				hpText.Text = F(hp) .. " / " .. F(max)
+				local char = player.Character
+				local r = char and char:FindFirstChild("HumanoidRootPart")
+				local pos = GameState:GetAttribute("RaidPos")
+				local close = r ~= nil and pos ~= nil and (r.Position - pos).Magnitude < Config.RaidRange
+				atkHolder.Visible = close and band.Visible
+				goHolder.Visible = not close
+			else
+				atkHolder.Visible = false
+			end
+			task.wait(0.1)
+		end
+	end)
+end
+
 -- admins: an Admin pill right above the speed counter (same style as Shop / Index), plus F2
 do
 	local holder, face =

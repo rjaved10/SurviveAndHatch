@@ -1420,6 +1420,7 @@ Ctx.Nests = NestsApi
 Ctx.Hazards = HazardsApi
 Ctx.Guardians = require(script:WaitForChild("Guardians"))(Ctx)
 Ctx.Forecast = require(script:WaitForChild("Forecast"))(Ctx)
+Ctx.Raids = require(script:WaitForChild("Raids"))(Ctx)
 -- Studio only: lets a test script reach the game (e.g. trigger a steal); never set in a live server
 if game:GetService("RunService"):IsStudio() then
 	local hook = Instance.new("BindableFunction")
@@ -2018,6 +2019,19 @@ do
 		end
 		Ctx.Forecast.startNow(key)
 		return true, "Forecast starting" .. (key and (" in " .. key) or "") .. "!"
+	end
+	-- Guardian Raid: start one now (a stage key, or the next one up) / end the live one
+	function cmds.Raid(admin, stageKey)
+		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
+		if key and not Config.StageIndex[key] then
+			return false, "No stage called '" .. key .. "'"
+		end
+		Ctx.Raids.startNow(key)
+		return true, "Raid starting!"
+	end
+	function cmds.RaidStop()
+		Ctx.Raids.stop()
+		return true, "Raid ended"
 	end
 	function cmds.ForecastStop()
 		Ctx.Forecast.stop()

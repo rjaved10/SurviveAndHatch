@@ -6840,54 +6840,66 @@ end)();
 	hand:FindFirstChildOfClass("UIStroke"):Destroy()
 
 	-- ---------------------------------------------------------------- chevrons on the ground
+	-- flat chevron tiles lying on the floor every 4 studs, each turned to face the target, sliding toward it
 	local pathFolder = new("Folder", { Name = "TutorialPath", Parent = workspace })
-	local a0 = new("Attachment", { Parent = workspace.Terrain })
-	local a1 = new("Attachment", { Parent = workspace.Terrain })
-	local beam = new("Beam", {
-		Attachment0 = a0,
-		Attachment1 = a1,
-		Texture = "rbxassetid://129689514117383", -- bold chevrons pointing along the path
-		TextureMode = Enum.TextureMode.Static,
-		TextureLength = 3.5,
-		TextureSpeed = -1.2,
-		Width0 = 4,
-		Width1 = 4,
-		FaceCamera = false,
-		LightInfluence = 0,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.08, 0.25),
-			NumberSequenceKeypoint.new(0.85, 0.25),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-		Enabled = false,
-		Parent = pathFolder,
-	})
+	local CHEV = "rbxassetid://119670491100844"
+	local GAP, MAXN = 4, 22
+	local tiles = {}
+	for i = 1, MAXN do
+		local p = new("Part", {
+			Name = "Chevron",
+			Size = Vector3.new(4, 0.05, 4),
+			Transparency = 1,
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+			CastShadow = false,
+			Parent = pathFolder,
+		})
+		tiles[i] = { Part = p, Decal = new("Decal", { Texture = CHEV, Face = Enum.NormalId.Top, Parent = p }) }
+	end
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
-	local function ground(p)
+	local function groundY(p)
 		rp.FilterDescendantsInstances = { player.Character :: Instance, pathFolder }
 		local r = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), rp)
-		return Vector3.new(p.X, (r and r.Position.Y or 0) + 0.2, p.Z)
+		return (r and r.Position.Y or 0) + 0.06
+	end
+	local function hideTiles()
+		for _, t in ipairs(tiles) do
+			t.Decal.Transparency = 1
+		end
 	end
 	local function pointTo(target)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not (target and root) then
-			beam.Enabled = false
+			hideTiles()
 			return
 		end
-		local from = ground(root.Position)
-		local to = ground(target)
-		local flat = (to - from) * Vector3.new(1, 0, 1)
-		if flat.Magnitude < 7 then
-			beam.Enabled = false
+		local from = root.Position * Vector3.new(1, 0, 1)
+		local flat = target * Vector3.new(1, 0, 1) - from
+		local dist = flat.Magnitude
+		if dist < 7 then
+			hideTiles()
 			return
 		end
-		-- the beam lies flat on the ground, chevrons pointing toward the target
-		local cf = CFrame.lookAt(from, from + flat) * CFrame.Angles(0, 0, math.pi / 2)
-		a0.WorldCFrame = cf
-		a1.WorldCFrame = cf.Rotation + to
-		beam.Enabled = true
+		local dir = flat.Unit
+		local slide = (os.clock() * 5) % GAP -- the whole row creeps toward the target
+		for i, t in ipairs(tiles) do
+			local d = 3 + (i - 1) * GAP + slide
+			if d > dist - 3 then
+				t.Decal.Transparency = 1
+			else
+				local pos = from + dir * d
+				pos = Vector3.new(pos.X, groundY(pos), pos.Z)
+				-- (a Top decal's image top points along the part's +Z, so the part faces away from the target)
+				t.Part.CFrame = CFrame.lookAt(pos, pos - dir)
+				-- fade in near you, fade out near the target
+				local fade = math.max(1 - (d - 3) / 3, 1 - (dist - 3 - d) / 4, 0)
+				t.Decal.Transparency = math.clamp(0.15 + fade, 0.15, 1)
+			end
+		end
 	end
 
 	-- ---------------------------------------------------------------- what's going on
@@ -6899,6 +6911,7 @@ end)();
 		local pen = myPen()
 		return pen and pen:GetAttribute("Center")
 	end
+	local wasInPen = false
 	local function inPen()
 		local pen = myPen()
 		local c = pen and pen:GetAttribute("Center")
@@ -6909,7 +6922,9 @@ end)();
 			return false
 		end
 		local rel = root.Position - c
-		return math.abs(rel.X) < sx / 2 + 1 and math.abs(rel.Z) < sz / 2 + 1
+		local m = wasInPen and 4 or 0
+		wasInPen = math.abs(rel.X) < sx / 2 + m and math.abs(rel.Z) < sz / 2 + m
+		return wasInPen
 	end
 	local function nearestMeadowEgg()
 		local stages = workspace:FindFirstChild("Stages")
@@ -6952,6 +6967,7 @@ end)();
 
 	-- ---------------------------------------------------------------- the step machine
 	local step, shown, stepStart, petsAt, speedAt = 0, nil, 0, 0, 0
+	local pendingStep, pendingSince = nil, 0
 	local function setStep(n)
 		if n == step then
 			return
@@ -6976,7 +6992,7 @@ end)();
 	end
 	local function hide()
 		tg.Enabled = false
-		beam.Enabled = false
+		hideTiles()
 		hand.Visible = false
 	end
 
@@ -6993,30 +7009,42 @@ end)();
 		tg.Enabled = true
 		local carrying = (player:GetAttribute("CarryCount") or 0) > 0
 		local penEggs, pets = #(data.PenEggs or {}), #(data.Pets or {})
-		-- move on (or back) depending on what you're doing
+		-- where you should be, from what you're doing. A change has to hold for a moment before it shows
+		-- (the egg reaches your inventory a beat after you reach safety; walking along the pen edge etc.)
+		local want = step
 		if step == 1 and carrying then
-			setStep(2)
+			want = 2
 		elseif step == 2 and not carrying then
-			setStep((eggsOwned() > 0 or penEggs > 0) and 3 or 1) -- caught: try again
+			want = (eggsOwned() > 0 or penEggs > 0) and 3 or 1 -- caught: try again
 		elseif step == 3 then
 			if penEggs > 0 then
-				setStep(4)
-			elseif eggsOwned() == 0 then
-				setStep(1)
+				want = 4
+			elseif eggsOwned() == 0 and not carrying then
+				want = 1
 			end
 		elseif step == 4 or step == 5 then
 			if penEggs == 0 then
-				setStep(pets > petsAt and 6 or (eggsOwned() > 0 and 3 or 1))
+				want = pets > petsAt and 6 or (eggsOwned() > 0 and 3 or 1)
 			elseif step == 4 and readyEgg() then
-				setStep(5)
+				want = 5
 			end
 		elseif step == 6 and (player:GetAttribute("Speed") or 0) >= speedAt + 10 then
-			setStep(7)
+			want = 7
 		elseif step == 7 and os.clock() - stepStart > 5 then
 			StepEvent:FireServer(99)
 			player:SetAttribute("Tutorial", 99) -- (the server sets the same; hide right away)
 			hide()
 			return
+		end
+		if want ~= step then
+			if want ~= pendingStep then
+				pendingStep, pendingSince = want, os.clock()
+			elseif os.clock() - pendingSince > (want < step and 1.5 or 0.35) then
+				setStep(want)
+				pendingStep = nil
+			end
+		else
+			pendingStep = nil
 		end
 		-- what to show + where to point
 		local s = STEPS[step]

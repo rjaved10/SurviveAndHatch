@@ -25,7 +25,9 @@ local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 local SUMMON_TIME = 2.6 -- seconds from "!" to the disaster bursting out (the thief's camera watches)
 local RELEASE_AT = 2.2
 local WAKE_TIME = 2.0 -- before the dance: stirs (0.5) -> notices you, low, "!" (0.9) -> gets up (0.6)
-local HOLD_TIME = 1.0 -- after bursting out, the disaster glares at you this long before it moves
+-- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
+local SPEED = 1.7
+local HOLD_TIME = 0.6 -- after bursting out, the disaster glares at you this long before it moves
 local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
 local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
 local JOIN_WINDOW = 0.8 -- a 2nd thief joins the running summon if it's at least this long before the slam
@@ -107,6 +109,75 @@ local DANCE = {
 		Stretch = 0.08,
 		Squash = 0.25,
 	}, -- eerie drifting orbit
+}
+-- CUSTOM SUMMONS: each creature summons its own way (the golem keeps the DANCE above).
+-- f(t) for t = 0 .. SUMMON_TIME (release = RELEASE_AT) -> lift, scaleY, scaleXZ, extra rotation.
+-- Rotation is local: +X angle = nose DOWN, -X = nose UP; Y = turn; Z = roll.
+local function ease(k)
+	return 1 - (1 - math.clamp(k, 0, 1)) ^ 3
+end
+local MOTION = {
+	-- scorpion: rears up, tail whipping faster and faster, then STABS forward as the sand bursts out
+	Desert = function(t)
+		if t < 1.6 then
+			local k = ease(t / 0.6)
+			local whip = math.sin(t * (10 + t * 10)) * 0.14 * k
+			return 0.8 * k, 1 + 0.05 * k, 1, CFrame.Angles(-0.35 * k, whip, whip * 0.5)
+		elseif t < RELEASE_AT then
+			local k = (t - 1.6) / (RELEASE_AT - 1.6)
+			return 0.8 + k * 0.6, 1.08, 0.96, CFrame.Angles(-0.35 - 0.15 * k + math.sin(t * 60) * 0.03, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.35)
+		return 0, 1 - 0.25 * (1 - k), 1 + 0.15 * (1 - k), CFrame.Angles(0.3 * (1 - k), 0, 0)
+	end,
+	-- yeti: pounds its chest left-right, rears up tall, then SLAMS down with both fists
+	Frozen = function(t)
+		if t < 1.5 then
+			local beat = math.abs(math.sin(t * 9))
+			return beat * 0.7, 1 + 0.05 * math.sin(t * 18), 1, CFrame.Angles(0, 0, math.sin(t * 9) * 0.1)
+		elseif t < RELEASE_AT then
+			local k = ease((t - 1.5) / (RELEASE_AT - 1.5))
+			return 2.6 * k, 1 + 0.2 * k, 1 - 0.08 * k, CFrame.Angles(-0.15 * k, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 0, 1 - 0.35 * (1 - k), 1 + 0.25 * (1 - k), CFrame.identity
+	end,
+	-- fire komodo: crouches and lashes side to side, then rears its head up SHAKING like an eruption
+	Volcano = function(t)
+		if t < 1.0 then
+			local k = ease(t / 0.4)
+			return 0, 1 - 0.15 * k, 1 + 0.05 * k, CFrame.Angles(0, math.sin(t * 7) * 0.18 * k, 0)
+		elseif t < RELEASE_AT then
+			local k = ease((t - 1.0) / (RELEASE_AT - 1.0))
+			local quake = math.sin(t * 55) * 0.05 * k
+			return 1.4 * k, 1 + 0.1 * k, 1, CFrame.Angles(-0.45 * k + quake, quake, quake)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.35)
+		return 0, 1 - 0.2 * (1 - k), 1 + 0.12 * (1 - k), CFrame.Angles(0.15 * (1 - k), 0, 0)
+	end,
+	-- thundercloud: churns and SWELLS bigger, crackling as it rises, then bursts
+	Storm = function(t)
+		if t < RELEASE_AT then
+			local k = ease(t / RELEASE_AT)
+			local crackle = (math.random() - 0.5) * 0.12 * k
+			return 3 * k + crackle * 4,
+				1 + 0.3 * k,
+				1 + 0.35 * k + crackle,
+				CFrame.Angles(0, t * 1.5, math.sin(t * 6) * 0.06)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 3 * (1 - k), 1.3 - 0.45 * math.sin(k * math.pi) - 0.3 * k, 1.35 - 0.35 * k, CFrame.identity
+	end,
+	-- void horror: spins and is sucked in on itself like a black hole, rising... then BLASTS back out
+	Cosmic = function(t)
+		if t < RELEASE_AT then
+			local k = ease(t / RELEASE_AT)
+			return 4 * k, 1 - 0.4 * k, 1 - 0.4 * k, CFrame.Angles(0, k * k * math.pi * 4, math.sin(t * 3) * 0.1)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		local burst = math.sin(k * math.pi) * 0.35
+		return 4 * (1 - k), 0.6 + 0.4 * k + burst, 0.6 + 0.4 * k + burst, CFrame.identity
+	end,
 }
 local ATTACK_EVERY = { Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5 }
 local SUMMON_SOUND =
@@ -642,8 +713,8 @@ return function(Ctx)
 		g.State = "Summon"
 		local wake = wasAsleep and WAKE_TIME or 0
 		local t0 = os.clock()
-		g.ReleaseTime = t0 + wake + RELEASE_AT
-		g.SummonEnd = t0 + wake + SUMMON_TIME
+		g.ReleaseTime = t0 + (wake + RELEASE_AT) / SPEED
+		g.SummonEnd = t0 + (wake + SUMMON_TIME) / SPEED
 		if not wasAsleep then
 			poof(g)
 			showFace(g, true)
@@ -652,7 +723,7 @@ return function(Ctx)
 		local face = Vector3.new(0, 0, 1)
 		for plr in pairs(g.Pending) do
 			-- the thief's camera stays on the guardian until the disaster comes out
-			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, wake + RELEASE_AT + 0.35)
+			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, (wake + RELEASE_AT) / SPEED + 0.35)
 			local r = rootOf(plr)
 			local f = r and (r.Position - g.Home) * Vector3.new(1, 0, 1)
 			if f and f.Magnitude > 0.1 then
@@ -676,8 +747,8 @@ return function(Ctx)
 			local STIR, NOTICE = 0.5, 0.9
 			local lowSy, lowSxz = 0.55, 1.12
 			local noticed = false
-			while os.clock() - t0 < wake and g.Token == my do
-				local t = os.clock() - t0
+			while (os.clock() - t0) * SPEED < wake and g.Token == my do
+				local t = (os.clock() - t0) * SPEED
 				if t < STIR then
 					local k = t / STIR
 					local lift0, sy0, sxz0 = sleepStyle(g, os.clock())
@@ -689,7 +760,7 @@ return function(Ctx)
 						poof(g)
 						showFace(g, true, true)
 						FxEvent:FireAllClients("Sound", "Announce")
-						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE + 0.4)
+						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE / SPEED + 0.4)
 					end
 					-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
 					local pt = t - STIR
@@ -720,14 +791,17 @@ return function(Ctx)
 			end
 			fromFace = face
 			g.Fx.Magic.Enabled = true
-			while os.clock() - t0 < wake + SUMMON_TIME and g.Token == my do
-				local t = os.clock() - t0 - wake
+			while (os.clock() - t0) * SPEED < wake + SUMMON_TIME and g.Token == my do
+				local t = (os.clock() - t0) * SPEED - wake
 				-- it turns to look right at you in the first moments after waking
 				local turnK = math.clamp(t / 0.3, 0, 1)
 				local lookF = fromFace:Lerp(face, turnK)
 				lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
 				local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
-				if t < dn.Hop then -- jumps up in surprise
+				local motion = MOTION[g.Key]
+				if motion then -- this creature's own summon
+					lift, sy, sxz, rot = motion(t)
+				elseif t < dn.Hop then -- (the golem's dance) jumps up in surprise
 					lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
 				elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
 					local k = (t - dn.Hop) / dn.Rise
@@ -879,7 +953,7 @@ return function(Ctx)
 					"Spotted",
 					g.Root,
 					g.Height + 3,
-					math.max(0.6, g.SummonEnd - now) + RELEASE_AT + 0.35
+					math.max(0.6, g.SummonEnd - now) + RELEASE_AT / SPEED + 0.35
 				)
 			end
 		else

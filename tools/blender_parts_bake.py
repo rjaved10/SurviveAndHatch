@@ -31,7 +31,7 @@ P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # roblox 
 
 def baked(p):
     return p["tr"] < 0.5 and p["mat"] not in SKIP_MATS and "SurfaceGui" not in p["live"] and p["shape"] in (
-        "Block", "Cylinder", "Ball")
+        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded")
 
 
 def srgb2lin(v):
@@ -106,6 +106,20 @@ for p in parts:
         bev = min(0.08, d * 0.15, sx * 0.25)
         for f in o.data.polygons:
             f.use_smooth = True
+    elif p["shape"] == "Ellipsoid":  # a smooth oval stretched to the part's size
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=7, radius=0.5)
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
+        bev = 0
+        for f in o.data.polygons:
+            f.use_smooth = True
+    elif p["shape"] == "Rounded":  # a block with big soft rounded edges
+        bpy.ops.mesh.primitive_cube_add(size=1)
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
+        bev = -min(sx, sy, sz) * 0.42  # (negative = handled below: heavy, smooth bevel)
+        for f in o.data.polygons:
+            f.use_smooth = True
     else:  # Ball
         bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=min(sx, sy, sz) / 2)
         o = bpy.context.active_object
@@ -113,7 +127,13 @@ for p in parts:
         for f in o.data.polygons:
             f.use_smooth = True
     o.matrix_world = P @ R @ P.inverted()
-    if bev > 0.01:
+    if bev < 0:
+        md = o.modifiers.new("bev", "BEVEL")
+        md.width = -bev
+        md.segments = 2
+        md.limit_method = "NONE"
+        md.harden_normals = False
+    elif bev > 0.01:
         md = o.modifiers.new("bev", "BEVEL")
         md.width = bev
         md.segments = 1 if len(parts) > 40 else 2
@@ -131,6 +151,14 @@ o = bpy.context.active_object
 o.name = NAME
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 tris = sum(len(f.vertices) - 2 for f in o.data.polygons)
+BUDGET = int(opt.get("--tris", 5800))
+if tris > BUDGET:  # over the triangle budget: collapse-decimate down to it (shape stays, detail is baked)
+    dm = o.modifiers.new("dec", "DECIMATE")
+    dm.decimate_type = "COLLAPSE"
+    dm.ratio = BUDGET / tris
+    dm.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier="dec")
+    tris = sum(len(f.vertices) - 2 for f in o.data.polygons)
 vs = [v.co for v in o.data.vertices]
 mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
 mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))

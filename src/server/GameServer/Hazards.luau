@@ -417,8 +417,9 @@ return function(Ctx)
 			Transparency = 0.3,
 			CFrame = CFrame.new(pos + Vector3.new(0, 6, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 		})
-		TweenService:Create(core, TweenInfo.new(2.2), { Size = Vector3.new(8, 8, 8) }):Play()
-		TweenService:Create(halo, TweenInfo.new(2.2), { Size = Vector3.new(0.4, 16, 16) }):Play()
+		-- 25% bigger than the other disasters, like the Cosmic guardian
+		TweenService:Create(core, TweenInfo.new(2.2), { Size = Vector3.new(10, 10, 10) }):Play()
+		TweenService:Create(halo, TweenInfo.new(2.2), { Size = Vector3.new(0.5, 20, 20) }):Play()
 		stageSound(stage, "Void")
 		task.wait(2.2)
 		local life = chasePlr and 9 or 10
@@ -440,8 +441,8 @@ return function(Ctx)
 				pos += Vector3.new(math.sin(os.clock()) * 4 * dt, 0, 3 * dt)
 			end
 			spin += dt * 3
-			core.CFrame = CFrame.new(pos + Vector3.new(0, 6, 0))
-			halo.CFrame = CFrame.new(pos + Vector3.new(0, 6, 0)) * CFrame.Angles(spin, 0, math.pi / 2)
+			core.CFrame = CFrame.new(pos + Vector3.new(0, 7.5, 0))
+			halo.CFrame = CFrame.new(pos + Vector3.new(0, 7.5, 0)) * CFrame.Angles(spin, 0, math.pi / 2)
 			if os.clock() - lastPull > 0.5 then
 				lastPull = os.clock()
 				for _, plr in ipairs(API.playersInStage(stage, 30)) do
@@ -451,7 +452,7 @@ return function(Ctx)
 					end
 				end
 			end
-			hitNear(pos, 6, "BlackHole", stage)
+			hitNear(pos, 7.5, "BlackHole", stage)
 		end
 		TweenService:Create(core, TweenInfo.new(0.5), { Size = Vector3.new(0.5, 0.5, 0.5) }):Play()
 		TweenService:Create(halo, TweenInfo.new(0.5), { Size = Vector3.new(0.4, 0.5, 0.5), Transparency = 1 }):Play()
@@ -675,7 +676,7 @@ return function(Ctx)
 				local core = part({
 					Name = "BlackHole",
 					Shape = Enum.PartType.Ball,
-					Size = Vector3.new(9, 9, 9),
+					Size = Vector3.new(11.25, 11.25, 11.25), -- 25% bigger, like the Cosmic guardian
 					Color = Color3.fromRGB(10, 0, 20),
 					Material = Enum.Material.SmoothPlastic,
 					Parent = m,
@@ -683,17 +684,17 @@ return function(Ctx)
 				local halo = part({
 					Name = "Ring",
 					Shape = Enum.PartType.Cylinder,
-					Size = Vector3.new(0.5, 18, 18),
+					Size = Vector3.new(0.6, 22.5, 22.5),
 					Color = Color3.fromRGB(170, 90, 255),
 					Material = Enum.Material.Neon,
 					Transparency = 0.3,
 					Parent = m,
 				})
 				m.Parent = folder
-				model, anchorPart, radius = m, core, 6.5
+				model, anchorPart, radius = m, core, 8.1
 				place = function(p, t)
-					core.CFrame = CFrame.new(p + Vector3.new(0, 7, 0))
-					halo.CFrame = CFrame.new(p + Vector3.new(0, 7, 0)) * CFrame.Angles(t * 2, 0, math.pi / 2)
+					core.CFrame = CFrame.new(p + Vector3.new(0, 8.75, 0))
+					halo.CFrame = CFrame.new(p + Vector3.new(0, 8.75, 0)) * CFrame.Angles(t * 2, 0, math.pi / 2)
 				end
 				place(pos, 0)
 			else

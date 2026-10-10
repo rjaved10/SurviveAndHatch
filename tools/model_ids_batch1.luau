@@ -1,2 +1,33 @@
-_G.SH_MODEL_IDS = {egg_Candy = { color = "rbxassetid://130286029022420", normal = "rbxassetid://83376466458543" }, egg_Cosmic = { color = "rbxassetid://76827298212989", normal = "rbxassetid://120161473771576" }, egg_Crystal = { color = "rbxassetid://138492666950644", normal = "rbxassetid://100841044209706" }, egg_Desert = { color = "rbxassetid://72685305172382", normal = "rbxassetid://134904891562541" }, egg_Frozen = { color = "rbxassetid://125856366619657", normal = "rbxassetid://113827534076221" }, egg_Meadow = { color = "rbxassetid://85921831745035", normal = "rbxassetid://137007275735807" }, egg_Secret = { color = "rbxassetid://126965320515015", normal = "rbxassetid://139893443442048" }, egg_Storm = { color = "rbxassetid://70477089204553", normal = "rbxassetid://118380234570654" }, egg_Thunderstorm = { color = "rbxassetid://132053839678551", normal = "rbxassetid://99697335366628" }, egg_Volcano = { color = "rbxassetid://88644768352042", normal = "rbxassetid://80274431360654" }, nest = { color = "rbxassetid://113992816612193", normal = "rbxassetid://114713810607386" }, guard_cosmic_awake = { color = "rbxassetid://122101670235397", normal = "rbxassetid://93359157234441" }, guard_cosmic_sleep = { color = "rbxassetid://109571511002951", normal = "rbxassetid://96163518365550" }, guard_desert_awake = { color = "rbxassetid://72398586119764", normal = "rbxassetid://111244500542291" }, guard_desert_sleep = { color = "rbxassetid://134829186988728", normal = "rbxassetid://100040965793748" }, guard_frozen_awake = { color = "rbxassetid://135525281423463", normal = "rbxassetid://103973204839861" }, guard_frozen_sleep = { color = "rbxassetid://94683317040196", normal = "rbxassetid://121066580943425" }, guard_meadow_awake = { color = "rbxassetid://136656011789414", normal = "rbxassetid://119883760273065" }, guard_meadow_sleep = { color = "rbxassetid://79219461088368", normal = "rbxassetid://92320399116679" }, guard_storm_awake = { color = "rbxassetid://91374491144750", normal = "rbxassetid://93104451672301" }, guard_storm_sleep = { color = "rbxassetid://78175123758057", normal = "rbxassetid://78407959553435" }, guard_volcano_awake = { color = "rbxassetid://101609195093978", normal = "rbxassetid://114247963353391" }, guard_volcano_sleep = { color = "rbxassetid://116405524782777", normal = "rbxassetid://123240974009813" }}
-_G.SH_GUARD_YAW = { base = 180, guard_meadow_sleep = 180, guard_desert_awake = 180, guard_storm_sleep = 180, guard_frozen_sleep = -90, guard_cosmic_sleep = -90 }
+_G.SH_MODEL_IDS = {
+	egg_Candy = { color = "rbxassetid://130286029022420", normal = "rbxassetid://83376466458543" },
+	egg_Cosmic = { color = "rbxassetid://76827298212989", normal = "rbxassetid://120161473771576" },
+	egg_Crystal = { color = "rbxassetid://138492666950644", normal = "rbxassetid://100841044209706" },
+	egg_Desert = { color = "rbxassetid://72685305172382", normal = "rbxassetid://134904891562541" },
+	egg_Frozen = { color = "rbxassetid://125856366619657", normal = "rbxassetid://113827534076221" },
+	egg_Meadow = { color = "rbxassetid://85921831745035", normal = "rbxassetid://137007275735807" },
+	egg_Secret = { color = "rbxassetid://126965320515015", normal = "rbxassetid://139893443442048" },
+	egg_Storm = { color = "rbxassetid://70477089204553", normal = "rbxassetid://118380234570654" },
+	egg_Thunderstorm = { color = "rbxassetid://132053839678551", normal = "rbxassetid://99697335366628" },
+	egg_Volcano = { color = "rbxassetid://88644768352042", normal = "rbxassetid://80274431360654" },
+	nest = { color = "rbxassetid://113992816612193", normal = "rbxassetid://114713810607386" },
+	guard_cosmic_awake = { color = "rbxassetid://122101670235397", normal = "rbxassetid://93359157234441" },
+	guard_cosmic_sleep = { color = "rbxassetid://109571511002951", normal = "rbxassetid://96163518365550" },
+	guard_desert_awake = { color = "rbxassetid://72398586119764", normal = "rbxassetid://111244500542291" },
+	guard_desert_sleep = { color = "rbxassetid://134829186988728", normal = "rbxassetid://100040965793748" },
+	guard_frozen_awake = { color = "rbxassetid://135525281423463", normal = "rbxassetid://103973204839861" },
+	guard_frozen_sleep = { color = "rbxassetid://94683317040196", normal = "rbxassetid://121066580943425" },
+	guard_meadow_awake = { color = "rbxassetid://136656011789414", normal = "rbxassetid://119883760273065" },
+	guard_meadow_sleep = { color = "rbxassetid://79219461088368", normal = "rbxassetid://92320399116679" },
+	guard_storm_awake = { color = "rbxassetid://91374491144750", normal = "rbxassetid://93104451672301" },
+	guard_storm_sleep = { color = "rbxassetid://78175123758057", normal = "rbxassetid://78407959553435" },
+	guard_volcano_awake = { color = "rbxassetid://101609195093978", normal = "rbxassetid://114247963353391" },
+	guard_volcano_sleep = { color = "rbxassetid://116405524782777", normal = "rbxassetid://123240974009813" },
+}
+_G.SH_GUARD_YAW = {
+	base = 180,
+	guard_meadow_sleep = 180,
+	guard_desert_awake = 180,
+	guard_storm_sleep = 180,
+	guard_frozen_sleep = -90,
+	guard_cosmic_sleep = -90,
+}

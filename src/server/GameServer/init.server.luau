@@ -1589,11 +1589,11 @@ PotionFn.OnServerInvoke = function(plr, key)
 	if not d or not pt then
 		return false
 	end
-	local cost = pt.Diamonds or 0
-	if (d.Diamonds or 0) < cost then
-		return false, "You need " .. cost .. " 💎! Survive disasters to earn diamonds."
+	local cost = pt.Cost or 0
+	if (d.Coins or 0) < cost then
+		return false, "You need $" .. Format(cost) .. "!"
 	end
-	d.Diamonds -= cost
+	d.Coins -= cost
 	d.Potions[key] = math.max(os.time(), d.Potions[key] or 0) + pt.Minutes * 60
 	sync(plr)
 	refreshPen(plr)

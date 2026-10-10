@@ -1494,13 +1494,13 @@ Config.FuseCost = { [""] = 0, Golden = 0, Rainbow = 0 } -- free: you give up 3 p
 
 -- potions: bought with cash, run for a while (stacking adds time)
 Config.Potions = {
-	-- Diamonds = price in 💎 diamonds (earned by bringing eggs home, ranks and the Pet Index)
+	-- Cost = price in $ cash
 	Luck = {
 		Icon = "🍀",
 		Name = "Lucky Potion",
 		Desc = "+50% chance for rare pets",
 		Minutes = 15,
-		Diamonds = 40,
+		Cost = 25000,
 		Color = Color3.fromRGB(90, 220, 110),
 	},
 	Cash = {
@@ -1508,7 +1508,7 @@ Config.Potions = {
 		Name = "Cash Potion",
 		Desc = "2x cash from everything",
 		Minutes = 15,
-		Diamonds = 60,
+		Cost = 50000,
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Speed = {
@@ -1516,7 +1516,7 @@ Config.Potions = {
 		Name = "Speed Potion",
 		Desc = "x1.5 speed",
 		Minutes = 10,
-		Diamonds = 15,
+		Cost = 10000,
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }

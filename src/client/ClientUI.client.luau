@@ -1643,7 +1643,7 @@ end)();
 	label({
 		Size = UDim2.new(1, 0, 0, 22),
 		Position = UDim2.new(0, 0, 1, -22),
-		Text = "💎 Bring eggs home from the stages for diamonds!  Buying again adds time.",
+		Text = "Buy with cash!  Buying again adds more time.",
 		Font = BODY,
 		TextScaled = false,
 		TextSize = 14,
@@ -1748,7 +1748,7 @@ end)();
 			Size = UDim2.new(1, -24, 0, 50),
 			Position = UDim2.new(0, 12, 1, -62),
 			Color = BLUE,
-			Text = "💎 " .. F(pt.Diamonds or 0),
+			Text = "$" .. F(pt.Cost or 0),
 			Parent = card,
 			OnClick = function()
 				if not PotionFn then
@@ -4999,15 +4999,11 @@ end)();
 		run("GiveSpeed", who(), amount.Text)
 	end)
 
-	section("🏠 Pen level & daily streak")
+	section("🏠 Pen level")
 	local r1b = row()
 	local penBox = box(r1b, "pen level 1-" .. #Config.PenLevels, "7")
 	btn(r1b, "Set Pen Lv", BLUE, function()
 		run("SetPen", who(), penBox.Text)
-	end)
-	local streakBox = box(r1b, "streak", "10")
-	btn(r1b, "Set Streak", ORANGE, function()
-		run("SetStreak", who(), streakBox.Text)
 	end)
 
 	section("🥚 Give an egg")
@@ -5095,7 +5091,7 @@ end)();
 			run("GivePass", who(), info.Key)
 		end)
 	end
-	section("🧪 Give potions & XP")
+	section("🧪 Give potions")
 	local rq = row()
 	for _, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
@@ -5103,10 +5099,6 @@ end)();
 			run("GivePotion", who(), key)
 		end)
 	end
-	local xpBox = box(rq, "xp", "5000")
-	btn(rq, "Give XP", PURPLE, function()
-		run("GiveXP", who(), xpBox.Text)
-	end)
 	page("Events", "📢", ORANGE)
 	section("📢 Announce to everyone")
 	local r7 = row()

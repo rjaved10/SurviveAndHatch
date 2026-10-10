@@ -94,8 +94,12 @@ test("stage recommended speeds", function()
 		Cosmic = 700000,
 		Jungle = 3000000,
 		Abyss = 15000000,
+		Candy = 100000000,
+		Crystal = 700000000,
+		Wasteland = 5000000000,
+		Shadow = 50000000000,
 	}
-	eq(#Config.Stages, 8, "stage count")
+	eq(#Config.Stages, 12, "stage count")
 	for _, st in Config.Stages do
 		eq(st.Speed, want[st.Key], st.Key .. " speed")
 	end

@@ -5873,6 +5873,10 @@ end)();
 				Cosmic = "🕳️ BLACK HOLE!",
 				Jungle = "☣️ ACID RAIN!",
 				Abyss = "🌊 TSUNAMI!",
+				Candy = "🍬 SUGAR STORM!",
+				Crystal = "💎 CRYSTAL QUAKE!",
+				Wasteland = "☢️ MELTDOWN!",
+				Shadow = "🌑 ECLIPSE!",
 			}
 			local who = st and STORM[st.Key] or "⚠️ DISASTER!"
 			runSub.Text = who .. "  Dodge it and get back to the SAFE ZONE!"

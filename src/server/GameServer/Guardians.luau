@@ -133,6 +133,54 @@ local DANCE = {
 		Stretch = 0.12,
 		Squash = 0.35,
 	}, -- kraken heave
+	Candy = {
+		Hop = 0.5,
+		HopHeight = 4,
+		Rise = 1.4,
+		Height = 4,
+		Spins = 3,
+		Wobble = 0.15,
+		WobbleSpeed = 10,
+		Jitter = 0.1,
+		Stretch = 0.3,
+		Squash = 0.5,
+	}, -- bouncy gingerbread
+	Crystal = {
+		Hop = 0.4,
+		HopHeight = 2,
+		Rise = 1.5,
+		Height = 5,
+		Spins = 4,
+		Wobble = 0.05,
+		WobbleSpeed = 14,
+		Jitter = 0.2,
+		Stretch = 0.1,
+		Squash = 0.3,
+	}, -- humming crystal spin
+	Wasteland = {
+		Hop = 0.45,
+		HopHeight = 3,
+		Rise = 1.4,
+		Height = 5,
+		Spins = 2,
+		Wobble = 0.2,
+		WobbleSpeed = 12,
+		Jitter = 0.4,
+		Stretch = 0.2,
+		Squash = 0.45,
+	}, -- twitching mutant
+	Shadow = {
+		Hop = 0.3,
+		HopHeight = 2,
+		Rise = 1.6,
+		Height = 8,
+		Spins = 2,
+		Wobble = 0.1,
+		WobbleSpeed = 3,
+		Jitter = 0.02,
+		Stretch = 0.15,
+		Squash = 0.3,
+	}, -- the king rises
 }
 -- CUSTOM SUMMONS: each creature summons its own way (the golem keeps the DANCE above).
 -- f(t) for t = 0 .. SUMMON_TIME (release = RELEASE_AT) -> lift, scaleY, scaleXZ, extra rotation.
@@ -244,6 +292,10 @@ local SUMMON_SOUND = {
 	Cosmic = "Void",
 	Jungle = "Wind",
 	Abyss = "Void",
+	Candy = "Crumble",
+	Crystal = "EggCrack",
+	Wasteland = "Explosion",
+	Shadow = "Void",
 }
 
 -- spinning disaster parts: axis + speed (radians / second)
@@ -256,11 +308,15 @@ local SPIN = {
 	Cosmic = { "Y", 2.2 },
 	Jungle = { "Y", 3 },
 	Abyss = { "Y", 4.5 },
+	Candy = { "X", 4 },
+	Crystal = { "Y", 3.5 },
+	Wasteland = { "Y", 5 },
+	Shadow = { "Y", 1.8 },
 }
 -- disasters that fly: how high they hover
-local FLOAT = { Frozen = 4, Volcano = 5, Cosmic = 3, Abyss = 2 }
+local FLOAT = { Frozen = 4, Volcano = 5, Cosmic = 3, Abyss = 2, Crystal = 2, Shadow = 4 }
 -- guardians that float while asleep (the storm cloud and the alien)
-local G_FLOAT = { Storm = 3, Cosmic = 1, Abyss = 1 }
+local G_FLOAT = { Storm = 3, Cosmic = 1, Abyss = 1, Shadow = 2 }
 
 -- how each DISASTER moves while chasing. Returns: lift, squash Y, squash XZ, extra rotation, speed multiplier, landed (thud)
 local STYLE = {}
@@ -358,6 +414,46 @@ function STYLE.Abyss(e, t)
 		1 - sw * 0.04,
 		CFrame.Angles(-0.1 + sw * 0.1, 0, 0),
 		1 + math.max(0, sw) * 0.5,
+		false
+end
+
+-- CANDY sugar storm: a giant gumball rolls and bounces after you
+function STYLE.Candy(e, t)
+	local p = (t * 2.6) % 1
+	e.CurP = p
+	return math.sin(p * math.pi) * 1.4, p < 0.1 and 0.85 or 1, p < 0.1 and 1.1 or 1, CFrame.identity, 1, p < e.LastP
+end
+
+-- CRYSTAL quake: a hovering crystal cluster that hums and jerks forward in bursts
+function STYLE.Crystal(e, t)
+	e.CurP = 0
+	local p = t % 2.5
+	local dash = p > 2 and math.sin((p - 2) / 0.5 * math.pi) or 0
+	return FLOAT.Crystal + math.sin(t * 4) * 0.6, 1, 1, CFrame.Angles(0, 0, math.sin(t * 9) * 0.04), 1 + dash, false
+end
+
+-- WASTELAND meltdown: a lurching mutant blob, twitching and surging
+function STYLE.Wasteland(e, t)
+	e.CurP = 0
+	local tw = (math.noise(t * 3, 1) or 0) * 0.15
+	return math.abs(math.sin(t * 3)) * 0.8,
+		1 + tw,
+		1 - tw * 0.5,
+		CFrame.Angles(tw, 0, tw),
+		(t % 4 > 3.3) and 1.7 or 1,
+		false
+end
+
+-- SHADOW eclipse: floats silently, cloak rippling, then swoops
+function STYLE.Shadow(e, t)
+	e.CurP = 0
+	local p = t % 4
+	local swoop = p > 3.2 and math.sin((p - 3.2) / 0.8 * math.pi) or 0
+	return FLOAT.Shadow + math.sin(t * 1.6) * 1.2 - swoop * 2.5,
+		1 + math.sin(t * 2) * 0.05,
+		1,
+		CFrame.Angles(-0.15 - swoop * 0.3, 0, math.sin(t * 1.3) * 0.08),
+		1 + swoop * 0.8,
 		false
 end
 

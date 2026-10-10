@@ -2158,6 +2158,8 @@ task.spawn(function()
 		Cosmic = { SPARK, Color3.fromRGB(190, 140, 255) },
 		Jungle = { SPARK, Color3.fromRGB(150, 255, 90) },
 		Abyss = { SPARK, Color3.fromRGB(90, 220, 255) },
+		Wasteland = { SPARK, Color3.fromRGB(170, 255, 60) },
+		Shadow = { SPARK, Color3.fromRGB(190, 70, 255) },
 		Candy = { SPARK, Color3.fromRGB(255, 150, 210) },
 		Crystal = { SPARK, Color3.fromRGB(140, 255, 240) },
 		Secret = { SPARK, Color3.fromRGB(255, 70, 90) },
@@ -2908,6 +2910,18 @@ do
 		Jungle = { Atm = { 0.5, 0.5, 2.6, 0, C(120, 170, 90), C(50, 90, 40) }, Tint = C(215, 245, 200), Sat = 0.12 },
 		-- deep under the sea: blue murk
 		Abyss = { Atm = { 0.62, 0.55, 3, 0, C(40, 110, 170), C(10, 40, 80) }, Tint = C(170, 210, 255), Sat = -0.05 },
+		-- candy land: sweet pink glow
+		Candy = { Atm = { 0.4, 0.4, 2, 0.2, C(255, 190, 230), C(255, 140, 200) }, Tint = C(255, 230, 245), Sat = 0.2 },
+		-- crystal caverns: icy cyan shimmer
+		Crystal = {
+			Atm = { 0.45, 0.5, 2.2, 0.4, C(170, 240, 255), C(120, 160, 255) },
+			Tint = C(220, 245, 255),
+			Sat = 0.15,
+		},
+		-- wasteland: sickly yellow-green haze
+		Wasteland = { Atm = { 0.6, 0.5, 3.5, 0, C(180, 200, 90), C(90, 90, 40) }, Tint = C(235, 240, 190), Sat = -0.15 },
+		-- the shadow realm: almost black, purple glow
+		Shadow = { Atm = { 0.7, 0.6, 3.5, 0, C(60, 30, 90), C(10, 4, 20) }, Tint = C(170, 140, 210), Sat = -0.2 },
 	}
 	local stageMix, wasNight, nightMix = {}, false, 0
 	local last = os.clock()

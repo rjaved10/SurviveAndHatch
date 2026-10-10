@@ -835,6 +835,360 @@ return function(Ctx)
 		end
 	end
 
+	-- GUMBALL (Candy): a lane lights up, then a giant shiny gumball rolls down it toward the hub
+	function H.Gumball(stage, target)
+		local x = target and math.clamp(target.X + rng:NextNumber(-4, 4), -HW + 6, HW - 6)
+			or rng:NextNumber(-HW + 8, HW - 8)
+		local startZ = target and math.max(stage.Z1 + 5, target.Z - 70) or (stage.Z1 + 5)
+		local endZ = math.min(target and target.Z + 60 or stage.Z0, Config.SafeZoneZ) - 2
+		local lane = part({
+			Name = "Warning",
+			Size = Vector3.new(9, 0.2, math.abs(endZ - startZ)),
+			Color = Color3.fromRGB(255, 120, 200),
+			Material = Enum.Material.Neon,
+			Transparency = 0.6,
+			CFrame = CFrame.new(x, 0.15, (startZ + endZ) / 2),
+		})
+		stageSound(stage, "Rumble")
+		task.wait(1.3)
+		lane:Destroy()
+		local r = 4.5
+		local ball = part({
+			Name = "Gumball",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(r * 2, r * 2, r * 2),
+			Color = Color3.fromHSV(rng:NextNumber(), 0.7, 1),
+			Material = Enum.Material.SmoothPlastic,
+			Reflectance = 0.25,
+			CFrame = CFrame.new(x, r, startZ),
+		})
+		local shine = part({
+			Name = "Gumball",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(2, 2, 2),
+			Color = Color3.new(1, 1, 1),
+			Material = Enum.Material.Neon,
+			Transparency = 0.3,
+		})
+		local speed, z, ang = stage.ChaseSpeed + 10, startZ, 0
+		while z < endZ do
+			local dt = task.wait()
+			z += speed * dt
+			ang -= speed * dt / r
+			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(ang, 0, 0)
+			shine.CFrame = CFrame.new(x - r * 0.45, r * 1.6, z - r * 0.3)
+			hitNear(ball.Position - Vector3.new(0, r - 1, 0), r + 1.5, "Gumball", stage)
+		end
+		burst(ball.Position, ball.Color, 10, 1.4)
+		ball:Destroy()
+		shine:Destroy()
+	end
+
+	-- CARAMEL (Candy): a sticky pool spreads out; anyone in it slows to a crawl
+	local stuck = {}
+	function H.Caramel(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 9, Color3.fromRGB(230, 150, 60), 1.2)
+		task.wait(1.2)
+		local pool = part({
+			Name = "Caramel",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.4, 18, 18),
+			Color = Color3.fromRGB(200, 120, 40),
+			Material = Enum.Material.SmoothPlastic,
+			Reflectance = 0.15,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		local t0 = os.clock()
+		while os.clock() - t0 < 5 do
+			task.wait(0.15)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+				if r and hum then
+					local inside = (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 9
+						and r.Position.Y < 8
+					if inside and not stuck[plr] then
+						stuck[plr] = hum.WalkSpeed
+						hum.WalkSpeed = hum.WalkSpeed * 0.45
+					elseif not inside and stuck[plr] then
+						stuck[plr] = nil
+						if Ctx.applyStats then
+							Ctx.applyStats(plr)
+						end
+					end
+				end
+			end
+		end
+		for plr in pairs(stuck) do
+			stuck[plr] = nil
+			if Ctx.applyStats then
+				Ctx.applyStats(plr)
+			end
+		end
+		TweenService:Create(pool, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+		Debris:AddItem(pool, 0.65)
+	end
+
+	-- CRYSTAL SPIKES (Crystal): a ring of crystal spears bursts up out of the floor
+	function H.CrystalSpikes(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 7, Color3.fromRGB(120, 240, 255), 1.1)
+		task.wait(1.1)
+		local spikes = {}
+		for i = 1, 7 do
+			local a = i / 7 * math.pi * 2
+			local off = i == 7 and Vector3.zero or Vector3.new(math.cos(a) * 3.6, 0, math.sin(a) * 3.6)
+			local h = rng:NextNumber(6, 11)
+			local sp = part({
+				Name = "CrystalSpike",
+				Size = Vector3.new(1.8, h, 1.8),
+				Color = Color3.fromHSV(0.5 + rng:NextNumber() * 0.25, 0.45, 1),
+				Material = Enum.Material.Glass,
+				Transparency = 0.15,
+				CFrame = CFrame.new(pos + off + Vector3.new(0, -h / 2, 0))
+					* CFrame.Angles(off.Z * 0.06, rng:NextNumber(0, 3), -off.X * 0.06),
+			})
+			TweenService:Create(sp, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				CFrame = sp.CFrame + Vector3.new(0, h * 0.9, 0),
+			}):Play()
+			table.insert(spikes, sp)
+		end
+		stageSound(stage, "EggCrack")
+		task.wait(0.1)
+		hitNear(pos, 6.5, "CrystalSpikes", stage)
+		task.wait(1.4)
+		for _, sp in ipairs(spikes) do
+			burst(sp.Position, sp.Color, 3, 0.8)
+			sp:Destroy()
+		end
+	end
+
+	-- PRISM BEAM (Crystal): a band across the lane flashes, then a rainbow laser blasts along it
+	function H.PrismBeam(stage, target)
+		local pos = target or randomPoint(stage)
+		local band = part({
+			Name = "Warning",
+			Size = Vector3.new(HW * 2, 0.2, 6),
+			Color = Color3.fromRGB(255, 120, 255),
+			Material = Enum.Material.Neon,
+			Transparency = 0.6,
+			CFrame = CFrame.new(0, 0.15, pos.Z),
+		})
+		task.wait(1.2)
+		band:Destroy()
+		local beams = {}
+		for i = 0, 2 do
+			table.insert(
+				beams,
+				part({
+					Name = "PrismBeam",
+					Size = Vector3.new(HW * 2, 1.2, 1.4),
+					Color = Color3.fromHSV(i / 3, 0.8, 1),
+					Material = Enum.Material.Neon,
+					CFrame = CFrame.new(0, 2 + i * 1.3, pos.Z + (i - 1) * 1.3),
+				})
+			)
+		end
+		stageSound(stage, "Thunder")
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.6 do
+			task.wait(0.05)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				if r and r.Position.Z < Config.SafeZoneZ and math.abs(r.Position.Z - pos.Z) < 3.5 then
+					hitPlayer(plr, Vector3.new(r.Position.X, 0, pos.Z - 6), "PrismBeam", stage)
+				end
+			end
+		end
+		for _, b in ipairs(beams) do
+			TweenService:Create(b, TweenInfo.new(0.3), { Transparency = 1, Size = b.Size * Vector3.new(1, 0.2, 0.2) })
+				:Play()
+			Debris:AddItem(b, 0.35)
+		end
+	end
+
+	-- ACID GEYSER (Wasteland): the ground hisses, then a column of radioactive acid blasts up
+	function H.AcidGeyser(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 6, Color3.fromRGB(170, 255, 60), 1.2)
+		task.wait(1.2)
+		local col = part({
+			Name = "Geyser",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(1, 8, 8),
+			Color = Color3.fromRGB(150, 255, 50),
+			Material = Enum.Material.Neon,
+			Transparency = 0.2,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		local spray = Instance.new("ParticleEmitter")
+		spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		spray.Color = ColorSequence.new(Color3.fromRGB(180, 255, 90))
+		spray.Rate, spray.Lifetime, spray.Speed = 40, NumberRange.new(0.6, 1), NumberRange.new(20, 30)
+		spray.Size = NumberSequence.new(3, 6)
+		spray.Transparency = NumberSequence.new(0.3, 1)
+		spray.EmissionDirection = Enum.NormalId.Right
+		spray.Parent = col
+		TweenService:Create(col, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(40, 8, 8),
+			CFrame = CFrame.new(pos + Vector3.new(0, 20, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		}):Play()
+		stageSound(stage, "Explosion")
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.5 do
+			task.wait(0.1)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				if
+					r
+					and r.Position.Z < Config.SafeZoneZ
+					and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 5.5
+				then
+					local handled = Ctx.onHit and Ctx.onHit(plr, "AcidGeyser", pos, stage)
+					if not handled then
+						API.knock(plr, pos, 20, 90) -- launched sky-high
+					end
+				end
+			end
+		end
+		spray.Enabled = false
+		TweenService:Create(col, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+		Debris:AddItem(col, 0.45)
+	end
+
+	-- RAD ZONE (Wasteland): a glowing radiation dome hangs over the ground for a while
+	function H.RadZone(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 11, Color3.fromRGB(230, 255, 60), 1.3)
+		task.wait(1.3)
+		local dome = part({
+			Name = "RadZone",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(22, 22, 22),
+			Color = Color3.fromRGB(200, 255, 60),
+			Material = Enum.Material.ForceField,
+			CFrame = CFrame.new(pos),
+		})
+		local ring = part({
+			Name = "RadZone",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 22, 22),
+			Color = Color3.fromRGB(255, 220, 40),
+			Material = Enum.Material.Neon,
+			Transparency = 0.4,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		local t0 = os.clock()
+		while os.clock() - t0 < 5 do
+			task.wait(0.25)
+			hitNear(pos, 10, "RadZone", stage)
+		end
+		dome:Destroy()
+		TweenService:Create(ring, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		Debris:AddItem(ring, 0.55)
+	end
+
+	-- SHADOW HANDS (Shadow): dark claws burst up out of the floor and snatch at you
+	function H.ShadowHands(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 6.5, Color3.fromRGB(170, 60, 255), 1.0)
+		task.wait(1.0)
+		local parts = {}
+		for i = 1, 5 do
+			local a = i / 5 * math.pi * 2
+			local base = pos + Vector3.new(math.cos(a) * 3.5, 0, math.sin(a) * 3.5)
+			local face = CFrame.lookAt(base, pos) * CFrame.Angles(math.rad(-25), 0, 0)
+			local arm = part({
+				Name = "ShadowHand",
+				Size = Vector3.new(1.6, 6, 1.6),
+				Color = Color3.fromRGB(20, 10, 30),
+				CFrame = face * CFrame.new(0, -3, 0),
+			})
+			table.insert(parts, arm)
+			for f = -1, 1 do
+				table.insert(
+					parts,
+					part({
+						Name = "ShadowHand",
+						Size = Vector3.new(0.4, 2.2, 0.4),
+						Color = Color3.fromRGB(160, 50, 255),
+						Material = Enum.Material.Neon,
+						CFrame = face * CFrame.new(f * 0.55, 0.9, 0) * CFrame.Angles(math.rad(30), 0, 0),
+					})
+				)
+			end
+		end
+		for _, p in ipairs(parts) do
+			local goal = p.CFrame + Vector3.new(0, 4.5, 0)
+			p.CFrame = p.CFrame - Vector3.new(0, 3, 0)
+			TweenService:Create(p, TweenInfo.new(0.15, Enum.EasingStyle.Back), { CFrame = goal }):Play()
+		end
+		stageSound(stage, "Void")
+		task.wait(0.12)
+		hitNear(pos, 6, "ShadowHands", stage)
+		task.wait(0.8)
+		for _, p in ipairs(parts) do
+			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 5, 0) })
+				:Play()
+			Debris:AddItem(p, 0.35)
+		end
+	end
+
+	-- DARK ORB (Shadow): a pulsing orb of darkness drifts after the nearest player for a few seconds
+	function H.DarkOrb(stage, target)
+		local pos = (target or randomPoint(stage)) + Vector3.new(0, 4, 0)
+		local orb = part({
+			Name = "DarkOrb",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(5, 5, 5),
+			Color = Color3.fromRGB(10, 0, 20),
+			CFrame = CFrame.new(pos),
+		})
+		local core = part({
+			Name = "DarkOrb",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(2.4, 2.4, 2.4),
+			Color = Color3.fromRGB(190, 70, 255),
+			Material = Enum.Material.Neon,
+			CFrame = CFrame.new(pos),
+		})
+		local trail = Instance.new("ParticleEmitter")
+		trail.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		trail.Color = ColorSequence.new(Color3.fromRGB(80, 20, 120))
+		trail.Rate, trail.Lifetime, trail.Speed = 25, NumberRange.new(0.6, 1), NumberRange.new(0, 1)
+		trail.Size = NumberSequence.new(3, 0)
+		trail.Transparency = NumberSequence.new(0.3, 1)
+		trail.Parent = orb
+		stageSound(stage, "Void")
+		local t0 = os.clock()
+		while os.clock() - t0 < 5 do
+			local dt = task.wait()
+			local best, bd = nil, 60
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				if r and r.Position.Z < Config.SafeZoneZ then
+					local d = (r.Position - pos).Magnitude
+					if d < bd then
+						best, bd = r, d
+					end
+				end
+			end
+			if best then
+				local to = (best.Position - pos)
+				pos += to.Unit * math.min(to.Magnitude, 24 * dt)
+			end
+			local pulse = 1 + math.sin(os.clock() * 8) * 0.1
+			orb.CFrame, core.CFrame = CFrame.new(pos), CFrame.new(pos)
+			orb.Size = Vector3.new(5, 5, 5) * pulse
+			hitNear(pos - Vector3.new(0, 3, 0), 4, "DarkOrb", stage)
+		end
+		trail.Enabled = false
+		TweenService:Create(orb, TweenInfo.new(0.4), { Transparency = 1, Size = Vector3.new(9, 9, 9) }):Play()
+		core:Destroy()
+		Debris:AddItem(orb, 0.45)
+	end
+
 	API.Kinds = H
 
 	-- ===================== STAGE STORMS =====================
@@ -884,6 +1238,36 @@ return function(Ctx)
 			Aim = "Tsunami",
 			AimEvery = 1.7,
 		},
+		Candy = {
+			Name = "🍬 SUGAR STORM!",
+			Ambient = { "Gumball", "Caramel", "Gumball" },
+			Gap = 0.9,
+			Aim = "Gumball",
+			AimEvery = 2,
+		},
+		Crystal = {
+			Name = "💎 CRYSTAL QUAKE!",
+			Ambient = { "CrystalSpikes", "CrystalSpikes", "PrismBeam" },
+			Gap = 0.4,
+			Aim = "CrystalSpikes",
+			AimEvery = 1.1,
+		},
+		Wasteland = {
+			Name = "☢️ MELTDOWN!",
+			Ambient = { "AcidGeyser", "AcidGeyser", "RadZone" },
+			Gap = 0.45,
+			Aim = "AcidGeyser",
+			AimEvery = 1.1,
+		},
+		Shadow = {
+			Name = "🌑 ECLIPSE!",
+			Ambient = { "ShadowHands", "ShadowHands", "DarkOrb" },
+			Gap = 0.35,
+			Aim = "ShadowHands",
+			AimEvery = 1,
+			Extra = "DarkOrb",
+			ExtraEvery = 4,
+		},
 		Cosmic = {
 			Name = "🕳️ BLACK HOLE!",
 			Ambient = { "Meteor" },
@@ -895,8 +1279,19 @@ return function(Ctx)
 		},
 	}
 	-- (a tornado forms ~35 studs back from its target, so aiming it 1.6 s ahead drops it in your path)
-	local LEAD =
-		{ Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0, Tornado = 1.6, AcidRain = 1.1, Tsunami = 1.2 }
+	local LEAD = {
+		Meteor = 1.25,
+		Lightning = 1.0,
+		Icicles = 1.1,
+		Boulder = 0,
+		Tornado = 1.6,
+		AcidRain = 1.1,
+		Tsunami = 1.2,
+		Gumball = 0,
+		CrystalSpikes = 1.1,
+		AcidGeyser = 1.15,
+		ShadowHands = 1.0,
+	}
 	local storming = {}
 	-- THE WAVE: steal an egg and the disaster erupts out of that nest and rolls after you toward the
 	-- safe zone at the stage's chase pace (Config.ChaseWalk: just under its recommended run speed).

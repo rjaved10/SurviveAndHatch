@@ -123,13 +123,28 @@ if farEnd then
 			end
 		end
 	end
+	-- the stage corridor bounds: a part can't be longer than 2048 studs, so it's split into chunks
+	-- (OutOfBounds keeps players inside ANY box): Stages, Stages2, Stages3 ... from the safe line to the end
 	local mb = workspace:FindFirstChild("MapBounds", true)
 	local b = mb and mb:FindFirstChild("Stages")
 	if b then
-		local near = b.Position.Z + b.Size.Z / 2
+		for _, c in ipairs(mb:GetChildren()) do
+			if c ~= b and string.sub(c.Name, 1, 6) == "Stages" then
+				c:Destroy()
+			end
+		end
 		local far = farEnd - 8
-		b.Size = Vector3.new(b.Size.X, b.Size.Y, near - far)
-		b.CFrame = CFrame.new(b.Position.X, b.Position.Y, (near + far) / 2)
+		local n, z = 0, -20
+		while z > far do
+			n += 1
+			local z2 = math.max(far, z - 2000)
+			local box = n == 1 and b or b:Clone()
+			box.Name = n == 1 and "Stages" or ("Stages" .. n)
+			box.Size = Vector3.new(b.Size.X, b.Size.Y, z - z2 + 4)
+			box.CFrame = CFrame.new(b.Position.X, b.Position.Y, (z + z2) / 2)
+			box.Parent = mb
+			z = z2
+		end
 	end
 end
 return table.concat(out, "\n")

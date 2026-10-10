@@ -29,6 +29,9 @@
       "HUDArt": {
         "$path": "src/shared/HUDArt.luau"
       },
+      "ShopV5Art": {
+        "$path": "src/shared/ShopV5Art.luau"
+      },
       "ShopArt": {
         "$path": "src/shared/ShopArt.luau"
       }

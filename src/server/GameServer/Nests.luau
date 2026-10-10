@@ -50,6 +50,70 @@ return function(Ctx)
 		return eggKey, sizeKey
 	end
 
+	-- studded block nest, rebuilt to hug whatever egg is in it (a giant egg gets a big nest)
+	local STUD = "rbxassetid://85966910078391"
+	local STRAW_A, STRAW_B = Color3.fromRGB(196, 138, 70), Color3.fromRGB(156, 100, 50)
+	local BASE_H = 0.5
+	local function studPart(name, size, cf, color, parent)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = cf
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		for _, face in ipairs({ Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back }) do
+			local t = Instance.new("Texture")
+			t.Texture = STUD
+			t.Face = face
+			t.StudsPerTileU, t.StudsPerTileV = 1, 1
+			t.Parent = p
+		end
+		p.Parent = parent
+		return p
+	end
+	local function buildBowl(nest, ext)
+		if nest.Bowl then
+			nest.Bowl:Destroy()
+		end
+		local m = Instance.new("Model")
+		m.Name = "StudNest"
+		local w = math.max(ext.X, ext.Z)
+		local r = w * 0.42 -- inner radius: the walls hug the egg
+		local t = math.clamp(w * 0.18, 0.6, 1.2) -- wall thickness
+		local h = math.max(0.9, ext.Y * 0.24) -- wall height
+		local c = CFrame.new(nest.Center)
+		-- octagon floor: two squares, one turned 45 degrees
+		for i = 0, 1 do
+			studPart(
+				"Base",
+				Vector3.new(2 * r + t * 0.3, BASE_H, 2 * r + t * 0.3),
+				c * CFrame.new(0, BASE_H / 2, 0) * CFrame.Angles(0, i * math.pi / 4, 0),
+				STRAW_B,
+				m
+			)
+		end
+		-- a ring of chunky blocks, leaning out like a bowl, two straw tones
+		local n = 10
+		local len = 2 * math.pi * (r + t / 2) / n * 1.12
+		for i = 1, n do
+			local a = i / n * math.pi * 2
+			studPart(
+				"Wall",
+				Vector3.new(len, h, t),
+				c
+					* CFrame.Angles(0, a, 0)
+					* CFrame.new(0, BASE_H + h / 2 - 0.15, -(r + t / 2))
+					* CFrame.Angles(-math.rad(18), 0, 0),
+				i % 2 == 0 and STRAW_A or STRAW_B,
+				m
+			)
+		end
+		m.Parent = nest.Model
+		nest.Bowl = m
+	end
+
 	local function clearEgg(nest)
 		if nest.Visual then
 			nest.Visual:Destroy()
@@ -64,8 +128,13 @@ return function(Ctx)
 			nest.Visual:Destroy()
 		end
 		local m = EggVisual.Build(nest.EggKey, nest.SizeKey)
+		local bcf, bext = m:GetBoundingBox()
+		buildBowl(nest, bext)
+		-- egg bottom rests on the nest floor
+		local lift = m:GetPivot().Y - (bcf.Y - bext.Y / 2)
 		m:PivotTo(
-			CFrame.new(nest.Center + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			CFrame.new(nest.Center + Vector3.new(0, BASE_H + lift - 0.05, 0))
+				* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		)
 		m.Name = "NestEgg"
 		m.Parent = nest.Model

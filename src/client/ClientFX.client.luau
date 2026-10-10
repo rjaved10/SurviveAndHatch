@@ -2881,3 +2881,36 @@ do
 		end
 	end)
 end
+
+-- =====================================================================
+-- NIGHT CRICKETS: grasshoppers / crickets chirp from dusk through the night, fading in and out
+-- =====================================================================
+do
+	local crickets = Instance.new("Sound")
+	crickets.Name = "NightCrickets"
+	crickets.SoundId = "rbxassetid://1844574589" -- Grillen/Zikaden (crickets & cicadas, APM)
+	crickets.Looped = true
+	crickets.Volume = 0
+	crickets.Parent = game:GetService("SoundService")
+	local MAX = 0.6
+	local vol = 0
+	RunService.Heartbeat:Connect(function(dt)
+		local server = workspace:GetServerTimeNow()
+		local night = GameState:GetAttribute("Night") == true
+		local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
+		local left = (GameState:GetAttribute("DayEnds") or server) - server
+		local p = math.clamp(1 - left / dayLen, 0, 1)
+		-- in from late dusk (last ~4% of the day), full at night
+		local want = (night and 1 or math.clamp((p - 0.96) / 0.04, 0, 1)) * MAX
+		if not SoundFX.SfxOn then
+			want = 0
+		end
+		vol += (want - vol) * math.min(1, dt * 0.8)
+		crickets.Volume = vol
+		if vol > 0.01 and not crickets.IsPlaying then
+			crickets:Play()
+		elseif vol <= 0.01 and crickets.IsPlaying then
+			crickets:Stop()
+		end
+	end)
+end

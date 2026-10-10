@@ -21,11 +21,11 @@ _G.SH_G5 = {
 		face = { y = 14.700, z = -3.300, w = 4.200, eye = Color3.new(0.471, 0.882, 1.0), eyes = 2 },
 	},
 	Volcano = {
-		mesh = 71257550100826,
-		tex = { "rbxassetid://104017700143700", "rbxassetid://80821730832212" },
-		center = Vector3.new(-0.981, 6.797, 2.935),
-		size = Vector3.new(18.744, 13.793, 37.763),
-		face = { y = 4.350, z = -12.950, w = 3.200, eye = Color3.new(1.0, 0.745, 0.157), eyes = 2 },
+		mesh = 124803174239152,
+		tex = { "rbxassetid://112161609057016", "rbxassetid://129693795662563" },
+		center = Vector3.new(-0.887, 11.499, 4.33),
+		size = Vector3.new(19.177, 22.997, 26.26),
+		face = { y = 16.000, z = -8.850, w = 3.600, eye = Color3.new(1.0, 0.745, 0.157), eyes = 2 },
 	},
 	Storm = {
 		mesh = 116909431632149,

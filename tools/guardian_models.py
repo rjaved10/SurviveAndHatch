@@ -6,7 +6,7 @@ front = -Z (the apply step turns them to face +Z like the old templates).
   Meadow  = mossy boulder golem (made of messy rocks)
   Desert  = scorpion with a sand tornado spiralling round its tail
   Frozen  = yeti in a swirl of blizzard snow and ice shards
-  Volcano = fire komodo dragon: low and long, flames down its back, meteors circling (scary boss)
+  Volcano = boxy fire T-rex: open fiery mouth, fire fins down its back, meteors circling (scary boss)
   Storm   = floating thundercloud colossus, lightning arms striking down (scary boss)
   Cosmic  = floating void horror: fanged maw, tentacles, black-hole rings (scary boss, ~25% bigger)
 """
@@ -123,57 +123,58 @@ def build():
         ring(0, 6.5 + k * 3.2, 0.4, 8.6, 5, (0.5, 1.8, 0.5), [I1, I2], phase=k * 1.3 + 0.3, tiltj=40)
     F["Frozen"] = {"y": 14.7, "z": -3.3, "w": 4.2, "eye": c(120, 225, 255), "eyes": 2}
 
-    # ------------------------------------------------------------------ VOLCANO: fire komodo dragon + meteors
+    # ------------------------------------------------------------------ VOLCANO: boxy fire T-rex + meteors
     box, ring = kit("Volcano")
-    SK1, SK2, BL, OR, YE, CH, TG = c(112, 46, 34), c(82, 34, 28), c(170, 92, 52), c(255, 110, 30), c(255, 210, 70), c(40, 30, 28), c(230, 40, 50)
-    E, RD = "Ellipsoid", "Rounded"
-    # long, low body hugging the ground; lighter belly
-    box((0, 3.0, 0), (6.6, 3.4, 12), SK1, shape=E)
-    box((0, 2.1, 0), (5.2, 1.6, 10), BL, shape=E)
-    # sprawled legs out to the sides
+    SK1, SK2, BL, OR, YE, CH, TH = c(150, 44, 32), c(110, 32, 26), c(205, 120, 70), c(255, 110, 30), c(255, 215, 80), c(46, 34, 32), c(245, 238, 220)
+    # two big legs: thigh, shin, foot with claws
     for s in (-1, 1):
-        for z in (-3.6, 4.0):
-            box((s * 4.0, 2.5, z), (3.8, 1.8, 2.1), SK2, tilt=-s * 20, shape=E)
-            box((s * 5.6, 1.2, z), (1.8, 2.6, 1.9), SK1, shape=E)
-            box((s * 6.0, 0.35, z - 0.7), (2.1, 0.7, 2.6), SK2, shape=RD)
-            for dx in (-0.6, 0, 0.6):
-                box((s * 6.0 + dx, 0.3, z - 2.1), (0.3, 0.4, 0.8), CH, False)
-    # neck + long flat head, glowing open mouth, forked tongue
-    box((0, 3.3, -6.8), (4.2, 2.9, 4.4), SK1, shape=E)
-    box((0, 3.6, -10.2), (3.9, 2.2, 5.4), SK2, shape=RD)
-    box((0, 3.2, -13.3), (3.0, 1.6, 2.8), SK1, shape=RD)
-    box((0, 2.35, -11.9), (3.2, 0.8, 4.8), SK2, lean=-6, shape=RD)
-    box((0, 2.85, -12.2), (2.6, 0.45, 3.8), OR, False, shape=E)
+        box((s * 2.6, 7.2, 1.2), (3.4, 4.4, 4.4), SK1)
+        box((s * 2.8, 3.6, 2.0), (2.4, 4, 2.6), SK2, lean=12)
+        box((s * 2.8, 0.7, 0.8), (3.0, 1.4, 4.2), SK1)
+        for dx in (-0.9, 0, 0.9):
+            box((s * 2.8 + dx, 0.4, -1.65), (0.5, 0.6, 0.9), CH, False)
+    # body leaning forward, lighter belly, lava cracks
+    box((0, 10, 1), (6.4, 5.6, 8.2), SK1, lean=-10)
+    box((0, 9.0, -1.8), (4.8, 3.6, 2.2), BL, False, lean=-10)
     for s in (-1, 1):
-        box((s * 0.3, 2.75, -15.1), (0.25, 0.15, 1.7), TG, False, yaw=s * 14)
-        box((s * 0.9, 3.85, -14.75), (0.4, 0.3, 0.2), OR, False)
-    # thick tail dragging behind, flame at the tip
-    for z, w, h, y in ((7.6, 4.8, 2.9, 2.6), (11.6, 3.5, 2.2, 2.0), (15.3, 2.4, 1.6, 1.5), (18.5, 1.5, 1.1, 1.1)):
-        box((0, y, z), (w, h, 5.2), SK1 if z < 12 else SK2, shape=E)
-    box((0, 1.6, 21.0), (1.4, 2.2, 1.4), OR, False, lean=-30, shape=E)
-    box((0, 1.9, 21.3), (0.7, 1.4, 0.7), YE, False, lean=-30, shape=E)
-    # flames running down the spine (orange flame, yellow core, leaning back)
-    for z, h in ((-5.5, 2.6), (-1.5, 4.0), (2.5, 4.2), (6.5, 3.2), (10.5, 2.2)):
-        base = 4.3 if z < 7 else 3.4
-        # a fire fin: a thin sharp plate leaning back, glowing yellow at its heart
-        lb = math.tan(math.radians(28))
-        box((0, base + h / 2, z + h / 2 * lb), (0.45, h, 2.4), OR, False, lean=-28)
-        box((0, base + h * 0.32, z + h * 0.32 * lb - 0.2), (0.5, h * 0.6, 1.3), YE, False, lean=-28)
-    # glowing lava spots on the back and sides
-    rng2 = random.Random(9)
-    for _ in range(7):
-        z = rng2.uniform(-5, 6)
-        s = rng2.choice((-1, 1))
-        box((s * rng2.uniform(1.6, 3.0), 3.0 + rng2.uniform(0.6, 1.4), z), (0.9, 0.25, 1.1), OR, False,
-            tilt=-s * 30, shape=E)
+        box((s * 3.25, 10.5, 0.4), (0.2, 2.6, 0.5), OR, False, tilt=s * 15)
+        box((s * 3.25, 9.4, 2.8), (0.2, 0.5, 2.4), OR, False)
+        # tiny T-rex arms
+        box((s * 2.6, 9.6, -3.2), (0.9, 2.2, 0.9), SK2, lean=40)
+        box((s * 2.6, 8.6, -4.2), (0.8, 0.8, 1.0), CH, False)
+    # neck + big boxy head with an OPEN mouth full of teeth and fire inside
+    box((0, 13.2, -2.6), (4.2, 3.4, 3.6), SK1, lean=-25)
+    box((0, 15.6, -5.6), (5.2, 3.0, 6.4), SK2)                  # top of the head / upper jaw
+    box((0, 15.05, -5.9), (4.6, 0.5, 5.6), CH, False)            # roof of the mouth
+    box((0, 12.7, -5.2), (4.6, 1.4, 5.6), SK1, lean=-14)         # lower jaw, dropped open
+    box((0, 13.5, -5.2), (3.8, 0.4, 4.6), OR, False, lean=-14)   # fire glowing in the mouth
+    box((0, 13.9, -4.6), (2.4, 0.9, 3.0), YE, False, lean=-14)
+    for x in (-1.8, -0.9, 0, 0.9, 1.8):
+        box((x, 14.55, -8.4), (0.45, 0.8, 0.45), TH, False)      # top teeth
+        box((x + 0.45, 13.75, -7.8), (0.4, 0.7, 0.4), TH, False, lean=-14)  # bottom teeth
+    for s in (-1, 1):
+        box((s * 2.0, 16.6, -3.6), (1.2, 1.0, 1.6), SK2)        # brow ridges
+        box((s * 1.2, 17.3, -2.4), (0.8, 1.6, 0.8), CH, lean=35) # little horns
+        box((s * 1.2, 18.0, -1.6), (0.5, 0.5, 0.5), OR, False)
+    # fire fins down the back and tail (sharp plates leaning back, yellow heart)
+    lb = math.tan(math.radians(28))
+    for z, y, h in ((-2.4, 15, 1.8), (-0.4, 13.4, 2.6), (1.8, 13.2, 3.0), (4.0, 12.6, 2.6), (6.4, 11.0, 2.2), (8.8, 9.4, 1.8), (11.2, 7.8, 1.4)):
+        box((0, y + h / 2, z + h / 2 * lb), (0.45, h, 2.0), OR, False, lean=-28)
+        box((0, y + h * 0.32, z + h * 0.32 * lb - 0.2), (0.5, h * 0.6, 1.1), YE, False, lean=-28)
+    # thick tail sweeping back and down
+    box((0, 10.2, 6.4), (4.6, 4.0, 4.6), SK1, lean=18)
+    box((0, 8.6, 9.6), (3.4, 3.0, 4.2), SK2, lean=22)
+    box((0, 7.0, 12.4), (2.4, 2.2, 3.8), SK1, lean=26)
+    box((0, 5.6, 14.8), (1.5, 1.5, 3.2), SK2, lean=30)
+    box((0, 4.6, 16.6), (1.2, 1.6, 1.2), OR, False, lean=30)
     # meteors circling above
-    for a, y, r in ((40, 11, 8), (200, 12.5, 9)):
+    for a, y, r in ((40, 20, 8), (200, 21.5, 9)):
         x, z = math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r
-        box((x, y, z), (2.4, 2.4, 2.4), CH, yaw=a, tilt=20, shape=RD)
-        box((x, y, z), (2.7, 1.2, 1.2), OR, False, yaw=a, shape=E)
+        box((x, y, z), (2.4, 2.4, 2.4), CH, yaw=a, tilt=20)
+        box((x, y, z), (2.7, 1.2, 1.2), OR, False, yaw=a)
         tx, tz = math.cos(math.radians(a - 25)) * r, math.sin(math.radians(a - 25)) * r
-        box(((x + tx) / 2, y + 0.4, (z + tz) / 2), (1.4, 1.4, 3.4), YE, False, yaw=-(a - 12) + 90, shape=E)
-    F["Volcano"] = {"y": 4.35, "z": -12.95, "w": 3.2, "eye": c(255, 190, 40), "eyes": 2}
+        box(((x + tx) / 2, y + 0.4, (z + tz) / 2), (1.4, 1.4, 3.4), YE, False, yaw=-(a - 12) + 90)
+    F["Volcano"] = {"y": 16.0, "z": -8.85, "w": 3.6, "eye": c(255, 190, 40), "eyes": 2}
 
     # ------------------------------------------------------------------ STORM: floating thundercloud colossus
     box, ring = kit("Storm")

@@ -13,7 +13,18 @@ HUDArt.CELLS = {
 	hud_moon = { 516, 260, 248, 248 },
 }
 
+-- icons made later get their own 256 px image instead of a cell in the sheet
+HUDArt.SINGLE = {
+	hud_admin = "rbxassetid://105006062741611", -- crossed hammer + wrench on a gold shield
+}
+
 function HUDArt.apply(img: ImageLabel, name: string)
+	if HUDArt.SINGLE[name] then
+		img.Image = HUDArt.SINGLE[name]
+		img.ImageRectOffset, img.ImageRectSize = Vector2.zero, Vector2.zero
+		img.ScaleType = Enum.ScaleType.Fit
+		return
+	end
 	local c = HUDArt.CELLS[name]
 	assert(c, "no HUD art named " .. name)
 	img.Image = HUDArt.SHEET

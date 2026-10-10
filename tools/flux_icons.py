@@ -22,6 +22,7 @@ ICONS = {
     "hud_eggs": "a straw bird nest holding three spotted colourful eggs",
     "hud_pets": "a cute round baby dragon pet face, big shiny eyes, smiling",
     "hud_moon": "a sleepy yellow crescent moon wearing a nightcap on a small cloud",
+    "hud_admin": "a silver hammer and a red wrench crossed over a small golden shield, admin tools",
 }
 
 if __name__ == "__main__":

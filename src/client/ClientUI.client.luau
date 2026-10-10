@@ -4772,20 +4772,84 @@ end)();
 	if not AdminFn then
 		return
 	end
-	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(700, 500))
-	local list = new("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
+	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(780, 540))
+	-- organised in tabs: a "who" bar on top (applies to every tab), a tab row, then the tab's page
+	local whoBar = new("Frame", {
+		Name = "WhoBar",
+		Size = UDim2.new(1, -10, 0, 44),
 		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 8,
 		Parent = w.Body,
 	}, {
-		new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-		pad(4, 4, 16, 12),
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
 	})
+	local tabBar = new("Frame", {
+		Name = "Tabs",
+		Size = UDim2.new(1, -10, 0, 42),
+		Position = UDim2.fromOffset(0, 54),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local pagesHolder = new("Frame", {
+		Name = "Pages",
+		Size = UDim2.new(1, 0, 1, -106),
+		Position = UDim2.fromOffset(0, 106),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	})
+	local pages, tabs, tabColor, tabCount = {}, {}, {}, 0
+	local TAB_OFF = Color3.fromRGB(70, 78, 122)
+	local list -- the page sections/rows are added to
+	local function showPage(name)
+		for n, pg in pairs(pages) do
+			pg.Visible = n == name
+			tabs[n].SetColor(n == name and tabColor[n] or TAB_OFF)
+		end
+	end
+	local function page(name, icon, color)
+		if not pages[name] then
+			tabCount += 1
+			pages[name] = new("ScrollingFrame", {
+				Name = name,
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				CanvasSize = UDim2.new(),
+				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				ScrollingDirection = Enum.ScrollingDirection.Y,
+				ScrollBarThickness = 8,
+				Visible = false,
+				Parent = pagesHolder,
+			}, {
+				new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+				pad(4, 4, 16, 12),
+			})
+			tabColor[name] = color
+			tabs[name] = button3D({
+				Size = UDim2.new(0.2, -7, 1, 0),
+				Color = TAB_OFF,
+				Text = icon .. " " .. name,
+				Font = BODY,
+				LayoutOrder = tabCount,
+				NoTilt = true,
+				Parent = tabBar,
+				OnClick = function()
+					showPage(name)
+				end,
+			})
+			new("UITextSizeConstraint", { MaxTextSize = 17, Parent = tabs[name].Label })
+		end
+		list = pages[name]
+	end
 	local CELL = UDim2.new(0.25, -8, 0, 44)
 	local order = 0
 	local function nextOrder()
@@ -4846,41 +4910,50 @@ end)();
 		}, { corner(10), stroke(Color3.fromRGB(90, 95, 120), 2) })
 	end
 
-	section("👤 Who?  Type a name (or me / all), or tap a player below")
-	local r0 = row()
-	local target = box(r0, "name / me / all", "me")
+	-- who: typed name, me or all (every button on every tab uses this)
+	local target = box(whoBar, "name / me / all", "me")
+	target.Size = UDim2.new(0.34, -8, 1, 0)
+	target.LayoutOrder = 1
 	local function who()
 		return target.Text ~= "" and target.Text or "me"
 	end
-	btn(r0, "All Players", ORANGE, function()
-		target.Text = "all"
-	end)
-	btn(r0, "🔄 Players", BLUE, function()
-		local holder = list:FindFirstChild("PlayerPicks")
-		if holder then
-			for _, c in ipairs(holder:GetChildren()) do
-				if c:IsA("GuiObject") then
-					c:Destroy()
-				end
-			end
-			for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
-				btn(holder, plr.DisplayName, PURPLE, function()
-					target.Text = plr.Name
-					toast("Target: " .. plr.DisplayName, "info")
-				end)
+	local function pickBtns(holder)
+		for _, c in ipairs(holder:GetChildren()) do
+			if c:IsA("GuiObject") then
+				c:Destroy()
 			end
 		end
-	end)
-	local picks = row()
-	picks.Name = "PlayerPicks"
-	for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
-		btn(picks, plr.DisplayName, PURPLE, function()
-			target.Text = plr.Name
-			toast("Target: " .. plr.DisplayName, "info")
-		end)
+		for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+			btn(holder, plr.DisplayName, PURPLE, function()
+				target.Text = plr.Name
+				toast("Target: " .. plr.DisplayName, "info")
+			end)
+		end
+	end
+	local picks
+	for i, b in ipairs({
+		btn(whoBar, "🙋 Me", BLUE, function()
+			target.Text = "me"
+		end),
+		btn(whoBar, "👥 All Players", ORANGE, function()
+			target.Text = "all"
+		end),
+		btn(whoBar, "🔄 Refresh", Color3.fromRGB(70, 78, 122), function()
+			pickBtns(picks)
+		end),
+	}) do
+		b.Base.Size = UDim2.new(0.22, -8, 1, 0)
+		b.Base.LayoutOrder = i + 1
 	end
 
-	section("💵 Cash, eggs, pen, streak")
+	page("Players", "👤", PURPLE)
+	section("👤 Tap a player to target them")
+	picks = row()
+	picks.Name = "PlayerPicks"
+	pickBtns(picks)
+
+	page("Economy", "💵", GREEN)
+	section("💵 Cash & gems (type an amount, then tap)")
 	local r1 = row()
 	local amount = box(r1, "amount", "100000")
 	btn(r1, "Give Cash", GREEN, function()
@@ -4892,8 +4965,30 @@ end)();
 	btn(r1, "Give 💎", Color3.fromRGB(70, 170, 255), function()
 		run("GiveDiamonds", who(), amount.Text)
 	end)
+
+	section("🏠 Pen level & daily streak")
+	local r1b = row()
+	local penBox = box(r1b, "pen level 1-" .. #Config.PenLevels, "7")
+	btn(r1b, "Set Pen Lv", BLUE, function()
+		run("SetPen", who(), penBox.Text)
+	end)
+	local streakBox = box(r1b, "streak", "10")
+	btn(r1b, "Set Streak", ORANGE, function()
+		run("SetStreak", who(), streakBox.Text)
+	end)
+
+	section("🥚 Give an egg")
+	local r2 = row()
+	for _, key in ipairs(Config.EggOrder) do
+		btn(r2, "🥚 " .. Config.Eggs[key].DisplayName, PURPLE, function()
+			run("GiveEgg", who(), key, 1)
+		end)
+	end
+
+	section("⚠️ Danger (tap twice to confirm)")
+	local r3 = row()
 	local resetArm = 0
-	btn(r1, "♻️ Reset Progress", RED, function()
+	btn(r3, "♻️ Reset Progress", RED, function()
 		if os.clock() - resetArm > 3 then
 			resetArm = os.clock()
 			toast("Press Reset Progress again within 3 seconds to confirm!", "warn")
@@ -4902,22 +4997,8 @@ end)();
 		resetArm = 0
 		run("ResetData", who())
 	end)
-	local penBox = box(r1, "pen level 1-" .. #Config.PenLevels, "7")
-	btn(r1, "Set Pen Lv", BLUE, function()
-		run("SetPen", who(), penBox.Text)
-	end)
-	local r2 = row()
-	for _, key in ipairs(Config.EggOrder) do
-		btn(r2, "🥚 " .. Config.Eggs[key].DisplayName, PURPLE, function()
-			run("GiveEgg", who(), key, 1)
-		end)
-	end
-	local r2b = row()
-	local streakBox = box(r2b, "streak", "10")
-	btn(r2b, "Set Streak", ORANGE, function()
-		run("SetStreak", who(), streakBox.Text)
-	end)
 
+	page("Pets", "🐾", Color3.fromRGB(255, 150, 60))
 	section("🐾 Give any pet (pick a mutation + KG, then tap a pet)")
 	local rpm = row()
 	local petMut = ""
@@ -4973,6 +5054,7 @@ end)();
 		end
 	end
 
+	page("Passes", "🎁", GOLD)
 	section("🎁 Give game passes (tap again to take away)")
 	local rp = row()
 	for key in pairs(Config.GamePasses) do
@@ -4980,7 +5062,7 @@ end)();
 			run("GivePass", who(), key)
 		end)
 	end
-	section("🧪 Give potions, XP & events")
+	section("🧪 Give potions & XP")
 	local rq = row()
 	for _, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
@@ -4992,19 +5074,15 @@ end)();
 	btn(rq, "Give XP", PURPLE, function()
 		run("GiveXP", who(), xpBox.Text)
 	end)
-	btn(rq, "🥚 Secret Egg", Color3.fromRGB(30, 180, 120), function()
-		run("SecretEgg")
-	end)
-	btn(rq, "🌙 Force Night", Color3.fromRGB(70, 80, 160), function()
-		run("ForceNight")
-	end)
-	section("📢 Announce & events")
+	page("Events", "📢", ORANGE)
+	section("📢 Announce to everyone")
 	local r7 = row()
 	local msg = new("TextBox", {
 		Size = UDim2.new(0.75, -8, 0, 44),
 		BackgroundColor3 = Color3.fromRGB(22, 24, 36),
 		Text = "",
 		PlaceholderText = "message to everyone...",
+		LayoutOrder = 1,
 		ClearTextOnFocus = false,
 		Font = BODY,
 		TextSize = 16,
@@ -5013,13 +5091,26 @@ end)();
 		Parent = r7,
 	}, { corner(10), stroke(Color3.fromRGB(90, 95, 120), 2) })
 	r7:FindFirstChildOfClass("UIGridLayout"):Destroy()
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), Parent = r7 })
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = r7,
+	})
 	btn(r7, "Send", ORANGE, function()
 		if run("Announce", msg.Text) then
 			msg.Text = ""
 		end
-	end).Base.Size = CELL
+	end).Base.LayoutOrder =
+		2
+	section("🎉 Events")
 	local r8 = row()
+	btn(r8, "🥚 Secret Egg", Color3.fromRGB(30, 180, 120), function()
+		run("SecretEgg")
+	end)
+	btn(r8, "🌙 Force Night", Color3.fromRGB(70, 80, 160), function()
+		run("ForceNight")
+	end)
 	btn(r8, "2x Cash 10m", GREEN, function()
 		run("CashEvent", 2, 10)
 	end)
@@ -5030,7 +5121,8 @@ end)();
 		run("CashEvent", 1, 0)
 	end)
 
-	section("🛡️ Players")
+	page("Players", "👤", PURPLE)
+	section("🛡️ Moderate the target")
 	local r9 = row()
 	btn(r9, "God Mode", BLUE, function()
 		run("God", who())
@@ -5055,12 +5147,10 @@ end)();
 		run("Speed", who(), speedBox.Text)
 	end)
 
-	-- the 🛠️ button only shows up for admins
-	local adminBtn = menuButton("🛠️", "Admin", Color3.fromRGB(240, 100, 80), "Admin", 6)
+	showPage("Players")
+	-- (the Admin button is on the HUD above the speed counter, admins only: HUD.client.luau)
 	local function upd()
-		local on = player:GetAttribute("IsAdmin") == true
-		adminBtn.Base.Visible = on
-		if not on and w.Frame.Visible then
+		if player:GetAttribute("IsAdmin") ~= true and w.Frame.Visible then
 			toggleWindow("Admin")
 		end
 	end

@@ -658,7 +658,48 @@ task.spawn(function()
 	end
 end)
 
--- admins: F2 opens the admin panel (no admin button on the HUD, like the reference)
+-- admins: an Admin pill right above the speed counter (same style as Shop / Index), plus F2
+do
+	local holder, face =
+		flatButton("Admin", UDim2.fromOffset(126, 42), Color3.fromRGB(240, 70, 60), Color3.fromRGB(80, 10, 10), root)
+	-- above the speed + cash block (92 tall, 10 up from the bottom). On a short screen (phone landscape) that
+	-- would hit the Shop / Index menu, so it moves beside Index instead.
+	local function place()
+		local menuBottom = menu.Position.Y.Offset + menu.Size.Y.Offset
+		if root.Size.Y.Offset - 122 - 42 < menuBottom + 8 then
+			holder.AnchorPoint = Vector2.zero
+			holder.Position = UDim2.fromOffset(12 + 126 + 10, menu.Position.Y.Offset + 55)
+		else
+			holder.AnchorPoint = Vector2.new(0, 1)
+			holder.Position = UDim2.new(0, 12, 1, -122)
+		end
+	end
+	root:GetPropertyChangedSignal("Size"):Connect(place)
+	place()
+	HUDArt.new("hud_admin", {
+		Size = UDim2.fromOffset(32, 32),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 8, 0.5, 0),
+		ZIndex = 3,
+		Parent = face,
+	})
+	text({
+		Size = UDim2.new(1, -46, 1, 0),
+		Position = UDim2.fromOffset(46, 0),
+		Text = "Admin",
+		TextSize = 25,
+		ZIndex = 3,
+		Parent = face,
+	}, LABEL_FONT, 2.5)
+	UIKit.press(face, holder, function()
+		main:SetAttribute("ToggleWindow", "Admin")
+	end)
+	local function upd()
+		holder.Visible = player:GetAttribute("IsAdmin") == true
+	end
+	player:GetAttributeChangedSignal("IsAdmin"):Connect(upd)
+	upd()
+end
 UserInputService.InputBegan:Connect(function(input, gp)
 	if not gp and input.KeyCode == Enum.KeyCode.F2 and player:GetAttribute("IsAdmin") == true then
 		SoundFX.Play("Click")

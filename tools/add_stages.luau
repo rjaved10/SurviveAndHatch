@@ -106,6 +106,32 @@ for _, s in ipairs(CFG.stages) do
 	farEnd = s.Z0 - s.Length
 	table.insert(out, string.format("%s: z %.0f .. %.0f", s.Key, s.Z0, farEnd))
 end
+-- the template's wall ACROSS the lane (at its far end) must only exist on the very last stage:
+-- remove it from every stage except the farthest one (the End wall closes the map)
+do
+	local last, lastZ = nil, 1e9
+	for _, mpS in ipairs(workspace.MapParts:GetChildren()) do
+		local f = mpS:FindFirstChild("Floor")
+		local fp = f and f:FindFirstChildWhichIsA("BasePart")
+		if fp and fp.Position.Z < lastZ then
+			last, lastZ = mpS, fp.Position.Z
+		end
+	end
+	for _, mpS in ipairs(workspace.MapParts:GetChildren()) do
+		local bw = mpS:FindFirstChild("BrickWalls")
+		local mine = mpS.Name == T
+		for _, st in ipairs(CFG.stages) do
+			mine = mine or mpS.Name == st.Key
+		end
+		if bw and mpS ~= last and mine then
+			for _, p in ipairs(bw:GetChildren()) do
+				if p:IsA("BasePart") and p.Size.X > 40 then
+					p:Destroy()
+				end
+			end
+		end
+	end
+end
 -- the end wall + the map bounds follow the new far end
 if farEnd then
 	local endF = workspace.Stages:FindFirstChild("End")

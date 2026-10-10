@@ -1417,6 +1417,21 @@ local HazardsApi = require(script:WaitForChild("Hazards"))(Ctx)
 Ctx.Nests = NestsApi
 Ctx.Hazards = HazardsApi
 Ctx.Guardians = require(script:WaitForChild("Guardians"))(Ctx)
+-- Studio only: lets a test script reach the game (e.g. trigger a steal); never set in a live server
+if game:GetService("RunService"):IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "SH_TestSteal" -- ServerStorage.SH_TestSteal:Invoke(player, stageKey) = take an egg there
+	hook.OnInvoke = function(plr, stageKey)
+		for _, n in ipairs(Ctx.Nests.Nests) do
+			if n.Stage.Key == stageKey and not n.Taken and n.EggKey then
+				Ctx.onTake(plr, n)
+				return true
+			end
+		end
+		return false
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
 Ctx.addXP = function(plr, amount)
 	if addXP then
 		addXP(plr, amount)

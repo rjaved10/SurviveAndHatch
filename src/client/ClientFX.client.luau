@@ -925,8 +925,15 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		flash.BackgroundTransparency = 0.35
 		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 	elseif kind == "Sound" then
-		if DISASTER_SFX[a] and os.clock() < quietUntil then
-			return
+		if DISASTER_SFX[a] then
+			if os.clock() < quietUntil or os.clock() < flungUntil then
+				return
+			end
+			-- safe zone / hub: no disaster sounds at all (thunder etc. belongs out in the stages)
+			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if not r or r.Position.Z > Config.SafeZoneZ - 2 then
+				return
+			end
 		end
 		if AMBIENT[a] then
 			-- a distant-sounding clue: fade in, then fade out

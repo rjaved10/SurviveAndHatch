@@ -661,9 +661,112 @@ function K.artCard(props: { [string]: any })
 	})
 	return holder, price
 end
+-- ---------------------------------------------------------------- shop motion helpers
+-- K.loop(anchor, fn): fn(t) runs every frame while anchor is on screen (its window is open)
+local loops = {}
+function K.loop(anchor: GuiObject, fn: (number) -> ())
+	table.insert(loops, { A = anchor, F = fn })
+end
+local function shown(g)
+	local o = g
+	while o and not o:IsA("LayerCollector") do
+		if o:IsA("GuiObject") and not o.Visible then
+			return false
+		end
+		o = o.Parent
+	end
+	return o ~= nil and o.Enabled
+end
+-- rotating light rays (ImageLabel) centred at pos
+function K.rays(parent: Instance, pos: UDim2, size: number, color: Color3?, z: number?)
+	return new("ImageLabel", {
+		Name = "Rays",
+		Size = UDim2.fromScale(size, size),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = pos,
+		BackgroundTransparency = 1,
+		Image = K.RAYS,
+		ImageColor3 = color or K.WHITE,
+		ImageTransparency = 0.45,
+		ZIndex = z or 1,
+		Parent = parent,
+	}, { new("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }) })
+end
+-- a soft white band that sweeps across the parent every `every` seconds (not rotated, so a
+-- ClipsDescendants frame clips it; the slant comes from the gradient)
+function K.shine(parent: GuiObject, every: number?, z: number?, phase: number?)
+	local s = new("Frame", {
+		Name = "Shine",
+		Size = UDim2.fromScale(0.3, 1),
+		Position = UDim2.fromScale(-0.4, 0),
+		BackgroundColor3 = K.WHITE,
+		BorderSizePixel = 0,
+		ZIndex = z or 5,
+		Parent = parent,
+	}, {
+		new("UIGradient", {
+			Rotation = 20,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.7),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	every = every or 4
+	K.loop(parent, function(t)
+		local u = ((t + (phase or 0)) % every) / 0.9
+		s.Position = UDim2.fromScale(u <= 1 and (-0.4 + u * 1.5) or -0.4, 0)
+	end)
+	return s
+end
+-- a UIScale on g that breathes (amp = how much bigger at the peak)
+function K.breathe(g: GuiObject, amp: number?, speed: number?, phase: number?)
+	local sc = g:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = g })
+	K.loop(g, function(t)
+		sc.Scale = 1 + (amp or 0.05) * (0.5 + 0.5 * math.sin(t * (speed or 4) + (phase or 0)))
+	end)
+	return sc
+end
+-- slides g sideways and back (the "▶" arrows)
+function K.nudge(g: GuiObject, px: number?, speed: number?)
+	local home = g.Position
+	K.loop(g, function(t)
+		g.Position = home + UDim2.fromOffset(math.abs(math.sin(t * (speed or 4))) * (px or 8), 0)
+	end)
+end
+-- bob + tilt (painted items, the egg)
+function K.bob(g: GuiObject, px: number?, tilt: number?, phase: number?)
+	local home = g.Position
+	K.loop(g, function(t)
+		local p = phase or 0
+		g.Position = home + UDim2.fromOffset(0, math.sin(t * 2.2 + p) * (px or 6))
+		g.Rotation = math.sin(t * 1.4 + p) * (tilt or 4)
+	end)
+end
+
 if game:GetService("RunService"):IsClient() then
 	game:GetService("RunService").RenderStepped:Connect(function()
 		local t = os.clock()
+		local live = {}
+		for _, l in ipairs(loops) do
+			local a = l.A
+			if a.Parent then
+				table.insert(live, l)
+				local ok = live[a]
+				if ok == nil then
+					ok = shown(a)
+					live[a] = ok
+				end
+				if ok then
+					l.F(t)
+				end
+			end
+		end
+		loops = {}
+		for _, l in ipairs(live) do
+			table.insert(loops, l)
+		end
 		for _, c in ipairs(cards) do
 			if c.Holder.Parent and c.Holder.AbsoluteSize.X > 0 then
 				local p = c.Phase

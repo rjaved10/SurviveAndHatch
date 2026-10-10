@@ -3761,7 +3761,7 @@ end)();
 	-- the card: painted banner art, thin red -> orange border (reference)
 	local card = new("Frame", {
 		Name = "FeaturedCard",
-		Size = UDim2.new(1, -12, 0, 380),
+		Size = UDim2.new(1, -12, 0, 424),
 		BackgroundColor3 = Color3.fromRGB(40, 20, 70),
 		ClipsDescendants = true,
 		LayoutOrder = 2,
@@ -3783,13 +3783,37 @@ end)();
 		ZIndex = 1,
 		Parent = card,
 	})
-	-- the egg itself, big on the left, behind the first pet tiles
-	ShopArt.new("egg", {
+	-- lightning flash over the storm art (random, every few seconds)
+	local flash = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(235, 220, 255),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = card,
+	})
+	local nextFlash = 0
+	UIKit.loop(card, function(t)
+		if t > nextFlash then
+			nextFlash = t + 2.5 + math.random() * 3
+			flash.BackgroundTransparency = 0.55
+			TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		end
+	end)
+	-- the egg itself, big on the left, behind the first pet tiles (light rays turning behind it)
+	local eggRays = UIKit.rays(card, UDim2.fromOffset(129, 199), 0.95, Color3.fromRGB(255, 230, 120), 2)
+	UIKit.loop(card, function(t)
+		eggRays.Rotation = (t * 18) % 360
+	end)
+	local eggArt = ShopArt.new("egg", {
 		Size = UDim2.fromOffset(270, 270),
 		Position = UDim2.fromOffset(-6, 64),
 		ZIndex = 2,
 		Parent = card,
 	})
+	UIKit.bob(eggArt, 7, 5)
+	UIKit.breathe(eggArt, 0.04, 2.2)
+	UIKit.shine(card, 4.5, 6)
 	local newTag = new("Frame", {
 		Size = UDim2.fromOffset(150, 48),
 		Position = UDim2.fromOffset(16, 14),
@@ -3805,19 +3829,30 @@ end)();
 		ZIndex = 4,
 		Parent = newTag,
 	})
+	UIKit.breathe(newTag, 0.08, 5)
 	local title = UIKit.text({
-		Size = UDim2.fromOffset(500, 54),
+		Size = UDim2.new(1, -490, 0, 54), -- stops short of the countdown
 		Position = UDim2.fromOffset(182, 10),
 		Text = string.upper(egg and egg.DisplayName or fe.Egg),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 4,
 		Parent = card,
 	})
-	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(255, 240, 60), Color3.fromRGB(255, 190, 20)),
-		Rotation = 90,
+	-- gold title with a bright glint that runs across it
+	local titleGrad = new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 20)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 235, 60)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 230)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 235, 60)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 200, 20)),
+		}),
+		Rotation = 10,
 		Parent = title,
 	})
+	UIKit.loop(title, function(t)
+		titleGrad.Offset = Vector2.new(((t * 0.5) % 2) - 1, 0)
+	end)
 	UIKit.text({
 		Size = UDim2.fromOffset(320, 30),
 		Position = UDim2.fromOffset(186, 64),
@@ -3861,14 +3896,27 @@ end)();
 		for i, def in ipairs(egg.Pets) do
 			local best = i == n
 			local sz = best and 210 or (96 + (i - 1) * 12)
+			local rc = Config.RarityColors[def.Rarity] or UIKit.WHITE
 			local c = new("Frame", {
 				Size = UDim2.fromOffset(sz, best and 236 or sz),
-				BackgroundColor3 = Color3.fromRGB(10, 10, 16),
-				BackgroundTransparency = 0.35,
+				BackgroundColor3 = UIKit.WHITE,
+				BackgroundTransparency = 0.15,
+				ClipsDescendants = true,
 				LayoutOrder = i,
 				ZIndex = 3,
 				Parent = row,
-			}, { UIKit.corner(2), UIKit.border(Color3.fromRGB(15, 15, 20), 3) })
+			}, { UIKit.corner(6), UIKit.border(rc, 3) })
+			-- the tile glows in the pet's rarity colour, dark at the bottom so the % reads
+			new("UIGradient", {
+				Color = ColorSequence.new(rc:Lerp(Color3.new(0, 0, 0), 0.35), Color3.fromRGB(14, 10, 26)),
+				Rotation = 90,
+				Parent = c,
+			})
+			local pr = UIKit.rays(c, UDim2.fromScale(0.5, 0.45), best and 1.5 or 1.4, rc:Lerp(UIKit.WHITE, 0.4), 3)
+			pr.ImageTransparency = best and 0.25 or 0.5
+			UIKit.loop(c, function(t)
+				pr.Rotation = (t * (best and 30 or 15) + i * 40) % 360
+			end)
 			if best then
 				local st = c:FindFirstChildOfClass("UIStroke")
 				st.Color = UIKit.WHITE
@@ -3910,11 +3958,44 @@ end)();
 					Parent = tag,
 				})
 			end
-			viewport(WIN.pet(def), c, {
+			local vp, _, pm = viewport(WIN.pet(def), c, {
 				Size = UDim2.new(1, -6, 1, best and -30 or -6),
 				Position = UDim2.fromOffset(3, best and 26 or 3),
 				ZIndex = 4,
 			})
+			vp.LightColor = rc:Lerp(UIKit.WHITE, 0.6)
+			-- the pets come alive: a hop and a look around (the mythic spins all the way round)
+			local base = pm:GetPivot()
+			local vHome = vp.Position
+			UIKit.loop(c, function(t)
+				local ph = i * 0.9
+				local a = best and (t * 1.6) or (math.sin(t * 1.3 + ph) * 0.7)
+				pm:PivotTo(CFrame.Angles(0, a, 0) * base)
+				vp.Position = vHome - UDim2.fromOffset(0, math.abs(math.sin(t * 3 + ph)) * (best and 8 or 5))
+			end)
+			if best then
+				local glow = c:FindFirstChild("Frame")
+				if glow then
+					UIKit.breathe(glow, 0.15, 3)
+				end
+				-- twinkling sparkles round the mythic
+				for k = 1, 6 do
+					local sp = UIKit.text({
+						Size = UDim2.fromOffset(22, 22),
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.15 + ((k * 0.37) % 0.7), 0.2 + ((k * 0.53) % 0.6)),
+						Text = "✦",
+						TextColor3 = Color3.fromRGB(255, 245, 170),
+						ZIndex = 5,
+						Parent = c,
+					})
+					local sc = new("UIScale", { Parent = sp })
+					UIKit.loop(c, function(t)
+						sc.Scale = math.max(0, math.sin(t * 3 + k * 1.7))
+						sp.Rotation = t * 90 + k * 30
+					end)
+				end
+			end
 			UIKit.text({
 				Size = UDim2.new(1, -8, 0, best and 32 or 26),
 				AnchorPoint = Vector2.new(1, 1),
@@ -4049,6 +4130,7 @@ end)();
 				}),
 				Parent = buy.Face,
 			})
+			UIKit.breathe(holder, 0.05, 4)
 		end
 		UIKit.text({
 			Size = UDim2.new(1, 0, 0, 20),
@@ -4205,7 +4287,17 @@ end)();
 	-- DOUBLE Your SPEED (the 2x speed training pass)
 	local dbl = banner(sp, 1, 200)
 	titleRow(dbl, 10, 40, { { "DOUBLE", UIKit.AMOUNT_GREEN }, { "Your SPEED" } })
-	UIKit.art("shoePile", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl })
+	local pileRays = UIKit.rays(dbl, UDim2.new(0, 89, 1, -71), 1.1, Color3.fromRGB(255, 255, 200), 1)
+	pileRays.ImageTransparency = 0.15
+	UIKit.loop(dbl, function(t)
+		pileRays.Rotation = (t * 16) % 360
+	end)
+	local pile =
+		UIKit.art("shoePile", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl })
+	if pile then
+		UIKit.bob(pile, 6, 5)
+	end
+	UIKit.shine(dbl, 4, 6, 1.3)
 	local dblFrom = UIKit.text({
 		Size = UDim2.fromOffset(120, 96),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -4213,13 +4305,13 @@ end)();
 		Text = "x1",
 		Parent = dbl,
 	})
-	UIKit.text({
+	UIKit.nudge(UIKit.text({
 		Size = UDim2.fromOffset(40, 44),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.62, 0),
 		Text = "▶",
 		Parent = dbl,
-	})
+	}))
 	local dblTo = UIKit.text({
 		Size = UDim2.fromOffset(120, 96),
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -4228,6 +4320,7 @@ end)();
 		TextColor3 = UIKit.GOLD,
 		Parent = dbl,
 	})
+	UIKit.breathe(dblTo, 0.14, 4)
 	-- the speed boosts go up and up: x1 > x2, then x2 > x4, x4 > x8 ... (same as the HUD pill)
 	local dblNext = Config.SpeedBoosts[1]
 	local dblBuy = UIKit.robuxButton({
@@ -4261,27 +4354,33 @@ end)();
 			end)
 		end
 	end
+	UIKit.breathe(dblBuy.Holder, 0.05, 4, 1)
 	player:GetAttributeChangedSignal("SpeedTier"):Connect(updDbl)
 	player:GetAttributeChangedSignal("SpeedMult"):Connect(updDbl)
 	updDbl()
 	-- UPGRADE TREADMILL! (cash): your treadmill now -> the next level
 	local up = banner(sp, 2, 290)
 	local upParts = titleRow(up, 10, 44, { { "UPGRADE" }, { "TREADMILL!" } })
-	new("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 200)),
-			ColorSequenceKeypoint.new(0.3, Color3.fromRGB(70, 160, 255)),
-			ColorSequenceKeypoint.new(0.6, Color3.fromRGB(90, 230, 90)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 120, 40)),
-		}),
-		Parent = upParts[1],
-	})
+	-- the rainbow on "UPGRADE" keeps flowing
+	local upGrad = new("UIGradient", { Parent = upParts[1] })
+	UIKit.loop(up, function(t)
+		local k = {}
+		for j = 0, 4 do
+			k[j + 1] = ColorSequenceKeypoint.new(j / 4, Color3.fromHSV((t * 0.25 + j * 0.2) % 1, 0.75, 1))
+		end
+		upGrad.Color = ColorSequence.new(k)
+	end)
+	UIKit.shine(up, 5, 6, 2.1)
 	local nowHost = new("Frame", {
 		Size = UDim2.fromOffset(240, 170),
 		Position = UDim2.new(0.12, 0, 0, 64),
 		BackgroundTransparency = 1,
 		Parent = up,
 	})
+	local nextRays = UIKit.rays(up, UDim2.new(0.9, -140, 0, 151), 1.1, Color3.fromRGB(255, 230, 120), 1)
+	UIKit.loop(up, function(t)
+		nextRays.Rotation = (t * 16) % 360
+	end)
 	local nextHost = new("Frame", {
 		Size = UDim2.fromOffset(280, 190),
 		AnchorPoint = Vector2.new(1, 0),
@@ -4289,14 +4388,14 @@ end)();
 		BackgroundTransparency = 1,
 		Parent = up,
 	})
-	UIKit.text({
+	UIKit.nudge(UIKit.text({
 		Size = UDim2.fromOffset(70, 60),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
 		Text = "▶",
 		TextColor3 = UIKit.RED,
 		Parent = up,
-	})
+	}))
 	local lvNow = UIKit.text({
 		Size = UDim2.fromOffset(200, 28),
 		Position = UDim2.new(0.12, 20, 1, -40),
@@ -4367,11 +4466,23 @@ end)();
 				shownLevel = lv
 				nowHost:ClearAllChildren()
 				nextHost:ClearAllChildren()
-				local _, camA = viewport(a, nowHost)
+				local vpA, camA = viewport(a, nowHost)
 				camA.FieldOfView = 22
+				local baseA = a:GetPivot()
+				UIKit.loop(vpA, function(t)
+					if a.Parent then
+						a:PivotTo(CFrame.Angles(0, math.sin(t * 0.9) * 0.35, 0) * baseA)
+					end
+				end)
 				if b and nx then
-					local _, camB = viewport(b, nextHost)
+					local vpB, camB = viewport(b, nextHost)
 					camB.FieldOfView = 19
+					local baseB = b:GetPivot()
+					UIKit.loop(vpB, function(t)
+						if b.Parent then
+							b:PivotTo(CFrame.Angles(0, math.sin(t * 0.9 + 1.5) * 0.35, 0) * baseB)
+						end
+					end)
 				end
 			end
 		end

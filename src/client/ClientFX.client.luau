@@ -1687,6 +1687,34 @@ task.spawn(function()
 					NextPuff = os.clock() + rng:NextNumber(3, 8),
 				})
 				local ent = st.Pets[#st.Pets]
+				-- mutated pets: little neon bits orbit them (gold blocks / void shards / rainbow blocks;
+				-- one colour per mutation in the mix, more bits the more mutations)
+				if mi then
+					local bb, ext = m:GetBoundingBox()
+					local n = ({ 3, 5, 8 })[math.min(mi.Count, 3)]
+					ent.Neon = {}
+					for j = 1, n do
+						local k = mi.List[(j - 1) % #mi.List + 1]
+						local bit = Instance.new("Part")
+						bit.Name = "NeonBit"
+						bit.Material = Enum.Material.Neon
+						bit.Anchored, bit.CanCollide, bit.CanQuery, bit.CanTouch = true, false, false, false
+						bit.CastShadow = false
+						bit.Size = k == "Void" and Vector3.new(0.2, 0.45, 0.2) * scale or Vector3.one * (0.28 * scale)
+						bit.Color = k == "Golden" and Color3.fromRGB(255, 205, 60)
+							or k == "Void" and Color3.fromRGB(170, 70, 255)
+							or Color3.fromHSV(j / n, 0.8, 1)
+						bit.Parent = m
+						table.insert(ent.Neon, {
+							Part = bit,
+							Kind = k,
+							A = j / n * math.pi * 2,
+							R = math.max(ext.X, ext.Z) * 0.5 + 0.5 * scale,
+							H = ext.Y * (((j * 0.37) % 1) * 0.5 - 0.15),
+							C = rootCF:PointToObjectSpace(bb.Position),
+						})
+					end
+				end
 				local body = m:FindFirstChild("Body")
 				if body and body:IsA("MeshPart") then
 					ent.Mesh, ent.MeshSize, ent.Egg = body, body.Size, def.Egg
@@ -2239,6 +2267,25 @@ task.spawn(function()
 		end -- high-stepping prance
 		return a
 	end
+	-- mutated pets: orbiting neon bits + the all-three glow cycling (both animation paths)
+	local function mutExtras(p, rootCF, now, parts, cfs)
+		if p.Neon then
+			for j, nb in ipairs(p.Neon) do
+				local a = nb.A + now * 0.9
+				local off =
+					Vector3.new(math.cos(a) * nb.R, nb.H + math.sin(now * 2.4 + j) * 0.25 * p.Scale, math.sin(a) * nb.R)
+				table.insert(parts, nb.Part)
+				table.insert(cfs, rootCF * CFrame.new(nb.C + off) * CFrame.Angles(now * 2 + j, now * 1.5, 0))
+				if nb.Kind == "Rainbow" then
+					nb.Part.Color = Color3.fromHSV((now * 0.4 + j * 0.15) % 1, 0.8, 1)
+				end
+			end
+		end
+		if p.Crazy then -- all three mutations: the glow cycles through the rainbow
+			local c = Color3.fromHSV((now * 0.6) % 1, 0.9, 1)
+			p.Crazy.OutlineColor, p.Crazy.FillColor = c, c
+		end
+	end
 	local function animateMesh(p, rootCF, now)
 		local sc, amp, c = p.Scale, p.Amp, p.Cycle
 		local t = now + p.Seed * p.Tempo
@@ -2299,6 +2346,7 @@ task.spawn(function()
 					* w.Base
 			end
 		end
+		mutExtras(p, rootCF, now, parts, cfs)
 		parts[#parts + 1] = p.Model.PrimaryPart
 		cfs[#cfs + 1] = rootCF
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
@@ -2397,10 +2445,7 @@ task.spawn(function()
 		end
 		table.insert(parts, p.Model.PrimaryPart)
 		table.insert(cfs, rootCF)
-		if p.Crazy then -- all three mutations: the glow cycles through the rainbow
-			local c = Color3.fromHSV((now * 0.6) % 1, 0.9, 1)
-			p.Crazy.OutlineColor, p.Crazy.FillColor = c, c
-		end
+		mutExtras(p, rootCF, now, parts, cfs)
 		if p.Rainbow and math.floor(now * 20) % 3 == 0 then
 			for i, part in ipairs(p.Rainbow) do
 				part.Color = Color3.fromHSV((now * 0.25 + i * 0.04) % 1, 0.55, 1)

@@ -814,12 +814,16 @@ return function(Ctx)
 			task.delay(MAX_FREEZE, function()
 				if frozenTok[plr] == tok and plr.Parent then
 					frozenTok[plr] = nil
+					plr:SetAttribute("FreedAt", os.clock())
 					plr:SetAttribute("SummonFrozen", nil)
 				end
 			end)
 		else
 			frozenTok[plr] = nil
 			if plr.Parent then
+				if plr:GetAttribute("SummonFrozen") then
+					plr:SetAttribute("FreedAt", os.clock()) -- Hazards: a moment to react before anything can hit you
+				end
 				plr:SetAttribute("SummonFrozen", nil)
 			end
 		end

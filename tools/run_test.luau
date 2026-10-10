@@ -37,6 +37,24 @@ return function(key, m)
 		where = root.Position.Z
 		if not plr:GetAttribute("SummonFrozen") then
 			for _, w in ipairs(workspace.Hazards:GetChildren()) do
+				local LINGER = {
+					RadZone = 11,
+					SporeCloud = 9,
+					AcidPuddle = 6.5,
+					Whirlpool = 13,
+					Geyser = 6,
+					Caramel = 9.5,
+					LavaCrack = 0,
+				}
+				if LINGER[w.Name] and LINGER[w.Name] > 0 and w:IsA("BasePart") then
+					-- lingering hazards: a player sees them and steers round them
+					local r = LINGER[w.Name] + 4
+					local seg = (w.Position - root.Position) * Vector3.new(1, 0, 1)
+					if seg.Z > -4 and seg.Z < ws * 0.9 and math.abs(seg.X) < r then
+						laneX = math.clamp(w.Position.X + (seg.X <= 0 and r + 2 or -(r + 2)), -HW + 4, HW - 4)
+						dodges += 1
+					end
+				end
 				if (w.Name == "Warning" or w.Name == "WarningFill") and w:IsA("BasePart") then
 					local r = math.max(w.Size.Y, w.Size.Z) / 2 + 4
 					local seg = (w.Position - root.Position) * Vector3.new(1, 0, 1)

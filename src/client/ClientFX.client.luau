@@ -3101,10 +3101,15 @@ do
 		local v = root.AssemblyLinearVelocity
 		if hum.FloorMaterial == Enum.Material.Ice then
 			local flat = Vector3.new(v.X, 0, v.Z)
-			slide = slide and slide:Lerp(flat, math.clamp(dt * 1.2, 0, 1)) or flat
-			-- keep at least the speed you came in with (no braking on ice)
-			if slide.Magnitude < flat.Magnitude then
-				slide = flat
+			if not slide or flat.Magnitude > slide.Magnitude + 1 then
+				slide = flat -- (stepping on, or knocked faster: carry that speed)
+			elseif hum.MoveDirection.Magnitude > 0.1 then
+				-- steering on ice only slowly bends your slide toward where you want to go
+				local want = hum.MoveDirection * hum.WalkSpeed
+				slide = slide:Lerp(want, math.clamp(dt * 1.5, 0, 1))
+			else
+				-- let go: you keep gliding, slowing down only a little (no braking on ice)
+				slide = slide * math.max(0, 1 - dt * 0.6)
 			end
 			root.AssemblyLinearVelocity = Vector3.new(slide.X, v.Y, slide.Z)
 		else

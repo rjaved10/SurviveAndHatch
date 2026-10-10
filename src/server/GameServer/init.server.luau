@@ -1435,6 +1435,24 @@ if game:GetService("RunService"):IsStudio() then
 		return false
 	end
 	hook.Parent = game:GetService("ServerStorage")
+	-- ServerStorage.SH_TestHatch:Invoke(player, eggKey, sizeKey, n) = rarity + mutation counts for n rolls
+	-- (nothing is given: it only rolls, to test egg luck)
+	local hatch = Instance.new("BindableFunction")
+	hatch.Name = "SH_TestHatch"
+	hatch.OnInvoke = function(plr, eggKey, sizeKey, n)
+		local egg = Config.Eggs[eggKey]
+		local counts, muts = {}, 0
+		for _ = 1, n do
+			local def = rollPet(plr, egg, sizeKey)
+			counts[def.Rarity] = (counts[def.Rarity] or 0) + 1
+			if rollMutation(plr, sizeKey) then
+				muts += 1
+			end
+		end
+		counts.Mutated = muts
+		return counts
+	end
+	hatch.Parent = game:GetService("ServerStorage")
 end
 Ctx.addXP = function(plr, amount)
 	if addXP then

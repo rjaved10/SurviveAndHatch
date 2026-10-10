@@ -164,7 +164,7 @@ return function(Ctx)
 			us.Color = Color3.fromRGB(196, 100, 74)
 			us.Material = Enum.Material.SmoothPlastic
 			us.TopSurface, us.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-			us.Anchored, us.CanCollide = true, true
+			us.Anchored, us.CanCollide = true, false -- walk-through (its buy button still works)
 			for _, f in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Top }) do
 				local t = Instance.new("Texture")
 				t.Texture = STUD

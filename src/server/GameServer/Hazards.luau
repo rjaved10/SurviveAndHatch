@@ -90,6 +90,9 @@ return function(Ctx)
 	-- one player gets hit (carrying an egg = caught; otherwise just knocked back)
 	local lastHit = {}
 	local function hitPlayer(plr, pos, kind, stage)
+		if plr:GetAttribute("SummonFrozen") or os.clock() - (plr:GetAttribute("FreedAt") or -99) < 1.2 then
+			return -- frozen watching a guardian summon (or just let go): you couldn't dodge, so nothing hits you
+		end
 		if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
 			lastHit[plr] = os.clock()
 			local handled = Ctx.onHit and Ctx.onHit(plr, kind, pos, stage)
@@ -1064,6 +1067,8 @@ return function(Ctx)
 				local r = rootOf(plr)
 				if
 					r
+					and not plr:GetAttribute("SummonFrozen")
+					and os.clock() - (plr:GetAttribute("FreedAt") or -99) > 1.2
 					and r.Position.Z < Config.SafeZoneZ
 					and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 5.5
 				then
@@ -1148,7 +1153,7 @@ return function(Ctx)
 		end
 		stageSound(stage, "Void")
 		task.wait(0.12)
-		hitNear(pos, 6, "ShadowHands", stage)
+		hitNear(pos, 5.5, "ShadowHands", stage)
 		task.wait(0.8)
 		for _, p in ipairs(parts) do
 			TweenService:Create(p, TweenInfo.new(0.3), { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 5, 0) })
@@ -1189,7 +1194,7 @@ return function(Ctx)
 			local best, bd = nil, 60
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
-				if r and r.Position.Z < Config.SafeZoneZ then
+				if r and r.Position.Z < Config.SafeZoneZ and not plr:GetAttribute("SummonFrozen") then
 					local d = (r.Position - pos).Magnitude
 					if d < bd then
 						best, bd = r, d
@@ -1290,11 +1295,11 @@ return function(Ctx)
 		Shadow = {
 			Name = "🌑 ECLIPSE!",
 			Ambient = { "ShadowHands", "ShadowHands", "DarkOrb" },
-			Gap = 0.35,
+			Gap = 0.45,
 			Aim = "ShadowHands",
-			AimEvery = 1,
+			AimEvery = 1.25,
 			Extra = "DarkOrb",
-			ExtraEvery = 4,
+			ExtraEvery = 6,
 		},
 		Cosmic = {
 			Name = "🕳️ BLACK HOLE!",
@@ -1375,7 +1380,8 @@ return function(Ctx)
 					Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
 				end
 			end
-			local mult = 1 + 0.06 * (stage.Index - 1)
+			-- later stages hit a bit harder, up to stage 7 (after that the stage's own disaster is the step up)
+			local mult = 1 + 0.06 * math.min(stage.Index - 1, 6)
 			local key = stage.Key
 			local now0 = os.clock()
 			local nextAmb, nextExtra, nextGust = now0, now0 + (cfg.ExtraEvery or 0) * 0.4, now0 + 2
@@ -1409,7 +1415,8 @@ return function(Ctx)
 							f.T0 = now + WAVE_REACT
 						else
 							local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
-							local speed = Config.ChaseWalk(stage, carry) * math.clamp((now - f.T0) / 0.6, 0, 1)
+							-- 92% of the chase pace: room to sidestep strikes at the recommended speed
+							local speed = Config.ChaseWalk(stage, carry) * 0.92 * math.clamp((now - f.T0) / 0.6, 0, 1)
 							f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2)
 							if f.Z >= r.Position.Z - 2 then
 								hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)

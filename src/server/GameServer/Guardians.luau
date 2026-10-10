@@ -24,7 +24,7 @@ local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, ic
 local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 local SUMMON_TIME = 2.6 -- seconds from "!" to the disaster bursting out (the thief's camera watches)
 local RELEASE_AT = 2.2
-local WAKE_TIME = 0.7 -- before the dance: it stirs in its sleep, POOF wakes up, turns to look right at you
+local WAKE_TIME = 2.0 -- before the dance: stirs (0.5) -> notices you, low, "!" (0.9) -> gets up (0.6)
 local HOLD_TIME = 1.0 -- after bursting out, the disaster glares at you this long before it moves
 local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
 local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
@@ -651,20 +651,52 @@ return function(Ctx)
 			local riseEnd = dn.Hop + dn.Rise
 			FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
 			FxEvent:FireAllClients("Sound", "Rumble")
-			-- WAKING UP: still asleep, it stirs (a shiver that gets stronger), then POOF: eyes open
+			-- WAKING UP (only when it was asleep):
+			--  1) stirs in its sleep (a shiver that gets stronger)
+			--  2) NOTICES you: eyes open while still low to the ground, it turns to look right at you, a "!" pops
+			--     up over its face (everyone sees it) and it glares for a moment
+			--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
 			local fromFace = g.Face or face
+			local STIR, NOTICE = 0.5, 0.9
+			local lowSy, lowSxz = 0.55, 1.12
+			local noticed = false
 			while os.clock() - t0 < wake and g.Token == my do
-				local k = (os.clock() - t0) / wake
-				local lift0, sy0, sxz0 = sleepStyle(g, os.clock())
-				local shiver = CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.05 * k)
-				place(g, g.Home, fromFace, lift0, sy0 + k * 0.06, sxz0, shiver)
+				local t = os.clock() - t0
+				if t < STIR then
+					local k = t / STIR
+					local lift0, sy0, sxz0 = sleepStyle(g, os.clock())
+					local shiver = CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.05 * k)
+					place(g, g.Home, fromFace, lift0, sy0 + k * 0.06, sxz0, shiver)
+				elseif t < STIR + NOTICE then
+					if not noticed then
+						noticed = true
+						poof(g)
+						showFace(g, true)
+						FxEvent:FireAllClients("Sound", "Announce")
+						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE + 0.4)
+					end
+					local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round
+					local f2 = fromFace:Lerp(face, k)
+					f2 = f2.Magnitude > 0.01 and f2.Unit or face
+					local bob = math.abs(math.sin((t - STIR) * 9)) * 0.25 * (1 - k)
+					place(g, g.Home, f2, (G_FLOAT[g.Key] or 0) + bob, lowSy, lowSxz, CFrame.identity)
+				else
+					local k = (t - STIR - NOTICE) / (wake - STIR - NOTICE)
+					local e = 1 - (1 - k) ^ 3
+					local over = math.sin(k * math.pi) * 0.08
+					place(
+						g,
+						g.Home,
+						face,
+						(G_FLOAT[g.Key] or 0) + math.sin(k * math.pi) * 1.2,
+						lowSy + (1 - lowSy) * e + over,
+						lowSxz + (1 - lowSxz) * e,
+						CFrame.identity
+					)
+				end
 				task.wait()
 			end
-			if wasAsleep and g.Token == my then
-				poof(g)
-				showFace(g, true)
-				FxEvent:FireAllClients("Sound", "Announce")
-			end
+			fromFace = face
 			g.Fx.Magic.Enabled = true
 			while os.clock() - t0 < wake + SUMMON_TIME and g.Token == my do
 				local t = os.clock() - t0 - wake

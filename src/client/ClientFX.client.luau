@@ -936,6 +936,51 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		end
 	elseif kind == "Stop" then
 		shakeUntil = 0
+	elseif kind == "GuardianBang" then
+		-- the guardian NOTICES you: a big red "!" pops up right over its face (a = its root,
+		-- b = studs above the root, c = how long it stays)
+		local target = typeof(a) == "Instance" and a or nil
+		if target and (camera.CFrame.Position - target.Position).Magnitude < 260 then
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "GuardianBang"
+			bb.Adornee = target
+			bb.AlwaysOnTop = true
+			bb.LightInfluence = 0
+			bb.Size = UDim2.fromScale(0, 0)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, (tonumber(b) or 8) + 2, 0)
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = "!"
+			l.TextColor3 = Color3.fromRGB(255, 40, 40)
+			local st = Instance.new("UIStroke")
+			st.Thickness = 5
+			st.Color = Color3.new(1, 1, 1)
+			st.Parent = l
+			l.Parent = bb
+			bb.Parent = player:FindFirstChildOfClass("PlayerGui")
+			-- pops in big (sized in studs so it sits over the face at any distance), jiggles, pops out
+			TweenService:Create(bb, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromScale(5, 6.5) })
+				:Play()
+			task.delay(0.3, function()
+				for i = 1, 3 do
+					if not bb.Parent then
+						return
+					end
+					l.Rotation = (i % 2 == 0) and 8 or -8
+					task.wait(0.07)
+				end
+				l.Rotation = 0
+			end)
+			task.delay(tonumber(c) or 1.3, function()
+				local t = TweenService:Create(bb, TweenInfo.new(0.2), { Size = UDim2.fromScale(0, 0) })
+				t:Play()
+				t.Completed:Wait()
+				bb:Destroy()
+			end)
+		end
 	elseif kind == "Spotted" then
 		-- SPOTTED! camera zooms onto the guardian and its red "!" and stays there while it
 		-- summons its disaster (c = how long to hold, sent by the server), then back to you
@@ -953,41 +998,7 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 				local eye = look + dir * 30 + Vector3.new(0, 11, 0)
 				cam.CameraType = Enum.CameraType.Scriptable
 				player:SetAttribute("SpottedCam", true)
-				-- the big red "!" popping up over the disaster
-				local pg = player:FindFirstChildOfClass("PlayerGui")
-				local bb = Instance.new("BillboardGui")
-				bb.Name = "SpottedBang"
-				bb.Adornee = target
-				bb.AlwaysOnTop = true
-				bb.LightInfluence = 0
-				bb.Size = UDim2.fromOffset(10, 12)
-				bb.StudsOffsetWorldSpace = Vector3.new(0, b or 9, 0)
-				bb.ResetOnSpawn = false
-				local l = Instance.new("TextLabel")
-				l.Size = UDim2.fromScale(1, 1)
-				l.BackgroundTransparency = 1
-				l.Font = Enum.Font.FredokaOne
-				l.TextScaled = true
-				l.Text = "!"
-				l.TextColor3 = Color3.fromRGB(255, 40, 40)
-				local st = Instance.new("UIStroke")
-				st.Thickness = 6
-				st.Color = Color3.new(1, 1, 1)
-				st.Parent = l
-				l.Parent = bb
-				bb.Parent = pg
-				TweenService:Create(
-					bb,
-					TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Size = UDim2.fromOffset(120, 150) }
-				):Play()
 				local holdT = tonumber(c) or 1.15
-				task.delay(holdT + 0.3, function()
-					local t = TweenService:Create(bb, TweenInfo.new(0.2), { Size = UDim2.fromOffset(0, 0) })
-					t:Play()
-					t.Completed:Wait()
-					bb:Destroy()
-				end)
 				local tw = TweenService:Create(
 					cam,
 					TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),

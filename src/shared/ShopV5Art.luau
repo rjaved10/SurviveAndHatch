@@ -1,0 +1,28 @@
+-- ShopV5Art: the moving shop cards' art (local FLUX, tools/flux_shop.py; icons keyed off magenta).
+-- Backgrounds fill a card; icons sit in the middle and bob; RAYS turn behind them.
+return {
+	RAYS = "",
+	bg_passes = "",
+	bg_gold = "",
+	bg_speed = "",
+	bg_money = "",
+	bg_codes = "",
+	pass_vip = "",
+	pass_autocollect = "",
+	pass_carry2 = "",
+	pass_fasthatch = "",
+	pass_eggluck = "",
+	codes_ticket = "",
+	cash_1 = "",
+	cash_2 = "",
+	cash_3 = "",
+	cash_4 = "",
+	cash_5 = "",
+	cash_6 = "",
+	speed_1 = "",
+	speed_2 = "",
+	speed_3 = "",
+	speed_4 = "",
+	speed_5 = "",
+	speed_6 = "",
+}

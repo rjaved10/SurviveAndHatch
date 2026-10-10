@@ -822,6 +822,8 @@ local openWindow = nil
 local refreshers = {}
 local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
 local ShopArt = require(ReplicatedStorage:WaitForChild("ShopArt"))
+local V5 = require(ReplicatedStorage:WaitForChild("ShopV5Art"))
+UIKit.RAYS = V5.RAYS
 UIKit.glyph = ShopArt.new
 local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
 UIKit.extraArt = function(img, name)
@@ -1546,7 +1548,7 @@ end)
 task.spawn(function()
 	while true do
 		if data then
-			dailyDot.Visible = dailyRemaining() <= 0
+			dailyDot.Visible = false -- (daily rewards are out of the shop)
 			questDot.Visible = claimableQuests()
 			if openWindow == "Daily Rewards" or openWindow == "Store" then
 				refreshers["Daily Rewards"]()
@@ -4389,17 +4391,16 @@ end)();
 		shownLevel = nil
 		refreshTread(data)
 	end
-	-- speed packs: 3 per row
-	local sGrid = grid(sp, 3, 3, 250)
+	-- speed packs: 3 per row, moving art cards
+	local sGrid = grid(sp, 3, 3, 270)
 	for i, info in ipairs(Config.SpeedPackInfo) do
 		local id = Config.Products[info.Key] or 0
-		local _, price = UIKit.tile({
+		local _, price = UIKit.artCard({
 			Name = info.Key,
-			Color = UIKit.TILE_BLUE,
-			Art = info.Art,
-			Amount = "+" .. F(info.Speed),
-			AmountColor = i >= 4 and UIKit.GOLD or UIKit.AMOUNT_GREEN,
-			Word = "SPEED",
+			Bg = V5.bg_speed,
+			Icon = V5["speed_" .. i],
+			Tint = UIKit.TILE_BLUE,
+			Title = "<font color='#68FF46'>+" .. F(info.Speed) .. "</font> SPEED",
 			Price = info.Price,
 			LayoutOrder = i,
 			Parent = sGrid,
@@ -4416,29 +4417,34 @@ end)();
 	-- ---------- PASSES ----------
 	local pp = makePage("Passes")
 	UIKit.sectionHeader(pp, "Passes", Color3.fromRGB(200, 130, 255), 0)
-	local PASS_ART = {
-		VIP = "crown",
-		ExtraPets = "paw",
-		ExtraStorage = "house",
-		AutoCollect = "magnet",
-		LuckyEggs = "clover",
-		Carry2 = "eggs",
-		FastHatch = "hourglass",
-		EggLuck = "goldenEgg",
+	-- wide cards, 2 per row: the item on the left, title + what it does on the right
+	local PASS_CARD = {
+		VIP = { "VIP", "<font color='#68FF46'>2x</font> cash, +2 speed and a VIP tag!", "pass_vip", "bg_gold" },
+		AutoCollect = {
+			"Auto Collect",
+			"Pen cash goes <font color='#68FF46'>straight</font> to you!",
+			"pass_autocollect",
+			"bg_money",
+		},
+		Carry2 = { "Carry 2 Eggs", "Hold <font color='#68FF46'>2</font> eggs at once!", "pass_carry2", "bg_speed" },
+		FastHatch = { "x2 Growth", "Eggs grow <font color='#68FF46'>x2</font> faster!", "pass_fasthatch", "bg_passes" },
+		EggLuck = { "Egg Luck", "<font color='#68FF46'>Luckier</font> hatches!", "pass_eggluck", "bg_gold" },
 	}
-	local pGrid = grid(pp, 1, 3, 250)
+	local pGrid = grid(pp, 1, 2, 190)
 	local nPass = 0
 	for _, info in ipairs(Config.PassInfo) do
-		if info.Key ~= "Speed2x" and PASS_ART[info.Key] then
+		local c = PASS_CARD[info.Key]
+		if c then
 			nPass += 1
-			local _, price = UIKit.tile({
+			local _, price = UIKit.artCard({
 				Name = info.Key,
-				Color = Color3.fromRGB(150, 80, 230),
-				Art = PASS_ART[info.Key],
-				Amount = info.Title,
-				AmountColor = UIKit.WHITE,
+				Wide = true,
+				Bg = V5[c[4]],
+				Icon = V5[c[3]],
+				Tint = Color3.fromRGB(150, 80, 230),
+				Title = c[1],
+				Desc = c[2],
 				Price = Config.Prices[info.Key],
-				TextSize = 22,
 				LayoutOrder = nPass,
 				Parent = pGrid,
 				OnBuy = function()
@@ -4455,16 +4461,15 @@ end)();
 	-- ---------- MONEY ----------
 	local mp = makePage("Money")
 	UIKit.sectionHeader(mp, "Money", Color3.fromRGB(110, 255, 90), 0)
-	local mGrid = grid(mp, 1, 3, 250)
-	local TIERS = { "billFan", "cash", "cashPile", "moneyBag", "cashChest", "vault" }
+	local mGrid = grid(mp, 1, 3, 270)
 	for i, info in ipairs(Config.ProductInfo) do
 		local id = Config.Products[info.Key] or 0
-		local _, price = UIKit.tile({
+		local _, price = UIKit.artCard({
 			Name = info.Key,
-			Color = UIKit.TILE_GREEN,
-			Art = TIERS[math.min(i, #TIERS)],
-			Amount = "$" .. F(info.Base),
-			AmountColor = UIKit.WHITE,
+			Bg = V5.bg_money,
+			Icon = V5["cash_" .. math.min(i, 6)],
+			Tint = UIKit.TILE_GREEN,
+			Title = "$" .. F(info.Base),
 			Price = Config.Prices[info.Key],
 			LayoutOrder = i,
 			Parent = mGrid,
@@ -4492,8 +4497,53 @@ end)();
 		BackgroundColor3 = Color3.fromRGB(150, 90, 255),
 		LayoutOrder = 1,
 		Parent = cp,
-	}, { corner(14), stroke(INK, 3), grad(Color3.fromRGB(175, 120, 255), Color3.fromRGB(95, 55, 200), 90) })
-	icon("ticket", { Size = UDim2.fromOffset(110, 110), Position = UDim2.fromOffset(18, 40), Parent = cc })
+	}, { corner(14), stroke(INK, 3) })
+	-- same moving-card look as the rest of the shop: painted background, turning rays, a bobbing ticket
+	local ccArt = new("CanvasGroup", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(40, 170, 190),
+		ZIndex = 0,
+		Parent = cc,
+	}, { corner(14) })
+	new("ImageLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = V5.bg_codes,
+		ScaleType = Enum.ScaleType.Crop,
+		Parent = ccArt,
+	})
+	local ccRays = new("ImageLabel", {
+		Size = UDim2.fromOffset(260, 260),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(78, 95),
+		BackgroundTransparency = 1,
+		Image = V5.RAYS,
+		ImageTransparency = 0.55,
+		Parent = ccArt,
+	})
+	new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0,
+		Parent = ccArt,
+	}, { new("UIGradient", { Transparency = NumberSequence.new(1, 0.5) }) })
+	local ticket = new("ImageLabel", {
+		Size = UDim2.fromOffset(130, 130),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(78, 95),
+		BackgroundTransparency = 1,
+		Image = V5.codes_ticket,
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = cc,
+	})
+	RunService.RenderStepped:Connect(function()
+		if cc.AbsoluteSize.X > 0 then
+			local t = os.clock()
+			ccRays.Rotation = (t * 14) % 360
+			ticket.Position = UDim2.fromOffset(78, 95 + math.sin(t * 2.2) * 5)
+			ticket.Rotation = math.sin(t * 1.4) * 5
+		end
+	end)
 	label({
 		Size = UDim2.new(1, -170, 0, 36),
 		Position = UDim2.fromOffset(150, 12),
@@ -4540,24 +4590,6 @@ end)();
 			end
 		end,
 	})
-	-- ---------- DAILY (the daily-reward row moves into the shop) ----------
-	local dp = makePage("Daily")
-	label({
-		Size = UDim2.new(1, 0, 0, 40),
-		Text = "DAILY REWARDS",
-		TextColor3 = Color3.fromRGB(255, 140, 200),
-		LayoutOrder = 0,
-		Parent = dp,
-	})
-	local dHost = new("Frame", {
-		Size = UDim2.new(1, -20, 0, 300),
-		BackgroundColor3 = Color3.fromRGB(255, 95, 185),
-		LayoutOrder = 1,
-		Parent = dp,
-	}, { corner(14), stroke(INK, 3), grad(Color3.fromRGB(255, 130, 200), Color3.fromRGB(190, 50, 130), 90) })
-	dailyW.Body.Parent = dHost
-	dailyW.Body.Size = UDim2.new(1, -20, 1, -16)
-	dailyW.Body.Position = UDim2.fromOffset(10, 12)
 	-- open the shop straight at a section (Pets / Daily / Codes buttons elsewhere use this)
 	function w.OpenAt(sec)
 		if not w.Frame.Visible then
@@ -4593,7 +4625,7 @@ end)();
 	w.AddTab("Money", "hud_cash", "Money", 3, function()
 		showPage("Money")
 	end)
-	pages.Daily.LayoutOrder, pages.Codes.LayoutOrder = 10, 11
+	pages.Codes.LayoutOrder = 11
 	-- the gold tab follows you while you scroll
 	local lastTab = nil
 	scroller:GetPropertyChangedSignal("CanvasPosition"):Connect(function()

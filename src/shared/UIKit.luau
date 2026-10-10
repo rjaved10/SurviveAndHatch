@@ -524,4 +524,159 @@ function K.tile(props: { [string]: any })
 	return tile, price
 end
 
+-- ---------------------------------------------------------------- shop v5: moving art cards
+-- (reference: full painted background, a big glossy item in the middle, the amount underneath, a
+-- green Robux button + purple gift button). Everything MOVES: the light rays turn behind the item,
+-- the item bobs and tilts, and a shine sweeps across the card every few seconds.
+K.RAYS = "" -- set by the UI (rotating light rays behind each item)
+local cards = {}
+function K.artCard(props: { [string]: any })
+	local wide = props.Wide == true
+	local holder = new("Frame", {
+		Name = props.Name or "Card",
+		BackgroundColor3 = K.INK,
+		LayoutOrder = props.LayoutOrder or 0,
+		Parent = props.Parent,
+	}, { K.corner(10), new("UIStroke", { Color = K.INK, Thickness = K.BORDER }) })
+	local canvas = new("CanvasGroup", {
+		Name = "Art",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = props.Tint or K.TILE_BLUE,
+		Parent = holder,
+	}, { K.corner(10) })
+	new("ImageLabel", {
+		Name = "Bg",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Image = props.Bg or "",
+		ScaleType = Enum.ScaleType.Crop,
+		Parent = canvas,
+	})
+	local iconCentre = wide and UDim2.fromScale(0.22, 0.5) or UDim2.fromScale(0.5, 0.37)
+	local rays = new("ImageLabel", {
+		Name = "Rays",
+		Size = UDim2.fromScale(wide and 0.9 or 1.3, wide and 0.9 or 1.3),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = iconCentre,
+		BackgroundTransparency = 1,
+		Image = K.RAYS,
+		ImageTransparency = 0.55,
+		Parent = canvas,
+	}, { new("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+	-- a soft dark band at the bottom so the white words always read
+	new("Frame", {
+		Name = "Shade",
+		Size = UDim2.fromScale(1, wide and 1 or 0.5),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0,
+		Parent = canvas,
+	}, {
+		new("UIGradient", {
+			Rotation = wide and 0 or 90,
+			Transparency = NumberSequence.new(wide and 1 or 1, wide and 0.55 or 0.45),
+		}),
+	})
+	local icon = new("ImageLabel", {
+		Name = "Icon",
+		Size = wide and UDim2.fromScale(0.4, 0.86) or UDim2.fromScale(0.74, 0.6),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = iconCentre,
+		BackgroundTransparency = 1,
+		Image = props.Icon or "",
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = canvas,
+	})
+	local shine = new("Frame", {
+		Name = "Shine",
+		Size = UDim2.fromScale(0.35, 1.6),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(-0.4, 0.5),
+		Rotation = 20,
+		BackgroundColor3 = K.WHITE,
+		BorderSizePixel = 0,
+		Parent = canvas,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.65),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	-- words: "+150K SPEED" under the item (or a title + description beside it on a wide pass card)
+	local title = K.text({
+		Name = "Title",
+		RichText = true,
+		Text = props.Title or "",
+		Size = wide and UDim2.fromScale(0.52, 0.24) or UDim2.fromScale(0.92, 0.15),
+		Position = wide and UDim2.fromScale(0.45, 0.07) or UDim2.fromScale(0.04, 0.63),
+		ZIndex = 3,
+		Parent = holder,
+	})
+	title:FindFirstChildOfClass("UIStroke").Thickness = 3
+	if props.Desc then
+		K.text({
+			Name = "Desc",
+			RichText = true,
+			Text = props.Desc,
+			FontFace = Font.new(
+				"rbxasset://fonts/families/GothamSSm.json",
+				Enum.FontWeight.Heavy,
+				Enum.FontStyle.Italic
+			),
+			TextWrapped = true,
+			Size = UDim2.fromScale(0.52, 0.32),
+			Position = UDim2.fromScale(0.45, 0.33),
+			ZIndex = 3,
+			Parent = holder,
+		})
+	end
+	local by, bh = wide and 0.7 or 0.81, wide and 0.22 or 0.15
+	local price = K.robuxButton({
+		Size = UDim2.fromScale(wide and 0.36 or 0.66, bh),
+		Position = UDim2.fromScale(wide and 0.61 or 0.05, by),
+		Price = props.Price,
+		Parent = holder,
+		OnClick = props.OnBuy,
+	})
+	if props.OnGift then
+		K.giftButton({
+			Size = UDim2.fromScale(wide and 0.12 or 0.2, bh),
+			Position = UDim2.fromScale(wide and 0.47 or 0.74, by),
+			Parent = holder,
+			OnClick = props.OnGift,
+		})
+	end
+	table.insert(cards, {
+		Holder = holder,
+		Icon = icon,
+		Rays = rays,
+		Shine = shine,
+		Breath = new("UIScale", { Parent = icon }),
+		Home = iconCentre,
+		Phase = #cards * 0.7,
+	})
+	return holder, price
+end
+if game:GetService("RunService"):IsClient() then
+	game:GetService("RunService").RenderStepped:Connect(function()
+		local t = os.clock()
+		for _, c in ipairs(cards) do
+			if c.Holder.Parent and c.Holder.AbsoluteSize.X > 0 then
+				local p = c.Phase
+				c.Rays.Rotation = (t * 14 + p * 40) % 360
+				c.Icon.Position = c.Home + UDim2.fromOffset(0, math.sin(t * 2.2 + p) * 5)
+				c.Icon.Rotation = math.sin(t * 1.4 + p) * 4
+				c.Breath.Scale = 1 + 0.04 * math.sin(t * 2.2 + p + 1)
+				-- shine sweeps across every 4 seconds
+				local u = ((t + p) % 4) / 0.9
+				c.Shine.Position = UDim2.fromScale(u <= 1 and (-0.4 + u * 1.8) or -0.4, 0.5)
+			end
+		end
+	end)
+end
+
 return K

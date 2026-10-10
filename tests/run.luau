@@ -85,7 +85,7 @@ local chunk = luau.load(luau.compile(fs.readFile("src/shared/Config.luau")), {
 local Config = chunk()
 
 test("stage recommended speeds", function()
-	local want = { Meadow = 20, Desert = 150, Frozen = 700, Volcano = 2500, Storm = 9000, Cosmic = 30000 }
+	local want = { Meadow = 20, Desert = 900, Frozen = 10000, Volcano = 40000, Storm = 170000, Cosmic = 700000 }
 	eq(#Config.Stages, 6, "stage count")
 	for _, st in Config.Stages do
 		eq(st.Speed, want[st.Key], st.Key .. " speed")
@@ -105,10 +105,10 @@ test("stages run in order down -Z from the safe line", function()
 	eq(Config.StageAt(-30).Key, "Meadow", "just past the line is Meadow")
 end)
 
-test("run speed is capped at MaxWalkSpeed (100)", function()
-	eq(Config.MaxWalkSpeed, 100, "MaxWalkSpeed")
+test("run speed is capped at MaxWalkSpeed (120)", function()
+	eq(Config.MaxWalkSpeed, 120, "MaxWalkSpeed")
 	eq(Config.WalkSpeedFor(0), Config.BaseWalkSpeed, "speed 0 walks at base")
-	eq(Config.WalkSpeedFor(1e12), 100, "huge speed is capped")
+	eq(Config.WalkSpeedFor(1e12), 120, "huge speed is capped")
 	local last = 0
 	for _, s in { 0, 20, 150, 700, 2500, 9000, 30000 } do
 		local w = Config.WalkSpeedFor(s)

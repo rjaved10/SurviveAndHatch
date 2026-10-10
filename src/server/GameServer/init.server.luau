@@ -2604,6 +2604,12 @@ local function onPlayerAdded(plr)
 		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
 		d0.TreadUnlocked = false -- ...and buys their treadmill in it
 		d0.Coins = math.max(d0.Coins or 0, Config.TreadUnlockCost) -- starting cash = the treadmill unlock
+		-- Studio play tests start fresh every time: skip the tutorial there unless you ask for it
+		-- (set workspace attribute StudioTutorial = true, or use Admin > Restart Tutorial)
+		if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StudioTutorial") ~= true then
+			d0.Tutorial = 99
+			d0.TreadUnlocked = true
+		end
 		d0.V17 = 1
 		sync(plr)
 		task.delay(3, function()

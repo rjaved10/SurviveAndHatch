@@ -1664,7 +1664,9 @@ end
 -- =====================================================================
 -- The path out of the hub is split into stages. Deeper = rarer eggs, faster
 -- disasters. Speed is a recommendation (sign turns red), never a lock.
-Config.StageLength = 240 -- studs per stage along the path
+-- studs per stage along the path: the first two are short (starting out), Frozen is the old 240,
+-- then every stage after the snow gets longer
+Config.StageLengths = { Meadow = 160, Desert = 180, Frozen = 240, Volcano = 270, Storm = 300, Cosmic = 330 }
 Config.PathHalfWidth = 70 -- the path is 140 studs wide
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 Config.Stages = {
@@ -1760,10 +1762,13 @@ Config.Stages = {
 	},
 }
 Config.StageIndex = {}
+local stageZ = Config.SafeZoneZ
 for i, s in ipairs(Config.Stages) do
 	s.Index = i
-	s.Z0 = Config.SafeZoneZ - (i - 1) * Config.StageLength -- near end (hub side)
-	s.Z1 = s.Z0 - Config.StageLength -- far end
+	s.Length = Config.StageLengths[s.Key] or 240
+	s.Z0 = stageZ -- near end (hub side)
+	s.Z1 = s.Z0 - s.Length -- far end
+	stageZ = s.Z1
 	Config.StageIndex[s.Key] = s
 end
 -- which stage a point is in (nil = hub / safe zone)
@@ -1771,8 +1776,12 @@ function Config.StageAt(z)
 	if z > Config.SafeZoneZ then
 		return nil
 	end
-	local i = math.floor((Config.SafeZoneZ - z) / Config.StageLength) + 1
-	return Config.Stages[math.clamp(i, 1, #Config.Stages)]
+	for _, s in ipairs(Config.Stages) do
+		if z >= s.Z1 then
+			return s
+		end
+	end
+	return Config.Stages[#Config.Stages]
 end
 
 -- Speed (the 👟 stat) -> walk speed. Grows fast at first, then slower.

@@ -813,7 +813,7 @@ return function(Ctx)
 		local gT = gTemplates:FindFirstChild(st.Key)
 		if sf and gT then
 			local g = build(gT, st, "Guardian")
-			g.Home = sf:GetAttribute("GuardianPos") or Vector3.new(0, 0, st.Z0 - 150)
+			g.Home = sf:GetAttribute("GuardianPos") or Vector3.new(0, 0, st.Z0 - st.Length * 0.6)
 			local hf = sf:GetAttribute("GuardianFace")
 			if typeof(hf) == "Vector3" and hf.Magnitude > 0.01 then
 				g.HomeFace = (hf * Vector3.new(1, 0, 1)).Unit

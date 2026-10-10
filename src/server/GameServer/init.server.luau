@@ -180,7 +180,7 @@ local function defaultData()
 		Trail = "",
 		LastSeen = 0,
 		LastIncome = 0,
-		Tutorial = 99, -- tutorial removed for now (rebuild later); kept so saves stay compatible
+		Tutorial = 99, -- tutorial step (0..7); 99 = done. Old saves count as done; brand-new players start at 0
 		AdminPasses = {},
 		Diamonds = 0,
 		DiffUnlocked = { Easy = true },
@@ -218,7 +218,6 @@ local function reconcile(saved)
 		d.Index[p.Name] = true
 	end
 	d.DiffUnlocked.Easy = true
-	d.Tutorial = 99 -- tutorial removed for now (rebuild later); every player counts as done
 	if type(d.Quests.List) ~= "table" then
 		d.Quests = { Day = 0, List = {}, Bonus = false }
 	end
@@ -786,6 +785,16 @@ local function sync(plr)
 	applyStats(plr, false)
 	updateTag(plr)
 end
+
+-- TUTORIAL: the client reports each step it finishes (only ever forward; 99 = done)
+remote("RemoteEvent", "TutorialStep").OnServerEvent:Connect(function(plr, step)
+	local d = Data[plr]
+	step = math.floor(tonumber(step) or 0)
+	if d and (tonumber(d.Tutorial) or 99) < 99 and step > d.Tutorial and step <= 99 then
+		d.Tutorial = step
+		plr:SetAttribute("Tutorial", step)
+	end
+end)
 
 local function loadData(plr)
 	local saved, ok = nil, false
@@ -2051,6 +2060,18 @@ do
 		end
 		return true, "Gave $" .. Format(amount) .. " to " .. n .. " player(s)"
 	end
+	function cmds.Tutorial(admin, who)
+		local n = 0
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d then
+				d.Tutorial = 0
+				sync(plr)
+				n += 1
+			end
+		end
+		return true, "Tutorial restarted for " .. n .. " player(s)"
+	end
 	function cmds.ResetData(admin, who)
 		local n = 0
 		for _, plr in ipairs(targets(admin, who)) do
@@ -2562,7 +2583,7 @@ local function onPlayerAdded(plr)
 		end
 	end
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
-		d0.Tutorial = 99
+		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
 		d0.V17 = 1
 		sync(plr)
 		task.delay(3, function()

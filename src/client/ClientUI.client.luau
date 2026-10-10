@@ -5146,6 +5146,9 @@ end)();
 	btn(r9, "Set Speed", BLUE, function()
 		run("Speed", who(), speedBox.Text)
 	end)
+	btn(r9, "🎓 Restart Tutorial", GREEN, function()
+		run("Tutorial", who())
+	end)
 
 	showPage("Players")
 	-- (the Admin button is on the HUD above the speed counter, admins only: HUD.client.luau)
@@ -6728,7 +6731,355 @@ end)();
 	end)
 end)();
 
--- (tutorial removed 2026-10-09: to be rebuilt later)
+-- =====================================================================
+-- TUTORIAL (brand-new players): a banner at the top, a speech line at the bottom and white chevrons on
+-- the ground pointing the way. Steps are worked out from what you're doing (so being caught or
+-- rejoining just puts you back on the right step); each finished step is saved (Remotes.TutorialStep).
+--   1 steal a Meadow egg  2 run it back  3 place it in your pen  4 wait  5 hatch  6 treadmill  7 done
+-- =====================================================================
+(function()
+	local StepEvent = Remotes:WaitForChild("TutorialStep", 30)
+	if not StepEvent then
+		return
+	end
+	local function gold(t)
+		return '<font color="#FFC832">' .. t .. "</font>"
+	end
+	local TAP = UserInputService.TouchEnabled and "Tap" or "Click"
+	local STEPS = {
+		{
+			"Welcome To " .. gold("Survive & Hatch") .. "!",
+			"Head into the " .. gold("Meadow") .. " and steal an egg!",
+		},
+		{
+			"Bring It Back To Your " .. gold("Pen") .. "!",
+			"Nice! Now run back to your " .. gold("pen") .. " before the guardian catches you!",
+		},
+		{
+			"Place It Inside Your " .. gold("Pen") .. "!",
+			TAP .. " inside your " .. gold("pen") .. " to set the egg down!",
+		},
+		{
+			"Wait For Your " .. gold("Egg") .. " To Grow!",
+			"Your egg is growing... it will be " .. gold("ready") .. " soon!",
+		},
+		{ "Hatch Your " .. gold("Egg") .. "!", "It's ready! Walk up to it and " .. gold("hatch") .. " it!" },
+		{
+			"Run On Your " .. gold("Treadmill") .. "!",
+			"Awesome! Run on your " .. gold("treadmill") .. " to get faster!",
+		},
+		{ "Tutorial " .. gold("Complete") .. "!", "Faster = deeper stages = " .. gold("rarer pets") .. ". Good luck!" },
+	}
+	local HOTBAR = {
+		"Tap The " .. gold("Egg") .. " In Your Hotbar!",
+		"Now " .. string.lower(TAP) .. " the " .. gold("egg") .. " in your hotbar!",
+	}
+
+	-- ---------------------------------------------------------------- the UI
+	local tg = new("ScreenGui", {
+		Name = "Tutorial",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 5,
+		Enabled = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+	local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	local band = new("Frame", {
+		Name = "Banner",
+		Size = UDim2.new(0.62, 0, 0, 58),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 74),
+		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		Parent = tg,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0.2),
+				NumberSequenceKeypoint.new(0.85, 0.2),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local bandScale = new("UIScale", { Parent = band })
+	local function words(props, size)
+		local l = new("TextLabel", {
+			BackgroundTransparency = 1,
+			RichText = true,
+			FontFace = FONT,
+			TextColor3 = Color3.new(1, 1, 1),
+			TextScaled = true,
+			Text = "",
+		}, {
+			new("UIStroke", { Thickness = math.max(1, size * 0.1), Color = Color3.fromRGB(20, 20, 30) }),
+			new("UITextSizeConstraint", { MaxTextSize = size }),
+		})
+		for k, v in pairs(props) do
+			(l :: any)[k] = v
+		end
+		return l
+	end
+	local title = words({ Size = UDim2.fromScale(0.9, 0.8), Position = UDim2.fromScale(0.05, 0.1), Parent = band }, 36)
+	local line = words({
+		Size = UDim2.new(0.8, 0, 0, 34),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -108), -- just above the hotbar
+		Parent = tg,
+	}, 26)
+	local lineScale = new("UIScale", { Parent = line })
+	local hand = words({
+		Size = UDim2.fromOffset(56, 56),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Text = "👆",
+		Visible = false,
+		Parent = tg,
+	}, 52)
+	hand:FindFirstChildOfClass("UIStroke"):Destroy()
+
+	-- ---------------------------------------------------------------- chevrons on the ground
+	local pathFolder = new("Folder", { Name = "TutorialPath", Parent = workspace })
+	local a0 = new("Attachment", { Parent = workspace.Terrain })
+	local a1 = new("Attachment", { Parent = workspace.Terrain })
+	local beam = new("Beam", {
+		Attachment0 = a0,
+		Attachment1 = a1,
+		Texture = "rbxassetid://129689514117383", -- bold chevrons pointing along the path
+		TextureMode = Enum.TextureMode.Static,
+		TextureLength = 3.5,
+		TextureSpeed = -1.2,
+		Width0 = 4,
+		Width1 = 4,
+		FaceCamera = false,
+		LightInfluence = 0,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.08, 0.25),
+			NumberSequenceKeypoint.new(0.85, 0.25),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Enabled = false,
+		Parent = pathFolder,
+	})
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	local function ground(p)
+		rp.FilterDescendantsInstances = { player.Character :: Instance, pathFolder }
+		local r = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), rp)
+		return Vector3.new(p.X, (r and r.Position.Y or 0) + 0.2, p.Z)
+	end
+	local function pointTo(target)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not (target and root) then
+			beam.Enabled = false
+			return
+		end
+		local from = ground(root.Position)
+		local to = ground(target)
+		local flat = (to - from) * Vector3.new(1, 0, 1)
+		if flat.Magnitude < 7 then
+			beam.Enabled = false
+			return
+		end
+		-- the beam lies flat on the ground, chevrons pointing toward the target
+		local cf = CFrame.lookAt(from, from + flat) * CFrame.Angles(0, 0, math.pi / 2)
+		a0.WorldCFrame = cf
+		a1.WorldCFrame = cf.Rotation + to
+		beam.Enabled = true
+	end
+
+	-- ---------------------------------------------------------------- what's going on
+	local pens = workspace:WaitForChild("Hub"):WaitForChild("Pens")
+	local function myPen()
+		return pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
+	end
+	local function penCenter()
+		local pen = myPen()
+		return pen and pen:GetAttribute("Center")
+	end
+	local function inPen()
+		local pen = myPen()
+		local c = pen and pen:GetAttribute("Center")
+		local sx = pen and (pen:GetAttribute("SizeX") or pen:GetAttribute("Size"))
+		local sz = pen and (pen:GetAttribute("SizeZ") or sx)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not (c and sx and root) then
+			return false
+		end
+		local rel = root.Position - c
+		return math.abs(rel.X) < sx / 2 + 1 and math.abs(rel.Z) < sz / 2 + 1
+	end
+	local function nearestMeadowEgg()
+		local stages = workspace:FindFirstChild("Stages")
+		local nests = stages and stages:FindFirstChild("Meadow") and stages.Meadow:FindFirstChild("Nests")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local best, bd = nil, math.huge
+		for _, n in ipairs(nests and nests:GetChildren() or {}) do
+			if n:GetAttribute("HasEgg") then
+				local p = n:GetPivot().Position
+				local dist = root and (p - root.Position).Magnitude or 0
+				if dist < bd then
+					best, bd = p, dist
+				end
+			end
+		end
+		return best
+	end
+	local function eggsOwned()
+		local n = 0
+		for _, c in pairs(data and data.EggInv or {}) do
+			n += c
+		end
+		return n
+	end
+	local function readyEgg()
+		local now = os.time() + timeOffset
+		for _, e in ipairs(data and data.PenEggs or {}) do
+			if e.Ready <= now then
+				return true
+			end
+		end
+		return false
+	end
+	local function treadmill()
+		local pen = myPen()
+		local tm = pen and pen:FindFirstChild("Treadmill")
+		local belt = tm and tm:FindFirstChild("Belt")
+		return belt and belt.Position
+	end
+
+	-- ---------------------------------------------------------------- the step machine
+	local step, shown, stepStart, petsAt, speedAt = 0, nil, 0, 0, 0
+	local function setStep(n)
+		if n == step then
+			return
+		end
+		step, stepStart = n, os.clock()
+		petsAt = data and #data.Pets or 0
+		speedAt = player:GetAttribute("Speed") or 0
+		if n > 1 then
+			SoundFX.Play("Reward")
+		end
+		StepEvent:FireServer(n)
+	end
+	local function show(t, l)
+		if shown == t then
+			return
+		end
+		shown = t
+		title.Text, line.Text = t, l
+		bandScale.Scale, lineScale.Scale = 0.6, 0.6 -- pop in
+		TweenService:Create(bandScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(lineScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	local function hide()
+		tg.Enabled = false
+		beam.Enabled = false
+		hand.Visible = false
+	end
+
+	local function tick()
+		local saved = player:GetAttribute("Tutorial")
+		if type(saved) ~= "number" or saved >= 99 or not data then
+			hide()
+			step = 0 -- (an admin restart starts over)
+			return
+		end
+		if step == 0 then
+			setStep(math.clamp(saved, 1, 7))
+		end
+		tg.Enabled = true
+		local carrying = (player:GetAttribute("CarryCount") or 0) > 0
+		local penEggs, pets = #(data.PenEggs or {}), #(data.Pets or {})
+		-- move on (or back) depending on what you're doing
+		if step == 1 and carrying then
+			setStep(2)
+		elseif step == 2 and not carrying then
+			setStep((eggsOwned() > 0 or penEggs > 0) and 3 or 1) -- caught: try again
+		elseif step == 3 then
+			if penEggs > 0 then
+				setStep(4)
+			elseif eggsOwned() == 0 then
+				setStep(1)
+			end
+		elseif step == 4 or step == 5 then
+			if penEggs == 0 then
+				setStep(pets > petsAt and 6 or (eggsOwned() > 0 and 3 or 1))
+			elseif step == 4 and readyEgg() then
+				setStep(5)
+			end
+		elseif step == 6 and (player:GetAttribute("Speed") or 0) >= speedAt + 10 then
+			setStep(7)
+		elseif step == 7 and os.clock() - stepStart > 5 then
+			StepEvent:FireServer(99)
+			player:SetAttribute("Tutorial", 99) -- (the server sets the same; hide right away)
+			hide()
+			return
+		end
+		-- what to show + where to point
+		local s = STEPS[step]
+		hand.Visible = false
+		if step == 1 then
+			show(s[1], s[2])
+			pointTo(nearestMeadowEgg())
+		elseif step == 2 then
+			show(s[1], s[2])
+			pointTo(penCenter())
+		elseif step == 3 then
+			if not selectedEgg then
+				show(HOTBAR[1], HOTBAR[2])
+				pointTo(nil)
+				local bar = gui:FindFirstChild("Hotbar")
+				local slot
+				for _, c in ipairs(bar and bar:GetChildren() or {}) do
+					if c:IsA("GuiObject") and c.Visible and (not slot or c.LayoutOrder < slot.LayoutOrder) then
+						slot = c
+					end
+				end
+				if slot then
+					hand.Visible = true
+					hand.Rotation = 180
+					hand.Position = UDim2.fromOffset(
+						slot.AbsolutePosition.X + slot.AbsoluteSize.X / 2,
+						slot.AbsolutePosition.Y - 30 - math.abs(math.sin(os.clock() * 5)) * 10
+					)
+				end
+			elseif not inPen() then
+				show(STEPS[2][1], STEPS[2][2])
+				pointTo(penCenter())
+			else
+				show(s[1], s[2])
+				pointTo(nil)
+				local c = penCenter()
+				if c then
+					local v, on = workspace.CurrentCamera:WorldToViewportPoint(c)
+					if on then
+						hand.Visible = true
+						hand.Rotation = 0
+						hand.Position = UDim2.fromOffset(v.X, v.Y + 20 + math.abs(math.sin(os.clock() * 5)) * 10)
+					end
+				end
+			end
+		elseif step == 4 or step == 5 then
+			show(s[1], s[2])
+			pointTo(not inPen() and penCenter() or nil)
+		elseif step == 6 then
+			show(s[1], s[2])
+			pointTo(treadmill())
+		else
+			show(s[1], s[2])
+			pointTo(nil)
+		end
+	end
+	RunService.RenderStepped:Connect(function()
+		local ok, err = pcall(tick)
+		if not ok then
+			warn("tutorial: " .. tostring(err))
+		end
+	end)
+end)();
 
 -- =====================================================================
 -- PHONES: big buttons instead of the small "press E" prompts

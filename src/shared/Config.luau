@@ -53,6 +53,8 @@ Config.Products = {
 	SpeedPack6 = 0,
 }
 
+-- (taken off the shop: +2 Pen Slots, +100 Storage, Lucky Eggs. Anyone who already owns one
+-- keeps its perk - the server still checks hasPass for them.)
 Config.PassInfo = {
 	{
 		Key = "VIP",
@@ -62,32 +64,11 @@ Config.PassInfo = {
 		Color = Color3.fromRGB(80, 200, 255),
 	},
 	{
-		Key = "ExtraPets",
-		Icon = "🐾",
-		Title = "+2 Pen Slots",
-		Desc = "2 more pets earn cash in your pen",
-		Color = Color3.fromRGB(255, 140, 60),
-	},
-	{
-		Key = "ExtraStorage",
-		Icon = "📦",
-		Title = "+100 Storage",
-		Desc = "Keep 100 more pets",
-		Color = Color3.fromRGB(170, 120, 255),
-	},
-	{
 		Key = "AutoCollect",
 		Icon = "🧲",
 		Title = "Auto Collect",
 		Desc = "Pen cash goes straight to you",
 		Color = Color3.fromRGB(90, 220, 120),
-	},
-	{
-		Key = "LuckyEggs",
-		Icon = "🍀",
-		Title = "Lucky Eggs",
-		Desc = "3x Legendary and 4x Mythic hatch chance",
-		Color = Color3.fromRGB(80, 210, 110),
 	},
 	{
 		Key = "Speed2x",

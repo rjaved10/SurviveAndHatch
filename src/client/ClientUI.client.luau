@@ -5057,9 +5057,9 @@ end)();
 	page("Passes", "🎁", GOLD)
 	section("🎁 Give game passes (tap again to take away)")
 	local rp = row()
-	for key in pairs(Config.GamePasses) do
-		btn(rp, "🎟 " .. key, GOLD, function()
-			run("GivePass", who(), key)
+	for _, info in ipairs(Config.PassInfo) do -- only the passes still in the shop
+		btn(rp, info.Icon .. " " .. info.Title, GOLD, function()
+			run("GivePass", who(), info.Key)
 		end)
 	end
 	section("🧪 Give potions & XP")

@@ -6586,6 +6586,13 @@ end)();
 	local mySigns = {} -- [1] = treadmill sign, [2] = pen board, [3] = treadmill UNLOCK sign
 	local pulseOn = {} -- same slots: true while you can afford that upgrade
 	local unlockBang = bang()
+	player:GetAttributeChangedSignal("Tutorial"):Connect(function()
+		if data then
+			for _, h in ipairs(syncHooks) do
+				pcall(h, data, data)
+			end
+		end
+	end)
 	table.insert(syncHooks, function(d)
 		local _, pen = myMill()
 		local sign = pen and pen:FindFirstChild("TreadSign")
@@ -6600,7 +6607,10 @@ end)();
 		local unlock = pen and pen:FindFirstChild("UnlockSign")
 		mySigns[1], mySigns[2], mySigns[3] = open and sign or nil, board, unlock
 		pulseOn[1] = open and sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
-		pulseOn[3] = unlock ~= nil and d.Coins >= Config.TreadUnlockCost
+		-- (new players start with the $100: no "!" until the tutorial gets to the unlock step)
+		local tut = player:GetAttribute("Tutorial")
+		local unlockTime = type(tut) ~= "number" or tut >= 7
+		pulseOn[3] = unlock ~= nil and unlockTime and d.Coins >= Config.TreadUnlockCost
 		treadBang.Enabled = treadBang.Enabled and open
 		unlockBang.Adornee = unlock
 		unlockBang.Enabled = pulseOn[3] == true

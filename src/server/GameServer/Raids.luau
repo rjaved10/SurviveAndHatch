@@ -185,6 +185,22 @@ return function(Ctx)
 					local key = r.Stage.Egg .. "|Storm"
 					local eggs = plr == top and 2 or 1
 					d.EggInv[key] = (d.EggInv[key] or 0) + eggs
+					-- the raid-only pet: a chance for the top damage dealer
+					local def = plr == top and Config.GetPetDef(Config.RaidPet)
+					if def and rng:NextNumber() < Config.RaidPetChance then
+						local pet = {
+							Id = d.NextPetId,
+							Name = def.Name,
+							Level = 1,
+							XP = 0,
+							KG = math.floor(rng:NextNumber(80, 300) * 10) / 10,
+							Gender = rng:NextNumber() < 0.5 and "M" or "F",
+						}
+						d.NextPetId += 1
+						d.Index[def.Name] = true
+						table.insert(d.Pets, pet)
+						tellAll("👑 " .. plr.DisplayName .. " got the raid-only " .. def.Name .. "!", "legendary")
+					end
 					Ctx.sync(plr)
 					Ctx.notify(
 						plr,

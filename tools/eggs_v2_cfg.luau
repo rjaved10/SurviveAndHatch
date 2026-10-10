@@ -1,0 +1,33 @@
+_G.SH_EGGM = {
+	egg_Meadow = 121054635565838,
+	egg_Desert = 78510282886218,
+	egg_Frozen = 105671940914867,
+	egg_Volcano = 120501952762297,
+	egg_Storm = 126093380741960,
+	egg_Cosmic = 139012076862458,
+	egg_Jungle = 121430787862620,
+	egg_Abyss = 138014734206789,
+	egg_Candy = 90647404315132,
+	egg_Crystal = 128465423063618,
+	egg_Wasteland = 129721247249489,
+	egg_Shadow = 97509563985117,
+	egg_Thunderstorm = 123224829542917,
+	egg_Secret = 94921687958779,
+}
+_G.SH_EGGS = {
+	Meadow = "rbxassetid://99623189677067",
+	Desert = "rbxassetid://90044430849494",
+	Frozen = "rbxassetid://88006294617064",
+	Volcano = "rbxassetid://137643656766101",
+	Storm = "rbxassetid://138743108919929",
+	Cosmic = "rbxassetid://122982101359881",
+	Jungle = "rbxassetid://134179454710966",
+	Abyss = "rbxassetid://114433123823423",
+	Candy = "rbxassetid://105370824728757",
+	Crystal = "rbxassetid://71352883985087",
+	Wasteland = "rbxassetid://109219757012164",
+	Shadow = "rbxassetid://85999232807962",
+	Thunderstorm = "rbxassetid://92917283794833",
+	Secret = "rbxassetid://111699079835891",
+}
+return "ok"

@@ -835,6 +835,28 @@ return function(Ctx)
 		end
 	end
 
+	-- ICE PATCH (Frozen): a sheet of ice freezes over the floor for a while; step on it and you SLIDE
+	-- (ClientFX keeps your momentum while Humanoid.FloorMaterial is Ice)
+	function H.IcePatch(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 9, Color3.fromRGB(170, 230, 255), 0.9)
+		task.wait(0.9)
+		local ice = part({
+			Name = "IcePatch",
+			Size = Vector3.new(rng:NextNumber(16, 24), 0.3, rng:NextNumber(12, 20)),
+			Color = Color3.fromRGB(190, 235, 255),
+			Material = Enum.Material.Ice,
+			Transparency = 0.15,
+			CanCollide = true,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+		})
+		ice.CanQuery = true
+		task.wait(7)
+		TweenService:Create(ice, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+		task.wait(0.8)
+		ice:Destroy()
+	end
+
 	-- GUMBALL (Candy): a lane lights up, then a giant shiny gumball rolls down it toward the hub
 	function H.Gumball(stage, target)
 		local x = target and math.clamp(target.X + rng:NextNumber(-4, 4), -HW + 6, HW - 6)
@@ -1207,7 +1229,13 @@ return function(Ctx)
 			Aim = "Tornado",
 			AimEvery = 2.6,
 		},
-		Frozen = { Name = "🧊 BLIZZARD!", Ambient = { "Icicles" }, Gap = 0.4, Aim = "Icicles", AimEvery = 1.3 },
+		Frozen = {
+			Name = "🧊 BLIZZARD!",
+			Ambient = { "Icicles", "Icicles", "Icicles", "IcePatch" },
+			Gap = 0.4,
+			Aim = "Icicles",
+			AimEvery = 1.3,
+		},
 		Volcano = {
 			Name = "🌋 ERUPTION!",
 			Ambient = { "Meteor", "Meteor", "LavaCrack" },

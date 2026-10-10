@@ -2906,6 +2906,12 @@ do
 	local STAGE = {
 		Volcano = { Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) }, Tint = C(255, 190, 170), Sat = 0.08 },
 		Storm = { Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) }, Tint = C(175, 185, 210), Sat = -0.3 },
+		-- a thick sandstorm (only while the Desert's storm is on)
+		DesertStorm = {
+			Atm = { 0.82, 0.25, 5, 0, C(225, 190, 130), C(160, 120, 70) },
+			Tint = C(255, 225, 180),
+			Sat = -0.15,
+		},
 		-- steamy green jungle haze
 		Jungle = { Atm = { 0.5, 0.5, 2.6, 0, C(120, 170, 90), C(50, 90, 40) }, Tint = C(215, 245, 200), Sat = 0.12 },
 		-- deep under the sea: blue murk
@@ -2945,6 +2951,10 @@ do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
 		local key = st and STAGE[st.Key] and st.Key or nil
+		-- the Desert's sandstorm thickens the air until you can barely see (while that storm is on)
+		if st and st.Key == "Desert" and workspace:GetAttribute("Storm_Desert") then
+			key = "DesertStorm"
+		end
 		if now < flungUntil then
 			key = nil
 		end
@@ -3074,6 +3084,31 @@ do
 			crickets:Play()
 		elseif vol <= 0.01 and crickets.IsPlaying then
 			crickets:Stop()
+		end
+	end)
+end
+
+-- ICE (Frozen ice patches): on Ice you keep sliding the way you were going; steering only slowly bends it
+do
+	local slide = nil
+	RunService.Heartbeat:Connect(function(dt)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not (hum and root) then
+			return
+		end
+		local v = root.AssemblyLinearVelocity
+		if hum.FloorMaterial == Enum.Material.Ice then
+			local flat = Vector3.new(v.X, 0, v.Z)
+			slide = slide and slide:Lerp(flat, math.clamp(dt * 1.2, 0, 1)) or flat
+			-- keep at least the speed you came in with (no braking on ice)
+			if slide.Magnitude < flat.Magnitude then
+				slide = flat
+			end
+			root.AssemblyLinearVelocity = Vector3.new(slide.X, v.Y, slide.Z)
+		else
+			slide = nil
 		end
 	end)
 end

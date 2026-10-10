@@ -1193,6 +1193,29 @@ Config.Eggs = {
 			},
 		},
 	},
+	-- the RAID egg is never sold or found in nests: its pet only comes from Guardian Raids
+	Raid = {
+		Tier = 15,
+		DisplayName = "Raid Reward",
+		Price = 0,
+		Color = Color3.fromRGB(120, 110, 100),
+		Spots = Color3.fromRGB(255, 160, 40),
+		Pets = {
+			{
+				Name = "Raid Titan",
+				Rarity = "Mythic",
+				Chance = 100,
+				Boost = 20000,
+				Kind = "Bear",
+				C1 = Color3.fromRGB(120, 110, 100),
+				C2 = Color3.fromRGB(255, 160, 40),
+				Perk = "Shield",
+				PerkValue = 45,
+				Resist = "All",
+				ResistValue = 30,
+			},
+		},
+	},
 	Shadow = {
 		Tier = 12,
 		DisplayName = "Shadow Egg",
@@ -2281,6 +2304,8 @@ Config.RaidLength = 3 * 60
 Config.RaidWarn = 60
 Config.RaidRange = 70
 Config.RaidBossScale = 2.2
+Config.RaidPet = "Raid Titan" -- the raid-only pet (Config.Eggs.Raid, never sold)
+Config.RaidPetChance = 0.15 -- the top damage dealer's chance of getting it
 Config.RaidNames = {
 	Meadow = "🪨 Stone Golem",
 	Desert = "🦂 Sand Scorpion",

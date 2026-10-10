@@ -7,7 +7,6 @@
 local SS = game:GetService("ServerStorage")
 local Config = require(game:GetService("ReplicatedStorage").Config)
 local C = _G.SH_PROPS
-local st = Config.StageIndex[C.Stage]
 local rng = Random.new(C.Seed or 1)
 local mp = workspace.MapParts[C.Stage]
 local old = mp:FindFirstChild("Detail")
@@ -69,7 +68,9 @@ local function place(name, x, z, scale)
 	made += 1
 end
 
-local z0, z1 = st.Z0 - 6, st.Z1 + 6
+-- the stage's real extent = its floor part (Config can be stale in Edit: require caches the module)
+local fl = mp.Floor:FindFirstChildWhichIsA("BasePart")
+local z0, z1 = fl.Position.Z + fl.Size.Z / 2 - 6, fl.Position.Z - fl.Size.Z / 2 + 6
 -- wall tops: rows of big props on both sides (two lines, staggered)
 for _, side in ipairs({ -1, 1 }) do
 	local z = z0 - rng:NextNumber(2, 8)
@@ -84,15 +85,26 @@ for _, side in ipairs({ -1, 1 }) do
 		z -= rng:NextNumber(11, 15)
 	end
 end
--- floor edges: a few small props hugging the walls (the middle stays clear)
+-- floor: trees along the edges, rocks / bushes scattered anywhere EXCEPT the middle lane (|x| < LANE)
+local LANE = C.Lane or 22
+local HW = Config.PathHalfWidth - 4
 for _, side in ipairs({ -1, 1 }) do
-	local z = z0 - rng:NextNumber(6, 14)
-	while z > z1 do
-		local x = side * rng:NextNumber(60, 66)
+	local z = z0 - rng:NextNumber(4, 12)
+	while z > z1 + 4 do
+		local x = side * rng:NextNumber(HW - 12, HW - 4)
 		if clear(x, z) then
-			place(C.Floor[rng:NextInteger(1, #C.Floor)], x, z, rng:NextNumber(1.4, 2.0))
+			place(C.FloorTrees[rng:NextInteger(1, #C.FloorTrees)], x, z, rng:NextNumber(0.85, 1.15))
 		end
-		z -= rng:NextNumber(16, 26)
+		z -= rng:NextNumber(18, 30)
+	end
+end
+local n = math.floor((z0 - z1) / 7)
+for _ = 1, n do
+	local side = rng:NextNumber() < 0.5 and -1 or 1
+	local x = side * rng:NextNumber(LANE, HW)
+	local z = rng:NextNumber(z1 + 3, z0 - 3)
+	if clear(x, z) then
+		place(C.Floor[rng:NextInteger(1, #C.Floor)], x, z, rng:NextNumber(1.2, 2.2))
 	end
 end
 folder.Parent = mp

@@ -5865,11 +5865,7 @@ end)();
 			banner.Visible = false
 		end)
 	end)
-	GameState:GetAttributeChangedSignal("Night"):Connect(function()
-		if GameState:GetAttribute("Night") then
-			toast("🌙 Night! New eggs are on their way...", "info")
-		end
-	end)
+	-- (no "Night!" toast: the Day & Night announcement already says it)
 end)();
 
 -- =====================================================================

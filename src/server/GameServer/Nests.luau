@@ -159,7 +159,7 @@ return function(Ctx)
 			nl.Size, nl.Position = UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.58)
 			nest.NeedLabel = nl
 		end
-		nest.NeedLabel.Text = need <= 0 and "👟 any speed" or ("👟 " .. Config.Format(need) .. " speed")
+		nest.NeedLabel.Text = need <= 0 and "any speed" or (Config.Format(need) .. " speed")
 		nest.NeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 		nest.Model:SetAttribute("NeedSpeed", need)
 		local _, ext = m:GetBoundingBox()

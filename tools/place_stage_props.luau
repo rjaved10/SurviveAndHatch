@@ -31,10 +31,17 @@ for _, n in ipairs(sf.Nests:GetChildren()) do
 	table.insert(keepOut, { p = n:GetPivot().Position, r = 12 })
 end
 local gp = sf:GetAttribute("GuardianPos")
+local guardBox = nil
 if gp then
-	table.insert(keepOut, { p = gp, r = 18 })
+	-- the guardian is big, turns and stands up when it wakes: a wide circle around it...
+	table.insert(keepOut, { p = gp, r = 28 })
+	-- ...and a clear view from the running lane across to it (nothing between the lane and the guardian)
+	guardBox = { x0 = math.min(0, gp.X), x1 = math.max(0, gp.X), z0 = gp.Z - 16, z1 = gp.Z + 16 }
 end
 local function clear(x, z)
+	if guardBox and x >= guardBox.x0 - 4 and x <= guardBox.x1 + 4 and z >= guardBox.z0 and z <= guardBox.z1 then
+		return false
+	end
 	for _, k in ipairs(keepOut) do
 		if (Vector3.new(x, 0, z) - k.p * Vector3.new(1, 0, 1)).Magnitude < k.r then
 			return false

@@ -244,6 +244,7 @@ return function(Ctx)
 					Rel = e.Root.CFrame:ToObjectSpace(p.CFrame),
 					Tr = p.Transparency,
 					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true,
+					Pop = p:GetAttribute("Pop") == true,
 				})
 			end
 		end
@@ -303,9 +304,15 @@ return function(Ctx)
 			else
 				table.insert(cfs, rootCF * (CFrame.new(p) * (rel - rel.Position)))
 			end
-			if e.LastScale ~= scale then
+			if x.Pop and e.Notice then
+				-- shocked eyes bulge out of the face (grow + push forward)
+				local k = e.PopK or 1
+				x.Part.Size = x.Size * scale * k
+				cfs[#cfs] = cfs[#cfs] * CFrame.new(0, 0, (k - 1) * 1.6)
+			elseif e.LastScale ~= scale or x.Popped then
 				x.Part.Size = x.Size * scale
 			end
+			x.Popped = x.Pop and e.Notice or nil
 		end
 		e.LastScale = scale
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
@@ -684,6 +691,9 @@ return function(Ctx)
 						FxEvent:FireAllClients("Sound", "Announce")
 						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE + 0.4)
 					end
+					-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
+					local pt = t - STIR
+					g.PopK = 1 + 0.45 * (1 - math.exp(-pt * 9)) + 0.35 * math.exp(-pt * 4) * math.sin(pt * 22)
 					local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round
 					local f2 = fromFace:Lerp(face, k)
 					f2 = f2.Magnitude > 0.01 and f2.Unit or face

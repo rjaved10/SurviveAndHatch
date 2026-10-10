@@ -14,11 +14,16 @@ local function faceParts(parent, mood, c, zf, w, light)
 	local ink = light and Color3.fromRGB(240, 240, 255) or BLACK
 	local e = w * 0.22
 	local dx = w * 0.24
-	local function bar(x, y, sx, sy, rot, color, mat)
+	local function bar(x, y, sx, sy, rot, color, mat, layer, pop)
 		local p = Instance.new("Part")
 		p.Name = "Face"
-		p.Size = Vector3.new(sx, sy, 0.25)
-		p.CFrame = CFrame.new(c.X + x, c.Y + y, zf) * CFrame.Angles(0, 0, math.rad(rot or 0))
+		p.Size = Vector3.new(sx, sy, 0.2)
+		-- every layer sits 0.07 further out: no two face parts share a plane (no flicker)
+		p.CFrame = CFrame.new(c.X + x, c.Y + y, zf + 0.35 + (layer or 0) * 0.07)
+			* CFrame.Angles(0, 0, math.rad(rot or 0))
+		if pop then
+			p:SetAttribute("Pop", true) -- these bulge out when the guardian is shocked
+		end
 		p.Color = color
 		p.Material = mat or Enum.Material.SmoothPlastic
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -31,11 +36,11 @@ local function faceParts(parent, mood, c, zf, w, light)
 	if mood == "notice" then
 		-- shocked: big round white eyes with tiny pupils, raised brows, a small open "o" mouth
 		for _, s in ipairs({ -1, 1 }) do
-			bar(s * dx, 0, e * 1.15, e * 1.25, 0, WHITE)
-			bar(s * dx, -e * 0.05, e * 0.3, e * 0.3, 0, BLACK)
-			bar(s * dx, e * 1.0, e * 1.0, e * 0.22, s * -12, ink)
+			bar(s * dx, 0, e * 1.15, e * 1.25, 0, WHITE, nil, 0, true)
+			bar(s * dx, -e * 0.05, e * 0.3, e * 0.3, 0, BLACK, nil, 2, true)
+			bar(s * dx, e * 1.0, e * 1.0, e * 0.22, s * -12, ink, nil, 1)
 		end
-		bar(0, -e * 1.25, e * 0.55, e * 0.65, 0, ink)
+		bar(0, -e * 1.25, e * 0.55, e * 0.65, 0, ink, nil, 1)
 	elseif mood == "sleep" then
 		for _, s in ipairs({ -1, 1 }) do
 			bar(s * dx - e * 0.22, 0, e * 0.55, e * 0.16, -18, ink)
@@ -45,12 +50,12 @@ local function faceParts(parent, mood, c, zf, w, light)
 	else
 		for _, s in ipairs({ -1, 1 }) do
 			bar(s * dx, 0, e, e * 1.1, 0, WHITE)
-			bar(s * dx - s * e * 0.12, -e * 0.08, e * 0.45, e * 0.5, 0, RED, Enum.Material.Neon)
-			bar(s * dx, e * 0.78, e * 1.25, e * 0.26, s * 20, ink)
+			bar(s * dx - s * e * 0.12, -e * 0.08, e * 0.45, e * 0.5, 0, RED, Enum.Material.Neon, 2)
+			bar(s * dx, e * 0.78, e * 1.25, e * 0.26, s * 20, ink, nil, 1)
 		end
-		bar(0, -e * 1.15, e * 2.2, e * 0.6, 0, ink)
+		bar(0, -e * 1.15, e * 2.2, e * 0.6, 0, ink, nil, 1)
 		for i = -2, 2 do
-			bar(i * e * 0.4, -e * 0.95, e * 0.24, e * 0.24, 0, WHITE)
+			bar(i * e * 0.4, -e * 0.95, e * 0.24, e * 0.24, 0, WHITE, nil, 3)
 		end
 	end
 end

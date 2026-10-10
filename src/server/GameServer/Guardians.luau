@@ -109,6 +109,30 @@ local DANCE = {
 		Stretch = 0.08,
 		Squash = 0.25,
 	}, -- eerie drifting orbit
+	Jungle = {
+		Hop = 0.4,
+		HopHeight = 3,
+		Rise = 1.4,
+		Height = 5,
+		Spins = 2,
+		Wobble = 0.2,
+		WobbleSpeed = 6,
+		Jitter = 0.08,
+		Stretch = 0.2,
+		Squash = 0.4,
+	}, -- serpent coil
+	Abyss = {
+		Hop = 0.35,
+		HopHeight = 2,
+		Rise = 1.5,
+		Height = 6,
+		Spins = 1,
+		Wobble = 0.22,
+		WobbleSpeed = 2.5,
+		Jitter = 0.04,
+		Stretch = 0.12,
+		Squash = 0.35,
+	}, -- kraken heave
 }
 -- CUSTOM SUMMONS: each creature summons its own way (the golem keeps the DANCE above).
 -- f(t) for t = 0 .. SUMMON_TIME (release = RELEASE_AT) -> lift, scaleY, scaleXZ, extra rotation.
@@ -178,10 +202,49 @@ local MOTION = {
 		local burst = math.sin(k * math.pi) * 0.35
 		return 4 * (1 - k), 0.6 + 0.4 * k + burst, 0.6 + 0.4 * k + burst, CFrame.identity
 	end,
+	-- venom serpent: coils down low, sways hypnotically... then STRIKES forward, fangs first
+	Jungle = function(t)
+		if t < RELEASE_AT - 0.4 then
+			local k = ease(t / 0.5)
+			return 0,
+				1 - 0.2 * k,
+				1 + 0.08 * k,
+				CFrame.Angles(0.1 * k, math.sin(t * 4) * 0.35 * k, math.sin(t * 4) * 0.1)
+		elseif t < RELEASE_AT then
+			local k = ease((t - (RELEASE_AT - 0.4)) / 0.4)
+			return 1.2 * k, 1 + 0.25 * k, 0.95, CFrame.Angles(0.5 * k, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.35)
+		return 1.2 * (1 - k), 1 + 0.25 * (1 - k), 1, CFrame.Angles(0.5 * (1 - k), 0, 0)
+	end,
+	-- kraken: rises out of the deep, tentacles heaving, then CRASHES down like a wave
+	Abyss = function(t)
+		if t < RELEASE_AT then
+			local k = ease(t / RELEASE_AT)
+			local heave = math.sin(t * 3) * 0.12
+			return 3.5 * k,
+				1 + 0.2 * k + heave,
+				1 + 0.1 * k - heave * 0.5,
+				CFrame.Angles(-0.2 * k, 0, math.sin(t * 2) * 0.1)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 3.5 * (1 - k),
+			1 - 0.3 * math.sin(k * math.pi),
+			1 + 0.3 * math.sin(k * math.pi),
+			CFrame.Angles(0.25 * (1 - k), 0, 0)
+	end,
 }
 local ATTACK_EVERY = { Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5 }
-local SUMMON_SOUND =
-	{ Meadow = "Crumble", Desert = "Wind", Frozen = "Wind", Volcano = "Explosion", Storm = "Thunder", Cosmic = "Void" }
+local SUMMON_SOUND = {
+	Meadow = "Crumble",
+	Desert = "Wind",
+	Frozen = "Wind",
+	Volcano = "Explosion",
+	Storm = "Thunder",
+	Cosmic = "Void",
+	Jungle = "Wind",
+	Abyss = "Void",
+}
 
 -- spinning disaster parts: axis + speed (radians / second)
 local SPIN = {
@@ -191,11 +254,13 @@ local SPIN = {
 	Volcano = { "X", 2.5 },
 	Storm = { "Y", 9 },
 	Cosmic = { "Y", 2.2 },
+	Jungle = { "Y", 3 },
+	Abyss = { "Y", 4.5 },
 }
 -- disasters that fly: how high they hover
-local FLOAT = { Frozen = 4, Volcano = 5, Cosmic = 3 }
+local FLOAT = { Frozen = 4, Volcano = 5, Cosmic = 3, Abyss = 2 }
 -- guardians that float while asleep (the storm cloud and the alien)
-local G_FLOAT = { Storm = 3, Cosmic = 1 }
+local G_FLOAT = { Storm = 3, Cosmic = 1, Abyss = 1 }
 
 -- how each DISASTER moves while chasing. Returns: lift, squash Y, squash XZ, extra rotation, speed multiplier, landed (thud)
 local STYLE = {}
@@ -269,6 +334,31 @@ function STYLE.Cosmic(e, t)
 	e.CurP = 0
 	local j = math.sin(t * 5) * 0.08
 	return FLOAT.Cosmic + math.sin(t * 2.5) * 0.9, 1 + j, 1 + j, CFrame.Angles(0, 0, math.sin(t * 1.3) * 0.15), 1, false
+end
+
+-- JUNGLE spore beast: slithers at you in an S, rearing up to strike every few seconds
+function STYLE.Jungle(e, t)
+	e.CurP = 0
+	local p = t % 3
+	local strike = p > 2.4 and math.sin((p - 2.4) / 0.6 * math.pi) or 0
+	return strike * 2,
+		1 + strike * 0.15,
+		1,
+		CFrame.Angles(-strike * 0.3, math.sin(t * 3) * 0.3, math.sin(t * 3) * 0.08),
+		1 + strike * 0.7,
+		false
+end
+
+-- ABYSS tsunami: surges in swells, rising and crashing as it rolls forward
+function STYLE.Abyss(e, t)
+	e.CurP = 0
+	local sw = math.sin(t * 2.4)
+	return FLOAT.Abyss + sw * 1.5,
+		1 + sw * 0.08,
+		1 - sw * 0.04,
+		CFrame.Angles(-0.1 + sw * 0.1, 0, 0),
+		1 + math.max(0, sw) * 0.5,
+		false
 end
 
 -- a sleeping guardian breathes slowly

@@ -482,9 +482,21 @@ Config.NoPairs = { -- these two can't happen together
 -- Resist = takes less damage from one kind of disaster (see Elements)
 -- ---------------------------------------------------------------
 -- v17: one egg per stage (in stage order), then the limited eggs
-Config.EggOrder =
-	{ "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Thunderstorm", "Candy", "Crystal", "Secret" }
-Config.StageEggOrder = { "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic" }
+Config.EggOrder = {
+	"Meadow",
+	"Desert",
+	"Frozen",
+	"Volcano",
+	"Storm",
+	"Cosmic",
+	"Jungle",
+	"Abyss",
+	"Thunderstorm",
+	"Candy",
+	"Crystal",
+	"Secret",
+}
+Config.StageEggOrder = { "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss" }
 Config.LimitedEggOrder = { "Thunderstorm", "Candy", "Crystal", "Secret" }
 Config.Eggs = {
 	Meadow = {
@@ -931,6 +943,167 @@ Config.Eggs = {
 			},
 		},
 	},
+	Jungle = {
+		Tier = 7,
+		DisplayName = "Jungle Egg",
+		Price = 2000000,
+		Color = Color3.fromRGB(40, 120, 50),
+		Spots = Color3.fromRGB(190, 255, 80),
+		Pets = {
+			{
+				Name = "Poison Frog",
+				Rarity = "Common",
+				Chance = 50,
+				Boost = 260,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(60, 200, 70),
+				C2 = Color3.fromRGB(255, 220, 40),
+				Perk = "Jump",
+				PerkValue = 6,
+				Resist = "Acid",
+				ResistValue = 25,
+			},
+			{
+				Name = "Vine Monkey",
+				Rarity = "Uncommon",
+				Chance = 30,
+				Boost = 400,
+				Kind = "Bear",
+				C1 = Color3.fromRGB(120, 80, 50),
+				C2 = Color3.fromRGB(110, 200, 70),
+				Perk = "Speed",
+				PerkValue = 2,
+				Resist = "Acid",
+				ResistValue = 30,
+			},
+			{
+				Name = "Toucan",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 650,
+				Kind = "Bird",
+				C1 = Color3.fromRGB(30, 30, 40),
+				C2 = Color3.fromRGB(255, 150, 30),
+				Perk = "Regen",
+				PerkValue = 2,
+				Resist = "Wind",
+				ResistValue = 30,
+			},
+			{
+				Name = "Shadow Jaguar",
+				Rarity = "Legendary",
+				Chance = 4.5,
+				Boost = 1300,
+				Kind = "Cat",
+				C1 = Color3.fromRGB(40, 36, 30),
+				C2 = Color3.fromRGB(230, 190, 60),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "Acid",
+				ResistValue = 35,
+			},
+			{
+				Name = "Jungle Dragon",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 2900,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(40, 140, 60),
+				C2 = Color3.fromRGB(190, 255, 90),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "All",
+				ResistValue = 20,
+			},
+		},
+	},
+	Abyss = {
+		Tier = 8,
+		DisplayName = "Abyss Egg",
+		Price = 10000000,
+		Color = Color3.fromRGB(20, 50, 110),
+		Spots = Color3.fromRGB(80, 230, 255),
+		Pets = {
+			{
+				Name = "Snap Crab",
+				Rarity = "Common",
+				Chance = 45,
+				Boost = 420,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(230, 80, 60),
+				C2 = Color3.fromRGB(255, 200, 170),
+				Perk = "Shield",
+				PerkValue = 25,
+				Resist = "Water",
+				ResistValue = 25,
+			},
+			{
+				Name = "Ice Seal",
+				Rarity = "Uncommon",
+				Chance = 25,
+				Boost = 650,
+				Kind = "Penguin",
+				C1 = Color3.fromRGB(150, 170, 190),
+				C2 = Color3.fromRGB(240, 245, 255),
+				Perk = "Jump",
+				PerkValue = 6,
+				Resist = "Water",
+				ResistValue = 30,
+			},
+			{
+				Name = "Axolotl",
+				Rarity = "Rare",
+				Chance = 15,
+				Boost = 900,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(255, 160, 200),
+				C2 = Color3.fromRGB(255, 90, 150),
+				Perk = "Regen",
+				PerkValue = 3,
+				Resist = "Water",
+				ResistValue = 35,
+			},
+			{
+				Name = "Reef Shark",
+				Rarity = "Rare",
+				Chance = 10.5,
+				Boost = 1050,
+				Kind = "Wolf",
+				C1 = Color3.fromRGB(70, 110, 150),
+				C2 = Color3.fromRGB(230, 240, 250),
+				Perk = "Speed",
+				PerkValue = 3,
+				Resist = "Water",
+				ResistValue = 35,
+			},
+			{
+				Name = "Deep Octopus",
+				Rarity = "Legendary",
+				Chance = 4,
+				Boost = 2100,
+				Kind = "Slime",
+				C1 = Color3.fromRGB(150, 60, 200),
+				C2 = Color3.fromRGB(255, 130, 220),
+				Perk = "Regen",
+				PerkValue = 3,
+				Resist = "Water",
+				ResistValue = 40,
+			},
+			{
+				Name = "Leviathan",
+				Rarity = "Mythic",
+				Chance = 0.5,
+				Boost = 4700,
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(20, 60, 120),
+				C2 = Color3.fromRGB(60, 230, 255),
+				Perk = "Speed",
+				PerkValue = 4,
+				Resist = "All",
+				ResistValue = 22,
+			},
+		},
+	},
 	Candy = {
 		Tier = 7,
 		Limited = true,
@@ -1359,6 +1532,8 @@ Config.Sounds = {
 	MusicVolcano = { Id = "rbxassetid://9112823563", Volume = 0.45 }, -- lava rumble (ProSoundEffects)
 	MusicStorm = { Id = "rbxassetid://138155969768405", Volume = 0.45 }, -- thunder & rain
 	MusicCosmic = { Id = "rbxassetid://9112795463", Volume = 0.4 }, -- deep space hum (ProSoundEffects)
+	MusicJungle = { Id = "rbxassetid://91349582274593", Volume = 0.5, Speed = 0.8 }, -- (birds, lower: jungle)
+	MusicAbyss = { Id = "rbxassetid://9112795463", Volume = 0.45, Speed = 0.7 }, -- (deep hum, slower: underwater)
 	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
 	RoundMusic = { Id = "rbxassetid://1841012392", Volume = 0.3 }, -- Dramatic Drone 3
 }
@@ -1654,7 +1829,8 @@ end
 -- disasters. Speed is a recommendation (sign turns red), never a lock.
 -- studs per stage along the path: the first two are short (starting out), Frozen is the old 240,
 -- then every stage after the snow gets longer
-Config.StageLengths = { Meadow = 160, Desert = 180, Frozen = 240, Volcano = 270, Storm = 300, Cosmic = 330 }
+Config.StageLengths =
+	{ Meadow = 160, Desert = 180, Frozen = 240, Volcano = 270, Storm = 300, Cosmic = 330, Jungle = 360, Abyss = 390 }
 Config.PathHalfWidth = 70 -- the path is 140 studs wide
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 Config.Stages = {
@@ -1748,6 +1924,36 @@ Config.Stages = {
 		Medium = 0,
 		ChaseSpeed = 52,
 	},
+	{
+		Key = "Jungle",
+		Name = "Jungle",
+		Icon = "🌿",
+		Egg = "Jungle",
+		Speed = 3000000,
+		Nests = 4,
+		Floor = { Color3.fromRGB(70, 140, 50), Color3.fromRGB(60, 124, 44) },
+		Wall = { Color3.fromRGB(80, 110, 50), Color3.fromRGB(66, 94, 42) },
+		Top = Color3.fromRGB(150, 230, 60),
+		Disasters = { "AcidRain", "SporeCloud" },
+		Giant = 0,
+		Medium = 0,
+		ChaseSpeed = 60,
+	},
+	{
+		Key = "Abyss",
+		Name = "Abyss",
+		Icon = "🌊",
+		Egg = "Abyss",
+		Speed = 15000000,
+		Nests = 4,
+		Floor = { Color3.fromRGB(40, 70, 110), Color3.fromRGB(34, 60, 96) },
+		Wall = { Color3.fromRGB(24, 44, 80), Color3.fromRGB(18, 36, 66) },
+		Top = Color3.fromRGB(70, 220, 255),
+		Disasters = { "Tsunami", "Whirlpool" },
+		Giant = 0,
+		Medium = 0,
+		ChaseSpeed = 68,
+	},
 }
 Config.StageIndex = {}
 local stageZ = Config.SafeZoneZ
@@ -1783,7 +1989,7 @@ Config.FreeGift = {
 	GroupId = 759224582, -- Brickbound Interactive (Claim checks the player joined it)
 }
 Config.SlowModeWalk = 30
-Config.MaxWalkSpeed = 120 -- Cosmic recommends 700K speed (walk ~105): the cap sits above it
+Config.MaxWalkSpeed = 210 -- the last stage recommends 50B speed (walk ~201): the cap sits above it
 function Config.WalkSpeedFor(speed)
 	speed = math.max(0, tonumber(speed) or 0)
 	return math.min(Config.MaxWalkSpeed, Config.BaseWalkSpeed + 6 * math.log(1 + speed / 25, 2))
@@ -1843,6 +2049,8 @@ Config.RaidNames = {
 	Volcano = "🦖 Fire T-Rex",
 	Storm = "⚡ Thunder Colossus",
 	Cosmic = "👁️ Void Horror",
+	Jungle = "🐍 Venom Serpent",
+	Abyss = "🐙 Kraken",
 }
 Config.ForecastLength = 5 * 60
 Config.ForecastWarn = 60
@@ -1853,6 +2061,8 @@ Config.ForecastNames = {
 	Volcano = "🌋 Eruption",
 	Storm = "⚡ Thunderstorm",
 	Cosmic = "🕳️ Black Hole",
+	Jungle = "☣️ Acid Rain",
+	Abyss = "🌊 Tsunami",
 }
 Config.EggSizeOrder = { "Small", "Medium", "Giant" }
 -- seconds to grow on your pen floor (x the size's Hatch multiplier)
@@ -1863,6 +2073,8 @@ Config.HatchTime = {
 	Volcano = 25,
 	Storm = 35,
 	Cosmic = 50,
+	Jungle = 70,
+	Abyss = 95,
 	Candy = 40,
 	Crystal = 60,
 	Secret = 45,
@@ -1963,6 +2175,8 @@ Config.IndexRewards = {
 	Volcano = { Cash = 600000, Speed = 2000 },
 	Storm = { Cash = 3000000, Speed = 5000 },
 	Cosmic = { Cash = 15000000, Speed = 12000 },
+	Jungle = { Cash = 75000000, Speed = 30000 },
+	Abyss = { Cash = 375000000, Speed = 80000 },
 	Thunderstorm = { Diamonds = 100, Speed = 3000 },
 	Candy = { Diamonds = 50, Speed = 1500 },
 	Crystal = { Diamonds = 80, Speed = 2500 },

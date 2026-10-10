@@ -5871,6 +5871,8 @@ end)();
 				Volcano = "🌋 ERUPTION!",
 				Storm = "⚡ THUNDERSTORM!",
 				Cosmic = "🕳️ BLACK HOLE!",
+				Jungle = "☣️ ACID RAIN!",
+				Abyss = "🌊 TSUNAMI!",
 			}
 			local who = st and STORM[st.Key] or "⚠️ DISASTER!"
 			runSub.Text = who .. "  Dodge it and get back to the SAFE ZONE!"

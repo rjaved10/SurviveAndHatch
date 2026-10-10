@@ -621,6 +621,220 @@ return function(Ctx)
 		Debris:AddItem(lava, 0.7)
 	end
 
+	-- ACID RAIN (Jungle): a green circle, then a burst of acid drops splashes down and leaves a
+	-- bubbling puddle that burns for a couple of seconds
+	function H.AcidRain(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 7, Color3.fromRGB(120, 255, 60), 1.1)
+		task.wait(0.75)
+		for _ = 1, 9 do
+			local off = Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
+			local drop = part({
+				Name = "AcidDrop",
+				Size = Vector3.new(0.7, 2.4, 0.7),
+				Color = Color3.fromRGB(150, 255, 60),
+				Material = Enum.Material.Neon,
+				CFrame = CFrame.new(pos + off + Vector3.new(0, 60, 0)),
+			})
+			TweenService:Create(drop, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				CFrame = CFrame.new(pos + off + Vector3.new(0, 1, 0)),
+			}):Play()
+			Debris:AddItem(drop, 0.37)
+		end
+		task.wait(0.35)
+		burst(pos, Color3.fromRGB(140, 255, 70), 10, 0.9)
+		stageSound(stage, "EggCrack")
+		hitNear(pos, 7.5, "AcidRain", stage)
+		local puddle = part({
+			Name = "AcidPuddle",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 12, 12),
+			Color = Color3.fromRGB(120, 230, 50),
+			Material = Enum.Material.Neon,
+			Transparency = 0.35,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		local bub = Instance.new("ParticleEmitter")
+		bub.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		bub.Color = ColorSequence.new(Color3.fromRGB(190, 255, 120))
+		bub.Rate, bub.Lifetime, bub.Speed = 18, NumberRange.new(0.5, 0.9), NumberRange.new(2, 4)
+		bub.Size = NumberSequence.new(0.6, 0)
+		bub.Parent = puddle
+		local t0 = os.clock()
+		while os.clock() - t0 < 2.5 do
+			task.wait(0.2)
+			hitNear(pos, 5.5, "AcidRain", stage)
+		end
+		bub.Enabled = false
+		TweenService:Create(puddle, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		Debris:AddItem(puddle, 0.55)
+	end
+
+	-- SPORE CLOUD (Jungle): a toxic mushroom pushes up, swells, then bursts into a poison cloud
+	function H.SporeCloud(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 8, Color3.fromRGB(190, 90, 255), 1.3)
+		local stem = part({
+			Name = "Spore",
+			Size = Vector3.new(1.6, 0.2, 1.6),
+			Color = Color3.fromRGB(230, 220, 200),
+			CFrame = CFrame.new(pos),
+		})
+		local cap = part({
+			Name = "Spore",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(1, 1, 1),
+			Color = Color3.fromRGB(170, 70, 230),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = CFrame.new(pos),
+		})
+		TweenService:Create(
+			stem,
+			TweenInfo.new(1.2),
+			{ Size = Vector3.new(1.6, 4, 1.6), CFrame = CFrame.new(pos + Vector3.new(0, 2, 0)) }
+		):Play()
+		TweenService:Create(
+			cap,
+			TweenInfo.new(1.2),
+			{ Size = Vector3.new(6, 3.4, 6), CFrame = CFrame.new(pos + Vector3.new(0, 4.4, 0)) }
+		):Play()
+		task.wait(1.3)
+		stem:Destroy()
+		cap:Destroy()
+		local cloud = part({
+			Name = "SporeCloud",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(4, 4, 4),
+			Color = Color3.fromRGB(150, 210, 80),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.45,
+			CFrame = CFrame.new(pos + Vector3.new(0, 3, 0)),
+		})
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		smoke.Color = ColorSequence.new(Color3.fromRGB(160, 230, 80), Color3.fromRGB(170, 90, 230))
+		smoke.Rate, smoke.Lifetime, smoke.Speed = 25, NumberRange.new(1, 1.8), NumberRange.new(1, 3)
+		smoke.Size = NumberSequence.new(4, 9)
+		smoke.Transparency = NumberSequence.new(0.5, 1)
+		smoke.SpreadAngle = Vector2.new(180, 180)
+		smoke.Parent = cloud
+		TweenService:Create(cloud, TweenInfo.new(0.4), { Size = Vector3.new(17, 13, 17) }):Play()
+		stageSound(stage, "Wind")
+		local t0 = os.clock()
+		while os.clock() - t0 < 4 do
+			task.wait(0.2)
+			hitNear(pos, 8, "SporeCloud", stage)
+		end
+		smoke.Enabled = false
+		TweenService:Create(cloud, TweenInfo.new(0.8), { Transparency = 1, Size = Vector3.new(22, 16, 22) }):Play()
+		Debris:AddItem(cloud, 1.5)
+	end
+
+	-- TSUNAMI (Abyss): a band across the lane flashes, then a wall of water sweeps across it from one
+	-- side to the other. Get out of the band (forward or back) before it comes through!
+	function H.Tsunami(stage, target)
+		local pos = target or randomPoint(stage)
+		local depth = 22
+		local band = part({
+			Name = "Warning",
+			Size = Vector3.new(HW * 2, 0.2, depth),
+			Color = Color3.fromRGB(60, 160, 255),
+			Material = Enum.Material.Neon,
+			Transparency = 0.6,
+			CFrame = CFrame.new(0, 0.15, pos.Z),
+		})
+		stageSound(stage, "Wind")
+		task.wait(1.4)
+		band:Destroy()
+		local dir = rng:NextNumber() < 0.5 and -1 or 1
+		local wall = part({
+			Name = "Tsunami",
+			Size = Vector3.new(7, 13, depth),
+			Color = Color3.fromRGB(40, 140, 230),
+			Material = Enum.Material.Glass,
+			Transparency = 0.25,
+			CFrame = CFrame.new(-dir * HW, 6.5, pos.Z),
+		})
+		local foam = part({
+			Name = "Tsunami",
+			Size = Vector3.new(8, 2, depth + 1),
+			Color = Color3.fromRGB(235, 250, 255),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = wall.CFrame * CFrame.new(0, 7, 0),
+		})
+		local spray = Instance.new("ParticleEmitter")
+		spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		spray.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
+		spray.Rate, spray.Lifetime, spray.Speed = 40, NumberRange.new(0.5, 0.9), NumberRange.new(6, 12)
+		spray.Size = NumberSequence.new(2, 5)
+		spray.Transparency = NumberSequence.new(0.3, 1)
+		spray.Parent = foam
+		local x, speed = -dir * HW, 85
+		while math.abs(x) <= HW + 1 do
+			local dt = task.wait()
+			x += dir * speed * dt
+			wall.CFrame = CFrame.new(x, 6.5, pos.Z)
+			foam.CFrame = wall.CFrame * CFrame.new(0, 7, 0)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				if
+					r
+					and r.Position.Z < Config.SafeZoneZ
+					and math.abs(r.Position.Z - pos.Z) < depth / 2 + 1
+					and math.abs(r.Position.X - x) < 5
+				then
+					hitPlayer(plr, Vector3.new(x - dir * 6, 0, r.Position.Z), "Tsunami", stage)
+				end
+			end
+		end
+		wall:Destroy()
+		foam:Destroy()
+	end
+
+	-- WHIRLPOOL (Abyss): the floor turns into a swirling pool that drags everyone near it in
+	function H.Whirlpool(stage, target)
+		local pos = target or randomPoint(stage)
+		warnCircle(pos, 12, Color3.fromRGB(60, 200, 255), 1.4)
+		task.wait(1.4)
+		local rings = {}
+		for i = 1, 3 do
+			table.insert(
+				rings,
+				part({
+					Name = "Whirlpool",
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(0.3 + i * 0.05, 26 - i * 6, 26 - i * 6),
+					Color = Color3.fromRGB(30, 90 + i * 40, 200 + i * 15),
+					Material = i == 3 and Enum.Material.Neon or Enum.Material.Glass,
+					Transparency = 0.25,
+					CFrame = CFrame.new(pos + Vector3.new(0, 0.2 + i * 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+				})
+			)
+		end
+		stageSound(stage, "Void")
+		local t0, lastPull = os.clock(), 0
+		while os.clock() - t0 < 5 do
+			local dt = task.wait()
+			for i, r in ipairs(rings) do
+				r.CFrame = r.CFrame * CFrame.Angles(dt * (2 + i * 1.5), 0, 0)
+			end
+			if os.clock() - lastPull > 0.5 then
+				lastPull = os.clock()
+				for _, plr in ipairs(API.playersInStage(stage, 30)) do
+					local r = rootOf(plr)
+					if r and (r.Position - pos).Magnitude < 28 then
+						FxEvent:FireClient(plr, "Pull", pos, 0.6, 20)
+					end
+				end
+			end
+			hitNear(pos, 4.5, "Whirlpool", stage)
+		end
+		for _, r in ipairs(rings) do
+			TweenService:Create(r, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+			Debris:AddItem(r, 0.55)
+		end
+	end
+
 	API.Kinds = H
 
 	-- ===================== STAGE STORMS =====================
@@ -656,6 +870,20 @@ return function(Ctx)
 			Extra = "Tornado",
 			ExtraEvery = 9,
 		},
+		Jungle = {
+			Name = "☣️ ACID RAIN!",
+			Ambient = { "AcidRain", "AcidRain", "SporeCloud" },
+			Gap = 0.4,
+			Aim = "AcidRain",
+			AimEvery = 1.2,
+		},
+		Abyss = {
+			Name = "🌊 TSUNAMI!",
+			Ambient = { "Tsunami", "Whirlpool", "Tsunami" },
+			Gap = 1.5,
+			Aim = "Tsunami",
+			AimEvery = 1.7,
+		},
 		Cosmic = {
 			Name = "🕳️ BLACK HOLE!",
 			Ambient = { "Meteor" },
@@ -667,7 +895,8 @@ return function(Ctx)
 		},
 	}
 	-- (a tornado forms ~35 studs back from its target, so aiming it 1.6 s ahead drops it in your path)
-	local LEAD = { Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0, Tornado = 1.6 }
+	local LEAD =
+		{ Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0, Tornado = 1.6, AcidRain = 1.1, Tsunami = 1.2 }
 	local storming = {}
 	-- THE WAVE: steal an egg and the disaster erupts out of that nest and rolls after you toward the
 	-- safe zone at the stage's chase pace (Config.ChaseWalk: just under its recommended run speed).

@@ -2156,6 +2156,8 @@ task.spawn(function()
 		Storm = { SPARK, Color3.fromRGB(255, 240, 90) },
 		Thunderstorm = { SPARK, Color3.fromRGB(120, 200, 255) },
 		Cosmic = { SPARK, Color3.fromRGB(190, 140, 255) },
+		Jungle = { SPARK, Color3.fromRGB(150, 255, 90) },
+		Abyss = { SPARK, Color3.fromRGB(90, 220, 255) },
 		Candy = { SPARK, Color3.fromRGB(255, 150, 210) },
 		Crystal = { SPARK, Color3.fromRGB(140, 255, 240) },
 		Secret = { SPARK, Color3.fromRGB(255, 70, 90) },
@@ -2902,6 +2904,10 @@ do
 	local STAGE = {
 		Volcano = { Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) }, Tint = C(255, 190, 170), Sat = 0.08 },
 		Storm = { Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) }, Tint = C(175, 185, 210), Sat = -0.3 },
+		-- steamy green jungle haze
+		Jungle = { Atm = { 0.5, 0.5, 2.6, 0, C(120, 170, 90), C(50, 90, 40) }, Tint = C(215, 245, 200), Sat = 0.12 },
+		-- deep under the sea: blue murk
+		Abyss = { Atm = { 0.62, 0.55, 3, 0, C(40, 110, 170), C(10, 40, 80) }, Tint = C(170, 210, 255), Sat = -0.05 },
 	}
 	local stageMix, wasNight, nightMix = {}, false, 0
 	local last = os.clock()

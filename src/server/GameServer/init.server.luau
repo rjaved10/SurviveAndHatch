@@ -1500,7 +1500,7 @@ for _, t in ipairs(Config.Trails) do
 	trailById[t.Key] = t
 end
 local function trailUnlocked(d, t)
-	-- old streak trails stay unlocked for players who earned them; everyone can buy them with diamonds
+	-- old streak trails stay unlocked for players who earned them; everyone can buy them with cash
 	if t.Streak and (d.BestStreak or 0) >= t.Streak then
 		return true
 	end
@@ -1568,11 +1568,11 @@ TrailFn.OnServerInvoke = function(plr, key, buy)
 		if not buy then
 			return false, "Buy it first!"
 		end
-		local cost = t.Diamonds or 0
-		if (d.Diamonds or 0) < cost then
-			return false, "You need " .. cost .. " 💎!"
+		local cost = t.Cost or 0
+		if (d.Coins or 0) < cost then
+			return false, "You need $" .. Format(cost) .. "!"
 		end
-		d.Diamonds -= cost
+		d.Coins -= cost
 		d.Trails[t.Key] = true
 	end
 	d.Trail = t.Key
@@ -2330,6 +2330,21 @@ do
 			end
 		end
 		return true, "Speed set (resets when you respawn)"
+	end
+	function cmds.GiveSpeed(admin, who, amount)
+		amount = tonumber(amount) or 0
+		local n = 0
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d then
+				d.Speed = math.max(0, (d.Speed or 0) + amount)
+				sync(plr)
+				applyStats(plr)
+				notify(plr, "👟 An admin gave you " .. Format(amount) .. " speed!", "good")
+				n += 1
+			end
+		end
+		return true, "Gave " .. Format(amount) .. " speed to " .. n .. " player(s)"
 	end
 	function cmds.ToPen(admin, who)
 		for _, plr in ipairs(targets(admin, who)) do

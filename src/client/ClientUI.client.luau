@@ -1983,7 +1983,7 @@ end)();
 	label({
 		Size = UDim2.new(1, 0, 0, 22),
 		Position = UDim2.new(0, 0, 1, -22),
-		Text = "👟 Trails make you FASTER!  •  💎 Get diamonds from ranks and the Pet Index",
+		Text = "👟 Trails make you FASTER!  •  Buy them with cash",
 		Font = BODY,
 		TextScaled = false,
 		TextSize = 14,
@@ -2068,7 +2068,7 @@ end)();
 				tb.Btn.SetText("Equip")
 				tb.Btn.SetColor(BLUE)
 			else
-				tb.Btn.SetText("💎 " .. F(t.Diamonds or 0))
+				tb.Btn.SetText("$" .. F(t.Cost or 0))
 				tb.Btn.SetColor(BLUE)
 			end
 		end
@@ -4986,7 +4986,7 @@ end)();
 	pickBtns(picks)
 
 	page("Economy", "💵", GREEN)
-	section("💵 Cash & gems (type an amount, then tap)")
+	section("💵 Cash & speed (type an amount, then tap)")
 	local r1 = row()
 	local amount = box(r1, "amount", "100000")
 	btn(r1, "Give Cash", GREEN, function()
@@ -4995,8 +4995,8 @@ end)();
 	btn(r1, "Set Cash", ORANGE, function()
 		run("SetCash", who(), amount.Text)
 	end)
-	btn(r1, "Give 💎", Color3.fromRGB(70, 170, 255), function()
-		run("GiveDiamonds", who(), amount.Text)
+	btn(r1, "Give 👟 Speed", Color3.fromRGB(70, 170, 255), function()
+		run("GiveSpeed", who(), amount.Text)
 	end)
 
 	section("🏠 Pen level & daily streak")
@@ -6627,7 +6627,7 @@ end)();
 		local sign = pen and pen:FindFirstChild("TreadSign")
 		local nx = Config.TreadLevels[(d.TreadLevel or 1) + 1]
 		treadBang.Adornee = sign
-		treadBang.Enabled = sign ~= nil and nx ~= nil and (d.Coins >= nx.Cost or (d.Diamonds or 0) >= nx.Gems)
+		treadBang.Enabled = sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
 		local board = pen and pen:FindFirstChild("UpgradeBoard", true)
 		local pn = Config.PenLevels[(d.PenLevel or 1) + 1]
 		penBang.Adornee = board

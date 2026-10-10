@@ -1522,8 +1522,16 @@ task.spawn(function()
 				local mi = mutInfo
 				local rainbowParts = nil
 				if mi then
-					local skip =
-						{ EyeWhite = true, Pupil = true, Shine = true, Blush = true, Nostril = true, Root = true }
+					local skip = {
+						EyeWhite = true,
+						Pupil = true,
+						Shine = true,
+						Blush = true,
+						Nostril = true,
+						Root = true,
+						Glow = true,
+						StudGlow = true,
+					}
 					rainbowParts = mut == "Rainbow" and {} or nil
 					for _, part in ipairs(m:GetDescendants()) do
 						if part:IsA("BasePart") and not skip[part.Name] then
@@ -1548,7 +1556,7 @@ task.spawn(function()
 						)
 					if skin then
 						for _, mp in ipairs(m:GetDescendants()) do
-							if mp:IsA("MeshPart") then
+							if mp:IsA("MeshPart") and mp.Name ~= "Glow" and mp.Name ~= "StudGlow" then
 								mp.TextureID = skin
 								if string.find(Config.MutKey(mutInfo.List), "Golden", 1, true) then
 									mp.Reflectance = 0.18
@@ -1687,37 +1695,38 @@ task.spawn(function()
 					NextPuff = os.clock() + rng:NextNumber(3, 8),
 				})
 				local ent = st.Pets[#st.Pets]
-				-- mutated pets: little neon bits orbit them (gold blocks / void shards / rainbow blocks;
-				-- one colour per mutation in the mix, more bits the more mutations)
-				if mi then
-					local bb, ext = m:GetBoundingBox()
-					local n = ({ 3, 5, 8 })[math.min(mi.Count, 3)]
-					ent.Neon = {}
-					for j = 1, n do
-						local k = mi.List[(j - 1) % #mi.List + 1]
-						local bit = Instance.new("Part")
-						bit.Name = "NeonBit"
-						bit.Material = Enum.Material.Neon
-						bit.Anchored, bit.CanCollide, bit.CanQuery, bit.CanTouch = true, false, false, false
-						bit.CastShadow = false
-						bit.Size = k == "Void" and Vector3.new(0.2, 0.45, 0.2) * scale or Vector3.one * (0.28 * scale)
-						bit.Color = k == "Golden" and Color3.fromRGB(255, 205, 60)
-							or k == "Void" and Color3.fromRGB(170, 70, 255)
-							or Color3.fromHSV(j / n, 0.8, 1)
-						bit.Parent = m
-						table.insert(ent.Neon, {
-							Part = bit,
-							Kind = k,
-							A = j / n * math.pi * 2,
-							R = math.max(ext.X, ext.Z) * 0.5 + 0.5 * scale,
-							H = ext.Y * (((j * 0.37) % 1) * 0.5 - 0.15),
-							C = rootCF:PointToObjectSpace(bb.Position),
-						})
+				-- glowing details ON the body (Neon meshes from tools/blender_pet_glow.py, in Pets3D):
+				-- Glow = the stage's disaster design (always lit); StudGlow = studs that light up in the
+				-- mutation colours (one colour, or the mix fading between them, or rainbow for all three)
+				local glow, studGlow = m:FindFirstChild("Glow"), m:FindFirstChild("StudGlow")
+				ent.Glow = glow
+				if studGlow then
+					studGlow.Transparency = mi and 0 or 1
+					if mi then
+						local cols = {}
+						for _, k in ipairs(mi.List) do
+							table.insert(
+								cols,
+								k == "Golden" and Color3.fromRGB(255, 205, 50)
+									or k == "Void" and Color3.fromRGB(165, 60, 255)
+									or Color3.fromRGB(255, 90, 200)
+							)
+						end
+						ent.StudGlow, ent.StudCols = studGlow, cols
+						ent.StudRainbow = mi.Count >= 3 or (mi.Count == 1 and mi.List[1] == "Rainbow")
+						studGlow.Color = cols[1]
 					end
 				end
 				local body = m:FindFirstChild("Body")
 				if body and body:IsA("MeshPart") then
 					ent.Mesh, ent.MeshSize, ent.Egg = body, body.Size, def.Egg
+					ent.Follow = {}
+					for _, b in ipairs(ent.Body) do
+						if b.Part.Name == "Glow" or b.Part.Name == "StudGlow" then
+							b.Follow = true
+							table.insert(ent.Follow, b.Part)
+						end
+					end
 					ent.Tempo = rng:NextNumber(0.85, 1.15) -- every pet has its own rhythm
 					ent.Glitch = string.find(def.Name, "Glitch") ~= nil
 					ent.Wings = {}
@@ -2267,18 +2276,24 @@ task.spawn(function()
 		end -- high-stepping prance
 		return a
 	end
-	-- mutated pets: orbiting neon bits + the all-three glow cycling (both animation paths)
+	-- glowing details (theme glow + mutation stud glow) + the all-three glow cycling (both animation paths)
 	local function mutExtras(p, rootCF, now, parts, cfs)
-		if p.Neon then
-			for j, nb in ipairs(p.Neon) do
-				local a = nb.A + now * 0.9
-				local off =
-					Vector3.new(math.cos(a) * nb.R, nb.H + math.sin(now * 2.4 + j) * 0.25 * p.Scale, math.sin(a) * nb.R)
-				table.insert(parts, nb.Part)
-				table.insert(cfs, rootCF * CFrame.new(nb.C + off) * CFrame.Angles(now * 2 + j, now * 1.5, 0))
-				if nb.Kind == "Rainbow" then
-					nb.Part.Color = Color3.fromHSV((now * 0.4 + j * 0.15) % 1, 0.8, 1)
-				end
+		if p.Glow then
+			local g = p.Glow
+			if g:GetAttribute("Theme") == "Lightning" then -- crackles: mostly on, quick flickers
+				g.Transparency = math.noise(now * 9, p.Seed) > 0.35 and 0.55 or 0
+			else
+				g.Transparency = 0.2 + 0.2 * math.sin(now * 2.2 + p.Seed)
+			end
+		end
+		if p.StudGlow then
+			local cols = p.StudCols
+			if p.StudRainbow then
+				p.StudGlow.Color = Color3.fromHSV((now * 0.35 + p.Seed) % 1, 0.75, 1)
+			elseif #cols > 1 then
+				local u = (now * 0.5 + p.Seed) % #cols
+				local i = math.floor(u)
+				p.StudGlow.Color = cols[i + 1]:Lerp(cols[(i + 1) % #cols + 1], u - i)
 			end
 		end
 		if p.Crazy then -- all three mutations: the glow cycles through the rainbow
@@ -2312,11 +2327,14 @@ task.spawn(function()
 		local want = Vector3.new(p.MeshSize.X * sxz, p.MeshSize.Y * sy, p.MeshSize.Z * sxz)
 		if (mesh.Size - want).Magnitude > 0.002 * sc then
 			mesh.Size = want
+			for _, f in ipairs(p.Follow) do
+				f.Size = want
+			end
 		end
 		local parts, cfs = {}, {}
 		for _, b in ipairs(p.Body) do
 			parts[#parts + 1] = b.Part
-			if b.Part == mesh then -- squash around the feet so it never sinks into the floor
+			if b.Part == mesh or b.Follow then -- squash around the feet so it never sinks into the floor
 				cfs[#cfs + 1] = cf * CFrame.new(0, (b.Base.Y + sc) * (sy - 1), 0) * b.Base
 			else
 				cfs[#cfs + 1] = cf * b.Base

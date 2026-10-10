@@ -77,7 +77,7 @@ local function booth(name, root, s)
 	m.Name = name
 	local hw, hd = W / 2, D / 2
 	-- floor plate (the shopkeeper stands on it)
-	mk(m, root, "Floor", Vector3.new(W, 0.4, D), CFrame.new(0, 0.2, 0), s.Floor)
+	mk(m, root, "Floor", Vector3.new(W - 0.3, 0.4, D - 0.3), CFrame.new(0, 0.2, 0), s.Floor)
 	-- back wall + side walls (lower band darker, like the reference)
 	mk(m, root, "BackWall", Vector3.new(W, WALL_H, T), CFrame.new(0, WALL_H / 2, hd - T / 2), s.Wall)
 	for _, sx in ipairs({ -1, 1 }) do
@@ -94,12 +94,12 @@ local function booth(name, root, s)
 			m,
 			root,
 			"WallBase",
-			Vector3.new(T + 0.2, 1.2, D - T + 0.2),
+			Vector3.new(T + 0.3, 1.2, D - T + 0.1),
 			CFrame.new(sx * (hw - T / 2), 0.6, -T / 2),
 			s.Base
 		)
 	end
-	mk(m, root, "BackBase", Vector3.new(W + 0.2, 1.2, T + 0.2), CFrame.new(0, 0.6, hd - T / 2), s.Base)
+	mk(m, root, "BackBase", Vector3.new(W + 0.4, 1.3, T + 0.4), CFrame.new(0, 0.65, hd - T / 2), s.Base)
 	-- front counter (waist high) with a top that sticks out, and a panel on the front
 	mk(m, root, "Counter", Vector3.new(W - 2 * T, COUNTER_H, T), CFrame.new(0, COUNTER_H / 2, -hd + T / 2), s.Wall)
 	mk(
@@ -125,17 +125,17 @@ local function booth(name, root, s)
 				m,
 				root,
 				"Post",
-				Vector3.new(1.2, WALL_H + 0.4, 1.2),
+				Vector3.new(1.4, WALL_H + 0.4, 1.4), -- sticks out 0.1 past the walls: no z-fighting
 				CFrame.new(sx * (hw - 0.6), (WALL_H + 0.4) / 2, sz * (hd - 0.6)),
 				s.Post
 			)
 			if s.Joint then
-				for _, y in ipairs({ 0.4, COUNTER_H + 0.3, WALL_H }) do
+				for _, y in ipairs({ 0.4, COUNTER_H + 0.3, WALL_H - 0.05 }) do
 					mk(
 						m,
 						root,
 						"Joint",
-						Vector3.new(1.5, 0.8, 1.5),
+						Vector3.new(1.7, 0.8, 1.7),
 						CFrame.new(sx * (hw - 0.6), y, sz * (hd - 0.6)),
 						s.Joint
 					)
@@ -144,7 +144,7 @@ local function booth(name, root, s)
 		end
 	end
 	-- header beam over the window
-	mk(m, root, "Header", Vector3.new(W, 1, T), CFrame.new(0, WALL_H - 0.5, -hd + T / 2), s.Post)
+	mk(m, root, "Header", Vector3.new(W - 2 * T, 1, T), CFrame.new(0, WALL_H - 0.5, -hd + T / 2), s.Post)
 	-- roof
 	if s.Roof == "awning" then
 		local strips = 8
@@ -214,7 +214,7 @@ local function booth(name, root, s)
 				i % 2 == 0 and s.Roof1 or s.Roof2
 			)
 		end
-		mk(m, root, "RoofTrim", Vector3.new(W + 4.2, 0.4, D + 4.2), CFrame.new(0, WALL_H + 0.2, 0), s.Trim)
+		mk(m, root, "RoofTrim", Vector3.new(W + 4.2, 0.4, D + 4.2), CFrame.new(0, WALL_H + 0.25, 0), s.Trim)
 		mk(m, root, "RoofTip", Vector3.new(1, 1.6, 1), CFrame.new(0, WALL_H + layers + 0.8, 0), s.Trim)
 	end
 	-- props on the counter
@@ -261,21 +261,13 @@ local function booth(name, root, s)
 	elseif s.Props == "potions" then
 		local cols = { Color3.fromRGB(255, 70, 130), Color3.fromRGB(90, 230, 110), Color3.fromRGB(70, 160, 255) }
 		for i, x in ipairs({ -3.2, 0, 3.2 }) do
-			mk(
-				m,
-				root,
-				"Bottle",
-				Vector3.new(1.4, 1.4, 1.4),
-				CFrame.new(x, topY + 0.7, cz),
-				cols[i],
-				{
-					Shape = Enum.PartType.Ball,
-					Collide = false,
-					Studs = false,
-					Material = Enum.Material.Glass,
-					Transparency = 0.15,
-				}
-			)
+			mk(m, root, "Bottle", Vector3.new(1.4, 1.4, 1.4), CFrame.new(x, topY + 0.7, cz), cols[i], {
+				Shape = Enum.PartType.Ball,
+				Collide = false,
+				Studs = false,
+				Material = Enum.Material.Glass,
+				Transparency = 0.15,
+			})
 			mk(
 				m,
 				root,

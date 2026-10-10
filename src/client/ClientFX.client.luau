@@ -1539,12 +1539,18 @@ task.spawn(function()
 					end
 					-- Blender pets wear a recoloured skin for Golden / Void / Rainbow (ReplicatedStorage.PetSkins)
 					local skins = game:GetService("ReplicatedStorage"):FindFirstChild("PetSkins")
-					local skin = skins and skins:GetAttribute("Pet_" .. string.gsub(def.Name, " ", "") .. "_" .. mut)
+					-- the skin for this exact MIX of mutations (e.g. GoldenVoid), else the strongest one
+					local petKey = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
+					local skin = skins
+						and (
+							skins:GetAttribute(petKey .. Config.MutKey(mutInfo.List))
+							or skins:GetAttribute(petKey .. mut)
+						)
 					if skin then
 						for _, mp in ipairs(m:GetDescendants()) do
 							if mp:IsA("MeshPart") then
 								mp.TextureID = skin
-								if mut == "Golden" then
+								if string.find(Config.MutKey(mutInfo.List), "Golden", 1, true) then
 									mp.Reflectance = 0.18
 								end
 							end
@@ -1594,6 +1600,27 @@ task.spawn(function()
 						ol.OutlineTransparency = 0
 						ol.DepthMode = Enum.HighlightDepthMode.Occluded
 						ol.Parent = m
+						if mutInfo.Count >= 3 then
+							-- ALL THREE: crazy: a rainbow glow that cycles colours, and a storm of sparkles
+							ol.FillTransparency = 0.82
+							m:SetAttribute("Crazy", true)
+							for _, d in ipairs(m.PrimaryPart:GetChildren()) do
+								if d:IsA("ParticleEmitter") then
+									d.Rate *= 2.5
+								end
+							end
+							local burst = sp:Clone()
+							burst.Color = ColorSequence.new({
+								ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+								ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
+								ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 255)),
+								ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 90, 255)),
+							})
+							burst.Rate = 18
+							burst.Speed = NumberRange.new(3, 6)
+							burst.Size = NumberSequence.new(0.9, 0)
+							burst.Parent = m.PrimaryPart
+						end
 					end
 				end
 				m.Parent = holder
@@ -1651,6 +1678,7 @@ task.spawn(function()
 					),
 					Seed = rng:NextNumber(0, 10),
 					Rainbow = rainbowParts,
+					Crazy = m:GetAttribute("Crazy") and m:FindFirstChild("StackGlow") or nil,
 					Kind = def.Kind,
 					NextBubble = os.clock() + rng:NextNumber(4, 14),
 					NextAct = os.clock() + rng:NextNumber(3, 9),
@@ -2369,6 +2397,10 @@ task.spawn(function()
 		end
 		table.insert(parts, p.Model.PrimaryPart)
 		table.insert(cfs, rootCF)
+		if p.Crazy then -- all three mutations: the glow cycles through the rainbow
+			local c = Color3.fromHSV((now * 0.6) % 1, 0.9, 1)
+			p.Crazy.OutlineColor, p.Crazy.FillColor = c, c
+		end
 		if p.Rainbow and math.floor(now * 20) % 3 == 0 then
 			for i, part in ipairs(p.Rainbow) do
 				part.Color = Color3.fromHSV((now * 0.25 + i * 0.04) % 1, 0.55, 1)

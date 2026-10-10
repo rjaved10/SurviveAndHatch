@@ -11,6 +11,7 @@ local CollectionService = game:GetService("CollectionService")
 local SoundService = game:GetService("SoundService")
 
 local player = Players.LocalPlayer
+local hubIsQuiet -- (defined with the music below)
 local flungUntil = 0 -- set while a disaster flings you back to the safe zone
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
@@ -1058,7 +1059,11 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		if root and hum then
 			local start, land, dur = root.Position, a, b or 2
 			flungUntil = os.clock() + dur + 0.5 -- no stage sounds flipping by while you fly home
-			SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }) -- straight to the hub's music
+			if hubIsQuiet() then
+				SoundFX.Music(nil, 1)
+			else
+				SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }) -- straight to the hub's music
+			end
 			local peak = math.clamp((land - start).Magnitude * 0.3, 25, 90)
 			local t0 = os.clock()
 			hum.PlatformStand = true
@@ -1248,6 +1253,16 @@ end)
 -- Music follows the game phase
 -- =====================================================================
 -- hub = happy, each stage = its own track, a disaster chasing you = chase music
+-- the hub goes quiet from late dusk (when the crickets start) until morning
+hubIsQuiet = function()
+	if GameState:GetAttribute("Night") == true then
+		return true
+	end
+	local server = workspace:GetServerTimeNow()
+	local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
+	local left = (GameState:GetAttribute("DayEnds") or server) - server
+	return left / dayLen < 0.03
+end
 local function updateMusic()
 	if os.clock() < flungUntil then
 		return -- being flung home over the stages: keep what's playing until you land
@@ -1262,8 +1277,10 @@ local function updateMusic()
 		local st = Config.StageAt(root.Position.Z)
 		local key = st and ("Music" .. st.Key)
 		SoundFX.Music((key and Config.Sounds[key]) and key or "StageMusic")
+	elseif hubIsQuiet() then
+		SoundFX.Music(nil, 3) -- night at the hub: the music fades out, only the crickets
 	else
-		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" })
+		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }, 4) -- morning: fades back in
 	end
 end
 player:GetAttributeChangedSignal("Chased"):Connect(updateMusic)

@@ -517,6 +517,7 @@ local function updateTag(plr)
 	local _, rank = Config.RankFor(d.XP)
 	rankL.Text = "[" .. rank.Name .. "]"
 	rankL.TextColor3 = rank.Color
+	rankL.Visible = false -- owner: no rank line over heads (ranks still work in the menu)
 	local bits = {}
 	if hasPass(plr, "VIP") then
 		table.insert(bits, "💎 VIP")

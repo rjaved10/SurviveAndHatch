@@ -2440,44 +2440,6 @@ end)
 
 -- =====================================================================
 -- =====================================================================
--- Day / night follows the SERVER clock: the sun sets as the night timer
--- runs out, it's dark while the eggs reset, then morning again.
--- =====================================================================
-task.spawn(function()
-	local Lighting = game:GetService("Lighting")
-	local wasNight = false
-	while true do
-		local now = workspace:GetServerTimeNow()
-		local night = GameState:GetAttribute("Night") == true
-		local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
-		local left = (GameState:GetAttribute("DayEnds") or now) - now
-		local goal
-		if night then
-			goal = {
-				ClockTime = 0.5,
-				Brightness = 1.2,
-				OutdoorAmbient = Color3.fromRGB(120, 125, 170),
-				Ambient = Color3.fromRGB(90, 90, 130),
-			}
-		else
-			local p = math.clamp(1 - left / dayLen, 0, 1) -- 0 morning .. 1 sunset
-			goal = {
-				ClockTime = 7.5 + p * 10.5,
-				Brightness = 3 - math.max(0, p - 0.85) * 6,
-				OutdoorAmbient = Color3.fromRGB(165, 165, 172),
-				Ambient = Color3.fromRGB(95, 95, 105),
-			}
-		end
-		if wasNight and not night then
-			Lighting.ClockTime = 6.5 -- sunrise: jump the clock forward instead of spinning backwards
-		end
-		wasNight = night
-		TweenService:Create(Lighting, TweenInfo.new(1, Enum.EasingStyle.Linear), goal):Play()
-		task.wait(1)
-	end
-end)
-
--- =====================================================================
 -- SLEEPING GUARDIANS BREATHE: a deep, quiet beast breath every few seconds from each sleeping guardian
 -- (3D: you only hear it close by; stops the moment it wakes)
 -- =====================================================================
@@ -2500,11 +2462,11 @@ task.spawn(function()
 		s.PlaybackRegion = NumberRange.new(0, 12)
 		s.LoopRegion = NumberRange.new(0, 12)
 		s.Looped = true
-		s.Volume = 0.9
+		s.Volume = 2
 		s.PlaybackSpeed = 0.78 + math.random() * 0.06 -- deeper = bigger guardian, each a bit different
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.RollOffMinDistance = 16
-		s.RollOffMaxDistance = 110
+		s.RollOffMinDistance = 26
+		s.RollOffMaxDistance = 150
 		s.Parent = root
 		breaths[g] = s
 		local function upd()
@@ -2689,70 +2651,173 @@ do
 end
 
 -- =====================================================================
--- STAGE ATMOSPHERE: the Volcano turns the air red (fades in / out as you cross the border)
+-- SKY: day -> golden hour -> sunset (orange, pink, purple) -> night (deep blue) -> sunrise, following the
+-- SERVER clock (everyone sees the same sky), plus the stage looks (Volcano red, Storm grey) on top.
+-- One Atmosphere + one colour grade drive it all, so the two never fight.
 -- =====================================================================
 do
 	local Lighting = game:GetService("Lighting")
-	local atm = Instance.new("Atmosphere")
-	atm.Name = "StageAtmosphere"
-	atm.Density, atm.Offset, atm.Haze, atm.Glare = 0, 0, 0, 0
-	atm.Parent = Lighting
-	local tint = Instance.new("ColorCorrectionEffect")
-	tint.Name = "StageTint"
-	tint.Parent = Lighting
-	local LOOK = {
-		Volcano = {
-			Atm = {
-				Density = 0.55,
-				Offset = 0.6,
-				Haze = 3.2,
-				Glare = 0.5,
-				Color = Color3.fromRGB(255, 80, 50),
-				Decay = Color3.fromRGB(170, 30, 15),
-			},
-			Tint = { TintColor = Color3.fromRGB(255, 190, 170), Saturation = 0.08 },
-		},
-	}
-	LOOK.Storm = {
-		Atm = {
-			Density = 0.6,
-			Offset = 0.7,
-			Haze = 3.5,
-			Glare = 0,
-			Color = Color3.fromRGB(90, 98, 118),
-			Decay = Color3.fromRGB(40, 44, 58),
-		},
-		Tint = { TintColor = Color3.fromRGB(175, 185, 210), Saturation = -0.3, Brightness = -0.05 },
-	}
-	local NONE = {
-		Atm = {
-			Density = 0,
-			Offset = 0,
-			Haze = 0,
-			Glare = 0,
-			Color = Color3.fromRGB(199, 199, 199),
-			Decay = Color3.fromRGB(106, 112, 125),
-		},
-		Tint = { TintColor = Color3.new(1, 1, 1), Saturation = 0, Brightness = 0 },
-	}
-	local shown = nil
-	task.spawn(function()
-		while true do
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
-			local key = st and LOOK[st.Key] and st.Key or nil
-			if os.clock() < flungUntil then
-				key = nil
-			end
-			if key ~= shown then
-				shown = key
-				local look = key and LOOK[key] or NONE
-				local info = TweenInfo.new(1.6, Enum.EasingStyle.Sine)
-				TweenService:Create(atm, info, look.Atm):Play()
-				TweenService:Create(tint, info, look.Tint):Play()
-			end
-			task.wait(0.25)
+	for _, old in ipairs(Lighting:GetChildren()) do
+		if old:IsA("Atmosphere") then
+			old:Destroy() -- one atmosphere only (Roblox uses just one)
 		end
+	end
+	local atm = Instance.new("Atmosphere")
+	atm.Name = "SkyAtmosphere"
+	atm.Parent = Lighting
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "SkyGrade"
+	grade.Parent = Lighting
+	local C = Color3.fromRGB
+	-- keyframes along the day (p: 0 = morning, 1 = the night timer runs out)
+	local KEYS = {
+		{
+			p = 0,
+			Clock = 6.6,
+			Bright = 2.2,
+			Top = C(255, 200, 150),
+			Out = C(175, 160, 170),
+			Atm = { 0.3, 0.1, 1.6, 1.2, C(255, 205, 170), C(240, 150, 120) },
+			Tint = C(255, 238, 225),
+		},
+		{
+			p = 0.08,
+			Clock = 8.5,
+			Bright = 3,
+			Top = C(255, 245, 230),
+			Out = C(165, 165, 172),
+			Atm = { 0.28, 0, 0.6, 0, C(205, 220, 240), C(110, 150, 200) },
+			Tint = C(255, 255, 255),
+		},
+		{
+			p = 0.68,
+			Clock = 15.8,
+			Bright = 3,
+			Top = C(255, 245, 230),
+			Out = C(165, 165, 172),
+			Atm = { 0.28, 0, 0.6, 0, C(205, 220, 240), C(110, 150, 200) },
+			Tint = C(255, 255, 255),
+		},
+		{ -- golden hour
+			p = 0.8,
+			Clock = 16.5,
+			Bright = 2.9,
+			Top = C(255, 196, 110),
+			Out = C(190, 160, 135),
+			Atm = { 0.33, 0.1, 1.6, 1.6, C(255, 205, 140), C(235, 130, 70) },
+			Tint = C(255, 236, 205),
+		},
+		{ -- sunset: orange into pink
+			p = 0.92,
+			Clock = 17.15,
+			Bright = 2.6,
+			Top = C(255, 150, 110),
+			Out = C(195, 140, 150),
+			Atm = { 0.38, 0.2, 2.6, 3, C(255, 150, 120), C(215, 70, 120) },
+			Tint = C(255, 210, 210),
+		},
+		{ -- dusk: purple
+			p = 1,
+			Clock = 17.75,
+			Bright = 2,
+			Top = C(190, 110, 200),
+			Out = C(120, 95, 150),
+			Atm = { 0.4, 0.25, 2.4, 1.5, C(170, 120, 200), C(90, 50, 140) },
+			Tint = C(225, 205, 245),
+		},
+	}
+	local NIGHT = {
+		Clock = 20.6,
+		Bright = 1,
+		Top = C(120, 140, 220),
+		Out = C(85, 95, 150),
+		Atm = { 0.42, 0.2, 1.4, 0, C(70, 80, 130), C(25, 30, 70) },
+		Tint = C(185, 195, 255),
+	}
+	local function lerpKey(a, b, t)
+		local function L(x, y)
+			return typeof(x) == "Color3" and x:Lerp(y, t) or x + (y - x) * t
+		end
+		local atmL = {}
+		for i = 1, 6 do
+			atmL[i] = L(a.Atm[i], b.Atm[i])
+		end
+		return {
+			Clock = L(a.Clock, b.Clock),
+			Bright = L(a.Bright, b.Bright),
+			Top = L(a.Top, b.Top),
+			Out = L(a.Out, b.Out),
+			Atm = atmL,
+			Tint = L(a.Tint, b.Tint),
+		}
+	end
+	local function dayLook(p)
+		for i = 1, #KEYS - 1 do
+			local a, b = KEYS[i], KEYS[i + 1]
+			if p <= b.p then
+				return lerpKey(a, b, math.clamp((p - a.p) / (b.p - a.p), 0, 1))
+			end
+		end
+		return KEYS[#KEYS]
+	end
+	-- the stage looks sit on top of whatever the sky is doing
+	local STAGE = {
+		Volcano = { Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) }, Tint = C(255, 190, 170), Sat = 0.08 },
+		Storm = { Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) }, Tint = C(175, 185, 210), Sat = -0.3 },
+	}
+	local stageMix, wasNight, nightMix = {}, false, 0
+	local last = os.clock()
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		local dt = math.min(now - last, 0.1)
+		last = now
+		local server = workspace:GetServerTimeNow()
+		local night = GameState:GetAttribute("Night") == true
+		local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
+		local left = (GameState:GetAttribute("DayEnds") or server) - server
+		local p = math.clamp(1 - left / dayLen, 0, 1)
+		if wasNight and not night then
+			Lighting.ClockTime = 6.6 -- sunrise: jump the clock forward instead of spinning backwards
+		end
+		wasNight = night
+		-- night fades in / out over ~2 seconds
+		nightMix = math.clamp(nightMix + (night and dt or -dt) / 2, 0, 1)
+		local look = lerpKey(dayLook(night and 1 or p), NIGHT, nightMix)
+		-- which stage you're in (fades over ~1.5 s)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+		local key = st and STAGE[st.Key] and st.Key or nil
+		if now < flungUntil then
+			key = nil
+		end
+		for k in pairs(STAGE) do
+			stageMix[k] = math.clamp((stageMix[k] or 0) + (k == key and dt or -dt) / 1.5, 0, 1)
+		end
+		local atmV, tint, sat = look.Atm, look.Tint, 0
+		for k, s in pairs(STAGE) do
+			local m = stageMix[k]
+			if m > 0 then
+				local mixed = {}
+				for i = 1, 6 do
+					local x, y = atmV[i], s.Atm[i]
+					mixed[i] = typeof(x) == "Color3" and x:Lerp(y, m) or x + (y - x) * m
+				end
+				atmV, tint, sat = mixed, tint:Lerp(s.Tint, m), sat + s.Sat * m
+			end
+		end
+		-- smooth: ease the clock toward its target so it never jumps
+		local clock = Lighting.ClockTime
+		local d = look.Clock - clock
+		if math.abs(d) > 12 then
+			d -= math.sign(d) * 24
+		end
+		Lighting.ClockTime = (clock + d * math.min(1, dt * 2)) % 24
+		Lighting.Brightness = look.Bright
+		Lighting.ColorShift_Top = look.Top
+		Lighting.OutdoorAmbient = look.Out
+		atm.Density, atm.Offset, atm.Haze, atm.Glare, atm.Color, atm.Decay =
+			atmV[1], atmV[2], atmV[3], atmV[4], atmV[5], atmV[6]
+		grade.TintColor, grade.Saturation = tint, sat
 	end)
 end
 

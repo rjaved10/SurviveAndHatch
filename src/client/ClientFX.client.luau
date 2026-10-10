@@ -298,6 +298,12 @@ end
 player:GetAttributeChangedSignal("CaughtAt"):Connect(function()
 	hush(3)
 end)
+-- survived (the chase ended: you made it back to the safe zone): the disaster's sounds stop too
+player:GetAttributeChangedSignal("Chased"):Connect(function()
+	if player:GetAttribute("Chased") ~= true then
+		hush(3)
+	end
+end)
 local function watchDeath(char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum then

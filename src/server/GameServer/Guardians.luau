@@ -955,7 +955,17 @@ return function(Ctx)
 								end
 								if d.Key == "Storm" and now > (d.NextFlash or 0) then
 									d.NextFlash = now + math.random(15, 30) / 10
-									FxEvent:FireAllClients("Sound", "Thunder")
+									-- only for players near this disaster (not the whole server / the safe zone)
+									for _, other in ipairs(Players:GetPlayers()) do
+										local orr = rootOf(other)
+										if
+											orr
+											and (orr.Position - d.Pos).Magnitude < 140
+											and orr.Position.Z < Config.SafeZoneZ
+										then
+											FxEvent:FireClient(other, "Sound", "Thunder")
+										end
+									end
 								end
 							end
 							-- touch = caught: flung back, egg dropped

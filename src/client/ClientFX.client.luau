@@ -276,6 +276,40 @@ local function stopAmbience()
 	setWeather("None")
 	SoundFX.StopAllLoops()
 end
+-- caught / dead: cut every disaster sound right away, and ignore new disaster sounds for a moment
+local quietUntil = 0
+local DISASTER_SFX = {
+	Thunder = true,
+	Rumble = true,
+	Crumble = true,
+	Tornado = true,
+	Wind = true,
+	Rain = true,
+	Fire = true,
+	Water = true,
+	Void = true,
+	Explosion = true,
+	Splash = true,
+}
+local function hush(seconds)
+	quietUntil = os.clock() + seconds
+	SoundFX.StopAllLoops()
+end
+player:GetAttributeChangedSignal("CaughtAt"):Connect(function()
+	hush(3)
+end)
+local function watchDeath(char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if hum then
+		hum.Died:Connect(function()
+			hush(4)
+		end)
+	end
+end
+player.CharacterAdded:Connect(watchDeath)
+if player.Character then
+	task.spawn(watchDeath, player.Character)
+end
 player:GetAttributeChangedSignal("Match"):Connect(function()
 	if not player:GetAttribute("Match") then
 		stopAmbience()
@@ -923,6 +957,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 		flash.BackgroundTransparency = 0.35
 		TweenService:Create(flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
 	elseif kind == "Sound" then
+		if DISASTER_SFX[a] and os.clock() < quietUntil then
+			return
+		end
 		if AMBIENT[a] then
 			-- a distant-sounding clue: fade in, then fade out
 			local snd = SoundFX.Loop(a)

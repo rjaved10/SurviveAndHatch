@@ -2462,11 +2462,11 @@ task.spawn(function()
 		s.PlaybackRegion = NumberRange.new(0, 12)
 		s.LoopRegion = NumberRange.new(0, 12)
 		s.Looped = true
-		s.Volume = 2
+		s.Volume = 4.5
 		s.PlaybackSpeed = 0.78 + math.random() * 0.06 -- deeper = bigger guardian, each a bit different
-		s.RollOffMode = Enum.RollOffMode.InverseTapered
-		s.RollOffMinDistance = 26
-		s.RollOffMaxDistance = 150
+		s.RollOffMode = Enum.RollOffMode.LinearSquare -- stays loud across the whole egg area, then fades
+		s.RollOffMinDistance = 40
+		s.RollOffMaxDistance = 160
 		s.Parent = root
 		breaths[g] = s
 		local function upd()

@@ -2455,6 +2455,66 @@ task.spawn(function()
 end)
 
 -- =====================================================================
+-- SNORING GUARDIANS: a looping 3D snore from every guardian while it's asleep (stops when it wakes)
+-- =====================================================================
+task.spawn(function()
+	local stages = workspace:WaitForChild("Stages", 30)
+	if not stages then
+		return
+	end
+	local snores = {}
+	local function attach(g)
+		local root = g.PrimaryPart or g:FindFirstChild("Root")
+		if not root or snores[g] then
+			return
+		end
+		local s = Instance.new("Sound")
+		s.Name = "Snore"
+		s.SoundId = "rbxassetid://72969831580223" -- Cartoon snoring
+		s.Looped = true
+		s.Volume = 0.7
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = 12
+		s.RollOffMaxDistance = 90
+		s.PlaybackSpeed = 0.9 + math.random() * 0.2 -- each guardian snores a little differently
+		s.Parent = root
+		snores[g] = s
+		local function upd()
+			local asleep = g:GetAttribute("Asleep") ~= false
+			if asleep and SoundFX.SfxOn then
+				if not s.IsPlaying then
+					s.TimePosition = math.random() * 4
+					s:Play()
+				end
+			else
+				s:Stop()
+			end
+		end
+		g:GetAttributeChangedSignal("Asleep"):Connect(upd)
+		upd()
+	end
+	while true do
+		for _, sf in ipairs(stages:GetChildren()) do
+			local g = sf:FindFirstChild("Guardian")
+			if g and g:IsA("Model") then
+				attach(g)
+			end
+		end
+		-- the sound setting can be switched off any time
+		for g, s in pairs(snores) do
+			if not g.Parent then
+				snores[g] = nil
+			elseif not SoundFX.SfxOn and s.IsPlaying then
+				s:Stop()
+			elseif SoundFX.SfxOn and not s.IsPlaying and g:GetAttribute("Asleep") ~= false then
+				s:Play()
+			end
+		end
+		task.wait(2)
+	end
+end)
+
+-- =====================================================================
 -- SLEEPING GUARDIANS: blue "Z z z" float up from every guardian that's asleep
 -- =====================================================================
 task.spawn(function()

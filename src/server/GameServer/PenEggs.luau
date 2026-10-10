@@ -159,7 +159,18 @@ return function(Ctx)
 		tp.MaxActivationDistance = 9
 		tp.RequiresLineOfSight = false
 		tp.UIOffset = Vector2.new(0, 70)
-		tp.Enabled = not e.Tended
+		-- (no tending during the tutorial: it comes back once the tutorial is done)
+		local function tutoring()
+			local t = plr:GetAttribute("Tutorial")
+			return type(t) == "number" and t < 99
+		end
+		tp.Enabled = not e.Tended and not tutoring()
+		local tutConn = plr:GetAttributeChangedSignal("Tutorial"):Connect(function()
+			tp.Enabled = not e.Tended and not tutoring()
+		end)
+		m.Destroying:Connect(function()
+			tutConn:Disconnect()
+		end)
 		tp.Parent = anchor
 		local tendL =
 			label(bb, "💧 Tended", UDim2.new(1, 0, 0.3, 0), UDim2.fromScale(0, -0.32), Color3.fromRGB(120, 200, 255))
@@ -430,7 +441,7 @@ return function(Ctx)
 							.. " KG.",
 						"legendary"
 					)
-				elseif missed > 0 then
+				elseif missed > 0 and (tonumber(d.Tutorial) or 99) >= 99 then
 					notify(plr, "💧 Tend your pen eggs during the day so they grow at night!", "hint")
 				end
 			end

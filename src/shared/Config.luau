@@ -1352,13 +1352,13 @@ Config.Sounds = {
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
 	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
 	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages
-	-- each stage has its own track (ClientFX picks it from the stage you're standing in)
-	MusicMeadow = { Id = "rbxassetid://1835834025", Volume = 0.25 }, -- Happy Whistle (APM)
-	MusicDesert = { Id = "rbxassetid://109579195200347", Volume = 0.25 }, -- Ancient Egypt
-	MusicFrozen = { Id = "rbxassetid://109284292116506", Volume = 0.25 }, -- Penguin Parade at Asahiyama
-	MusicVolcano = { Id = "rbxassetid://140155527583981", Volume = 0.25 }, -- Oxygen Deprivation (Dark Ethnic Groove)
-	MusicStorm = { Id = "rbxassetid://1843866957", Volume = 0.3 }, -- Tension Repeat Drones 23 (APM)
-	MusicCosmic = { Id = "rbxassetid://1844422181", Volume = 0.25 }, -- Electronic Fields (APM)
+	-- each stage has its own AMBIENT SOUND instead of music (ClientFX picks it from the stage you're in)
+	MusicMeadow = { Id = "rbxassetid://91349582274593", Volume = 0.45 }, -- birds chirping
+	MusicDesert = { Id = "rbxassetid://81404060588532", Volume = 0.35 }, -- howling desert wind
+	MusicFrozen = { Id = "rbxassetid://4175285709", Volume = 0.4 }, -- blizzard
+	MusicVolcano = { Id = "rbxassetid://9112823563", Volume = 0.45 }, -- lava rumble (ProSoundEffects)
+	MusicStorm = { Id = "rbxassetid://138155969768405", Volume = 0.45 }, -- thunder & rain
+	MusicCosmic = { Id = "rbxassetid://9112795463", Volume = 0.4 }, -- deep space hum (ProSoundEffects)
 	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
 	RoundMusic = { Id = "rbxassetid://1841012392", Volume = 0.3 }, -- Dramatic Drone 3
 }

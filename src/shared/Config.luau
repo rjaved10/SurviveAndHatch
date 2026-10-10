@@ -1354,7 +1354,8 @@ Config.Sounds = {
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
 	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)
 	Reveal = { Id = "rbxassetid://1839881844", Volume = 0.6 }, -- Spinning Around (b)
-	RevealRare = { Id = "rbxassetid://9045698513", Volume = 0.6 }, -- Born To Be Great
+	RevealRare = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (was Born To Be Great - owner: too harsh)
+	Reward = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (CoreKit): claims / gifts
 	Error = { Id = "rbxasset://sounds/ouch.ogg", Volume = 0.3 },
 	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1 },
 	Thunder = { Id = "rbxassetid://9116282646", Volume = 1 }, -- Lightning Strike Sharp Hissing Crack 3

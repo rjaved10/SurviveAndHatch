@@ -484,14 +484,14 @@ rescale()
 -- Toast notifications (right side)
 -- =====================================================================
 local toastHolder = new("Frame", {
-	Size = UDim2.fromOffset(440, 300),
+	Size = UDim2.fromOffset(700, 300),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 92),
+	Position = UDim2.new(0.5, 0, 0, 200),
 	BackgroundTransparency = 1,
 	Parent = gui,
 }, {
 	new("UIListLayout", {
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 4),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -507,63 +507,40 @@ local KIND = {
 	mythic = { Color3.fromRGB(255, 140, 240), "gem", Color3.fromRGB(230, 70, 220) },
 }
 local toastN = 0
+-- notifications (new look, like the announcements): bold text with a thick black outline, no card,
+-- coloured by kind, they pop in under the top of the screen and fade out
+local TOAST_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
 local function toast(msg, kind)
 	local k = KIND[kind] or KIND.info
 	toastN += 1
-	local f = new("Frame", {
-		Size = UDim2.fromOffset(420, 52),
-		BackgroundColor3 = Color3.fromRGB(33, 38, 70),
+	local l = new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		FontFace = TOAST_FONT,
+		TextSize = 26,
+		TextWrapped = true,
+		TextColor3 = k[1],
+		Text = tostring(msg),
 		LayoutOrder = toastN,
 		Parent = toastHolder,
-	}, { corner(14), stroke(INK, 3), grad(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 200, 215), 90) })
-	-- glowing icon on the left
-	new("Frame", {
-		Size = UDim2.fromOffset(44, 44),
-		Position = UDim2.fromOffset(6, 4),
-		BackgroundColor3 = k[3],
-		BackgroundTransparency = 0.55,
-		Parent = f,
-	}, { corner(10) })
-	icon(k[2], { Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(10, 8), Parent = f })
-	label({
-		Size = UDim2.new(1, -110, 1, -16),
-		Position = UDim2.fromOffset(60, 8),
-		Text = msg,
-		TextColor3 = k[1],
-		Font = BODY,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = f,
-	}, { new("UIStroke", { Color = INK, Thickness = 2 }) })
-	local sc = new("UIScale", { Scale = 0.6, Parent = f })
-	local gone = false
-	local function close()
-		if gone then
+	})
+	local st = new("UIStroke", { Color = INK, Thickness = 3, Parent = l })
+	local sc = new("UIScale", { Scale = 0.6, Parent = l })
+	TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(3.6, function()
+		if not l.Parent then
 			return
 		end
-		gone = true
-		TweenService:Create(sc, TweenInfo.new(0.2), { Scale = 0 }):Play()
-		task.delay(0.22, function()
-			f:Destroy()
-		end)
-	end
-	local x = new("TextButton", {
-		Size = UDim2.fromOffset(30, 30),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		BackgroundColor3 = RED,
-		Text = "X",
-		Font = TITLE,
-		TextScaled = true,
-		TextColor3 = WHITE,
-		AutoButtonColor = true,
-		Parent = f,
-	}, { corner(8), stroke(INK, 2.5), pad(4) })
-	x.Activated:Connect(close)
-	TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(4.5, close)
+		local ti = TweenInfo.new(0.5)
+		TweenService:Create(l, ti, { TextTransparency = 1 }):Play()
+		TweenService:Create(st, ti, { Transparency = 1 }):Play()
+		task.wait(0.5)
+		l:Destroy()
+	end)
 	local kids = {}
 	for _, c in ipairs(toastHolder:GetChildren()) do
-		if c:IsA("Frame") then
+		if c:IsA("TextLabel") then
 			table.insert(kids, c)
 		end
 	end
@@ -1966,8 +1943,7 @@ end)();
 			end
 			local ok, msg = ClaimFn:InvokeServer()
 			if ok then
-				SoundFX.Play("RevealRare")
-				toast("🎁 +" .. F(Config.FreeGift.Speed) .. " Speed!", "good")
+				SoundFX.Play("Reward")
 			elseif msg then
 				toast(msg, "warn")
 			end

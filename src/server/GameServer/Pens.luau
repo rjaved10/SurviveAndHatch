@@ -184,7 +184,7 @@ return function(Ctx)
 		local board = part(
 			"UpgradeBoard",
 			Vector3.new(8, 4.6, 0.8),
-			CFrame.new(signX, 3.4, zFront - 1.1) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-10), 0, 0),
+			CFrame.new(signX, 3.4, zFront - 1.1) * CFrame.Angles(0, math.pi, 0), -- upright (owner: was tilted back 10 deg)
 			SIGN,
 			f
 		)
@@ -572,7 +572,7 @@ return function(Ctx)
 		Ctx.questProgress(plr, "Collect", bank)
 		API.showBank(pen)
 		Ctx.sync(plr)
-		notify(plr, "+$" .. Format(bank) .. " collected from your pets!", "coins")
+		notify(plr, "+$" .. Format(bank) .. " collected from your pets!", "coins") -- (plays the coin sound once)
 	end
 	local function onPad(pen)
 		local padPart = pen.CollectPad

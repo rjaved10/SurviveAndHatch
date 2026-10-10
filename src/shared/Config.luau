@@ -1346,7 +1346,7 @@ Config.Sounds = {
 	ClickOld = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.6 },
 	WindowOpen = { Id = "rbxassetid://135869563808171", Volume = 0.5 }, -- UI Popup (UI v3)
 	Hover = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.15, Speed = 1.6 },
-	Coins = { Id = "rbxassetid://9040476898", Volume = 0.5 }, -- Early Bird - Hit1 (APM)
+	Coins = { Id = "rbxassetid://5314631765", Volume = 0.5 }, -- Coins Sound SFX (was Early Bird Hit1 - owner: bad)
 	Survive = { Id = "rbxassetid://1840076509", Volume = 0.6 }, -- Through the Roof (sting)
 	Death = { Id = "rbxasset://sounds/oof.ogg", Volume = 0.7 },
 	Announce = { Id = "rbxassetid://9047101692", Volume = 0.6 }, -- Bring The Heat Sting 2

@@ -28,7 +28,15 @@ local function faceParts(parent, mood, c, zf, w, light)
 		cn.Parent = p
 		p.Parent = parent
 	end
-	if mood == "sleep" then
+	if mood == "notice" then
+		-- shocked: big round white eyes with tiny pupils, raised brows, a small open "o" mouth
+		for _, s in ipairs({ -1, 1 }) do
+			bar(s * dx, 0, e * 1.15, e * 1.25, 0, WHITE)
+			bar(s * dx, -e * 0.05, e * 0.3, e * 0.3, 0, BLACK)
+			bar(s * dx, e * 1.0, e * 1.0, e * 0.22, s * -12, ink)
+		end
+		bar(0, -e * 1.25, e * 0.55, e * 0.65, 0, ink)
+	elseif mood == "sleep" then
 		for _, s in ipairs({ -1, 1 }) do
 			bar(s * dx - e * 0.22, 0, e * 0.55, e * 0.16, -18, ink)
 			bar(s * dx + e * 0.22, 0, e * 0.55, e * 0.16, 18, ink)
@@ -85,9 +93,9 @@ for stage, c in pairs(CFG) do
 	local fy = c.faceY * c.H
 	local zf = c.faceFront * c.H + 0.12
 	local w = c.faceW * c.H
-	for _, mood in ipairs({ "sleep", "awake" }) do
+	for _, mood in ipairs({ "sleep", "notice", "awake" }) do
 		local sub = Instance.new("Model")
-		sub.Name = mood == "sleep" and "Sleep" or "Awake"
+		sub.Name = mood == "sleep" and "Sleep" or mood == "notice" and "Notice" or "Awake"
 		local b = mesh:Clone()
 		b.Parent = sub
 		faceParts(sub, mood, Vector3.new(0, fy, 0), zf, w, c.light)

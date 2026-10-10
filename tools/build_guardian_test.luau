@@ -55,7 +55,12 @@ end
 local head = part("Head", Vector3.new(6, 4.6, 5.4), CFrame.new(0, 11.9, -0.2), G3)
 part("Grass", Vector3.new(4, 0.8, 3.6), CFrame.new(0, 14.6, -0.2), Color3.fromRGB(80, 200, 60))
 for i, x in ipairs({ -1.2, 0, 1.3 }) do
-	part("Blade", Vector3.new(0.6, 1.2 + i * 0.2, 0.6), CFrame.new(x, 15.4, -0.4 + i * 0.2), Color3.fromRGB(100, 220, 70))
+	part(
+		"Blade",
+		Vector3.new(0.6, 1.2 + i * 0.2, 0.6),
+		CFrame.new(x, 15.4, -0.4 + i * 0.2),
+		Color3.fromRGB(100, 220, 70)
+	)
 end
 -- the FACE: its own thin part on the front of the head, with a SurfaceGui (swappable expressions)
 local face = Instance.new("Part")

@@ -250,13 +250,20 @@ return function(Ctx)
 		return list
 	end
 
-	local function showFace(e, awake)
+	-- which face shows: asleep, "notice" (shocked, only if the template has a Notice model) or awake (angry)
+	local function showFace(e, awake, notice)
 		e.Awake = awake
-		for _, x in ipairs(e.SleepParts) do
-			x.Part.Transparency = awake and 1 or x.Tr
+		e.Notice = notice and e.NoticeParts ~= nil or nil
+		local show = e.Notice and e.NoticeParts or (awake and e.AwakeParts or e.SleepParts)
+		for _, list in ipairs({ e.SleepParts, e.AwakeParts, e.NoticeParts or {} }) do
+			if list ~= show then
+				for _, x in ipairs(list) do
+					x.Part.Transparency = 1
+				end
+			end
 		end
-		for _, x in ipairs(e.AwakeParts) do
-			x.Part.Transparency = awake and x.Tr or 1
+		for _, x in ipairs(show) do
+			x.Part.Transparency = x.Tr
 		end
 		e.Model:SetAttribute("Asleep", not awake)
 	end
@@ -275,7 +282,7 @@ return function(Ctx)
 			* CFrame.Angles(0, yaw, 0)
 			* (rot or CFrame.identity)
 		e.Root.CFrame = rootCF
-		local list = e.Awake and e.AwakeParts or e.SleepParts
+		local list = (e.Notice and e.NoticeParts) or (e.Awake and e.AwakeParts or e.SleepParts)
 		local now = os.clock()
 		local dtp = math.clamp(now - (e.LastPlace or now), 0, 0.1)
 		e.LastPlace = now
@@ -327,6 +334,8 @@ return function(Ctx)
 		if sleepM and awakeM then
 			e.SleepParts = collect(e, sleepM)
 			e.AwakeParts = collect(e, awakeM)
+			local noticeM = m:FindFirstChild("Notice")
+			e.NoticeParts = noticeM and collect(e, noticeM) or nil
 		else
 			e.SleepParts = collect(e, m)
 			e.AwakeParts = e.SleepParts
@@ -671,7 +680,7 @@ return function(Ctx)
 					if not noticed then
 						noticed = true
 						poof(g)
-						showFace(g, true)
+						showFace(g, true, true)
 						FxEvent:FireAllClients("Sound", "Announce")
 						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE + 0.4)
 					end
@@ -681,6 +690,9 @@ return function(Ctx)
 					local bob = math.abs(math.sin((t - STIR) * 9)) * 0.25 * (1 - k)
 					place(g, g.Home, f2, (G_FLOAT[g.Key] or 0) + bob, lowSy, lowSxz, CFrame.identity)
 				else
+					if g.Notice then
+						showFace(g, true) -- getting up: the shock turns to anger
+					end
 					local k = (t - STIR - NOTICE) / (wake - STIR - NOTICE)
 					local e = 1 - (1 - k) ^ 3
 					local over = math.sin(k * math.pi) * 0.08

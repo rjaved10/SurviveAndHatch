@@ -1800,6 +1800,184 @@ end)();
 end)();
 
 -- =====================================================================
+-- FREE GIFT window (the FREE! chest next to the Trails shop): like, favorite, join -> Claim 10,000 Speed
+-- =====================================================================
+(function()
+	local ClaimFn = Remotes:WaitForChild("ClaimFreeGift", 20)
+	local CYAN = Color3.fromRGB(40, 210, 240)
+	local w = makeWindow("Free Gift", "🎁", CYAN, UDim2.fromOffset(820, 600))
+	w.Title.Text = "Free Gift!"
+	local B = w.Body
+	-- the bag of shoes (FLUX art)
+	new("ImageLabel", {
+		Size = UDim2.fromOffset(250, 250),
+		Position = UDim2.fromOffset(20, -6),
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://85116475782872",
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = B,
+	})
+	local function bigText(text, y, h, c1, c2)
+		local t = UIKit.text({
+			Size = UDim2.new(1, -300, 0, h),
+			Position = UDim2.fromOffset(290, y),
+			Text = text,
+			TextColor3 = Color3.new(1, 1, 1),
+			Parent = B,
+		})
+		t:FindFirstChildOfClass("UIStroke").Thickness = 4
+		new("UIGradient", { Color = ColorSequence.new(c1, c2), Rotation = 90, Parent = t })
+		return t
+	end
+	bigText("~ LIMITED TIME! ~", 50, 50, Color3.fromRGB(255, 140, 140), Color3.fromRGB(235, 40, 50))
+	local function commas(n)
+		local t = tostring(math.floor(n))
+		while true do
+			local k
+			t, k = string.gsub(t, "^(-?%d+)(%d%d%d)", "%1,%2")
+			if k == 0 then
+				return t
+			end
+		end
+	end
+	bigText(
+		commas(Config.FreeGift.Speed) .. " SPEED!",
+		106,
+		70,
+		Color3.fromRGB(40, 230, 255),
+		Color3.fromRGB(60, 240, 130)
+	)
+	-- the three steps
+	local CARD_W = 248
+	local function card(i, title)
+		local x = 4 + (i - 1) * (CARD_W + 12)
+		local c = new("Frame", {
+			Size = UDim2.fromOffset(CARD_W, 150),
+			Position = UDim2.fromOffset(x, 244),
+			BackgroundColor3 = Color3.fromRGB(28, 28, 40),
+			BackgroundTransparency = 0.1,
+			Parent = B,
+		}, { UIKit.corner(8), UIKit.border(UIKit.INK, 3) })
+		UIKit.text({
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, 6),
+			Text = i .. ". " .. title,
+			Parent = c,
+		})
+		local inner = new("Frame", {
+			Size = UDim2.new(1, -16, 1, -48),
+			Position = UDim2.fromOffset(8, 40),
+			BackgroundColor3 = Color3.fromRGB(18, 18, 24),
+			ClipsDescendants = true,
+			Parent = c,
+		}, { UIKit.corner(6), UIKit.border(Color3.fromRGB(70, 70, 90), 2) })
+		return inner
+	end
+	local function iconStep(inner, glyph, word, color)
+		UIKit.text({
+			Size = UDim2.fromOffset(70, 70),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 6),
+			Text = glyph,
+			TextColor3 = color,
+			Parent = inner,
+		})
+		UIKit.text({
+			Size = UDim2.new(1, 0, 0, 24),
+			Position = UDim2.new(0, 0, 1, -30),
+			Text = word,
+			Parent = inner,
+		})
+		-- the red arrow pointing at it (reference): a shaft + a two-bar head, drawn from frames
+		local arrow = new("Frame", {
+			Size = UDim2.fromOffset(46, 46),
+			Position = UDim2.new(0.5, -84, 0, 12),
+			BackgroundTransparency = 1,
+			Rotation = -25,
+			Parent = inner,
+		})
+		local RED = Color3.fromRGB(235, 30, 30)
+		new("Frame", {
+			Size = UDim2.fromOffset(38, 7),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.fromScale(0, 0.5),
+			BackgroundColor3 = RED,
+			Parent = arrow,
+		}, { UIKit.corner(3), new("UIStroke", { Color = UIKit.INK, Thickness = 1.5 }) })
+		for _, r in ipairs({ 40, -40 }) do
+			new("Frame", {
+				Size = UDim2.fromOffset(18, 7),
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(0, 44, 0.5, r > 0 and -5 or 5),
+				Rotation = r,
+				BackgroundColor3 = RED,
+				Parent = arrow,
+			}, { UIKit.corner(3), new("UIStroke", { Color = UIKit.INK, Thickness = 1.5 }) })
+		end
+		return arrow
+	end
+	iconStep(card(1, "Like the game!"), "👍", "Like", Color3.new(1, 1, 1))
+	iconStep(card(2, "Favorite the game!"), "⭐", "Favorite", Color3.new(1, 1, 1))
+	local c3 = card(3, "Join the community!")
+	new("ImageLabel", {
+		Size = UDim2.new(1, -8, 0, 52),
+		Position = UDim2.fromOffset(4, 4),
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://106813785937415",
+		ImageRectOffset = Vector2.new(40, 0),
+		ImageRectSize = Vector2.new(560, 155),
+		ScaleType = Enum.ScaleType.Fit,
+		Parent = c3,
+	})
+	local join = new("Frame", {
+		Size = UDim2.new(1, -40, 0, 30),
+		Position = UDim2.new(0, 30, 1, -36),
+		BackgroundColor3 = Color3.fromRGB(51, 95, 255),
+		Parent = c3,
+	}, { UIKit.corner(6) })
+	UIKit.text({
+		Size = UDim2.new(1, -8, 1, -8),
+		Position = UDim2.fromOffset(4, 4),
+		Text = "Join Community",
+		Parent = join,
+	})
+	local a3 = new(
+		"Frame",
+		{ Size = UDim2.fromOffset(30, 30), Position = UDim2.new(0, 2, 1, -36), BackgroundTransparency = 1, Parent = c3 }
+	)
+	UIKit.text({ Size = UDim2.fromScale(1, 1), Text = ">", TextColor3 = Color3.fromRGB(235, 30, 30), Parent = a3 })
+	-- Claim!
+	local claim
+	local function refresh()
+		local done = player:GetAttribute("FreeGiftClaimed") == true
+		claim.Label.Text = done and "Claimed!" or "Claim!"
+		claim.Face.BackgroundColor3 = done and Color3.fromRGB(120, 120, 130) or UIKit.GREEN
+	end
+	claim = UIKit.button({
+		Size = UDim2.fromOffset(340, 68),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -4),
+		Color = UIKit.GREEN,
+		Text = "Claim!",
+		Parent = B,
+		OnClick = function()
+			if player:GetAttribute("FreeGiftClaimed") or not ClaimFn then
+				return
+			end
+			local ok, msg = ClaimFn:InvokeServer()
+			if ok then
+				SoundFX.Play("RevealRare")
+				toast("🎁 +" .. F(Config.FreeGift.Speed) .. " Speed!", "good")
+			elseif msg then
+				toast(msg, "warn")
+			end
+			refresh()
+		end,
+	})
+	player:GetAttributeChangedSignal("FreeGiftClaimed"):Connect(refresh)
+	refresh()
+end)();
+-- =====================================================================
 -- TRAIL BOUTIQUE window (opened at the Trail Boutique counter in town)
 -- =====================================================================
 (function()

@@ -1779,6 +1779,11 @@ Config.BaseWalkSpeed = 16
 -- SLOW MODE (HUD toggle under Index): only offered once your Speed is this high; while it's on,
 -- your walk speed is capped so very fast players can move around precisely
 Config.SlowModeSpeed = 20000
+-- FREE GIFT chest (next to the Trails shop): like + favorite + join the community -> claim once
+Config.FreeGift = {
+	Speed = 10000,
+	GroupId = 759224582, -- Brickbound Interactive (Claim checks the player joined it)
+}
 Config.SlowModeWalk = 30
 Config.MaxWalkSpeed = 100 -- raised from 70 so big eggs on Storm/Cosmic still need more Speed than small ones
 function Config.WalkSpeedFor(speed)

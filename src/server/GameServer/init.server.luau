@@ -187,6 +187,7 @@ local function defaultData()
 		-- v17
 		Speed = Config.StartSpeed or 20,
 		TreadLevel = 1,
+		FreeGiftClaimed = false, -- the free 10K speed chest (claimed once)
 		SpeedTier = 0, -- speed boosts bought: 1 = x2, 2 = x4, 3 = x8 ... (Config.SpeedBoosts)
 		PenEggs = {},
 		NextEggId = 0,
@@ -775,6 +776,7 @@ local function sync(plr)
 	plr:SetAttribute("Cash", math.floor(d.Coins))
 	plr:SetAttribute("Speed", effSpeed(plr))
 	plr:SetAttribute("SpeedMult", speedMult(plr))
+	plr:SetAttribute("FreeGiftClaimed", d.FreeGiftClaimed == true)
 	plr:SetAttribute("SpeedTier", math.floor(tonumber(d.SpeedTier) or 0))
 	plr:SetAttribute("Diamonds", math.floor(d.Diamonds or 0))
 	plr:SetAttribute("Tutorial", d.Tutorial)
@@ -1758,7 +1760,51 @@ do
 	floatLabel(seen(sell), "SELL", Color3.fromRGB(235, 30, 30), 2)
 	floatLabel(seen(trails), "TRAILS SHOP", Color3.fromRGB(250, 210, 20), 2)
 	floatLabel(potion, "POTION SHOP", Color3.fromRGB(190, 120, 255), 1)
+	-- FREE GIFT chest (Hub.ShopModels.FreeChest, built in the place): prompt + big green "FREE!"
+	local chest = visuals and visuals:FindFirstChild("FreeChest")
+	if chest then
+		shopPrompt(chest:FindFirstChild("ChestBody"), "Open", "Free Gift", "Free Gift")
+		floatLabel(chest, "FREE!", Color3.fromRGB(70, 230, 60), 1)
+	end
 end
+
+-- ---------------- FREE GIFT (like + favorite + join the community) ----------------
+-- Roblox can't tell a game whether someone liked or favourited it, so only the community join is checked.
+local ClaimGiftFn = remote("RemoteFunction", "ClaimFreeGift")
+local claimBusy = {}
+ClaimGiftFn.OnServerInvoke = function(plr)
+	local d = Data[plr]
+	if not d or claimBusy[plr] then
+		return false
+	end
+	if d.FreeGiftClaimed then
+		return false, "You already claimed your free gift!"
+	end
+	local gid = Config.FreeGift.GroupId or 0
+	if gid ~= 0 then
+		claimBusy[plr] = true
+		local ok, inGroup = pcall(function()
+			return plr:IsInGroup(gid)
+		end)
+		claimBusy[plr] = nil
+		if not ok then
+			return false, "Couldn't check the community - try again in a moment."
+		end
+		if not inGroup then
+			return false, "Join the Brickbound Interactive community first, then press Claim!"
+		end
+	end
+	d.FreeGiftClaimed = true
+	d.Speed = (d.Speed or 0) + Config.FreeGift.Speed
+	notify(plr, "🎁 +" .. Format(Config.FreeGift.Speed) .. " Speed! Thanks for the support! 💖", "legendary")
+	sync(plr)
+	applyStats(plr)
+	saveData(plr)
+	return true
+end
+Players.PlayerRemoving:Connect(function(plr)
+	claimBusy[plr] = nil
+end)
 
 -- ---------------- SECRET EGG EVENT ----------------
 local secretEgg = nil

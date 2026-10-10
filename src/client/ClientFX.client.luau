@@ -447,7 +447,7 @@ end
 -- =====================================================================
 do
 	local UIS = game:GetService("UserInputService")
-	local SIGNS = { TreadSign = true, UpgradeBoard = true }
+	local SIGNS = { TreadSign = true, UpgradeBoard = true, UnlockSign = true }
 	-- (no hover outline any more: the green price button pulses when you can afford it, see ClientUI)
 	local busy = {}
 	local function press(part)

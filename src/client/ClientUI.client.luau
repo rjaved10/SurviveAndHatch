@@ -6403,7 +6403,10 @@ end)();
 	local running, runTrack = false, nil
 	local rearmed = true -- after hopping off you must leave the belt once before it grabs you again
 	local function beltOf(mill)
-		return mill and mill:FindFirstChild("Belt")
+		if not mill or (mill.Parent and mill.Parent:GetAttribute("TreadState") ~= "Open") then
+			return nil -- locked (or nobody's pen): no treadmill there yet
+		end
+		return mill:FindFirstChild("Belt")
 	end
 	local function runPose(belt, root)
 		-- dead centre of the belt, facing away from the way it moves (toward the handles)
@@ -6580,8 +6583,9 @@ end)();
 		return bb
 	end
 	local treadBang, penBang = bang(), bang()
-	local mySigns = {} -- [1] = treadmill sign, [2] = pen board
+	local mySigns = {} -- [1] = treadmill sign, [2] = pen board, [3] = treadmill UNLOCK sign
 	local pulseOn = {} -- same slots: true while you can afford that upgrade
+	local unlockBang = bang()
 	table.insert(syncHooks, function(d)
 		local _, pen = myMill()
 		local sign = pen and pen:FindFirstChild("TreadSign")
@@ -6592,8 +6596,14 @@ end)();
 		local pn = Config.PenLevels[(d.PenLevel or 1) + 1]
 		penBang.Adornee = board
 		penBang.Enabled = board ~= nil and pn ~= nil and d.Coins >= pn.Cost
-		mySigns[1], mySigns[2] = sign, board
-		pulseOn[1] = sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
+		local open = pen ~= nil and pen:GetAttribute("TreadState") == "Open"
+		local unlock = pen and pen:FindFirstChild("UnlockSign")
+		mySigns[1], mySigns[2], mySigns[3] = open and sign or nil, board, unlock
+		pulseOn[1] = open and sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
+		pulseOn[3] = unlock ~= nil and d.Coins >= Config.TreadUnlockCost
+		treadBang.Enabled = treadBang.Enabled and open
+		unlockBang.Adornee = unlock
+		unlockBang.Enabled = pulseOn[3] == true
 		pulseOn[2] = board ~= nil and pn ~= nil and d.Coins >= pn.Cost
 	end)
 	-- the green price button on your treadmill screen / pen board pulses while you can afford it
@@ -6615,9 +6625,10 @@ end)();
 		-- the "!" above each sign bobs in time with the button
 		local bob = Vector3.new(0, 4.3 + 0.45 * math.abs(math.sin(os.clock() * 3.5)), 0)
 		treadBang.StudsOffsetWorldSpace, penBang.StudsOffsetWorldSpace = bob, bob
+		unlockBang.StudsOffsetWorldSpace = bob
 		local now = {}
 		local t = os.clock()
-		for i = 1, 2 do
+		for i = 1, 3 do
 			local sign = mySigns[i]
 			-- clicked: a quick squish down and a springy pop back (ClientFX sets PressedAt)
 			local pt = sign and t - (sign:GetAttribute("PressedAt") or -9) or 9
@@ -6735,7 +6746,8 @@ end)();
 -- TUTORIAL (brand-new players): a banner at the top, a speech line at the bottom and white chevrons on
 -- the ground pointing the way. Steps are worked out from what you're doing (so being caught or
 -- rejoining just puts you back on the right step); each finished step is saved (Remotes.TutorialStep).
---   1 steal a Meadow egg  2 run it back  3 place it in your pen  4 wait  5 hatch  6 treadmill  7 done
+--   1 steal a Meadow egg  2 run it back  3 place it  4 wait  5 hatch  6 collect cash  7 unlock the
+--   treadmill  8 run on it  9 done
 -- =====================================================================
 (function()
 	local StepEvent = Remotes:WaitForChild("TutorialStep", 30)
@@ -6764,6 +6776,14 @@ end)();
 			"Your egg is growing... it will be " .. gold("ready") .. " soon!",
 		},
 		{ "Hatch Your " .. gold("Egg") .. "!", "It's ready! Walk up to it and " .. gold("hatch") .. " it!" },
+		{
+			"Collect Your " .. gold("Cash") .. "!",
+			"Your pet makes money! Step on the " .. gold("collect pad") .. " to grab it!",
+		},
+		{
+			"Unlock Your " .. gold("Treadmill") .. "!",
+			"Now " .. string.lower(TAP) .. " the sign to " .. gold("unlock") .. " your treadmill!",
+		},
 		{
 			"Run On Your " .. gold("Treadmill") .. "!",
 			"Awesome! Run on your " .. gold("treadmill") .. " to get faster!",
@@ -6958,6 +6978,10 @@ end)();
 		end
 		return false
 	end
+	local function treadOpen()
+		local pen = myPen()
+		return pen ~= nil and pen:GetAttribute("TreadState") == "Open"
+	end
 	local function treadmill()
 		local pen = myPen()
 		local tm = pen and pen:FindFirstChild("Treadmill")
@@ -7004,7 +7028,7 @@ end)();
 			return
 		end
 		if step == 0 then
-			setStep(math.clamp(saved, 1, 7))
+			setStep(math.clamp(saved, 1, 9))
 		end
 		tg.Enabled = true
 		local carrying = (player:GetAttribute("CarryCount") or 0) > 0
@@ -7024,13 +7048,19 @@ end)();
 			end
 		elseif step == 4 or step == 5 then
 			if penEggs == 0 then
-				want = pets > petsAt and 6 or (eggsOwned() > 0 and 3 or 1)
+				want = pets > petsAt and (treadOpen() and 8 or 6) or (eggsOwned() > 0 and 3 or 1)
 			elseif step == 4 and readyEgg() then
 				want = 5
 			end
-		elseif step == 6 and (player:GetAttribute("Speed") or 0) >= speedAt + 10 then
-			want = 7
-		elseif step == 7 and os.clock() - stepStart > 5 then
+		elseif step == 6 or step == 7 then
+			if treadOpen() then
+				want = 8
+			else
+				want = (data.Coins or 0) >= Config.TreadUnlockCost and 7 or 6
+			end
+		elseif step == 8 and (player:GetAttribute("Speed") or 0) >= speedAt + 10 then
+			want = 9
+		elseif step == 9 and os.clock() - stepStart > 5 then
 			StepEvent:FireServer(99)
 			player:SetAttribute("Tutorial", 99) -- (the server sets the same; hide right away)
 			hide()
@@ -7094,6 +7124,14 @@ end)();
 			show(s[1], s[2])
 			pointTo(not inPen() and penCenter() or nil)
 		elseif step == 6 then
+			show(s[1], s[2])
+			local pad = myPen() and myPen():FindFirstChild("CollectPad", true)
+			pointTo(pad and pad.Position)
+		elseif step == 7 then
+			show(s[1], s[2])
+			local us = myPen() and myPen():FindFirstChild("UnlockSign")
+			pointTo(us and us.Position)
+		elseif step == 8 then
 			show(s[1], s[2])
 			pointTo(treadmill())
 		else

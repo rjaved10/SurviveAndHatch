@@ -15,6 +15,7 @@ return function(Ctx)
 	-- Shop > Speed: "UPGRADE TREADMILL!" banner (cash), same rules as the treadmill sign
 	local UpgradeEvent = Ctx.remote("RemoteEvent", "UpgradeTreadmill")
 	local lastStep = {}
+	local STUD = "rbxassetid://85966910078391"
 	local steps = {}
 
 	local function level(d)
@@ -137,8 +138,166 @@ return function(Ctx)
 				return pp
 			end
 			m.CashPrompt = prompt("Upgrade ($)", Enum.KeyCode.E, Vector2.new(0, 0), false)
+			-- LOCKED / EMPTY: remember how every piece looks so the treadmill can vanish and come back
+			m.Looks = {}
+			local pieces = tm:GetDescendants()
+			table.insert(pieces, sign)
+			for _, d in ipairs(sign:GetDescendants()) do -- the upgrade screen (its SurfaceGui) too
+				table.insert(pieces, d)
+			end
+			for _, d in ipairs(pieces) do
+				if d:IsA("BasePart") then
+					m.Looks[d] = { Kind = "Part", T = d.Transparency, C = d.CanCollide }
+				elseif d:IsA("LayerCollector") then
+					m.Looks[d] = { Kind = "Gui" }
+				elseif d:IsA("Decal") or d:IsA("Texture") then
+					m.Looks[d] = { Kind = "Decal", T = d.Transparency }
+				end
+			end
+			m.BeltVel = belt.AssemblyLinearVelocity
+			-- the "UNLOCK TREADMILL" sign stands where the treadmill will be (studded, like the pen board)
+			local base = tm:GetPivot()
+			local us = Instance.new("Part")
+			us.Name = "UnlockSign"
+			us.Size = Vector3.new(8, 4.6, 0.8)
+			us.CFrame = base * CFrame.new(0, 3.0, -2)
+			us.Color = Color3.fromRGB(196, 100, 74)
+			us.Material = Enum.Material.SmoothPlastic
+			us.TopSurface, us.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			us.Anchored, us.CanCollide = true, true
+			for _, f in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Top }) do
+				local t = Instance.new("Texture")
+				t.Texture = STUD
+				t.Face = f
+				t.StudsPerTileU, t.StudsPerTileV = 1, 1
+				t.Parent = us
+			end
+			local legs = {}
+			for _, dx in ipairs({ -3.4, 3.4 }) do
+				local leg = Instance.new("Part")
+				leg.Name = "UnlockLeg"
+				leg.Size = Vector3.new(0.9, 1.4, 0.9)
+				leg.CFrame = base * CFrame.new(dx, 0.3, -2)
+				leg.Color = Color3.fromRGB(122, 56, 40)
+				leg.Material = Enum.Material.SmoothPlastic
+				leg.Anchored, leg.CanCollide = true, false
+				leg.Parent = pen.Model
+				table.insert(legs, leg)
+			end
+			local usg = Instance.new("SurfaceGui")
+			usg.Face = Enum.NormalId.Front -- faces the way the treadmill's console faces (toward the hub)
+			usg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			usg.PixelsPerStud = 40
+			usg.LightInfluence = 0
+			usg.Parent = us
+			label(usg, "UNLOCK TREADMILL", UDim2.fromScale(0.92, 0.3), UDim2.fromScale(0.04, 0.08), Color3.new(1, 1, 1))
+			local ub = Instance.new("Frame")
+			ub.Name = "BuyButton" -- pulses on the owner's screen when they can afford it (ClientUI)
+			ub.Size = UDim2.fromScale(0.72, 0.36)
+			ub.Position = UDim2.fromScale(0.14, 0.52)
+			ub.BackgroundColor3 = Color3.new(1, 1, 1)
+			local ug = Instance.new("UIGradient")
+			ug.Color = ColorSequence.new(Color3.fromRGB(60, 210, 60), Color3.fromRGB(240, 230, 40))
+			ug.Parent = ub
+			local ust = Instance.new("UIStroke")
+			ust.Thickness = 3
+			ust.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ust.Parent = ub
+			local uc = Instance.new("UICorner")
+			uc.CornerRadius = UDim.new(0.3, 0)
+			uc.Parent = ub
+			ub.Parent = usg
+			label(
+				ub,
+				"$" .. Format(Config.TreadUnlockCost),
+				UDim2.fromScale(0.9, 0.8),
+				UDim2.fromScale(0.05, 0.1),
+				Color3.new(1, 1, 1)
+			)
+			local back = usg:Clone() -- readable from both sides
+			back.Face = Enum.NormalId.Back
+			back.Parent = us
+			local ucd = Instance.new("ClickDetector")
+
+			ucd.MaxActivationDistance = 40
+			ucd.Parent = us
+			ucd.MouseClick:Connect(function(plr)
+				API.unlock(plr, pen)
+			end)
+			us.Parent = pen.Model
+			m.Unlock, m.UnlockLegs = us, legs
 			mills[pen] = m
 		end
+	end
+
+	-- the treadmill only shows on a TAKEN pen whose owner has unlocked it; until then a new player sees
+	-- the UNLOCK sign in its place (an empty pen shows neither)
+	local function stateOf(pen)
+		local d = pen.Owner and Data[pen.Owner]
+		if not d then
+			return "Empty"
+		end
+		return d.TreadUnlocked == false and "Locked" or "Open"
+	end
+	local function show(m, on)
+		if m.Shown == on then
+			return
+		end
+		m.Shown = on
+		for inst, look in pairs(m.Looks) do
+			if inst.Parent then
+				if look.Kind == "Part" then
+					inst.Transparency = on and look.T or 1
+					inst.CanCollide = on and look.C or false
+				elseif look.Kind == "Gui" then
+					inst.Enabled = on
+				else
+					inst.Transparency = on and look.T or 1
+				end
+			end
+		end
+		m.Belt.AssemblyLinearVelocity = on and m.BeltVel or Vector3.zero
+		for _, cd in ipairs(m.Sign:GetChildren()) do
+			if cd:IsA("ClickDetector") then
+				cd.MaxActivationDistance = on and 40 or 0
+			end
+		end
+	end
+	local function showUnlock(m, on)
+		m.Unlock.Parent = on and m.Pen.Model or nil
+		for _, leg in ipairs(m.UnlockLegs) do
+			leg.Parent = on and m.Pen.Model or nil
+		end
+	end
+	function API.applyState(pen)
+		local m = mills[pen]
+		if not m then
+			return
+		end
+		local st = stateOf(pen)
+		show(m, st == "Open")
+		showUnlock(m, st == "Locked")
+		pen.Model:SetAttribute("TreadState", st)
+	end
+	function API.isOpen(pen)
+		return stateOf(pen) == "Open"
+	end
+	function API.unlock(plr, pen)
+		local d = Data[plr]
+		if pen.Owner ~= plr or not d or d.TreadUnlocked ~= false then
+			return
+		end
+		if d.Coins < Config.TreadUnlockCost then
+			notify(plr, "You need $" .. Format(Config.TreadUnlockCost) .. "!", "warn")
+			return
+		end
+		d.Coins -= Config.TreadUnlockCost
+		d.TreadUnlocked = true
+		API.applyState(pen)
+		API.refresh(pen)
+		Ctx.sync(plr)
+		notify(plr, "👟 Treadmill unlocked! Run on it to get faster!", "legendary")
+		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
 	end
 
 	function API.refresh(pen)
@@ -165,6 +324,7 @@ return function(Ctx)
 			old:Destroy()
 		end
 		local front = m.SG:Clone()
+		front.Enabled = m.Shown ~= false
 		front.Name = "SurfaceGuiFront"
 		front.Face = Enum.NormalId.Front
 		front.Parent = m.Sign
@@ -267,7 +427,7 @@ return function(Ctx)
 		local pen = PenOf[plr]
 		local m = pen and mills[pen]
 		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-		if not d or not m or not root then
+		if not d or not m or not root or not API.isOpen(pen) then
 			return
 		end
 		local now = os.clock()
@@ -302,6 +462,7 @@ return function(Ctx)
 	task.spawn(function()
 		while true do
 			for pen in pairs(mills) do
+				API.applyState(pen)
 				API.refresh(pen)
 			end
 			task.wait(2)

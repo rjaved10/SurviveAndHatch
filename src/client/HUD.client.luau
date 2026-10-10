@@ -358,7 +358,14 @@ do
 		while gui.Parent do
 			local list = {}
 			for _, d in ipairs(pens:GetDescendants()) do
-				if d.Name == "Belt" and d:IsA("BasePart") and d.Parent and d.Parent.Name == "Treadmill" then
+				if
+					d.Name == "Belt"
+					and d:IsA("BasePart")
+					and d.Parent
+					and d.Parent.Name == "Treadmill"
+					and d.Parent.Parent
+					and d.Parent.Parent:GetAttribute("TreadState") == "Open"
+				then
 					table.insert(list, d)
 				end
 			end
@@ -695,9 +702,11 @@ do
 		main:SetAttribute("ToggleWindow", "Admin")
 	end)
 	local function upd()
-		holder.Visible = player:GetAttribute("IsAdmin") == true
+		local t = player:GetAttribute("Tutorial")
+		holder.Visible = player:GetAttribute("IsAdmin") == true and not (type(t) == "number" and t < 99)
 	end
 	player:GetAttributeChangedSignal("IsAdmin"):Connect(upd)
+	player:GetAttributeChangedSignal("Tutorial"):Connect(upd)
 	upd()
 end
 UserInputService.InputBegan:Connect(function(input, gp)
@@ -706,3 +715,12 @@ UserInputService.InputBegan:Connect(function(input, gp)
 		main:SetAttribute("ToggleWindow", "Admin")
 	end
 end)
+
+-- during the tutorial the HUD stays out of the way: no Shop / Index / speed + cash / night timer
+local function tutorialHide()
+	local t = player:GetAttribute("Tutorial")
+	local on = not (type(t) == "number" and t < 99)
+	menu.Visible, stats.Visible, band.Visible = on, on, on
+end
+player:GetAttributeChangedSignal("Tutorial"):Connect(tutorialHide)
+tutorialHide()

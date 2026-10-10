@@ -187,6 +187,7 @@ local function defaultData()
 		-- v17
 		Speed = Config.StartSpeed or 20,
 		TreadLevel = 1,
+		TreadUnlocked = true, -- old saves have it; brand-new players start with it locked (false)
 		FreeGiftClaimed = false, -- the free 10K speed chest (claimed once)
 		SpeedTier = 0, -- speed boosts bought: 1 = x2, 2 = x4, 3 = x8 ... (Config.SpeedBoosts)
 		PenEggs = {},
@@ -767,6 +768,7 @@ local function sync(plr)
 		DiffUnlocked = d.DiffUnlocked,
 		Speed = d.Speed,
 		TreadLevel = d.TreadLevel,
+		TreadUnlocked = d.TreadUnlocked,
 		PenEggs = d.PenEggs,
 		Locked = d.Locked,
 		IndexClaims = d.IndexClaims,
@@ -2066,6 +2068,7 @@ do
 			local d = Data[plr]
 			if d then
 				d.Tutorial = 0
+				d.TreadUnlocked = false
 				sync(plr)
 				n += 1
 			end
@@ -2584,6 +2587,7 @@ local function onPlayerAdded(plr)
 	end
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
 		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
+		d0.TreadUnlocked = false -- ...and buys their treadmill in it
 		d0.V17 = 1
 		sync(plr)
 		task.delay(3, function()

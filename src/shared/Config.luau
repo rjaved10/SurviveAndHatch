@@ -1882,6 +1882,7 @@ end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.
 -- Upgrade with cash (Cost) or 💎 diamonds (Gems).
+Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (tutorial step)
 Config.TreadLevels = {
 	{ Step = 1, Cost = 0, Gems = 0 },
 	{ Step = 2, Cost = 1500, Gems = 8 },

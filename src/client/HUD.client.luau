@@ -807,27 +807,36 @@ do
 		Color3.fromRGB(80, 6, 6),
 		root
 	)
-	atkHolder.AnchorPoint = Vector2.new(1, 1)
-	atkHolder.Position = UDim2.new(1, -24, 1, -170)
+	atkHolder.AnchorPoint = Vector2.new(0.5, 1)
+	atkHolder.Position = UDim2.new(0.5, 0, 1, -112) -- bottom centre, just above the hotbar
 	atkHolder.Visible = false
 	for _, c in ipairs(atkHolder:GetDescendants()) do
 		if c:IsA("UICorner") then
 			c.CornerRadius = UDim.new(1, 0)
 		end
 	end
+	-- round button: the square top highlight strip doesn't fit a circle
+	local lift = atkFace:FindFirstChild("Lift")
+	if lift then
+		lift:Destroy()
+	end
 	text({
-		Size = UDim2.new(1, 0, 0.5, 0),
-		Position = UDim2.fromScale(0, 0.12),
+		Size = UDim2.fromScale(0.8, 0.42),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.4),
 		Text = "⚔️",
 		TextSize = 54,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 		Parent = atkFace,
 	}, LABEL_FONT, 2)
 	text({
-		Size = UDim2.new(1, 0, 0.3, 0),
-		Position = UDim2.fromScale(0, 0.6),
+		Size = UDim2.fromScale(0.86, 0.22),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.72),
 		Text = "ATTACK",
-		TextSize = 28,
+		TextSize = 26,
+		TextXAlignment = Enum.TextXAlignment.Center,
 		ZIndex = 3,
 		Parent = atkFace,
 	}, LABEL_FONT, 3)

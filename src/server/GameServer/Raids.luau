@@ -161,6 +161,10 @@ return function(Ctx)
 		end
 		local r = raid
 		raid = nil
+		local home = Ctx.Guardians and Ctx.Guardians.Guardians and Ctx.Guardians.Guardians[r.Stage.Key]
+		if home and home.Model and home.Folder then
+			home.Model.Parent = home.Folder
+		end
 		GameState:SetAttribute("Raid", nil)
 		GameState:SetAttribute("RaidEnds", nil)
 		GameState:SetAttribute("RaidPos", nil)
@@ -246,9 +250,18 @@ return function(Ctx)
 			return
 		end
 		local pos = arenaPos(stage)
+		-- the guardian leaves its nest: it IS the raid boss now (it comes back when the raid ends)
+		local home = Ctx.Guardians and Ctx.Guardians.Guardians and Ctx.Guardians.Guardians[key]
+		if home and home.Model then
+			home.Model.Parent = nil
+		end
 		local boss = buildBoss(stage)
 		local _, ext = boss:GetBoundingBox()
-		boss:PivotTo(CFrame.new(pos + Vector3.new(0, ext.Y / 2, 0)))
+		-- stand it on the ground: its pivot isn't at its feet, so measure where its feet end up
+		boss:PivotTo(CFrame.new(pos))
+		local bcf, bext = boss:GetBoundingBox()
+		local feet = (bcf.Position.Y - bext.Y / 2) - pos.Y
+		boss:PivotTo(CFrame.new(pos - Vector3.new(0, feet, 0)))
 		boss.Parent = workspace
 		-- health: about a minute of everyone hitting it (at least a solid fight for one player)
 		local hp = 0
@@ -260,7 +273,7 @@ return function(Ctx)
 			Stage = stage,
 			Boss = boss,
 			Pos = pos,
-			Lift = ext.Y / 2,
+			Lift = -feet,
 			HP = hp,
 			Max = hp,
 			Dmg = {},
@@ -268,6 +281,9 @@ return function(Ctx)
 			Last = {},
 			NextStrike = os.clock() + 3,
 			NextSlam = os.clock() + 7,
+			NextRoar = os.clock() + 1.5,
+			Anim = nil, -- { Kind = "Throw" | "Slam" | "Roar" | "Flinch", T0, Dur }
+			Yaw = 0,
 		}
 		GameState:SetAttribute("Raid", key)
 		GameState:SetAttribute("RaidName", Config.RaidNames[key] or "Guardian")
@@ -288,7 +304,249 @@ return function(Ctx)
 		end
 	end
 
-	-- the fight: the boss bobs, glares at the nearest raider and attacks
+	-- ===================== HOW EACH GUARDIAN FIGHTS =====================
+	-- Every boss has its own moves. A move is f(k, t) for k = 0..1 through it, returning
+	-- lift, pitch (+ = nose down), roll, extra yaw, forward (studs toward its target), shake.
+	-- Idle = how it stands about between attacks. Throw = when it fires its disaster at someone.
+	-- Slam = the big ground attack (the red ring: the crash lands at k ~ 0.8). Roar = its taunt.
+	local function sn(x)
+		return math.sin(x)
+	end
+	local function ease(k)
+		return 1 - (1 - math.clamp(k, 0, 1)) ^ 3
+	end
+	local M = {}
+	-- generic pieces
+	local function stomp(height, tiltBack)
+		return function(k, t)
+			if k < 0.7 then
+				local q = ease(k / 0.7)
+				return height * q, -tiltBack * q, sn(t * 30) * 0.02 * q, 0, 0, 0
+			elseif k < 0.82 then
+				local q = (k - 0.7) / 0.12
+				return height * (1 - q) - 2 * q, -tiltBack + (tiltBack + 0.3) * q, 0, 0, 0, 0
+			end
+			local q = (k - 0.82) / 0.18
+			return -2 * (1 - q), 0.3 * (1 - q), 0, 0, 0, 1.2 * (1 - q)
+		end
+	end
+	local function lunge(dist, dip)
+		return function(k)
+			if k < 0.45 then
+				local q = ease(k / 0.45)
+				return 0.8 * q, -0.25 * q, 0, 0, -3 * q, 0
+			end
+			local q = (k - 0.45) / 0.55
+			local out = sn(q * math.pi)
+			return 0.8 * (1 - q), -0.25 + (0.25 + dip) * out, 0, 0, -3 * (1 - q) + dist * out, 0
+		end
+	end
+	local function hurl(back)
+		return function(k)
+			if k < 0.55 then
+				local q = sn(k / 0.55 * math.pi / 2)
+				return 2 * q, -back * q, 0, 0, 0, 0
+			end
+			local q = (k - 0.55) / 0.45
+			return 2 * (1 - q), -back + (back + 0.3) * sn(q * math.pi / 2) - 0.3 * q, 0, 0, 0, 0
+		end
+	end
+	local function spin(turns, rise)
+		return function(k)
+			return rise * sn(k * math.pi), 0, 0, ease(k) * turns * math.pi * 2, 0, 0.2
+		end
+	end
+	local function roar(back, shake)
+		return function(k)
+			local q = sn(k * math.pi)
+			return 2.5 * q, -back * q, 0, 0, 0, shake * q
+		end
+	end
+
+	-- 🪨 Stone Golem: heavy, slow. Hurls a boulder overhand, GROUND-POUNDS with both fists.
+	M.Meadow = {
+		Idle = function(t)
+			return math.abs(sn(t * 1.6)) * 0.6, 0, sn(t * 0.8) * 0.08, 0, 0, 0
+		end,
+		Throw = hurl(0.55),
+		Slam = stomp(10, 0.35),
+		Roar = function(k, t)
+			local q = sn(k * math.pi)
+			return 1.5 * q, -0.2 * q, sn(t * 14) * 0.15 * q, 0, 0, 0.8 * q -- beats its chest side to side
+		end,
+	}
+	-- 🦂 Sand Scorpion: skitters side to side, STABS with its tail, BURROWS and bursts up.
+	M.Desert = {
+		Idle = function(t)
+			return 0, 0.05, 0, sn(t * 3) * 0.2, 0, 0
+		end,
+		Throw = lunge(9, 0.5),
+		Slam = function(k, t)
+			if k < 0.6 then
+				local q = ease(k / 0.6)
+				return -14 * q, 0, sn(t * 25) * 0.1, 0, 0, 0.5 -- dives under the sand
+			elseif k < 0.82 then
+				return -14, 0, 0, 0, 0, 0.8
+			end
+			local q = (k - 0.82) / 0.18
+			return -14 + 20 * sn(q * math.pi / 2) - 6 * q, -0.4 * (1 - q), 0, 0, 0, 1.5 * (1 - q)
+		end,
+		Roar = spin(1, 3),
+	}
+	-- 🧊 Blizzard Yeti: pounds its chest, LEAPS and lands with both fists.
+	M.Frozen = {
+		Idle = function(t)
+			return math.abs(sn(t * 2.2)) * 0.8, 0, sn(t * 2.2) * 0.06, 0, 0, 0
+		end,
+		Throw = hurl(0.4),
+		Slam = function(k, t)
+			if k < 0.8 then
+				local q = k / 0.8
+				return 18 * sn(q * math.pi * 0.95), -0.3 * q, 0, 0, 4 * q, 0 -- a huge leap toward you
+			end
+			local q = (k - 0.8) / 0.2
+			return -2 * (1 - q), 0.35 * (1 - q), 0, 0, 4, 1.4 * (1 - q)
+		end,
+		Roar = function(k, t)
+			local q = sn(k * math.pi)
+			return 2 * q, -0.35 * q, sn(t * 18) * 0.2 * q, 0, 0, 0.6 * q
+		end,
+	}
+	-- 🦖 Fire T-Rex: stalks, CHOMPS forward, STOMPS the ground, huge roar.
+	M.Volcano = {
+		Idle = function(t)
+			return math.abs(sn(t * 1.4)) * 0.5, 0.05 + sn(t * 1.4) * 0.05, 0, sn(t * 0.7) * 0.25, 0, 0
+		end,
+		Throw = lunge(11, 0.45),
+		Slam = stomp(6, 0.5),
+		Roar = roar(0.6, 0.9),
+	}
+	-- ⚡ Thunder Colossus: drifts, SWELLS and crackles, rises then CRASHES like a thunderclap.
+	M.Storm = {
+		Idle = function(t)
+			return 3 + sn(t * 1.2) * 1.5, 0, sn(t * 0.9) * 0.08, t * 0.3, 0, 0.1
+		end,
+		Throw = function(k, t)
+			local q = sn(k * math.pi)
+			return 3 + 3 * q, -0.15 * q, 0, 0, 0, 0.6 * q -- swells up, crackling
+		end,
+		Slam = stomp(16, 0.1),
+		Roar = spin(1.5, 5),
+	}
+	-- 👁️ Void Horror: floats, spins into a vortex, swallows the light and BLASTS.
+	M.Cosmic = {
+		Idle = function(t)
+			return 3 + sn(t * 1.5) * 1.2, 0, sn(t * 1.1) * 0.12, t * 0.6, 0, 0
+		end,
+		Throw = spin(1, 2),
+		Slam = function(k, t)
+			if k < 0.8 then
+				local q = ease(k / 0.8)
+				return 3 + 10 * q, 0, 0, q * q * math.pi * 6, 0, 0.3 * q -- spins up faster and faster
+			end
+			local q = (k - 0.8) / 0.2
+			return 13 * (1 - q), 0.2 * (1 - q), 0, math.pi * 6, 0, 1.5 * (1 - q)
+		end,
+		Roar = roar(0.3, 0.5),
+	}
+	-- 🐍 Venom Serpent: hypnotic sway, lightning-fast STRIKES, coils up and crashes down.
+	M.Jungle = {
+		Idle = function(t)
+			return 0, 0, sn(t * 2) * 0.18, sn(t * 2) * 0.35, 0, 0
+		end,
+		Throw = lunge(13, 0.6),
+		Slam = stomp(9, 0.5),
+		Roar = function(k, t)
+			local q = sn(k * math.pi)
+			return 3 * q, -0.5 * q, sn(t * 20) * 0.1 * q, 0, 0, 0.3 * q -- rears back hissing
+		end,
+	}
+	-- 🐙 Kraken: heaves like the tide, slaps a tentacle, rises out of the deep and crashes like a wave.
+	M.Abyss = {
+		Idle = function(t)
+			return 1 + sn(t * 1.1) * 1.8, sn(t * 1.1) * 0.08, sn(t * 0.7) * 0.1, 0, 0, 0
+		end,
+		Throw = hurl(0.35),
+		Slam = function(k, t)
+			if k < 0.75 then
+				local q = ease(k / 0.75)
+				return 14 * q, -0.4 * q, 0, 0, -2 * q, 0
+			end
+			local q = (k - 0.75) / 0.25
+			return 14 * (1 - q) - 2, -0.4 + 0.9 * sn(q * math.pi / 2), 0, 0, -2 + 8 * q, 1.2 * (1 - q)
+		end,
+		Roar = roar(0.4, 0.6),
+	}
+	-- 🍭 Gingerbread Titan: bouncy hops, swings its candy cane, BELLY-FLOPS.
+	M.Candy = {
+		Idle = function(t)
+			return math.abs(sn(t * 3)) * 1.5, 0, sn(t * 3) * 0.1, 0, 0, 0
+		end,
+		Throw = function(k)
+			local q = sn(k * math.pi)
+			return 1 * q, 0, -0.6 * q, -0.8 * q, 0, 0 -- a big sideways candy-cane swing
+		end,
+		Slam = function(k, t)
+			if k < 0.78 then
+				local q = k / 0.78
+				return 16 * sn(q * math.pi * 0.9), -0.2 * q, 0, 0, 3 * q, 0
+			end
+			local q = (k - 0.78) / 0.22
+			return -1, 1.35 * (1 - q * 0.4), 0, 0, 3, 1.3 * (1 - q) -- flat on its face!
+		end,
+		Roar = spin(1, 4),
+	}
+	-- 💎 Crystal Golem: humming, PUNCHES a crystal at you, spins its crystals and smashes.
+	M.Crystal = {
+		Idle = function(t)
+			return 1.5 + sn(t * 2) * 0.6, 0, sn(t * 9) * 0.02, 0, 0, 0.05
+		end,
+		Throw = lunge(7, 0.3),
+		Slam = function(k, t)
+			if k < 0.8 then
+				local q = ease(k / 0.8)
+				return 1.5 + 10 * q, -0.2 * q, 0, q * math.pi * 4, 0, 0.2 * q
+			end
+			local q = (k - 0.8) / 0.2
+			return 11.5 * (1 - q), 0.3 * (1 - q), 0, math.pi * 4, 0, 1.4 * (1 - q)
+		end,
+		Roar = roar(0.3, 0.4),
+	}
+	-- ☢️ Mutant Beast: twitches and lurches, SWIPES with its huge arm, pounds the ground in a frenzy.
+	M.Wasteland = {
+		Idle = function(t)
+			local tw = math.noise(t * 3, 7) * 0.2
+			return math.abs(sn(t * 2.5)) * 0.4, 0.1 + tw, tw, tw, 0, 0
+		end,
+		Throw = function(k)
+			local q = sn(k * math.pi)
+			return 0.5 * q, 0.15 * q, 0.4 * q, 0.9 * q, 4 * q, 0 -- a big sideways swipe
+		end,
+		Slam = function(k, t)
+			-- three frenzied pounds, the last one lands on the ring
+			local beat = (k * 3) % 1
+			return 3 * sn(beat * math.pi), 0.25 * sn(beat * math.pi), 0, 0, 0, 0.8 * (1 - beat)
+		end,
+		Roar = roar(0.5, 1),
+	}
+	-- 👑 Shadow King: glides, SWOOPS at you, rises into the sky and drops like an eclipse.
+	M.Shadow = {
+		Idle = function(t)
+			return 3 + sn(t * 1.3) * 1.5, 0.05, sn(t * 0.8) * 0.05, 0, 0, 0
+		end,
+		Throw = function(k)
+			local q = sn(k * math.pi)
+			return 3 - 3 * q, 0.4 * q, 0, 0, 14 * q, 0 -- swoops down at you and back
+		end,
+		Slam = stomp(20, 0.2),
+		Roar = function(k, t)
+			local q = sn(k * math.pi)
+			return 3 + 4 * q, -0.3 * q, 0, q * math.pi * 2, 0, 0.4 * q -- rises, cape whirling
+		end,
+	}
+	local DUR = { Throw = 0.75, Slam = 2.1, Roar = 1.2, Flinch = 0.25 }
+
+	-- the fight: the boss glares at the nearest raider and attacks, each in its own way
 	RunService.Heartbeat:Connect(function()
 		local r = raid
 		if not r then
@@ -321,9 +579,33 @@ return function(Ctx)
 		if look.Magnitude < 0.1 then
 			look = Vector3.new(0, 0, 1)
 		end
-		local yaw = math.atan2(-look.X, -look.Z) + math.pi
+		-- turn toward the nearest raider smoothly
+		local want = math.atan2(-look.X, -look.Z) + math.pi
+		local dyaw = (want - r.Yaw + math.pi) % (math.pi * 2) - math.pi
+		r.Yaw += dyaw * 0.08
+		local moves = M[r.Stage.Key] or M.Volcano
+		local lift, pitch, roll, yawX, fwd, shake = moves.Idle(t)
+		local a = r.Anim
+		if a then
+			local k = (t - a.T0) / a.Dur
+			if k >= 1 then
+				r.Anim = nil
+			elseif a.Kind == "Flinch" then
+				pitch = pitch - 0.12 * math.sin(k * math.pi)
+				shake = 0.3 * (1 - k)
+			else
+				local l2, p2, r2, y2, f2, s2 = moves[a.Kind](k, t)
+				lift, pitch, roll, yawX, fwd, shake = l2, p2, r2, y2, f2, s2
+			end
+		end
+		local face = CFrame.Angles(0, r.Yaw, 0)
+		local wob = shake > 0 and Vector3.new(math.sin(t * 61), math.sin(t * 47) * 0.4, math.cos(t * 53)) * shake
+			or Vector3.zero
 		r.Boss:PivotTo(
-			CFrame.new(r.Pos + Vector3.new(0, r.Lift + 2 + math.sin(t * 2) * 1.5, 0)) * CFrame.Angles(0, yaw, 0)
+			CFrame.new(r.Pos + Vector3.new(0, r.Lift + lift, 0) + -face.LookVector * fwd + wob)
+				* face
+				* CFrame.Angles(0, yawX, 0)
+				* CFrame.Angles(pitch, 0, roll)
 		)
 		if #raiders > 0 and t >= r.NextStrike then
 			-- its disaster, aimed where someone is running
@@ -334,14 +616,24 @@ return function(Ctx)
 			kind = (kind == "Sandstorm" or kind == "BlackHole" or kind == "Boulder") and "Meteor" or kind
 			local fn = Ctx.Hazards.Kinds[kind] or Ctx.Hazards.Kinds.Meteor
 			if root and fn then
+				if not r.Anim then
+					r.Anim = { Kind = "Throw", T0 = t, Dur = DUR.Throw }
+				end
 				local tgt = root.Position * Vector3.new(1, 0, 1)
 					+ root.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.9
-				task.spawn(fn, r.Stage, tgt)
+				task.delay(0.35, fn, r.Stage, tgt) -- it lands as the boss attacks
 			end
 		end
 		if #raiders > 0 and t >= r.NextSlam then
 			r.NextSlam = t + 8
+			r.Anim = { Kind = "Slam", T0 = t, Dur = DUR.Slam } -- (the crash lands as the ring fills)
+			r.NextStrike = t + 2.4
 			task.spawn(slam, r.Pos, 30)
+		end
+		if t >= r.NextRoar and not r.Anim then
+			r.NextRoar = t + rng:NextNumber(5, 8)
+			r.Anim = { Kind = "Roar", T0 = t, Dur = DUR.Roar }
+			Ctx.FxEvent:FireAllClients("Shake", 0.4, 0.6, r.Pos)
 		end
 	end)
 
@@ -367,6 +659,9 @@ return function(Ctx)
 		r.HP -= dmg
 		r.Dmg[plr] = (r.Dmg[plr] or 0) + dmg
 		setHP()
+		if not r.Anim then
+			r.Anim = { Kind = "Flinch", T0 = t, Dur = DUR.Flinch }
+		end
 		local hl = r.Boss:FindFirstChild("HitFlash")
 		if hl and t - (r.LastFlash or 0) > 0.15 then
 			r.LastFlash = t

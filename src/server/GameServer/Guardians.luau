@@ -698,7 +698,13 @@ return function(Ctx)
 			f.Enabled = true
 		end
 		FxEvent:FireAllClients("Shake", 1, 0.5, d.Pos)
-		FxEvent:FireAllClients("Sound", SUMMON_SOUND[g.Key] or "Thunder")
+		-- only players near it and out in the stages hear the summon (not the safe zone / hub)
+		for _, other in ipairs(Players:GetPlayers()) do
+			local orr = rootOf(other)
+			if orr and (orr.Position - d.Pos).Magnitude < 160 and orr.Position.Z < Config.SafeZoneZ then
+				FxEvent:FireClient(other, "Sound", SUMMON_SOUND[g.Key] or "Thunder")
+			end
+		end
 	end
 
 	local function stillThief(plr)

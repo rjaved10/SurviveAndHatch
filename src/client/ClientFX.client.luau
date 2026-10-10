@@ -2892,7 +2892,12 @@ do
 					:Play()
 				-- the thunder rolls in a moment after the flash
 				task.delay(math.random(2, 8) / 10, function()
-					SoundFX.Play("Thunder")
+					-- (skip it if you got flung / left the Storm in the meantime)
+					local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+					local st2 = r2 and r2.Position.Z < Config.SafeZoneZ and Config.StageAt(r2.Position.Z)
+					if st2 and st2.Key == "Storm" and os.clock() >= flungUntil then
+						SoundFX.Play("Thunder")
+					end
 				end)
 			end
 		end

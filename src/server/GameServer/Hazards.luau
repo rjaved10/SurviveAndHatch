@@ -54,7 +54,8 @@ return function(Ctx)
 	end
 
 	local function randomPoint(stage)
-		return Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, rng:NextNumber(stage.Z1 + 6, stage.Z0 - 6))
+		local zMax = math.min(stage.Z0, Config.SafeZoneZ) - 6
+		return Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, rng:NextNumber(stage.Z1 + 6, zMax))
 	end
 
 	-- knock a player back (their own client moves them: smooth, no lag)
@@ -68,21 +69,25 @@ return function(Ctx)
 		FxEvent:FireClient(plr, "Knock", dir * (power or 45) + Vector3.new(0, up or 35, 0), 0.9)
 	end
 
-	-- every player within radius of pos gets hit
+	-- one player gets hit (carrying an egg = caught; otherwise just knocked back)
 	local lastHit = {}
+	local function hitPlayer(plr, pos, kind, stage)
+		if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
+			lastHit[plr] = os.clock()
+			local handled = Ctx.onHit and Ctx.onHit(plr, kind, pos, stage)
+			if not handled then
+				API.knock(plr, pos, 45, 35)
+			end
+		end
+	end
+	-- every player within radius of pos gets hit
 	local function hitNear(pos, radius, kind, stage)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local r = rootOf(plr)
 			if r and r.Position.Z < Config.SafeZoneZ then
 				local d = r.Position - pos
 				if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < radius + 6 then
-					if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
-						lastHit[plr] = os.clock()
-						local handled = Ctx.onHit and Ctx.onHit(plr, kind, pos, stage)
-						if not handled then
-							API.knock(plr, pos, 45, 35)
-						end
-					end
+					hitPlayer(plr, pos, kind, stage)
 				end
 			end
 		end
@@ -460,7 +465,181 @@ return function(Ctx)
 		Debris:AddItem(halo, 0.6)
 	end
 
+	-- LAVA CRACK: the ground glows dark red in a strip, then splits open into lava for a few
+	-- seconds (blocks the straight way home: run around it)
+	function H.LavaCrack(stage, target)
+		local pos = target or randomPoint(stage)
+		local w, d = rng:NextNumber(16, 28), rng:NextNumber(3.2, 4.6)
+		local cf = CFrame.new(math.clamp(pos.X, -HW + 6, HW - 6), 0.12, pos.Z)
+			* CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0)
+		local warn = part({
+			Name = "Warning",
+			Size = Vector3.new(w, 0.2, d),
+			Color = Color3.fromRGB(130, 20, 10),
+			Material = Enum.Material.Neon,
+			Transparency = 0.5,
+			CFrame = cf,
+		})
+		stageSound(stage, "Rumble")
+		task.wait(1.3)
+		warn:Destroy()
+		local lava = part({
+			Name = "LavaCrack",
+			Size = Vector3.new(w, 0.5, d),
+			Color = Color3.fromRGB(255, 105, 20),
+			Material = Enum.Material.Neon,
+			CFrame = cf,
+		})
+		local fire = Instance.new("Fire")
+		fire.Size, fire.Heat, fire.Color, fire.SecondaryColor =
+			5, 8, Color3.fromRGB(255, 150, 40), Color3.fromRGB(255, 60, 20)
+		fire.Parent = lava
+		burst(cf.Position, Color3.fromRGB(255, 120, 40), 6, 1.2)
+		local t0 = os.clock()
+		while os.clock() - t0 < 5 do
+			task.wait(0.1)
+			for _, plr in ipairs(API.playersInStage(stage, 4)) do
+				local r = rootOf(plr)
+				if r then
+					local lp = cf:PointToObjectSpace(r.Position)
+					if math.abs(lp.X) < w / 2 + 1 and math.abs(lp.Z) < d / 2 + 1 and lp.Y < 6 then
+						hitPlayer(plr, r.Position - cf.LookVector * 4, "Meteor", stage)
+					end
+				end
+			end
+		end
+		fire.Enabled = false
+		TweenService:Create(lava, TweenInfo.new(0.6), { Transparency = 1, Color = Color3.fromRGB(60, 30, 25) }):Play()
+		Debris:AddItem(lava, 0.7)
+	end
+
 	API.Kinds = H
+
+	-- ===================== STAGE STORMS =====================
+	-- Steal an egg (or it's the stage's forecast) and the WHOLE stage goes off: its disaster hits all
+	-- over (every strike warns first), and some strikes are aimed where carriers are running. Faster
+	-- runners spend less time in it. It calms down once nobody in the stage is carrying an egg.
+	--   Ambient = random strikes all over (one every Gap s), Aim = one at each carrier every AimEvery s,
+	--   Extra = a big one every ExtraEvery s, Gust = a sandstorm gust every Gust s
+	local STORM = {
+		Meadow = { Name = "🪨 AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
+		Desert = { Name = "🌪️ SANDSTORM!", Ambient = { "Tornado" }, Gap = 3, Gust = 7 },
+		Frozen = { Name = "🧊 BLIZZARD!", Ambient = { "Icicles" }, Gap = 0.4, Aim = "Icicles", AimEvery = 1.3 },
+		Volcano = {
+			Name = "🌋 ERUPTION!",
+			Ambient = { "Meteor", "Meteor", "LavaCrack" },
+			Gap = 0.5,
+			Aim = "Meteor",
+			AimEvery = 1.4,
+		},
+		Storm = {
+			Name = "⚡ THUNDERSTORM!",
+			Ambient = { "Lightning" },
+			Gap = 0.35,
+			Aim = "Lightning",
+			AimEvery = 1.2,
+			Extra = "Tornado",
+			ExtraEvery = 9,
+		},
+		Cosmic = {
+			Name = "🕳️ BLACK HOLE!",
+			Ambient = { "Meteor" },
+			Gap = 0.7,
+			Aim = "Meteor",
+			AimEvery = 1.5,
+			Extra = "BlackHole",
+			ExtraEvery = 11,
+		},
+	}
+	local LEAD = { Meteor = 1.25, Lightning = 1.0, Icicles = 1.1, Boulder = 0 }
+	local storming = {}
+	local function carrying(plr)
+		return Ctx.isCarrying ~= nil and Ctx.isCarrying(plr)
+	end
+	function API.stormActive(stage)
+		if workspace:GetAttribute("Resetting") then
+			return false
+		end
+		if workspace:GetAttribute("Forecast") == stage.Key then
+			return true
+		end
+		for _, plr in ipairs(API.playersInStage(stage, 4)) do
+			if carrying(plr) then
+				return true
+			end
+		end
+		return false
+	end
+	function API.isStorming(stage)
+		return storming[stage.Key] == true
+	end
+	function API.storm(stage)
+		if storming[stage.Key] then
+			return
+		end
+		storming[stage.Key] = true
+		local cfg = STORM[stage.Key] or STORM.Meadow
+		workspace:SetAttribute("Storm_" .. stage.Key, true)
+		task.spawn(function()
+			-- (the carrier already gets the big RUN!! banner; this is for everyone else in the stage)
+			for _, plr in ipairs(API.playersInStage(stage, 40)) do
+				if not carrying(plr) then
+					Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
+				end
+			end
+			local mult = 1 + 0.06 * (stage.Index - 1)
+			local now0 = os.clock()
+			local nextAmb, nextExtra, nextGust = now0, now0 + (cfg.ExtraEvery or 0) * 0.4, now0 + 2
+			local nextAim = {}
+			local calm = 0
+			while true do
+				local dt = task.wait(0.1)
+				local now = os.clock()
+				if API.stormActive(stage) then
+					calm = 0
+				else
+					calm += dt
+					if calm > 1.5 then
+						break
+					end
+				end
+				if now >= nextAmb then
+					nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
+					task.spawn(H[cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]], stage)
+				end
+				if cfg.Extra and now >= nextExtra then
+					nextExtra = now + cfg.ExtraEvery
+					task.spawn(H[cfg.Extra], stage)
+				end
+				if cfg.Gust and now >= nextGust then
+					nextGust = now + cfg.Gust
+					task.spawn(H.Sandstorm, stage)
+				end
+				if cfg.Aim then
+					for _, plr in ipairs(API.playersInStage(stage, 4)) do
+						local r = rootOf(plr)
+						if r and carrying(plr) then
+							if not nextAim[plr] then
+								nextAim[plr] = now + 1 -- a moment to start running
+							elseif now >= nextAim[plr] then
+								nextAim[plr] = now + cfg.AimEvery / mult
+								local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+								local t = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)
+								t = Vector3.new(
+									math.clamp(t.X, -HW + 3, HW - 3),
+									0,
+									math.min(t.Z, Config.SafeZoneZ - 4)
+								)
+								task.spawn(H[cfg.Aim], stage, t)
+							end
+						end
+					end
+				end
+			end
+			storming[stage.Key] = nil
+			workspace:SetAttribute("Storm_" .. stage.Key, nil)
+		end)
+	end
 
 	-- aim one of this stage's disasters at a player (the chase)
 	function API.attack(stage, plr)

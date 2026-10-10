@@ -687,6 +687,9 @@ return function(Ctx)
 		d.GraceUntil = d.HoldUntil + GRACE_TIME
 		d.State = "Chase"
 		d.ChaseStart = d.HoldUntil -- its run style starts when it starts moving
+		if Hazards and Hazards.storm then
+			Hazards.storm(d.Stage) -- and the whole stage goes off
+		end
 		d.GrowStart = now
 		d.NextAttack = d.GraceUntil
 		d.LastP = 0
@@ -1042,8 +1045,22 @@ return function(Ctx)
 								-- surges/dives are short bursts at 40% strength
 								local speed = Config.ChaseWalk(d.Stage, (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1)
 								speed *= (1 + ((mult or 1) - 1) * 0.4)
-								if dist > 0.1 then
-									d.Pos += to.Unit * math.min(dist, speed * dt)
+								-- it doesn't hunt you any more: it storms around the stage (the whole
+								-- stage is the disaster now); touching it still catches you
+								local st = d.Stage
+								if not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
+									local hw = Config.PathHalfWidth - 10
+									local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14
+									d.Roam = Vector3.new(
+										-hw + math.random() * hw * 2,
+										0,
+										st.Z1 + 12 + math.random() * math.max(1, zHi - st.Z1 - 12)
+									)
+									d.RoamUntil = now + 3 + math.random() * 2
+								end
+								local rt = d.Roam - d.Pos
+								if rt.Magnitude > 0.1 then
+									d.Pos += rt.Unit * math.min(rt.Magnitude, speed * 0.6 * dt)
 									d.Pos = Vector3.new(
 										math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4),
 										0,

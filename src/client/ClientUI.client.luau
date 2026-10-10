@@ -5837,16 +5837,17 @@ end)();
 		if kind == "Start" then
 			local egg = Config.Eggs[a]
 			local st = Config.StageIndex[c]
-			local CHASER = {
-				Boulder = "A giant boulder is",
-				Tornado = "🌪️ A tornado is",
-				Icicles = "❄️ A blizzard is",
-				Meteor = "🔥 A meteor storm is",
-				Lightning = "⚡ A thunderstorm is",
-				BlackHole = "🌀 A black hole is",
+			-- the whole stage goes off (Hazards.storm): name the disaster
+			local STORM = {
+				Meadow = "🪨 AVALANCHE!",
+				Desert = "🌪️ SANDSTORM!",
+				Frozen = "🧊 BLIZZARD!",
+				Volcano = "🌋 ERUPTION!",
+				Storm = "⚡ THUNDERSTORM!",
+				Cosmic = "🕳️ BLACK HOLE!",
 			}
-			local who = st and CHASER[st.Disasters[1]] or "A disaster is"
-			runSub.Text = who .. " chasing you!  Get back to the SAFE ZONE!"
+			local who = st and STORM[st.Key] or "⚠️ DISASTER!"
+			runSub.Text = who .. "  Dodge it and get back to the SAFE ZONE!"
 			SoundFX.Play("Countdown")
 		elseif kind == "Caught" then
 			player:SetAttribute("CaughtAt", os.clock()) -- the "Entering" card stays quiet while CAUGHT! shows

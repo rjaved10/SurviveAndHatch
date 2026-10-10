@@ -108,6 +108,7 @@ return function(Ctx)
 			)
 			local function pill(x, color, key)
 				local f = frame(card, UDim2.fromScale(0.44, 0.28), UDim2.fromScale(x, 0.66), color, 0.3)
+				f.Name = "BuyButton" -- pulses on the owner's screen when they can afford it (ClientUI)
 				local g = Instance.new("UIGradient")
 				g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200))
 				g.Rotation = 90

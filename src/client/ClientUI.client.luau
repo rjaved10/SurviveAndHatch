@@ -6471,13 +6471,14 @@ end)();
 	-- "!" over your upgrade signs when you can afford the next level
 	local function bang(parent)
 		local bb = new("BillboardGui", {
-			Size = UDim2.fromOffset(50, 60),
+			Size = UDim2.fromOffset(70, 84),
 			StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0),
 			LightInfluence = 0,
 			AlwaysOnTop = true,
 			MaxDistance = 140,
 			Enabled = false,
-			Parent = gui,
+			ResetOnSpawn = false,
+			Parent = player:WaitForChild("PlayerGui"), -- (a BillboardGui inside a ScreenGui never draws)
 		})
 		label(
 			{ Size = UDim2.fromScale(1, 1), Text = "!", TextColor3 = Color3.fromRGB(255, 220, 60), Parent = bb },
@@ -6486,6 +6487,8 @@ end)();
 		return bb
 	end
 	local treadBang, penBang = bang(), bang()
+	local mySigns = {} -- [1] = treadmill sign, [2] = pen board
+	local pulseOn = {} -- same slots: true while you can afford that upgrade
 	table.insert(syncHooks, function(d)
 		local _, pen = myMill()
 		local sign = pen and pen:FindFirstChild("TreadSign")
@@ -6496,6 +6499,58 @@ end)();
 		local pn = Config.PenLevels[(d.PenLevel or 1) + 1]
 		penBang.Adornee = board
 		penBang.Enabled = board ~= nil and pn ~= nil and d.Coins >= pn.Cost
+		mySigns[1], mySigns[2] = sign, board
+		pulseOn[1] = sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
+		pulseOn[2] = board ~= nil and pn ~= nil and d.Coins >= pn.Cost
+	end)
+	-- the green price button on your treadmill screen / pen board pulses while you can afford it
+	-- (on your screen only; the treadmill re-clones its SurfaceGui on refresh, so buttons are looked up live)
+	local scales = {}
+	local function scaleFor(btn)
+		local s = scales[btn]
+		if not s or not s.Parent then
+			s = btn:FindFirstChild("Pulse") or Instance.new("UIScale")
+			s.Name = "Pulse"
+			s.Parent = btn
+			scales[btn] = s
+		end
+		return s
+	end
+	local lastOn = {}
+	RunService.RenderStepped:Connect(function()
+		local k = 1 + 0.09 * (0.5 + 0.5 * math.sin(os.clock() * 7))
+		-- the "!" above each sign bobs in time with the button
+		local bob = Vector3.new(0, 4.3 + 0.45 * math.abs(math.sin(os.clock() * 3.5)), 0)
+		treadBang.StudsOffsetWorldSpace, penBang.StudsOffsetWorldSpace = bob, bob
+		local now = {}
+		local t = os.clock()
+		for i = 1, 2 do
+			local sign = mySigns[i]
+			-- clicked: a quick squish down and a springy pop back (ClientFX sets PressedAt)
+			local pt = sign and t - (sign:GetAttribute("PressedAt") or -9) or 9
+			local press = 1
+			if pt < 0.12 then
+				press = 1 - 0.2 * (pt / 0.12) -- squish down to 80%
+			elseif pt < 0.4 then
+				local u = (pt - 0.12) / 0.28
+				press = 0.8 + 0.2 * u + 0.12 * math.sin(u * math.pi) -- spring back, overshooting a little
+			end
+			local sc = (pulseOn[i] and k or 1) * press
+			if sign and sc ~= 1 then
+				for _, d in ipairs(sign:GetDescendants()) do
+					if d.Name == "BuyButton" and d:IsA("GuiObject") then
+						scaleFor(d).Scale = sc
+						now[d] = true
+					end
+				end
+			end
+		end
+		for btn in pairs(lastOn) do
+			if not now[btn] and scales[btn] then
+				scales[btn].Scale = 1
+			end
+		end
+		lastOn = now
 	end)
 end)();
 

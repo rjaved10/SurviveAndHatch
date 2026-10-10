@@ -448,14 +448,7 @@ end
 do
 	local UIS = game:GetService("UserInputService")
 	local SIGNS = { TreadSign = true, UpgradeBoard = true }
-	local hovered = nil
-	local glow = Instance.new("Highlight")
-	glow.FillTransparency = 1
-	glow.OutlineColor = Color3.fromRGB(255, 230, 80)
-	glow.OutlineTransparency = 0
-	glow.DepthMode = Enum.HighlightDepthMode.Occluded
-	glow.Enabled = false
-	glow.Parent = workspace
+	-- (no hover outline any more: the green price button pulses when you can afford it, see ClientUI)
 	local busy = {}
 	local function press(part)
 		if busy[part] then
@@ -463,44 +456,11 @@ do
 		end
 		busy[part] = true
 		SoundFX.Play("Click")
-		local home = part.CFrame
-		-- push into the sign's face (the side with the SurfaceGui), then spring back
-		local sg = part:FindFirstChildOfClass("SurfaceGui")
-		local n = sg and Vector3.FromNormalId(sg.Face) or Vector3.new(0, 0, -1)
-		local pushed = home * CFrame.new(-n * 0.35)
-		local tIn = TweenService:Create(part, TweenInfo.new(0.07, Enum.EasingStyle.Quad), { CFrame = pushed })
-		tIn:Play()
-		tIn.Completed:Wait()
-		local tOut = TweenService:Create(part, TweenInfo.new(0.3, Enum.EasingStyle.Back), { CFrame = home })
-		tOut:Play()
-		tOut.Completed:Wait()
-		part.CFrame = home
+		-- the sign stays put; its green price button squishes (ClientUI reads this, on your screen only)
+		part:SetAttribute("PressedAt", os.clock())
+		task.wait(0.15)
 		busy[part] = nil
 	end
-	local function hook(cd)
-		if not cd:IsA("ClickDetector") or not (cd.Parent and SIGNS[cd.Parent.Name]) then
-			return
-		end
-		local part = cd.Parent
-		cd.MouseHoverEnter:Connect(function()
-			hovered = part
-			glow.Adornee = part
-			glow.Enabled = true
-		end)
-		cd.MouseHoverLeave:Connect(function()
-			if hovered == part then
-				hovered = nil
-				glow.Enabled = false
-			end
-		end)
-	end
-	task.spawn(function()
-		local pens = workspace:WaitForChild("Hub"):WaitForChild("Pens")
-		for _, d in ipairs(pens:GetDescendants()) do
-			hook(d)
-		end
-		pens.DescendantAdded:Connect(hook)
-	end)
 	UIS.InputBegan:Connect(function(input, gp)
 		if gp then
 			return

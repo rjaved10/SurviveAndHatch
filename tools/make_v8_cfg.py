@@ -22,6 +22,8 @@ def elem(e):
             parts.append("%s = %.3f" % (k, e[k]))
     if e.get("pop"):
         parts.append("pop = true")
+    if e.get("spin"):
+        parts.append("spin = true")
     if e.get("light"):
         parts.append("light = %s" % e["light"])
     return "{ " + ", ".join(parts) + " }"
@@ -70,7 +72,7 @@ def main():
                 ids["D_%s_Body.fbx" % st], ids["D_%s_Body_color.png" % st], v3(bb["center"]), v3(bb["size"])))
             L.append('\t\tspin = { model = %s, tex = "rbxassetid://%s", center = %s, size = %s },' % (
                 ids["D_%s_Spin.fbx" % st], ids["D_%s_Spin_color.png" % st], v3(bs["center"]), v3(bs["size"])))
-            L.append("\t\tanchor = %s, glow = %s," % (v3(s["anchor"]), "true" if s["glow"] else "false"))
+            L.append("\t\tanchor = %s, spinAt = %s, glow = %s," % (v3(s["anchor"]), v3(s["spinAt"]), "true" if s["glow"] else "false"))
             L.append("\t\tface = %s," % elist(s["face"], "\t\t"))
             L.append("\t\tneon = %s," % elist(s["neon"], "\t\t"))
             L.append("\t},")

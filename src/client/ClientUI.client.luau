@@ -5918,6 +5918,14 @@ end)();
 		kgBox.Text = tostring(Config.MaxPetKG())
 	end)
 	pickMut("")
+	-- 🗑️ remove mode: tapping a pet below takes the target's newest one away instead of giving one
+	local removeMode = false
+	local removeBtn
+	removeBtn = btn(rpm, "🗑️ Remove: OFF", Color3.fromRGB(70, 78, 122), function()
+		removeMode = not removeMode
+		removeBtn.SetText(removeMode and "🗑️ Remove: ON" or "🗑️ Remove: OFF")
+		removeBtn.SetColor(removeMode and RED or Color3.fromRGB(70, 78, 122))
+	end)
 	local rpp = row()
 	local seenPet = {}
 	for _, eggKey in ipairs(Config.EggOrder) do
@@ -5934,7 +5942,11 @@ end)();
 					Secret = Color3.fromRGB(30, 30, 40),
 				})[pd.Rarity] or BLUE
 				btn(rpp, pd.Name, rc, function()
-					run("GivePet", who(), pd.Name, petMut, kgBox.Text)
+					if removeMode then
+						run("RemovePet", who(), pd.Name, petMut)
+					else
+						run("GivePet", who(), pd.Name, petMut, kgBox.Text)
+					end
 				end)
 			end
 		end

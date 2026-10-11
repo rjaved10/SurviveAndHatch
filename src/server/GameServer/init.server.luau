@@ -2193,6 +2193,39 @@ do
 		Ctx.Forecast.stop()
 		return true, "Forecast ended"
 	end
+	-- 🗑️ take the target's newest pet with this name (and mutation, if one is given) away
+	function cmds.RemovePet(admin, who, name, mut)
+		mut = (type(mut) == "string" and mut ~= "") and Config.MutKey(Config.MutList(mut)) or nil
+		local n = 0
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d then
+				for i = #d.Pets, 1, -1 do
+					local p = d.Pets[i]
+					if p.Name == name and (not mut or (p.Mut or "") == mut) then
+						table.remove(d.Pets, i)
+						local e = table.find(d.Equipped, p.Id)
+						if e then
+							table.remove(d.Equipped, e)
+						end
+						if d.Locked then
+							d.Locked[tostring(p.Id)] = nil
+						end
+						cleanEquipped(plr)
+						refreshPen(plr)
+						applyStats(plr, false)
+						sync(plr)
+						n += 1
+						break
+					end
+				end
+			end
+		end
+		return n > 0,
+			n > 0 and ("Removed " .. (mut and (mut .. " ") or "") .. tostring(name)) or ("They don't have " .. tostring(
+				name
+			))
+	end
 	function cmds.GivePet(admin, who, name, mut, kg)
 		local def = Config.GetPetDef(tostring(name or ""))
 		if not def then

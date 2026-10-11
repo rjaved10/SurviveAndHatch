@@ -2538,6 +2538,9 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(plr, passId, 
 		if id == passId then
 			Passes[plr][key] = true
 			notify(plr, "Thanks for your purchase! Perk activated. ⭐", "good")
+			-- (speed / carry / income perks work straight away, not after a respawn)
+			refreshPen(plr)
+			applyStats(plr, false)
 			sync(plr)
 		end
 	end
@@ -2553,6 +2556,14 @@ for _, info in ipairs(Config.ProductInfo) do
 	ProductBase[info.Key] = info.Base
 end
 
+-- a purchase only counts as done once it's SAVED: if the save fails, Roblox asks again later
+-- (the PurchaseLog stops it being given twice; Studio sandbox tests never save, so they just pass)
+local function receiptSaved(plr)
+	if sandboxed() or saveData(plr) then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
 MarketplaceService.ProcessReceipt = function(info)
 	local plr = Players:GetPlayerByUserId(info.PlayerId)
 	local d = plr and Data[plr]
@@ -2560,7 +2571,7 @@ MarketplaceService.ProcessReceipt = function(info)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	if table.find(d.PurchaseLog, info.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+		return receiptSaved(plr) -- already given: just make sure it's saved
 	end
 	-- the weekly featured egg bundles + gifts
 	if WindowsApi.receipt(plr, info.ProductId) then
@@ -2569,8 +2580,7 @@ MarketplaceService.ProcessReceipt = function(info)
 			table.remove(d.PurchaseLog, 1)
 		end
 		sync(plr)
-		saveData(plr)
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+		return receiptSaved(plr)
 	end
 	local key = ProductById[info.ProductId]
 	if not key then
@@ -2622,8 +2632,7 @@ MarketplaceService.ProcessReceipt = function(info)
 		table.remove(d.PurchaseLog, 1)
 	end
 	sync(plr)
-	saveData(plr)
-	return Enum.ProductPurchaseDecision.PurchaseGranted
+	return receiptSaved(plr)
 end
 
 -- =====================================================================

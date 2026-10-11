@@ -3543,6 +3543,26 @@ do
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "SkyGrade"
 	grade.Parent = Lighting
+	-- real volumetric clouds drifting across the sky (they catch the sunrise / sunset light by themselves);
+	-- each biome blends its own sky in below (storm clouds, pink candy clouds, a clear cosmic sky...)
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Parent = workspace.Terrain
+	local CLOUD_BASE = { 0.55, 0.62, Color3.new(1, 1, 1) } -- cover, density, colour (the hub)
+	local CLOUDS = { -- per stage key: { cover, density, colour }
+		Meadow = { 0.5, 0.6, Color3.new(1, 1, 1) },
+		Desert = { 0.22, 0.4, Color3.fromRGB(255, 248, 235) },
+		DesertStorm = { 0.6, 0.5, Color3.fromRGB(225, 190, 130) },
+		Frozen = { 0.78, 0.6, Color3.fromRGB(235, 242, 255) },
+		Volcano = { 0.72, 0.65, Color3.fromRGB(110, 85, 80) },
+		Storm = { 0.95, 0.9, Color3.fromRGB(105, 110, 128) },
+		Cosmic = { 0, 0, Color3.new(1, 1, 1) },
+		Jungle = { 0.66, 0.7, Color3.new(1, 1, 1) },
+		Abyss = { 0.35, 0.5, Color3.fromRGB(190, 225, 255) },
+		Candy = { 0.62, 0.72, Color3.fromRGB(255, 205, 235) },
+		Crystal = { 0.42, 0.5, Color3.fromRGB(210, 230, 255) },
+		Wasteland = { 0.72, 0.62, Color3.fromRGB(175, 185, 120) },
+		Shadow = { 0.85, 0.75, Color3.fromRGB(70, 50, 100) },
+	}
 	local C = Color3.fromRGB
 	-- keyframes along the day (p: 0 = morning, 1 = the night timer runs out)
 	local KEYS = {
@@ -3764,6 +3784,14 @@ do
 		Lighting.OutdoorAmbient = look.Out
 		atm.Density, atm.Offset, atm.Haze, atm.Glare, atm.Color, atm.Decay =
 			atmV[1], atmV[2], atmV[3], atmV[4], atmV[5], atmV[6]
+		local cc, cd, ccol = CLOUD_BASE[1], CLOUD_BASE[2], CLOUD_BASE[3]
+		for k, m in pairs(stageMix) do
+			local c = CLOUDS[k]
+			if c and m > 0 then
+				cc, cd, ccol = cc + (c[1] - cc) * m, cd + (c[2] - cd) * m, ccol:Lerp(c[3], m)
+			end
+		end
+		clouds.Cover, clouds.Density, clouds.Color = cc, cd, ccol
 		grade.TintColor, grade.Saturation = tint, sat
 		-- darker realms (Shadow, Cosmic, the deep Abyss) dim the whole view, sky included
 		Lighting.ExposureCompensation = baseExposure + expo

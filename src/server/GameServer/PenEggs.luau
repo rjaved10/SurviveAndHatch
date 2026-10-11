@@ -345,6 +345,10 @@ return function(Ctx)
 				if os.time() < e.Ready then
 					return false, "Not ready yet!"
 				end
+				-- storage full: keep the (grown) egg on the floor instead of trading it for a small refund
+				if Ctx.maxPets and #d.Pets >= Ctx.maxPets(plr) then
+					return false, "Pet storage full! Sell or fuse some pets first."
+				end
 				busy[plr] = true
 				grow(e, os.time())
 				table.remove(d.PenEggs, i)

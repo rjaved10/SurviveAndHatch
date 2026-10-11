@@ -651,7 +651,8 @@ return function(Ctx)
 	AttackFn.OnServerInvoke = function(plr)
 		local r = raid
 		local root = rootOf(plr)
-		if not r or not root or r.HP <= 0 then
+		-- (the raid is paused during the night reset: the boss can't fight back, so no hits either)
+		if not r or not root or r.HP <= 0 or workspace:GetAttribute("Resetting") then
 			return nil
 		end
 		if (root.Position - r.Pos).Magnitude > Config.RaidRange then
@@ -690,6 +691,9 @@ return function(Ctx)
 		local r = raid
 		if not r or not plr.Character or (Ctx.isCarrying and Ctx.isCarrying(plr)) then
 			return
+		end
+		if workspace:GetAttribute("Resetting") then
+			return -- (not through the night wall)
 		end
 		plr.Character:PivotTo(CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, 40)) * CFrame.Angles(0, 0, 0))
 	end)

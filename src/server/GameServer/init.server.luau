@@ -1441,6 +1441,7 @@ giveEgg = function(plr, eggKey)
 end
 Ctx.giveEgg = giveEgg
 Ctx.grantEggs = grantEggs
+Ctx.maxPets = maxPets
 Ctx.applyStats = function(plr)
 	applyStats(plr, false)
 end

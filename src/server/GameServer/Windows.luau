@@ -80,7 +80,9 @@ return function(Ctx)
 			return false
 		end
 		if n == 0 then
-			return false, "Nothing to sell (locked pets are safe!)"
+			return false,
+				kind == "Pets" and "Nothing to sell (locked pets are safe!)"
+					or "Nothing to sell (limited eggs can't be sold)"
 		end
 		d.Coins += total
 		Ctx.questProgress(plr, "EarnCoins", total)

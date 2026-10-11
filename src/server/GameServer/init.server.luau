@@ -1589,6 +1589,7 @@ Ctx.PenEggs = PenEggsApi
 Ctx.Pens = Pens
 Ctx.effSpeed = effSpeed
 local TreadApi = require(script:WaitForChild("Treadmill"))(Ctx)
+Ctx.Treadmill = TreadApi
 local StealApi = require(script:WaitForChild("Steal"))(Ctx)
 require(script:WaitForChild("Leaderboards"))(Ctx)
 -- a bigger pen moves its centre: redraw the eggs on the floor too
@@ -2325,11 +2326,24 @@ do
 				end
 				d.DiffUnlocked = d.DiffUnlocked or { Easy = true }
 				d.__ResetOK = true -- lets the wipe guard allow this one empty save
-				if giveEgg then
-					pcall(giveEgg, plr, "Meadow")
-				end -- the free starter egg again
+				-- everything they had in the world goes too: eggs being carried (back to their nests),
+				-- the egg in their hands, the eggs on their pen floor and the pets in their pen
+				if Ctx.Carry then
+					pcall(Ctx.Carry.returnEggs, plr)
+				end
+				local held = plr.Character and plr.Character:FindFirstChild("HeldEgg")
+				if held then
+					held:Destroy()
+				end
 				sync(plr)
 				pcall(refreshPen, plr)
+				if Ctx.PenEggs then
+					pcall(Ctx.PenEggs.refresh, plr)
+				end
+				if Ctx.Treadmill and Ctx.Treadmill.refreshFor then
+					pcall(Ctx.Treadmill.refreshFor, plr)
+				end
+				pcall(applyStats, plr, false)
 				pcall(updateTag, plr)
 				notify(plr, "♻️ Your progress was reset by an admin.", "warn")
 				n += 1

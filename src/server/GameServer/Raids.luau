@@ -274,6 +274,7 @@ return function(Ctx)
 			Boss = boss,
 			Pos = pos,
 			Lift = -feet,
+			SlamR = math.max(18, math.max(bext.X, bext.Z) * 0.65), -- the slam ring grows with the boss
 			HP = hp,
 			Max = hp,
 			Dmg = {},
@@ -363,7 +364,7 @@ return function(Ctx)
 		end
 	end
 
-	-- 🪨 Stone Golem: heavy, slow. Hurls a boulder overhand, GROUND-POUNDS with both fists.
+	-- ⛰️ Stone Golem: heavy, slow. Hurls a boulder overhand, GROUND-POUNDS with both fists.
 	M.Meadow = {
 		Idle = function(t)
 			return math.abs(sn(t * 1.6)) * 0.6, 0, sn(t * 0.8) * 0.08, 0, 0, 0
@@ -628,7 +629,7 @@ return function(Ctx)
 			r.NextSlam = t + 8
 			r.Anim = { Kind = "Slam", T0 = t, Dur = DUR.Slam } -- (the crash lands as the ring fills)
 			r.NextStrike = t + 2.4
-			task.spawn(slam, r.Pos, 18)
+			task.spawn(slam, r.Pos, r.SlamR)
 		end
 		if t >= r.NextRoar and not r.Anim then
 			r.NextRoar = t + rng:NextNumber(5, 8)

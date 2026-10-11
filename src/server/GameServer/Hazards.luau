@@ -1225,7 +1225,7 @@ return function(Ctx)
 	--   Ambient = random strikes all over (one every Gap s), Aim = one at each carrier every AimEvery s,
 	--   Extra = a big one every ExtraEvery s, Gust = a sandstorm gust every Gust s
 	local STORM = {
-		Meadow = { Name = "🪨 AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
+		Meadow = { Name = "⛰️ AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
 		Desert = {
 			Name = "🌪️ SANDSTORM!",
 			Ambient = { "Tornado" },

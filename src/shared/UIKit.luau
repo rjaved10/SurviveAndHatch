@@ -818,9 +818,13 @@ end
 -- thumb can hit it. The holder grows round its own centre (square buttons, like the close X, stay square).
 function K.phoneButtons(root, total, MIN)
 	MIN = MIN or 44
-	local need = math.ceil(MIN / total)
+	local faceNeed = math.ceil(MIN / total)
 	for _, face in ipairs(root:GetDescendants()) do
 		local h = face.Parent
+		-- the FACE is what you tap, and it's smaller than its holder (the 3D lip under it):
+		-- grow the holder until the face itself reaches the minimum
+		local fs = face:IsA("GuiObject") and face.Size.Y
+		local need = fs and fs.Scale > 0 and math.ceil((faceNeed - fs.Offset) / fs.Scale) or faceNeed
 		if
 			face.Name == "Face"
 			and face:IsA("GuiButton")

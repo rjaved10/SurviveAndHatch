@@ -2559,7 +2559,7 @@ end
 	})
 	vBtn = button3D({
 		Size = UDim2.new(1, -16, 0, 48),
-		Position = UDim2.fromOffset(8, 94),
+		Position = UDim2.fromOffset(8, 118), -- (room to grow into on phones)
 		Color = GREEN,
 		Text = "⬇ Value",
 		Parent = left,
@@ -2570,7 +2570,7 @@ end
 	})
 	local allBtn = button3D({
 		Size = UDim2.new(1, -16, 0, 48),
-		Position = UDim2.fromOffset(8, 160),
+		Position = UDim2.fromOffset(8, 200),
 		Color = GREEN,
 		Text = "✅ Select All",
 		Parent = left,
@@ -2591,7 +2591,7 @@ end
 	})
 	label({
 		Size = UDim2.new(1, -12, 0, 60),
-		Position = UDim2.fromOffset(6, 216),
+		Position = UDim2.fromOffset(6, 260),
 		Text = "Tap 🔒 to lock a pet so it can't be sold.",
 		Font = BODY,
 		TextWrapped = true,

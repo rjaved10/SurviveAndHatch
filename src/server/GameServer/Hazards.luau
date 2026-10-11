@@ -83,8 +83,10 @@ return function(Ctx)
 				local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 				local helpless = plr:GetAttribute("SummonFrozen")
 					or os.clock() - (plr:GetAttribute("FreedAt") or -99) < 2
-				-- (along the path only: beams and waves span the whole width)
-				if root and helpless and math.abs(root.Position.Z - pick.Z) < 28 then
+				-- (along the path only: beams and waves span the whole width; and the stretch AHEAD of them,
+				-- toward home, that they run through in the first second once they can move)
+				local dz = pick.Z - (root and root.Position.Z or 0)
+				if root and helpless and dz > -28 and dz < 150 then
 					clear = false
 					break
 				end
@@ -1482,7 +1484,7 @@ return function(Ctx)
 								-- the wave never rolls PAST you: it stops at you (and catches you once it can)
 								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
 								if f.Z >= r.Position.Z - 2 then
-									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)
+									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), "Wave", stage) -- (named, so a wave catch is told apart from a strike)
 								end
 								table.insert(waves, f)
 							end

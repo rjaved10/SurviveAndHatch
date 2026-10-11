@@ -1614,18 +1614,7 @@ addXP = function(plr, amount)
 		d.Coins += reward
 		d.Diamonds = (d.Diamonds or 0) + gems
 		plr:SetAttribute("Diamonds", d.Diamonds)
-		for _, other in ipairs(Players:GetPlayers()) do
-			if other == plr then
-				notify(
-					plr,
-					"🎖️ RANK UP! You're now [" .. rank.Name .. "]! +$" .. Format(reward) .. " +" .. gems .. " 💎",
-					"legendary"
-				)
-			else
-				notify(other, plr.DisplayName .. " ranked up to [" .. rank.Name .. "]!", "good")
-			end
-		end
-		FxEvent:FireClient(plr, "Sound", "RankUp")
+		-- (owner: no RANK UP pop-ups or sound - the rank reward is just added quietly)
 	end
 	updateTag(plr)
 end

@@ -782,4 +782,13 @@ if game:GetService("RunService"):IsClient() then
 	end)
 end
 
+-- PHONES: a window's own UIScale. The whole UI is scaled by s (ClientUI.rescale, down to 0.5 on phones), which
+-- leaves windows tiny on a phone. This grows a window back up until it fills the screen (never past its
+-- normal 1:1 size, so PCs/laptops stay exactly as they are). w, h = the window's size; the side tabs stick
+-- out ~140px on the right.
+function K.windowFit(vpW, vpH, s, w, h)
+	local total = math.min(vpW * 0.92 / (w + 140), vpH * 0.94 / h)
+	return math.clamp(math.min(total, 1) / s, 1, 2)
+end
+
 return K

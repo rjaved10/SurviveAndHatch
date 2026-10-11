@@ -952,6 +952,10 @@ local function makeWindow(title, iconEmoji, color, size)
 		Parent = f,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	local w = { Frame = f, Body = body, Scale = sc, Side = side, Title = titleL, Bar = bar }
+	function w.Fit() -- (phones: grow the window to fill the screen; 1 on bigger screens)
+		local vp = workspace.CurrentCamera.ViewportSize
+		return UIKit.windowFit(vp.X, vp.Y, uiScale.Scale, f.Size.X.Offset, f.Size.Y.Offset)
+	end
 	UIKit.closeButton(top, 52, function()
 		if openWindow == title then
 			openWindow = nil
@@ -962,7 +966,7 @@ local function makeWindow(title, iconEmoji, color, size)
 			if openWindow ~= title then
 				f.Visible = false
 			end
-			sc.Scale = 1
+			sc.Scale = w.Fit()
 		end)
 	end).Holder.Position =
 		UDim2.new(1, -10, 0.5, 0)
@@ -998,8 +1002,9 @@ local function toggleWindow(name)
 		openWindow = name
 		gui:SetAttribute("WindowOpen", name)
 		-- pop in (UI v3)
-		w.Scale.Scale = 0.55
-		TweenService:Create(w.Scale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		local fit = w.Fit()
+		w.Scale.Scale = 0.55 * fit
+		TweenService:Create(w.Scale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = fit }):Play()
 		w.Frame.Position = UDim2.fromScale(0.5, 0.56)
 		TweenService
 			:Create(w.Frame, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { Position = UDim2.fromScale(0.5, 0.52) })

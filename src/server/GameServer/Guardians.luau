@@ -569,6 +569,17 @@ return function(Ctx)
 		for _, x in ipairs(show) do
 			x.Part.Transparency = x.Tr
 		end
+		-- lights only on the face that shows (a hidden part's light still shines, and hidden parts are
+		-- parked where the template was built - right by the hub)
+		for _, list in ipairs({ e.SleepParts, e.AwakeParts, e.NoticeParts or {} }) do
+			for _, x in ipairs(list) do
+				for _, l in ipairs(x.Part:GetChildren()) do
+					if l:IsA("Light") then
+						l.Enabled = list == show
+					end
+				end
+			end
+		end
 		e.Model:SetAttribute("Asleep", not awake)
 	end
 

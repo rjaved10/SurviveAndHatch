@@ -7,6 +7,7 @@
 -- Every number is labelled [live] (measured) or [guess] (a threshold); guesses listed at the end.
 local Players = game:GetService("Players")
 local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+local UIKit = require(game:GetService("ReplicatedStorage"):WaitForChild("UIKit"))
 
 local SIZES = {
 	{ name = "PC 1920x1080", w = 1920, h = 1080, touch = false },
@@ -254,7 +255,11 @@ for _, w in ipairs(wins) do
 		end
 	end
 	cl.Parent = tmp
+	local own = cl:FindFirstChild("HeadTop") and cl:FindFirstChildOfClass("UIScale")
 	for _, sz in ipairs({ SIZES[1], SIZES[4] }) do
+		if own then -- (the window grows to fill a phone screen, exactly like ClientUI does)
+			own.Scale = UIKit.windowFit(sz.w, sz.h, scaleFor(sz.w, sz.h), cl.Size.X.Offset, cl.Size.Y.Offset)
+		end
 		report(sz, checkTree(sz, tmp), w.Name)
 	end
 	tmp:Destroy()

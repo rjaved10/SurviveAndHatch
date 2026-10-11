@@ -1728,14 +1728,67 @@ Config.Sounds = {
 	MusicVolcano = { Id = "rbxassetid://9112823563", Volume = 0.45 }, -- lava rumble (ProSoundEffects)
 	MusicStorm = { Id = "rbxassetid://138155969768405", Volume = 0.45 }, -- thunder & rain
 	MusicCosmic = { Id = "rbxassetid://9112795463", Volume = 0.4 }, -- deep space hum (ProSoundEffects)
-	MusicJungle = { Id = "rbxassetid://91349582274593", Volume = 0.5, Speed = 0.8 }, -- (birds, lower: jungle)
-	MusicAbyss = { Id = "rbxassetid://9112795463", Volume = 0.45, Speed = 0.7 }, -- (deep hum, slower: underwater)
-	MusicCandy = { Id = "rbxassetid://91349582274593", Volume = 0.4, Speed = 1.25 }, -- (bright, chirpy)
-	MusicCrystal = { Id = "rbxassetid://9112795463", Volume = 0.4, Speed = 1.4 }, -- (shimmering hum)
+	MusicJungle = { Id = "rbxassetid://9112801967", Volume = 0.5 }, -- Jungle Ambience 2 (ProSoundEffects)
+	MusicAbyss = { Id = "rbxassetid://9112795400", Volume = 0.45, Speed = 0.85 }, -- Hollow Rumble 3: deep water pressure
+	MusicCandy = { Id = "rbxassetid://9043210085", Volume = 0.28 }, -- Music Box 6 (APM): a sweet music box
+	MusicCrystal = { Id = "rbxassetid://9120750072", Volume = 0.4 }, -- delicate wind chimes (ProSoundEffects)
 	MusicWasteland = { Id = "rbxassetid://81404060588532", Volume = 0.45, Speed = 0.8 }, -- (dry wind)
-	MusicShadow = { Id = "rbxassetid://9112795463", Volume = 0.5, Speed = 0.5 }, -- (deep eerie drone)
+	MusicShadow = { Id = "rbxassetid://9125440141", Volume = 0.45 }, -- eerie choral whisper wind (ProSoundEffects)
 	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
 	RoundMusic = { Id = "rbxassetid://1841012392", Volume = 0.3 }, -- Dramatic Drone 3
+}
+
+-- ---------------------------------------------------------------
+-- BIOME AMBIENCE (ClientFX): walk into a stage and it sounds like that place.
+--  Bed   = a second looping layer under the stage's Music<Stage> track
+--  Spots = one-shots played at a random spot 25-60 studs around you
+--          every Every = {min, max} seconds (Len = cut-off in seconds)
+-- Never plays in the safe zone. All Pro Sound Effects (licensed) unless noted.
+-- ---------------------------------------------------------------
+local function snd(id, vol, len, speed)
+	return { Id = "rbxassetid://" .. id, Volume = vol, Len = len, Speed = speed }
+end
+Config.Biome = {
+	Meadow = { Every = { 10, 20 }, Spots = { snd(9112742473, 0.35, 6) } }, -- birdsong close by
+	Desert = { Every = { 12, 24 }, Spots = { snd(9125598512, 0.5), snd(9125598509, 0.45) } }, -- hawk screeches
+	Frozen = {
+		Bed = snd(9112796414, 0.18), -- ice creaking and cracking
+		Every = { 9, 18 },
+		Spots = { snd(9120790529, 0.45), snd(9114858761, 0.5, 4), snd(9114858178, 0.45, 4) }, -- wolf howl, ice cracks
+	},
+	Volcano = { Every = { 14, 26 }, Spots = { snd(9114224675, 0.35, 5) } }, -- distant eruption rumble
+	Storm = { Every = { 8, 16 }, Spots = { snd(9116282646, 0.35, 3, 0.8) } }, -- far-off thunder
+	Cosmic = {
+		Bed = snd(9125360984, 0.15), -- alien static crackles
+		Every = { 10, 20 },
+		Spots = { snd(9126095188, 0.25, 4), snd(9125635285, 0.35, nil, 0.7) }, -- telemetry beeps, star shimmer
+	},
+	Jungle = {
+		Bed = snd(9114891426, 0.22), -- insects
+		Every = { 8, 16 },
+		Spots = { snd(9114891995, 0.45, 6), snd(9113175439, 0.35) }, -- jungle bird, elephant trumpet
+	},
+	Abyss = {
+		Bed = snd(9112752570, 0.3), -- bubbles dribbling up
+		Every = { 6, 12 },
+		Spots = { snd(9125409840, 0.5), snd(9120347139, 0.5) }, -- bubble bursts
+	},
+	Candy = { Every = { 7, 14 }, Spots = { snd(9117842018, 0.4), snd(9117848644, 0.4), snd(9125635464, 0.35) } }, -- pops & sparkles
+	Crystal = {
+		Bed = snd(9116389552, 0.15), -- magic glow hum
+		Every = { 8, 16 },
+		Spots = { snd(9125635467, 0.4), snd(9125635464, 0.35) }, -- crystal chime pass-bys
+	},
+	Wasteland = {
+		Bed = snd(9114564963, 0.12), -- geiger counter ticking
+		Every = { 10, 20 },
+		Spots = { snd(9116638731, 0.4), snd(9114564986, 0.3, 4) }, -- metal groans, geiger burst
+	},
+	Shadow = {
+		Bed = snd(9112757456, 0.2), -- cicadas & crows at night
+		Every = { 7, 14 },
+		Spots = { snd(9118066302, 0.5), snd(9118066003, 0.5), snd(9114009761, 0.4, 4), snd(9120790529, 0.3) }, -- ravens, crows, a howl
+	},
 }
 
 -- ---------------------------------------------------------------

@@ -1399,6 +1399,262 @@ task.spawn(function()
 	end
 end)
 
+-- =====================================================================
+-- SHADOW CROWS: a flock of black crows circling and gliding over the Shadow stage
+-- (your screen only, built from blocks, only while you're near Shadow). Their caws come from them.
+-- =====================================================================
+local shadowCrowPos -- (BIOME AMBIENCE below plays the Shadow caws from a crow)
+do
+	local shadow
+	for _, st in ipairs(Config.Stages) do
+		if st.Key == "Shadow" then
+			shadow = st
+		end
+	end
+	local BLACK, DARK, BEAK, EYE =
+		Color3.fromRGB(18, 16, 22), Color3.fromRGB(34, 30, 42), Color3.fromRGB(60, 56, 64), Color3.fromRGB(190, 90, 255)
+	local folder, crows = nil, {}
+	local function part(model, size, color, shape)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Size, p.Color, p.Material = size, color, Enum.Material.SmoothPlastic
+		if shape then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = shape
+			m.Parent = p
+		end
+		p.Parent = model
+		return p
+	end
+	local function makeCrow(s)
+		local m = Instance.new("Model")
+		m.Name = "Crow"
+		local c = {
+			Model = m,
+			body = part(m, Vector3.new(1.3, 1.1, 2.6) * s, BLACK, Enum.MeshType.Sphere),
+			head = part(m, Vector3.new(1, 1, 1) * s, BLACK, Enum.MeshType.Sphere),
+			beak = part(m, Vector3.new(0.3, 0.3, 0.8) * s, BEAK),
+			eyeL = part(m, Vector3.new(0.18, 0.18, 0.18) * s, EYE),
+			eyeR = part(m, Vector3.new(0.18, 0.18, 0.18) * s, EYE),
+			tail = part(m, Vector3.new(1, 0.15, 1.2) * s, DARK),
+			wingL = part(m, Vector3.new(2.8, 0.15, 1.3) * s, DARK),
+			wingR = part(m, Vector3.new(2.8, 0.15, 1.3) * s, DARK),
+			tipL = part(m, Vector3.new(1.6, 0.12, 0.9) * s, BLACK),
+			tipR = part(m, Vector3.new(1.6, 0.12, 0.9) * s, BLACK),
+			s = s,
+		}
+		c.eyeL.Material, c.eyeR.Material = Enum.Material.Neon, Enum.Material.Neon
+		c.parts = { c.body, c.head, c.beak, c.eyeL, c.eyeR, c.tail, c.wingL, c.wingR, c.tipL, c.tipR }
+		return c
+	end
+	local function spawnFlock()
+		folder = Instance.new("Folder")
+		folder.Name = "ShadowCrows"
+		local zMid, zLen = (shadow.Z0 + shadow.Z1) / 2, math.abs(shadow.Z1 - shadow.Z0)
+		for i = 1, 8 do
+			local c = makeCrow(1.2 + math.random() * 0.5)
+			-- each one circles its own spot over the stage (some low over the graves, some high)
+			c.centre = Vector3.new(math.random(-50, 50), 0, zMid + (math.random() - 0.5) * zLen * 0.85)
+			c.r = 14 + math.random() * 22
+			c.h = 24 + math.random() * 26
+			c.a = math.random() * math.pi * 2
+			c.speed = (0.35 + math.random() * 0.25) * (math.random() < 0.5 and -1 or 1)
+			c.phase = math.random() * 10
+			c.Model.Parent = folder
+			table.insert(crows, c)
+		end
+		folder.Parent = workspace
+	end
+	local function removeFlock()
+		if folder then
+			folder:Destroy()
+		end
+		folder, crows = nil, {}
+	end
+	local function wingCF(base, side, s, angle)
+		-- the wing hinges at the body's side, the tip hinges at the wing's end (bends further)
+		local hinge = base * CFrame.new(side * 0.55 * s, 0.2 * s, 0) * CFrame.Angles(0, 0, side * angle)
+		local wing = hinge * CFrame.new(side * 1.4 * s, 0, 0)
+		local tip = hinge
+			* CFrame.new(side * 2.8 * s, 0, 0)
+			* CFrame.Angles(0, 0, side * angle * 0.6)
+			* CFrame.new(side * 0.8 * s, 0, 0.15 * s)
+		return wing, tip
+	end
+	local parts, cfs = {}, {}
+	RunService.RenderStepped:Connect(function(dt)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local near = shadow and root and root.Position.Z < shadow.Z0 + 80 and root.Position.Z > shadow.Z1 - 40
+		if near and not folder then
+			spawnFlock()
+		elseif not near and folder then
+			removeFlock()
+		end
+		if not folder then
+			return
+		end
+		local t = os.clock()
+		table.clear(parts)
+		table.clear(cfs)
+		for _, c in ipairs(crows) do
+			c.a += c.speed * dt
+			local pos = c.centre
+				+ Vector3.new(math.cos(c.a) * c.r, c.h + math.sin(t * 0.6 + c.phase) * 3, math.sin(c.a) * c.r)
+			local tangent = Vector3.new(-math.sin(c.a), 0, math.cos(c.a)) * math.sign(c.speed)
+			local bank = -math.sign(c.speed) * math.rad(18)
+			local base = CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, 0, bank)
+			-- flap for a few beats, then glide with the wings held up in a V
+			local cycle = (t + c.phase) % 5
+			local angle = cycle < 2 and math.sin((t + c.phase) * 9) * math.rad(40) or math.rad(12)
+			local s = c.s
+			local wl, tl = wingCF(base, -1, s, angle)
+			local wr, tr = wingCF(base, 1, s, angle)
+			local head = base * CFrame.new(0, 0.3 * s, -1.5 * s)
+			local list = {
+				base,
+				head,
+				head * CFrame.new(0, -0.1 * s, -0.75 * s),
+				head * CFrame.new(-0.3 * s, 0.15 * s, -0.35 * s),
+				head * CFrame.new(0.3 * s, 0.15 * s, -0.35 * s),
+				base * CFrame.new(0, 0.05 * s, 1.6 * s) * CFrame.Angles(math.rad(-8), 0, 0),
+				wl,
+				wr,
+				tl,
+				tr,
+			}
+			for i, p in ipairs(c.parts) do
+				table.insert(parts, p)
+				table.insert(cfs, list[i])
+			end
+		end
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end)
+	-- the Shadow caws come from a crow overhead (BIOME AMBIENCE asks for one)
+	shadowCrowPos = function()
+		if #crows == 0 then
+			return nil
+		end
+		return crows[math.random(#crows)].body.Position
+	end
+end
+
+-- =====================================================================
+-- BIOME AMBIENCE: each stage sounds like that place (Config.Biome)
+-- a quiet looping bed under the stage track + one-shots (ravens, wolves, bubbles...)
+-- from a random spot around you. Never in the safe zone; cut when you leave.
+-- =====================================================================
+do
+	local sfxGroup = SoundService:FindFirstChild("SFX")
+	local bed, bedKey = nil, nil
+	local spots = {} -- playing one-shots (stopped when you leave the stage)
+	local nextSpot = 0
+	local function fade(s, t)
+		if not s or not s.Parent then
+			return
+		end
+		local tw = TweenService:Create(s, TweenInfo.new(t), { Volume = 0 })
+		tw.Completed:Connect(function()
+			s:Destroy()
+		end)
+		tw:Play()
+		task.delay(t + 0.3, function()
+			if s.Parent then
+				s:Destroy()
+			end
+		end)
+	end
+	local function newSound(d, parent)
+		local s = Instance.new("Sound")
+		s.SoundId = d.Id
+		s.Volume = d.Volume or 0.4
+		s.PlaybackSpeed = (d.Speed or 1) * (0.92 + math.random() * 0.16)
+		s.SoundGroup = sfxGroup
+		s.Parent = parent
+		return s
+	end
+	local function setBed(key)
+		if key == bedKey then
+			return
+		end
+		bedKey = key
+		if bed then
+			fade(bed, 0.6)
+			bed = nil
+		end
+		local b = key and Config.Biome[key]
+		if b and b.Bed then
+			bed = newSound(b.Bed, SoundService)
+			bed.PlaybackSpeed = b.Bed.Speed or 1
+			bed.Looped = true
+			local target = bed.Volume
+			bed.Volume = 0
+			bed:Play()
+			TweenService:Create(bed, TweenInfo.new(2), { Volume = target }):Play()
+		end
+	end
+	local function clearSpots()
+		for s in pairs(spots) do
+			fade(s, 0.4)
+		end
+		table.clear(spots)
+	end
+	local function playSpot(b, root)
+		local d = b.Spots[math.random(#b.Spots)]
+		local a = math.random() * math.pi * 2
+		local r = 25 + math.random() * 35
+		local at = Instance.new("Attachment")
+		at.WorldPosition = root.Position + Vector3.new(math.cos(a) * r, 4 + math.random() * 10, math.sin(a) * r)
+		local crow = b == Config.Biome.Shadow and shadowCrowPos and shadowCrowPos()
+		if crow then
+			at.WorldPosition = crow -- the caw comes from a crow you can see
+		end
+		at.Parent = workspace.Terrain
+		local s = newSound(d, at)
+		s.RollOffMode = Enum.RollOffMode.InverseTapered
+		s.RollOffMinDistance = 40
+		s.RollOffMaxDistance = 200
+		spots[s] = true
+		s:Play()
+		local len = d.Len or 12
+		task.delay(len, function()
+			if spots[s] then
+				spots[s] = nil
+				fade(s, 0.8)
+			end
+		end)
+		s.Destroying:Connect(function()
+			spots[s] = nil
+			at:Destroy()
+		end)
+		s.Ended:Connect(function()
+			spots[s] = nil
+			s:Destroy()
+		end)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local key = nil
+			if root and root.Position.Z < Config.SafeZoneZ and os.clock() >= flungUntil then
+				local st = Config.StageAt(root.Position.Z)
+				key = st and Config.Biome[st.Key] and st.Key or nil
+			end
+			if key ~= bedKey then
+				clearSpots()
+				local b = key and Config.Biome[key]
+				nextSpot = os.clock() + (b and b.Every[1] * 0.4 or 0) -- the first one comes a bit sooner
+			end
+			setBed(key)
+			local b = key and Config.Biome[key]
+			if b and b.Spots and #b.Spots > 0 and os.clock() >= nextSpot then
+				playSpot(b, root)
+				nextSpot = os.clock() + b.Every[1] + math.random() * (b.Every[2] - b.Every[1])
+			end
+		end
+	end)
+end
+
 -- while your character is still loading, show a nice view of the lobby
 -- (otherwise the camera sits wherever Roblox starts it - often inside a wall)
 task.spawn(function()
@@ -3059,7 +3315,191 @@ do
 			RotSpeed = NumberRange.new(-90, 90),
 			Rotation = NumberRange.new(0, 360),
 		}),
+		-- the other biomes: something in the air that says where you are (light rates: phones first)
+		Meadow = emitter({
+			Name = "Pollen",
+			Color = ColorSequence.new(Color3.fromRGB(255, 240, 140)),
+			LightEmission = 0.6,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.2, 0.2),
+				NumberSequenceKeypoint.new(0.8, 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new(0.25),
+			Speed = NumberRange.new(1, 3),
+			Lifetime = NumberRange.new(6, 9),
+			Rate = 120,
+			SpreadAngle = Vector2.new(80, 80),
+			Acceleration = Vector3.new(1.2, 0.4, 0.6), -- floating on a breeze
+			Drag = 0.4,
+		}),
+		Desert = emitter({
+			Name = "Sand",
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = ColorSequence.new(Color3.fromRGB(230, 195, 130)),
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.3, 0.75),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 7) }),
+			Speed = NumberRange.new(2, 4),
+			Lifetime = NumberRange.new(3, 4.5),
+			Rate = 40,
+			SpreadAngle = Vector2.new(60, 60),
+			Acceleration = Vector3.new(18, 0, 3), -- gusts blowing sand across the dunes
+		}),
+		Cosmic = emitter({
+			Name = "StarDust",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 200, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 160, 255)),
+			}),
+			LightEmission = 1,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.3, 0),
+				NumberSequenceKeypoint.new(0.6, 0.6),
+				NumberSequenceKeypoint.new(0.8, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}), -- twinkle
+			Size = NumberSequence.new(0.35),
+			Speed = NumberRange.new(0.5, 2),
+			Lifetime = NumberRange.new(5, 8),
+			Rate = 150,
+			SpreadAngle = Vector2.new(90, 90),
+			Acceleration = Vector3.new(0, 0.3, 0), -- floating, no gravity
+		}),
+		Jungle = emitter({
+			Name = "Fireflies",
+			Color = ColorSequence.new(Color3.fromRGB(200, 255, 90)),
+			LightEmission = 1,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.25, 0),
+				NumberSequenceKeypoint.new(0.5, 0.8),
+				NumberSequenceKeypoint.new(0.75, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}), -- blinking
+			Size = NumberSequence.new(0.4),
+			Speed = NumberRange.new(1, 2.5),
+			Lifetime = NumberRange.new(5, 8),
+			Rate = 70,
+			SpreadAngle = Vector2.new(90, 90),
+			Acceleration = Vector3.new(0.5, 0.2, -0.5),
+			Drag = 0.6,
+		}),
+		Abyss = emitter({
+			Name = "Bubbles",
+			EmissionDirection = Enum.NormalId.Top,
+			Color = ColorSequence.new(Color3.fromRGB(170, 230, 255)),
+			LightEmission = 0.4,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0.1),
+				NumberSequenceKeypoint.new(0.9, 0.25),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0.6) }),
+			Speed = NumberRange.new(3, 6),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 160,
+			SpreadAngle = Vector2.new(25, 25),
+			Acceleration = Vector3.new(0, 2, 0), -- rising up to the surface
+		}),
+		Candy = emitter({
+			Name = "Sprinkles",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 200)),
+				ColorSequenceKeypoint.new(0.33, Color3.fromRGB(120, 220, 255)),
+				ColorSequenceKeypoint.new(0.66, Color3.fromRGB(255, 240, 120)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 255, 160)),
+			}),
+			LightEmission = 0.5,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.1, 0),
+				NumberSequenceKeypoint.new(0.85, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new(0.4),
+			Speed = NumberRange.new(4, 7),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 160,
+			SpreadAngle = Vector2.new(30, 30),
+			RotSpeed = NumberRange.new(-180, 180),
+			Rotation = NumberRange.new(0, 360),
+		}),
+		Crystal = emitter({
+			Name = "Glitter",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 160, 255)),
+			}),
+			LightEmission = 1,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.2, 0),
+				NumberSequenceKeypoint.new(0.4, 0.7),
+				NumberSequenceKeypoint.new(0.6, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0.15) }),
+			Speed = NumberRange.new(1, 3),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 160,
+			SpreadAngle = Vector2.new(60, 60),
+			RotSpeed = NumberRange.new(-120, 120),
+			Rotation = NumberRange.new(0, 360),
+		}),
+		Wasteland = emitter({
+			Name = "ToxicAsh",
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(170, 255, 90)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(110, 120, 90)),
+			}),
+			LightEmission = 0.5,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.15, 0.2),
+				NumberSequenceKeypoint.new(0.85, 0.3),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0.25) }),
+			Speed = NumberRange.new(3, 6),
+			Lifetime = NumberRange.new(5, 7),
+			Rate = 220,
+			SpreadAngle = Vector2.new(40, 40),
+			Acceleration = Vector3.new(3, -0.5, 1), -- ash drifting in a dirty wind
+			RotSpeed = NumberRange.new(-60, 60),
+			Rotation = NumberRange.new(0, 360),
+		}),
+		Shadow = emitter({
+			Name = "Wisps",
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			EmissionDirection = Enum.NormalId.Top,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 70, 230)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 10, 70)),
+			}),
+			LightEmission = 0.6,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.3, 0.7),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 5) }),
+			Speed = NumberRange.new(1, 3),
+			Lifetime = NumberRange.new(4, 6),
+			Rate = 45,
+			SpreadAngle = Vector2.new(40, 40),
+			RotSpeed = NumberRange.new(-30, 30),
+			Rotation = NumberRange.new(0, 360),
+		}),
 	}
+	-- how high above you each one starts (rain from high up, bubbles and wisps from your feet)
+	local HEIGHT = { Storm = 45, Abyss = -3, Shadow = -3, Desert = 4, Meadow = 6, Jungle = 6, Cosmic = 10 }
 	local current = nil
 	RunService.RenderStepped:Connect(function()
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -3077,7 +3517,7 @@ do
 		if current and root then
 			-- the cloud of particles follows you, a little ahead of where you're looking
 			local ahead = camera.CFrame.LookVector * Vector3.new(1, 0, 1) * 20
-			sky.CFrame = CFrame.new(root.Position + ahead + Vector3.new(0, current == "Storm" and 45 or 24, 0))
+			sky.CFrame = CFrame.new(root.Position + ahead + Vector3.new(0, HEIGHT[current] or 24, 0))
 		end
 	end)
 end
@@ -3194,8 +3634,43 @@ do
 	end
 	-- the stage looks sit on top of whatever the sky is doing
 	local STAGE = {
-		Volcano = { Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) }, Tint = C(255, 190, 170), Sat = 0.08 },
-		Storm = { Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) }, Tint = C(175, 185, 210), Sat = -0.3 },
+		-- meadow: a warm, clear spring morning
+		Meadow = {
+			Atm = { 0.3, 0.25, 1.2, 0.3, C(220, 240, 255), C(255, 230, 170) },
+			Tint = C(255, 250, 235),
+			Sat = 0.12,
+		},
+		-- desert: hot, bleached heat haze
+		Desert = {
+			Atm = { 0.42, 0.35, 2.4, 0.6, C(255, 225, 170), C(220, 160, 90) },
+			Tint = C(255, 240, 215),
+			Sat = 0.05,
+		},
+		-- frozen: cold blue mist
+		Frozen = {
+			Atm = { 0.5, 0.45, 2.4, 0.2, C(210, 230, 255), C(150, 180, 230) },
+			Tint = C(225, 238, 255),
+			Sat = -0.12,
+		},
+		-- cosmic: a deep violet starry night
+		Cosmic = {
+			Atm = { 0.55, 0.5, 2.6, 0.3, C(90, 70, 170), C(25, 15, 60) },
+			Tint = C(200, 190, 255),
+			Sat = 0.1,
+			Exp = -0.5,
+		},
+		Volcano = {
+			Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) },
+			Tint = C(255, 190, 170),
+			Sat = 0.08,
+			Exp = -0.25,
+		},
+		Storm = {
+			Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) },
+			Tint = C(175, 185, 210),
+			Sat = -0.3,
+			Exp = -0.3,
+		},
 		-- a thick sandstorm (only while the Desert's storm is on)
 		DesertStorm = {
 			Atm = { 0.82, 0.25, 5, 0, C(225, 190, 130), C(160, 120, 70) },
@@ -3205,7 +3680,12 @@ do
 		-- steamy green jungle haze
 		Jungle = { Atm = { 0.5, 0.5, 2.6, 0, C(120, 170, 90), C(50, 90, 40) }, Tint = C(215, 245, 200), Sat = 0.12 },
 		-- deep under the sea: blue murk
-		Abyss = { Atm = { 0.62, 0.55, 3, 0, C(40, 110, 170), C(10, 40, 80) }, Tint = C(170, 210, 255), Sat = -0.05 },
+		Abyss = {
+			Atm = { 0.62, 0.55, 3, 0, C(40, 110, 170), C(10, 40, 80) },
+			Tint = C(170, 210, 255),
+			Sat = -0.05,
+			Exp = -0.35,
+		},
 		-- candy land: sweet pink glow
 		Candy = { Atm = { 0.4, 0.4, 2, 0.2, C(255, 190, 230), C(255, 140, 200) }, Tint = C(255, 230, 245), Sat = 0.2 },
 		-- crystal caverns: icy cyan shimmer
@@ -3217,9 +3697,15 @@ do
 		-- wasteland: sickly yellow-green haze
 		Wasteland = { Atm = { 0.6, 0.5, 3.5, 0, C(180, 200, 90), C(90, 90, 40) }, Tint = C(235, 240, 190), Sat = -0.15 },
 		-- the shadow realm: almost black, purple glow
-		Shadow = { Atm = { 0.7, 0.6, 3.5, 0, C(60, 30, 90), C(10, 4, 20) }, Tint = C(170, 140, 210), Sat = -0.2 },
+		Shadow = {
+			Atm = { 0.7, 0.6, 3.5, 0, C(60, 30, 90), C(10, 4, 20) },
+			Tint = C(170, 140, 210),
+			Sat = -0.2,
+			Exp = -0.9,
+		},
 	}
 	local stageMix, wasNight, nightMix = {}, false, 0
+	local baseExposure = Lighting.ExposureCompensation
 	local last = os.clock()
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
@@ -3251,7 +3737,7 @@ do
 		for k in pairs(STAGE) do
 			stageMix[k] = math.clamp((stageMix[k] or 0) + (k == key and dt or -dt) / 1.5, 0, 1)
 		end
-		local atmV, tint, sat = look.Atm, look.Tint, 0
+		local atmV, tint, sat, expo = look.Atm, look.Tint, 0, 0
 		for k, s in pairs(STAGE) do
 			local m = stageMix[k]
 			if m > 0 then
@@ -3260,7 +3746,7 @@ do
 					local x, y = atmV[i], s.Atm[i]
 					mixed[i] = typeof(x) == "Color3" and x:Lerp(y, m) or x + (y - x) * m
 				end
-				atmV, tint, sat = mixed, tint:Lerp(s.Tint, m), sat + s.Sat * m
+				atmV, tint, sat, expo = mixed, tint:Lerp(s.Tint, m), sat + s.Sat * m, expo + (s.Exp or 0) * m
 			end
 		end
 		-- smooth: ease the clock toward its target so it never jumps
@@ -3276,6 +3762,8 @@ do
 		atm.Density, atm.Offset, atm.Haze, atm.Glare, atm.Color, atm.Decay =
 			atmV[1], atmV[2], atmV[3], atmV[4], atmV[5], atmV[6]
 		grade.TintColor, grade.Saturation = tint, sat
+		-- darker realms (Shadow, Cosmic, the deep Abyss) dim the whole view, sky included
+		Lighting.ExposureCompensation = baseExposure + expo
 	end)
 end
 

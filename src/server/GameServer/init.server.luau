@@ -181,6 +181,7 @@ local function defaultData()
 		LastSeen = 0,
 		LastIncome = 0,
 		Tutorial = 99, -- tutorial step (0..7); 99 = done. Old saves count as done; brand-new players start at 0
+		Tips = {}, -- one-time explainers already seen (Night, Raid)
 		AdminPasses = {},
 		Diamonds = 0,
 		DiffUnlocked = { Easy = true },
@@ -733,6 +734,7 @@ local function sync(plr)
 	plr:SetAttribute("EquippedPets", table.concat(names, ","))
 	local stats = petStats(d)
 	DataEvent:FireClient(plr, {
+		Tips = d.Tips,
 		Coins = d.Coins,
 		Wins = d.Wins,
 		Streak = d.Streak,
@@ -787,6 +789,15 @@ local function sync(plr)
 	applyStats(plr, false)
 	updateTag(plr)
 end
+
+-- one-time explainers (first night, first raid): the client says which one it showed
+remote("RemoteEvent", "TipSeen").OnServerEvent:Connect(function(plr, key)
+	local d = Data[plr]
+	if d and (key == "Night" or key == "Raid") then
+		d.Tips = d.Tips or {}
+		d.Tips[key] = true
+	end
+end)
 
 -- TUTORIAL: the client reports each step it finishes (only ever forward; 99 = done)
 remote("RemoteEvent", "TutorialStep").OnServerEvent:Connect(function(plr, step)
@@ -1383,6 +1394,7 @@ local Ctx = {
 	HUB_SPAWN = HUB_SPAWN,
 }
 local PensApi = require(script:WaitForChild("Pens"))(Ctx)
+Ctx.PensApi = PensApi
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
 local refreshPen, inOwnPen = PensApi.refreshPen, PensApi.inOwnPen
 local assignPen, releasePen = PensApi.assignPen, PensApi.releasePen
@@ -2668,7 +2680,8 @@ local function onPlayerAdded(plr)
 	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
 		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
 		d0.TreadUnlocked = false -- ...and buys their treadmill in it
-		d0.Coins = math.max(d0.Coins or 0, Config.TreadUnlockCost) -- starting cash = the treadmill unlock
+		-- (no starting cash: the tutorial's first hatch drops the treadmill money in your cash pad,
+		-- so the collect step is taught: PenEggs.open)
 		-- Studio play tests start fresh every time: skip the tutorial there unless you ask for it
 		-- (set workspace attribute StudioTutorial = true, or use Admin > Restart Tutorial)
 		if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StudioTutorial") ~= true then

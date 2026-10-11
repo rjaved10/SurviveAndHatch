@@ -357,6 +357,17 @@ return function(Ctx)
 					v.Model:Destroy()
 				end
 				local names, infos = Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
+				-- tutorial: the first pet "earns" the treadmill money straight away, into the cash pad,
+				-- so the next step teaches collecting it
+				local tut = plr:GetAttribute("Tutorial")
+				if type(tut) == "number" and tut < 99 and not d.TutBank then
+					d.TutBank = true
+					d.PenBank = (d.PenBank or 0) + Config.TreadUnlockCost
+					local pen = Ctx.PenOf and Ctx.PenOf[plr]
+					if pen and Ctx.PensApi then
+						Ctx.PensApi.showBank(pen)
+					end
+				end
 				-- hatch animation (ClientFX "EggHatch"): everyone sees the egg wobble, crack and the pet pop out
 				if eggCF and names and names[1] then
 					Ctx.FxEvent:FireAllClients("EggHatch", {

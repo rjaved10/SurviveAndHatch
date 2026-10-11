@@ -486,12 +486,12 @@ rescale()
 local toastHolder = new("Frame", {
 	Size = UDim2.fromOffset(700, 300),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 200),
+	Position = UDim2.new(0.5, 0, 0, 140),
 	BackgroundTransparency = 1,
 	Parent = gui,
 }, {
 	new("UIListLayout", {
-		Padding = UDim.new(0, 4),
+		Padding = UDim.new(0, 6),
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}),
@@ -510,8 +510,37 @@ local toastN = 0
 -- notifications (new look, like the announcements): bold text with a thick black outline, no card,
 -- coloured by kind, they pop in under the top of the screen and fade out
 local TOAST_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+local TOAST_TOP = 140
+-- (an announcement line sits at the top too: toasts slide down under it while it shows)
+RunService.Heartbeat:Connect(function()
+	local ann = gui:FindFirstChild("Announcement")
+	local y = TOAST_TOP
+	if ann and ann.Visible then
+		y = math.max(y, ann.AbsolutePosition.Y - gui.AbsolutePosition.Y + ann.AbsoluteSize.Y + 10)
+	end
+	local cur = toastHolder.Position.Y.Offset
+	if math.abs(cur - y) > 0.5 then
+		toastHolder.Position = UDim2.new(0.5, 0, 0, cur + (y - cur) * 0.25)
+	end
+end)
 local function toast(msg, kind)
 	local k = KIND[kind] or KIND.info
+	msg = tostring(msg)
+	-- the same message again: bump the one already showing ("x2") instead of stacking another
+	for _, c in ipairs(toastHolder:GetChildren()) do
+		if c:IsA("TextLabel") and c:GetAttribute("Msg") == msg and c.TextTransparency < 0.5 then
+			local n = (c:GetAttribute("Count") or 1) + 1
+			c:SetAttribute("Count", n)
+			c:SetAttribute("Until", os.clock() + 3.6)
+			c.Text = msg .. "  x" .. n
+			local sc0 = c:FindFirstChildOfClass("UIScale")
+			if sc0 then
+				sc0.Scale = 1.15
+				TweenService:Create(sc0, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end
+			return
+		end
+	end
 	toastN += 1
 	local l = new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 30),
@@ -521,14 +550,19 @@ local function toast(msg, kind)
 		TextSize = 26,
 		TextWrapped = true,
 		TextColor3 = k[1],
-		Text = tostring(msg),
+		Text = msg,
 		LayoutOrder = toastN,
 		Parent = toastHolder,
 	})
+	l:SetAttribute("Msg", msg)
+	l:SetAttribute("Until", os.clock() + 3.6)
 	local st = new("UIStroke", { Color = INK, Thickness = 3, Parent = l })
 	local sc = new("UIScale", { Scale = 0.6, Parent = l })
 	TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	task.delay(3.6, function()
+	task.spawn(function()
+		while l.Parent and os.clock() < (l:GetAttribute("Until") or 0) do
+			task.wait(0.2)
+		end
 		if not l.Parent then
 			return
 		end
@@ -544,8 +578,11 @@ local function toast(msg, kind)
 			table.insert(kids, c)
 		end
 	end
-	if #kids > 4 then
-		kids[1]:Destroy()
+	table.sort(kids, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	while #kids > 3 do -- at most three at once: the oldest goes
+		table.remove(kids, 1):Destroy()
 	end
 	if kind == "warn" then
 		SoundFX.Play("Error")
@@ -4872,11 +4909,33 @@ end)();
 			end
 		end
 	end
+	local annQueue, annBusy = {}, false
+	local showAnn
+	local function nextAnn()
+		local a = table.remove(annQueue, 1)
+		if a then
+			showAnn(a[1], a[2], a[3])
+		else
+			annBusy = false
+		end
+	end
 	if AnnounceEvent then
 		AnnounceEvent.OnClientEvent:Connect(function(text, from, isAdmin)
 			if player:GetAttribute("Match") and string.find(string.upper(tostring(text)), "SECRET EGG") then
 				return
 			end
+			for _, a in ipairs(annQueue) do -- (the same news twice in a row: once is enough)
+				if a[1] == text then
+					return
+				end
+			end
+			table.insert(annQueue, { text, from, isAdmin })
+			if not annBusy then
+				annBusy = true
+				nextAnn()
+			end
+		end)
+		showAnn = function(text, from, isAdmin)
 			annToken += 1
 			local my = annToken
 			annFrom.Text = tostring(from or "Survive & Hatch")
@@ -4887,7 +4946,12 @@ end)();
 			annScale.Scale = 0.6
 			TweenService:Create(annScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			SoundFX.Play("Coins")
-			task.delay(7, function()
+			local shownAt = os.clock()
+			task.spawn(function()
+				-- 7s on its own; cut to 3.5s when the next one is waiting
+				while os.clock() - shownAt < (#annQueue > 0 and 3.5 or 7) do
+					task.wait(0.1)
+				end
 				if my ~= annToken then
 					return
 				end
@@ -4902,8 +4966,10 @@ end)();
 				if my == annToken then
 					ann.Visible = false
 				end
+				task.wait(0.25)
+				nextAnn()
 			end)
-		end)
+		end
 	end
 
 	player:GetAttributeChangedSignal("Match"):Connect(function()
@@ -6047,11 +6113,15 @@ end)();
 		Visible = false,
 		Parent = gui,
 	})
+	local TAP_WORD = UserInputService.TouchEnabled and "Tap" or "Click"
 	RunService.Heartbeat:Connect(function()
-		local show = selectedEgg ~= nil and player:GetAttribute("Chased") ~= true
+		local tut = player:GetAttribute("Tutorial")
+		local inTutorial = type(tut) == "number" and tut < 99 -- (the tutorial line already says it)
+		local show = selectedEgg ~= nil and player:GetAttribute("Chased") ~= true and not inTutorial
 		local here = show and inMyPen()
 		hint.Visible = show
-		hint.Text = here and "👆 Tap your pen floor to place the egg" or "🏠 Go to your pen to place this egg"
+		hint.Text = here and ("👆 " .. TAP_WORD .. " your pen floor to place the egg")
+			or "🏠 Go to your pen to place this egg"
 	end)
 	-- click (computer) or tap (phone) anywhere on YOUR pen floor: the egg goes right there.
 	-- (mouse positions are viewport points, touch positions are screen points below the top bar)
@@ -6566,6 +6636,19 @@ end)();
 	-- walk onto YOUR treadmill and you start running in place (auto steps); jump and you hop off.
 	-- No prompt, no stop button.
 	local running, runTrack = false, nil
+	local offHint = label({
+		Name = "TreadOffHint",
+		Size = UDim2.fromOffset(360, 30),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -150),
+		Text = UserInputService.TouchEnabled and "⬆️ Tap Jump to hop off" or "⬆️ Press Space to hop off",
+		Font = BODY,
+		Visible = false,
+		Parent = gui,
+	})
+	RunService.Heartbeat:Connect(function()
+		offHint.Visible = running
+	end)
 	local rearmed = true -- after hopping off you must leave the belt once before it grabs you again
 	local function beltOf(mill)
 		if not mill or (mill.Parent and mill.Parent:GetAttribute("TreadState") ~= "Open") then
@@ -7459,3 +7542,79 @@ for _, name in ipairs({ "HUD", "TopRight", "Menu", "PanelButtons", "NightTimer" 
 		old:Destroy()
 	end
 end
+
+-- =====================================================================
+-- FIRST NIGHT / FIRST RAID: a one-time card explaining what's happening (saved: Data.Tips)
+-- =====================================================================
+(function()
+	local TipEvent = Remotes:WaitForChild("TipSeen", 20)
+	if not TipEvent then
+		return
+	end
+	local w = makeWindow("How It Works", "💡", PURPLE, UDim2.fromOffset(600, 330))
+	local icon = label({
+		Size = UDim2.new(1, 0, 0, 56),
+		Text = "",
+		TextSize = 48,
+		Parent = w.Body,
+	})
+	local head = label({
+		Size = UDim2.new(1, 0, 0, 40),
+		Position = UDim2.fromOffset(0, 58),
+		Text = "",
+		TextColor3 = GOLD,
+		Parent = w.Body,
+	})
+	local body = label({
+		Size = UDim2.new(1, -20, 0, 120),
+		Position = UDim2.fromOffset(10, 102),
+		Text = "",
+		Font = BODY,
+		TextScaled = false,
+		TextSize = 22,
+		TextWrapped = true,
+		RichText = true,
+		Parent = w.Body,
+	})
+	local TIPS = {
+		Night = {
+			"🌙",
+			"Night Falls!",
+			"Every egg in the stages <b>resets</b> and everyone is sent home safe.\n"
+				.. "Raids and forecasts pause until morning. Sometimes a <b>SECRET EGG</b> appears!",
+		},
+		Raid = {
+			"⚔️",
+			"A Raid Has Started!",
+			"A guardian is attacking the hub! Team up and hit <b>ATTACK</b> to beat it.\n"
+				.. "The best fighters win big rewards, and a rare <b>Raid Titan</b> pet.",
+		},
+	}
+	local shown = {}
+	local function tip(key)
+		if shown[key] or not data or (data.Tips and data.Tips[key]) then
+			return
+		end
+		local tut = player:GetAttribute("Tutorial")
+		if type(tut) == "number" and tut < 99 then
+			return -- (not on top of the tutorial; next time)
+		end
+		shown[key] = true
+		TipEvent:FireServer(key)
+		local t = TIPS[key]
+		icon.Text, head.Text, body.Text = t[1], t[2], t[3]
+		if openWindow ~= "How It Works" then
+			toggleWindow("How It Works")
+		end
+	end
+	GameState:GetAttributeChangedSignal("Night"):Connect(function()
+		if GameState:GetAttribute("Night") == true then
+			tip("Night")
+		end
+	end)
+	GameState:GetAttributeChangedSignal("Raid"):Connect(function()
+		if GameState:GetAttribute("Raid") then
+			tip("Raid")
+		end
+	end)
+end)()

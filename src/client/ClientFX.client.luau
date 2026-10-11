@@ -1559,6 +1559,17 @@ end
 -- =====================================================================
 -- RAINBOW SECRET EGGS: their aura + ring cycle through every colour (parts tagged RainbowCycle)
 -- =====================================================================
+-- STORM EGGS: their little lightning bolt flickers on and off
+task.spawn(function()
+	while true do
+		for _, p in ipairs(CollectionService:GetTagged("StormBolt")) do
+			if p:IsA("BasePart") then
+				p.Transparency = math.random() < 0.35 and 0 or 1
+			end
+		end
+		task.wait(0.09 + math.random() * 0.12)
+	end
+end)
 RunService.RenderStepped:Connect(function()
 	local t = os.clock() * 0.35
 	for _, p in ipairs(CollectionService:GetTagged("RainbowCycle")) do

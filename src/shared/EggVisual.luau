@@ -60,6 +60,108 @@ local function sparkles(parent, color, rate, size, rainbow)
 	e.Parent = parent
 	return e
 end
+-- a shimmering energy shell just outside the egg (ForceField material = animated shimmer)
+local function auraShell(m, col, name)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.5 and p.Material ~= Enum.Material.Neon then
+			local aura = p:Clone()
+			for _, ch in ipairs(aura:GetChildren()) do
+				ch:Destroy()
+			end
+			aura.Name = name
+			if aura:IsA("MeshPart") then
+				aura.TextureID = ""
+			end
+			aura.Material = Enum.Material.ForceField
+			aura.Color = col
+			aura.Transparency = 0
+			aura.Size = aura.Size * 1.12
+			aura.CFrame = p.CFrame
+			aura.CastShadow = false
+			aura.Parent = p.Parent
+		end
+	end
+end
+
+-- STORM EGGS (a Disaster Forecast turned this stage's eggs): an electric shell, a little storm cloud
+-- raining over it and a lightning bolt down to the egg (ClientFX flickers the bolt)
+local function stormDress(m, shell, ext)
+	local h = ext.Y
+	local base = m:GetPivot().Position
+	auraShell(m, Color3.fromRGB(110, 200, 255), "StormAura")
+	local function piece(name, size, cf, color, mat, tr, shape)
+		local q = Instance.new("Part")
+		q.Name = name
+		if shape then
+			q.Shape = shape
+		end
+		q.Size, q.CFrame, q.Color = size, cf, color
+		q.Material = mat
+		q.Transparency = tr or 0
+		q.Anchored = shell.Anchored
+		q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
+		q.Parent = m
+		return q
+	end
+	local top = base + Vector3.new(0, h * 1.35, 0)
+	local w = ext.X
+	local puffs = { { 0, 0, 0, 1 }, { -0.42, -0.05, 0.1, 0.75 }, { 0.42, -0.05, -0.1, 0.8 }, { 0.1, 0.2, 0.15, 0.7 } }
+	local cloud
+	for i, f in ipairs(puffs) do
+		local d = w * 0.95 * f[4]
+		local c = piece(
+			"StormCloud",
+			Vector3.new(d * 1.3, d * 0.75, d),
+			CFrame.new(top + Vector3.new(f[1] * w, f[2] * h, f[3] * w)),
+			i % 2 == 0 and Color3.fromRGB(42, 44, 58) or Color3.fromRGB(62, 66, 84),
+			Enum.Material.SmoothPlastic,
+			0,
+			nil
+		)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = c
+		cloud = cloud or c
+	end
+	-- rain falling out of the cloud
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "StormRain"
+	e.Texture = "rbxassetid://107181572552725"
+	e.Color = ColorSequence.new(Color3.fromRGB(190, 220, 255))
+	e.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+	e.EmissionDirection = Enum.NormalId.Bottom
+	e.Size = NumberSequence.new(math.clamp(h * 0.15, 0.25, 0.8))
+	e.Speed = NumberRange.new(h * 2.5, h * 3)
+	e.Lifetime = NumberRange.new(0.3, 0.4)
+	e.Rate = 25
+	e.Transparency = NumberSequence.new(0.3)
+	e.Parent = cloud
+	-- a jagged bolt from the cloud to the egg's top (flickers on the client)
+	local from, to = top - Vector3.new(0, h * 0.2, 0), base + Vector3.new(0, h * 0.95, 0)
+	local pts = { from }
+	for k = 1, 2 do
+		local p = from:Lerp(to, k / 3)
+		table.insert(pts, p + Vector3.new((k % 2 == 0 and 1 or -1) * w * 0.12, 0, 0))
+	end
+	table.insert(pts, to)
+	for k = 1, #pts - 1 do
+		local a1, b1 = pts[k], pts[k + 1]
+		local seg = piece(
+			"StormBolt",
+			Vector3.new(w * 0.07, w * 0.07, (b1 - a1).Magnitude),
+			CFrame.lookAt((a1 + b1) / 2, b1),
+			Color3.fromRGB(255, 240, 120),
+			Enum.Material.Neon,
+			0
+		)
+		CollectionService:AddTag(seg, "StormBolt")
+	end
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(150, 210, 255), math.clamp(h * 4, 8, 22), 1.5, false
+	l.Parent = shell
+	sparkles(shell, Color3.fromRGB(255, 235, 110), 10, math.clamp(h * 0.14, 0.3, 1))
+end
+
 -- mutKey: the Secret egg's mutation (Golden / Rainbow / Void) - colours its aura
 function EggVisual.Dress(m, eggKey, mutKey)
 	local shell = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
@@ -68,29 +170,14 @@ function EggVisual.Dress(m, eggKey, mutKey)
 	end
 	local _, ext = m:GetBoundingBox()
 	local h = ext.Y
+	if m:GetAttribute("Size") == "Storm" and eggKey ~= "Secret" then
+		stormDress(m, shell, ext)
+		return
+	end
 	if eggKey == "Secret" then
 		local mut = mutKey and Config.Mutations[mutKey]
 		local col = mut and mut.Color or Color3.fromRGB(255, 70, 90)
-		-- a shimmering energy shell just outside the egg (ForceField material = animated shimmer)
-		for _, p in ipairs(m:GetDescendants()) do
-			if p:IsA("BasePart") and p.Transparency < 0.5 and p.Material ~= Enum.Material.Neon then
-				local aura = p:Clone()
-				for _, ch in ipairs(aura:GetChildren()) do
-					ch:Destroy()
-				end
-				aura.Name = "SecretAura"
-				if aura:IsA("MeshPart") then
-					aura.TextureID = ""
-				end
-				aura.Material = Enum.Material.ForceField
-				aura.Color = col
-				aura.Transparency = 0
-				aura.Size = aura.Size * 1.12
-				aura.CFrame = p.CFrame
-				aura.CastShadow = false
-				aura.Parent = p.Parent
-			end
-		end
+		auraShell(m, col, "SecretAura")
 		local base = m:GetPivot().Position
 		local R = ext.X * 0.72 -- (just outside the egg)
 		local function deco(name, size, cf, color, mat, tr, shape)

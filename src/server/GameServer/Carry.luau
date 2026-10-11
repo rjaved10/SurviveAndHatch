@@ -217,9 +217,10 @@ return function(Ctx)
 	-- caught: the eggs fall where you were. Anyone can grab one (E "Grab"); left alone for
 	-- DROP_TIME seconds it flies back to its nest.
 	local DROP_TIME = 20
-	local RAGDOLL_TIME = 2.5 -- seconds you lie there after being caught
-	local FLING_OUT = 40 -- caught: how hard you're thrown away from the disaster (studs/s)
-	local FLING_UP = 50 -- ...and up (50 = about half a second in the air)
+	local RAGDOLL_TIME = 3 -- seconds you're limp after being caught (the flight + lying there)
+	local FLING_OUT = 140 -- caught: how hard you're thrown away from the disaster (studs/s)
+	local FLING_UP = 85 -- ...and up (85 = ~0.9 s in the air, ~18 studs high: under the 31-stud walls)
+	-- together: a big ~120-stud throw across the stage (the egg stays where you were caught)
 	local flinging = {}
 	local dropFolder = Instance.new("Folder")
 	dropFolder.Name = "DroppedEggs"
@@ -440,7 +441,8 @@ return function(Ctx)
 		Carrying[plr] = c
 		e.Model = nil
 		table.insert(c.Eggs, e)
-		if not c.Stage or e.Stage.Index > c.Stage.Index then
+		local newStage = not c.Stage or e.Stage.Index > c.Stage.Index
+		if newStage then
 			c.Stage = e.Stage
 		end
 		setAlert(e.Nest, true)
@@ -454,8 +456,13 @@ return function(Ctx)
 		plr:SetAttribute("ChaseKind", c.Stage.Disasters[1])
 		plr:SetAttribute("FreedAt", os.clock()) -- a moment to start running
 		CarryEvent:FireClient(plr, "Start", e.EggKey, e.SizeKey, c.Stage.Key)
-		if Hazards and Hazards.storm then
-			Hazards.storm(c.Stage) -- (the stage's wave picks up whoever carries it)
+		-- the guardian comes after you again, just like taking it from the nest
+		-- (dropping it stopped your chaser; without this a re-grabbed egg was a free walk home)
+		if newStage or not c.Chaser then
+			if c.Chaser then
+				c.Chaser.Stop()
+			end
+			c.Chaser = Ctx.Guardians.wake(c.Stage, plr) -- (wake also starts the stage's wave)
 		end
 	end
 

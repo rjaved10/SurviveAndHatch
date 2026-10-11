@@ -67,47 +67,35 @@ local INK = Color3.fromRGB(8, 0, 16)
 local sleep, notice, awake = {}, {}, {}
 for _, sd in ipairs({ -1, 1 }) do
 	-- asleep: drooping ember slits
-	table.insert(
-		sleep,
-		{
-			size = Vector3.new(1.4, 0.2, 0.1),
-			pos = Vector3.new(sd * 0.95, 0.1, 0.06),
-			tilt = -sd * 10,
-			col = VIOLET,
-			tr = 0.3,
-		}
-	)
+	table.insert(sleep, {
+		size = Vector3.new(1.4, 0.2, 0.1),
+		pos = Vector3.new(sd * 0.95, 0.1, 0.06),
+		tilt = -sd * 10,
+		col = VIOLET,
+		tr = 0.3,
+	})
 	-- notice: bulging void-fire eyes
-	table.insert(
-		notice,
-		{
-			shape = "Disc",
-			size = Vector3.new(1.35, 1.35, 0.12),
-			pos = Vector3.new(sd * 0.95, 0.2, 0.06),
-			col = VIOLET,
-			pop = true,
-		}
-	)
-	table.insert(
-		notice,
-		{
-			shape = "Disc",
-			size = Vector3.new(0.85, 0.85, 0.14),
-			pos = Vector3.new(sd * 0.95, 0.2, 0.12),
-			col = HOT,
-			pop = true,
-		}
-	)
-	table.insert(
-		notice,
-		{
-			shape = "Disc",
-			size = Vector3.new(0.22, 0.22, 0.16),
-			pos = Vector3.new(sd * 0.95, 0.2, 0.2),
-			col = INK,
-			pop = true,
-		}
-	)
+	table.insert(notice, {
+		shape = "Disc",
+		size = Vector3.new(1.35, 1.35, 0.12),
+		pos = Vector3.new(sd * 0.95, 0.2, 0.06),
+		col = VIOLET,
+		pop = true,
+	})
+	table.insert(notice, {
+		shape = "Disc",
+		size = Vector3.new(0.85, 0.85, 0.14),
+		pos = Vector3.new(sd * 0.95, 0.2, 0.12),
+		col = HOT,
+		pop = true,
+	})
+	table.insert(notice, {
+		shape = "Disc",
+		size = Vector3.new(0.22, 0.22, 0.16),
+		pos = Vector3.new(sd * 0.95, 0.2, 0.2),
+		col = INK,
+		pop = true,
+	})
 	for f = 0, 2 do -- brow flames flaring up and out: a fat magenta tongue with a hot core and a violet tip
 		local x, y, t = sd * (0.5 + f * 0.45), 0.95 + (f == 1 and 0.2 or 0), -sd * (10 + f * 14)
 		local h = 1.1 - math.abs(f - 1) * 0.25
@@ -128,16 +116,13 @@ for _, sd in ipairs({ -1, 1 }) do
 		})
 	end
 	-- awake: slanted glare, hot core, ghost-fire off the outer corners
-	table.insert(
-		awake,
-		{
-			size = Vector3.new(1.3, 0.42, 0.1),
-			pos = Vector3.new(sd * 0.95, 0.15, 0.06),
-			tilt = sd * 18,
-			col = MAG,
-			light = 14,
-		}
-	)
+	table.insert(awake, {
+		size = Vector3.new(1.3, 0.42, 0.1),
+		pos = Vector3.new(sd * 0.95, 0.15, 0.06),
+		tilt = sd * 18,
+		col = MAG,
+		light = 14,
+	})
 	table.insert(
 		awake,
 		{ size = Vector3.new(0.7, 0.16, 0.12), pos = Vector3.new(sd * 0.9, 0.14, 0.12), tilt = sd * 18, col = HOT }

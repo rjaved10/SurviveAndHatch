@@ -943,7 +943,7 @@ local rng = Random.new()
 local function luckPct(plr)
 	local d = Data[plr]
 	local lv = Config.PenLevels[math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)]
-	return (lv.Luck or 0) + (potionOn(d, "Luck") and 50 or 0)
+	return lv.Luck or 0 -- (the "Luck" potion is the Big Pet Potion now: it makes pets bigger, see grantEggs)
 end
 
 local function rollMutation(plr, sizeKey)
@@ -1014,13 +1014,25 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 			notify(plr, "Pet storage full! Got $" .. Format(refund) .. " instead.", "warn")
 		else
 			local mut = rollMutation(plr, sizeKey)
+			-- BIG PET POTION: a chance this one hatches bigger (x2), or HUGE (x4)
+			local big = 1
+			if potionOn(d, "Luck") then
+				local pt, r = Config.Potions.Luck, rng:NextNumber()
+				if r < (pt.HugeChance or 0) then
+					big = 4
+					notify(plr, "🐘 HUGE PET! The Big Pet Potion made it x4 bigger!", "legendary")
+				elseif r < (pt.HugeChance or 0) + (pt.BigChance or 0) then
+					big = 2
+					notify(plr, "🐘 BIG PET! The Big Pet Potion made it x2 bigger!", "good")
+				end
+			end
 			local pet = {
 				Id = d.NextPetId,
 				Name = def.Name,
 				Level = 1,
 				XP = 0,
 				Mut = mut,
-				KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * 10) / 10,
+				KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * big * 10) / 10,
 				Gender = rng:NextNumber() < 0.5 and "M" or "F",
 			}
 			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut })

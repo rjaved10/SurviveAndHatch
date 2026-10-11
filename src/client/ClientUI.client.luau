@@ -7149,14 +7149,14 @@ local panelApi = {}
 			waiting += c
 		end
 		placeBtn.Base.Visible = waiting > 0
-		-- the Lucky Potion shows right where it matters (better odds when these eggs hatch)
+		-- the Big Pet Potion shows right where it matters (these eggs can hatch bigger)
 		local lucky = data.Potions and (data.Potions.Luck or 0) > os.time()
 		placeBtn.SetText("Place All (" .. waiting .. ")")
 		growInfo.Text = n == 0 and waiting == 0 and "No eggs growing. Bring eggs back from the stages!"
 			or (waiting > 0 and n >= maxN) and ("Pen floor full (" .. n .. "/" .. maxN .. "): open eggs to make room")
 			or (n .. " / " .. maxN .. " eggs on your pen floor")
 		if lucky then
-			growInfo.Text = "🍀 +50% Luck active!  " .. growInfo.Text
+			growInfo.Text = "🐘 Big Pet Potion on!  " .. growInfo.Text
 		end
 	end
 	grow.Refresh = growRefresh

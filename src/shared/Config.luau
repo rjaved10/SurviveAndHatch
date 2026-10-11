@@ -1926,14 +1926,17 @@ Config.FuseCost = { [""] = 0, Golden = 0, Rainbow = 0 } -- free: you give up 3 p
 -- potions: bought with cash, run for a while (stacking adds time)
 Config.Potions = {
 	-- Cost = price in $ cash
+	-- (the key stays "Luck" so saved timers / quest rewards keep working; it's the Big Pet Potion now)
 	Luck = {
-		Icon = "🍀",
-		Name = "Lucky Potion",
-		Desc = "+50% chance for rare pets",
+		Icon = "🐘",
+		Name = "Big Pet Potion",
+		Desc = "Hatch BIGGER pets!",
+		BigChance = 0.35, -- each hatch: this chance of a pet x2 the weight...
+		HugeChance = 0.1, -- ...or this chance of a HUGE one, x4
 		Minutes = 15,
 		Cost = 25000,
 		IncomeMinutes = 1.5,
-		Color = Color3.fromRGB(90, 220, 110),
+		Color = Color3.fromRGB(255, 150, 60),
 	},
 	Cash = {
 		Icon = "💵",

@@ -5920,6 +5920,14 @@ end)();
 			run("GivePass", who(), info.Key)
 		end)
 	end
+	section("🥚 Eggs")
+	local reg = row()
+	btn(reg, "⏩ Eggs Ready Now", GREEN, function()
+		run("EggsReady", who())
+	end)
+	btn(reg, "⚡ Instant Eggs (on/off)", ORANGE, function()
+		run("InstantEggs", who())
+	end)
 	section("🧪 Give potions")
 	local rq = row()
 	for _, key in ipairs(Config.PotionOrder) do

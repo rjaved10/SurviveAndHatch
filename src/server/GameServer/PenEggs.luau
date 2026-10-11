@@ -271,7 +271,7 @@ return function(Ctx)
 			Size = sizeKey,
 			SecretMut = meta and meta.Mut or nil,
 			SecretPower = meta and meta.Power or nil,
-			Ready = os.time() + growTime(plr, eggKey, sizeKey),
+			Ready = plr:GetAttribute("InstantEggs") and os.time() or (os.time() + growTime(plr, eggKey, sizeKey)), -- (admin toggle)
 			GrownAt = os.time(),
 			X = spot.X,
 			Z = spot.Z,

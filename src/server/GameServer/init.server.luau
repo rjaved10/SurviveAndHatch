@@ -2382,6 +2382,31 @@ do
 		end
 		return true, key .. " toggled for " .. #list .. " player(s)"
 	end
+	-- ⏩ every egg on the target's pen floor is ready to open right now
+	function cmds.EggsReady(admin, who)
+		local n = 0
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d and Ctx.PenEggs then
+				for _, e in ipairs(d.PenEggs or {}) do
+					e.Ready = math.min(e.Ready or 0, os.time())
+					n += 1
+				end
+				Ctx.PenEggs.tick(plr)
+				sync(plr)
+			end
+		end
+		return true, n .. " egg(s) ready to open!"
+	end
+	-- ⚡ toggle: eggs the target places are ready the moment they land (not saved: this server only)
+	function cmds.InstantEggs(admin, who)
+		local on
+		for _, plr in ipairs(targets(admin, who)) do
+			on = not plr:GetAttribute("InstantEggs")
+			plr:SetAttribute("InstantEggs", on or nil)
+		end
+		return true, "Instant eggs " .. (on and "ON" or "OFF")
+	end
 	function cmds.GivePotion(admin, who, key)
 		local pt = Config.Potions[key]
 		if not pt then

@@ -71,9 +71,29 @@ return function(Ctx)
 		return list
 	end
 
+	-- a random spot in the stage - but never on top of someone who can't move: a thief frozen
+	-- watching the summon (or just let go) would be hit the moment they're free, with no way to dodge
 	local function randomPoint(stage)
 		local zMax = math.min(stage.Z0, Config.SafeZoneZ) - 6
-		return Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, rng:NextNumber(stage.Z1 + 6, zMax))
+		local pick
+		for _ = 1, 8 do
+			pick = Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, rng:NextNumber(stage.Z1 + 6, zMax))
+			local clear = true
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				local helpless = plr:GetAttribute("SummonFrozen")
+					or os.clock() - (plr:GetAttribute("FreedAt") or -99) < 2
+				-- (along the path only: beams and waves span the whole width)
+				if root and helpless and math.abs(root.Position.Z - pick.Z) < 28 then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				break
+			end
+		end
+		return pick
 	end
 
 	-- knock a player back (their own client moves them: smooth, no lag)

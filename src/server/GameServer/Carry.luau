@@ -217,7 +217,9 @@ return function(Ctx)
 	-- caught: the eggs fall where you were. Anyone can grab one (E "Grab"); left alone for
 	-- DROP_TIME seconds it flies back to its nest.
 	local DROP_TIME = 20
-	local RAGDOLL_TIME = 2
+	local RAGDOLL_TIME = 2.5 -- seconds you lie there after being caught
+	local FLING_OUT = 40 -- caught: how hard you're thrown away from the disaster (studs/s)
+	local FLING_UP = 50 -- ...and up (50 = about half a second in the air)
 	local flinging = {}
 	local dropFolder = Instance.new("Folder")
 	dropFolder.Name = "DroppedEggs"
@@ -325,7 +327,7 @@ return function(Ctx)
 		CarryEvent:FireClient(plr, "Caught", kind)
 		local away = root and ((root.Position - pos) * Vector3.new(1, 0, 1)) or Vector3.zero
 		local dir = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
-		FxEvent:FireClient(plr, "Ragdoll", dir * 22 + Vector3.new(0, 26, 0), RAGDOLL_TIME)
+		FxEvent:FireClient(plr, "Ragdoll", dir * FLING_OUT + Vector3.new(0, FLING_UP, 0), RAGDOLL_TIME)
 		plr:SetAttribute("FreedAt", os.clock() + RAGDOLL_TIME) -- (no hazard hits while you're down)
 		task.delay(RAGDOLL_TIME + 0.3, function()
 			flinging[plr] = nil

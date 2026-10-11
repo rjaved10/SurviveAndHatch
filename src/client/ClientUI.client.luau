@@ -7615,7 +7615,7 @@ end)();
 		Name = "Banner",
 		Size = UDim2.new(0.62, 0, 0, 58),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 74),
+		Position = UDim2.new(0.5, 0, 0.3, 0), -- (lower: the forecast board sits at the top of the view from the pen)
 		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
 		BackgroundTransparency = 0.45,
 		BorderSizePixel = 0,

@@ -145,7 +145,7 @@ local store, winsStore = nil, nil
 local streakStore, cashStore = nil, nil -- Hall of Fame boards
 pcall(function()
 	store = DataStoreService:GetDataStore("SurviveForEggs_v1")
-	winsStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Wins_v1")
+	winsStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Wins_" .. Config.BoardVersion)
 end)
 
 local Data, Passes, LoadFailed = {}, {}, {}
@@ -1358,8 +1358,8 @@ local function getName(userId)
 end
 
 pcall(function()
-	streakStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_BestStreak_v1")
-	cashStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_v1")
+	streakStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_BestStreak_" .. Config.BoardVersion)
+	cashStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_" .. Config.BoardVersion)
 end)
 local hallBoards = { Streak = {}, Cash = {} }
 local function buildBoard(part, kind)

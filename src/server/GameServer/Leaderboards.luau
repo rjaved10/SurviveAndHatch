@@ -13,9 +13,9 @@ return function(Ctx)
 	local Data, Format = Ctx.Data, Ctx.Format
 	local stores = {}
 	pcall(function()
-		stores.Speed = DataStoreService:GetOrderedDataStore("SurviveForEggs_Speed_v1")
-		stores.Cash = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_v1") -- same board as v16
-		stores.Rarest = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rarest_v1")
+		stores.Speed = DataStoreService:GetOrderedDataStore("SurviveForEggs_Speed_" .. Config.BoardVersion)
+		stores.Cash = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_" .. Config.BoardVersion)
+		stores.Rarest = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rarest_" .. Config.BoardVersion)
 	end)
 	local folder = workspace:WaitForChild("Hub"):WaitForChild("Boards")
 	local INFO = {

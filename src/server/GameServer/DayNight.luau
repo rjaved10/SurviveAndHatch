@@ -92,6 +92,7 @@ return function(Ctx)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 				if r and r.Position.Z < Config.SafeZoneZ then
+					plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 					plr.Character:PivotTo(Ctx.spawnCFrame(plr))
 				end
 				lastPos[plr] = r and r.Position or nil
@@ -119,6 +120,7 @@ return function(Ctx)
 								and r.Position.Z < Config.SafeZoneZ - 60
 								and (r.Position - was).Magnitude > canRun
 							if snapped then
+								plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 								plr.Character:PivotTo(Ctx.spawnCFrame(plr)) -- snapped back out there: home again
 							end
 						end

@@ -337,6 +337,10 @@ return function(Ctx)
 			local z = back and (back.Z0 + back.Z1) / 2 or Config.SafeZoneZ + 15
 			local land = groundAt(Vector3.new(math.clamp(at.X, -45, 45), at.Y, z)) + Vector3.new(0, 3, 0)
 			local dur = math.clamp(1.4 + (land - at).Magnitude / 350, 1.6, 4) -- (farther = longer flight)
+			plr:SetAttribute(
+				"ACGrace",
+				math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + (dur or 3) + 2)
+			) -- (anti-cheat: a game force)
 			FxEvent:FireClient(plr, "Fling", land, dur)
 			plr:SetAttribute("FreedAt", os.clock() + dur + 0.5) -- (no hazard hits while you fly)
 			task.delay(dur + 0.8, function()
@@ -346,6 +350,7 @@ return function(Ctx)
 		end
 		local away = root and ((root.Position - pos) * Vector3.new(1, 0, 1)) or Vector3.zero
 		local dir = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
+		plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 4)) -- (anti-cheat: a game force)
 		FxEvent:FireClient(plr, "Ragdoll", dir * FLING_OUT + Vector3.new(0, FLING_UP, 0), RAGDOLL_TIME)
 		plr:SetAttribute("FreedAt", os.clock() + RAGDOLL_TIME) -- (no hazard hits while you're down)
 		task.delay(RAGDOLL_TIME + 0.3, function()

@@ -1532,6 +1532,7 @@ Ctx.Hazards = HazardsApi
 Ctx.Guardians = require(script:WaitForChild("Guardians"))(Ctx)
 Ctx.Forecast = require(script:WaitForChild("Forecast"))(Ctx)
 Ctx.Raids = require(script:WaitForChild("Raids"))(Ctx)
+Ctx.AntiCheat = require(script:WaitForChild("AntiCheat"))(Ctx) -- (movement cheats: speed / teleport / noclip / fly)
 -- Studio only: lets a test script reach the game (e.g. trigger a steal); never set in a live server
 if game:GetService("RunService"):IsStudio() then
 	local hook = Instance.new("BindableFunction")
@@ -2544,6 +2545,7 @@ do
 		local n = 0
 		for _, plr in ipairs(targets(admin, who)) do
 			if plr ~= admin and plr.Character then
+				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 				plr.Character:PivotTo(a:GetPivot() * CFrame.new(0, 0, -4))
 				n += 1
 			end
@@ -2596,6 +2598,7 @@ do
 	function cmds.ToPen(admin, who)
 		for _, plr in ipairs(targets(admin, who)) do
 			if plr.Character then
+				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 				plr.Character:PivotTo(lobbySpawn(plr))
 			end
 		end
@@ -2632,6 +2635,7 @@ do
 		end
 		last[plr] = os.clock()
 		if plr.Character then
+			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 			plr.Character:PivotTo(lobbySpawn(plr))
 		end
 		return true
@@ -2651,6 +2655,7 @@ task.spawn(function()
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 			if root and root.Position.Y < -60 then
+				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 				plr.Character:PivotTo(lobbySpawn(plr))
 				notify(plr, "Whoa! Back to the hub! 🪂", "hint")
 			end
@@ -2788,6 +2793,10 @@ local function onCharacter(plr, char)
 		-- you always appear at your own pen
 		local root = char:WaitForChild("HumanoidRootPart", 5)
 		if root then
+			local acP = game:GetService("Players"):GetPlayerFromCharacter(char)
+			if acP then
+				acP:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3)
+			end -- (anti-cheat: the game moved them)
 			char:PivotTo(lobbySpawn(plr))
 			FxEvent:FireClient(plr, "CamBehind") -- (the camera swings round behind you)
 		end
@@ -2868,6 +2877,7 @@ local function onPlayerAdded(plr)
 	refreshPen(plr)
 	PenEggsApi.refresh(plr)
 	if plr.Character then
+		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 		plr.Character:PivotTo(lobbySpawn(plr))
 		FxEvent:FireClient(plr, "CamBehind")
 	end
@@ -2893,6 +2903,7 @@ local function onPlayerAdded(plr)
 		sync(plr)
 		-- (the character was placed before we knew this is a new player: face the stages for step 1)
 		if d0.Tutorial < 99 and plr.Character then
+			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 			plr.Character:PivotTo(lobbySpawn(plr))
 			FxEvent:FireClient(plr, "CamBehind")
 		end
@@ -2957,6 +2968,7 @@ if game:GetService("RunService"):IsStudio() then
 			local nests = Ctx.Nests and Ctx.Nests.Nests
 			for _, n in pairs(nests or {}) do
 				if n.Stage and n.Stage.Key == args[2] and n.Model and n.Model:GetAttribute("HasEgg") then
+					plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 					plr.Character:PivotTo(n.Model:GetPivot() + Vector3.new(0, 4, 0))
 					task.wait(0.2)
 					Ctx.onTake(plr, n)
@@ -3005,6 +3017,7 @@ Players.PlayerRemoving:Connect(function(plr)
 				refreshPen(other)
 				PenEggsApi.refresh(other) -- (draw their saved floor eggs in the new pen)
 				if other.Character then
+					other:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 					other.Character:PivotTo(lobbySpawn(other))
 				end
 			end

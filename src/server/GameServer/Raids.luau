@@ -338,11 +338,13 @@ return function(Ctx)
 		end
 		-- DEFEATED: you go down, then you're carried back to the hub - out of this raid
 		r.Dead[plr] = true
+		plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 4)) -- (anti-cheat: a game force)
 		Ctx.FxEvent:FireClient(plr, "Ragdoll", Vector3.new(0, 40, 30), 2.5)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Death")
 		Ctx.notify(plr, "☠️ You were defeated! You're out of this raid.", "warn")
 		task.delay(2.6, function()
 			if plr.Parent and plr.Character and Ctx.spawnCFrame then
+				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 				plr.Character:PivotTo(Ctx.spawnCFrame(plr))
 			end
 		end)
@@ -838,6 +840,7 @@ return function(Ctx)
 			return
 		end
 		register(plr)
+		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 		plr.Character:PivotTo(CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, 40)) * CFrame.Angles(0, 0, 0))
 	end)
 	Players.PlayerRemoving:Connect(function(plr)

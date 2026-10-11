@@ -50,6 +50,10 @@ while true do
 					local hit = workspace:Raycast(q + Vector3.new(0, 150, 0), Vector3.new(0, -300, 0), params)
 					local y = hit and hit.Position.Y or 0
 					root.AssemblyLinearVelocity = Vector3.zero
+					local acP = game:GetService("Players"):GetPlayerFromCharacter(char)
+					if acP then
+						acP:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3)
+					end -- (anti-cheat: the game moved them)
 					char:PivotTo(CFrame.new(q.X, y + 4, q.Z) * (root.CFrame - root.Position))
 				end
 			end

@@ -106,6 +106,7 @@ return function(Ctx)
 		end
 		local flat = (r.Position - fromPos) * Vector3.new(1, 0, 1)
 		local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
+		plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 2)) -- (anti-cheat: a game force)
 		FxEvent:FireClient(plr, "Knock", dir * (power or 45) + Vector3.new(0, up or 35, 0), 0.9)
 	end
 
@@ -548,6 +549,7 @@ return function(Ctx)
 		end
 		task.wait(2)
 		for _, plr in ipairs(API.playersInStage(stage, 10)) do
+			plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 4.5)) -- (anti-cheat: a game force)
 			FxEvent:FireClient(plr, "Wind", dir * 28, 3.5)
 		end
 	end
@@ -613,6 +615,10 @@ return function(Ctx)
 				for _, plr in ipairs(API.playersInStage(stage, 30)) do
 					local r = rootOf(plr)
 					if r and (r.Position - pos).Magnitude < 45 then
+						plr:SetAttribute(
+							"ACGrace",
+							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
+						) -- (anti-cheat: a game force)
 						FxEvent:FireClient(plr, "Pull", pos, 0.6, 22)
 					end
 				end
@@ -875,6 +881,10 @@ return function(Ctx)
 				for _, plr in ipairs(API.playersInStage(stage, 30)) do
 					local r = rootOf(plr)
 					if r and (r.Position - pos).Magnitude < 28 then
+						plr:SetAttribute(
+							"ACGrace",
+							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
+						) -- (anti-cheat: a game force)
 						FxEvent:FireClient(plr, "Pull", pos, 0.6, 20)
 					end
 				end
@@ -1887,6 +1897,10 @@ return function(Ctx)
 					end
 				else
 					if kind == "BlackHole" and dist < 45 and math.floor(t * 2) ~= math.floor((t - dt) * 2) then
+						plr:SetAttribute(
+							"ACGrace",
+							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
+						) -- (anti-cheat: a game force)
 						FxEvent:FireClient(plr, "Pull", pos, 0.6, 18)
 					end
 					hitNear(pos, (radius or 6) + 1.5, kind, stage)

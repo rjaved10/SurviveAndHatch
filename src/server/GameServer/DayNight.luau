@@ -48,8 +48,9 @@ return function(Ctx)
 			sg.AlwaysOnTop = false
 			sg.Parent = glow
 			local l = Instance.new("TextLabel")
-			l.Size = UDim2.fromScale(0.9, 0.4)
-			l.Position = UDim2.fromScale(0.05, 0.3)
+			-- (low on the wall, under the forecast board that hangs in front of its top half: 4..19 studs up)
+			l.Size = UDim2.fromScale(0.9, 0.36)
+			l.Position = UDim2.fromScale(0.05, 0.52)
 			l.BackgroundTransparency = 1
 			l.TextScaled = true
 			l.Font = Enum.Font.FredokaOne

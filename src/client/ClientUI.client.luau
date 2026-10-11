@@ -4156,7 +4156,12 @@ end)();
 			end,
 		})
 		local holder = new("Frame", {
-			Size = UDim2.fromOffset(176, 76),
+			Size = UDim2.new(
+				1 / #fe.Bundles,
+				-math.ceil((56 * #fe.Bundles + 8 * (2 * #fe.Bundles - 1)) / #fe.Bundles),
+				0,
+				76
+			), -- (share the card width)
 			BackgroundTransparency = 1,
 			LayoutOrder = (#fe.Bundles - i) * 2 + 2,
 			Parent = bRow,

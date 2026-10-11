@@ -512,12 +512,27 @@ local toastN = 0
 local TOAST_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
 local TOAST_TOP = 140
 -- (an announcement line sits at the top too: toasts slide down under it while it shows)
+local ANN_TOP = 150
 RunService.Heartbeat:Connect(function()
-	local ann = gui:FindFirstChild("Announcement")
-	local y = TOAST_TOP
-	if ann and ann.Visible then
-		y = math.max(y, ann.AbsolutePosition.Y - gui.AbsolutePosition.Y + ann.AbsoluteSize.Y + 10)
+	-- the big messages at the top share one stack, so they never cover each other:
+	-- "ALL EGGS RESET!" banner -> the announcement line -> toasts
+	local top = gui.AbsolutePosition.Y
+	local below = 0 -- (offset just under whatever is showing above)
+	local banner = gui:FindFirstChild("ResetBanner")
+	if banner and banner.Visible then
+		below = banner.AbsolutePosition.Y - top + banner.AbsoluteSize.Y + 8
 	end
+	local ann = gui:FindFirstChild("Announcement")
+	if ann then
+		local want = math.max(ANN_TOP, below)
+		if ann.Position.Y.Offset ~= want then
+			ann.Position = UDim2.new(0.5, 0, 0, want)
+		end
+		if ann.Visible then
+			below = math.max(below, want + ann.AbsoluteSize.Y + 10)
+		end
+	end
+	local y = math.max(TOAST_TOP, below)
 	local cur = toastHolder.Position.Y.Offset
 	if math.abs(cur - y) > 0.5 then
 		toastHolder.Position = UDim2.new(0.5, 0, 0, cur + (y - cur) * 0.25)
@@ -6050,9 +6065,10 @@ end)();
 	end)
 	-- "ALL EGGS RESET!" across the screen
 	local banner = label({
+		Name = "ResetBanner",
 		Size = UDim2.fromOffset(760, 90),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.2),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 130),
 		Text = "ALL EGGS RESET!",
 		TextColor3 = Color3.fromRGB(255, 240, 120),
 		Visible = false,
@@ -6120,6 +6136,9 @@ end)();
 		local show = selectedEgg ~= nil and player:GetAttribute("Chased") ~= true and not inTutorial
 		local here = show and inMyPen()
 		hint.Visible = show
+		local atk = player.PlayerGui:FindFirstChild("RaidAttack", true)
+		local up = atk and atk:IsA("GuiObject") and atk.Visible
+		hint.Position = UDim2.new(0.5, 0, 1, up and -276 or -178) -- (above the round ATTACK button)
 		hint.Text = here and ("👆 " .. TAP_WORD .. " your pen floor to place the egg")
 			or "🏠 Go to your pen to place this egg"
 	end)
@@ -7606,6 +7625,11 @@ end
 		if openWindow ~= "How It Works" then
 			toggleWindow("How It Works")
 		end
+		-- out of the way: the top of the screen is busy with the announcements, and in a raid the boss bar,
+		-- GO! and the ATTACK button take the middle, so the raid card sits on the right
+		task.delay(0.25, function()
+			w.Frame.Position = key == "Raid" and UDim2.fromScale(0.73, 0.47) or UDim2.fromScale(0.5, 0.64)
+		end)
 	end
 	GameState:GetAttributeChangedSignal("Night"):Connect(function()
 		if GameState:GetAttribute("Night") == true then

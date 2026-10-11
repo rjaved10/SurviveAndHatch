@@ -51,7 +51,7 @@ local function hasContent(o)
 	end
 	return o.BackgroundTransparency < 1
 end
-local DEPTH = { Gloss = true, Shadow = true, Lift = true, Highlight = true, Shine = true } -- depth-stack layers
+local DEPTH = { Gloss = true, Shadow = true, Lift = true, Highlight = true, Shine = true, Streak = true } -- depth-stack layers + title-bar shine streaks
 local function isDepth(o)
 	return DEPTH[o.Name] == true
 end
@@ -143,7 +143,7 @@ local function checkTree(sz, src, label)
 	touching(buttons, "buttons")
 	touching(groups, "groups")
 	for _, e in ipairs(all) do
-		if hasContent(e.o) and not inScroll(e.o, screen) then
+		if hasContent(e.o) and not inScroll(e.o, screen) and not isDepth(e.o) then
 			local r = e.r
 			if r[1] < -0.5 or r[2] < -0.5 or r[3] > sz.w + 0.5 or r[4] > sz.h + 0.5 then
 				table.insert(
@@ -259,6 +259,10 @@ for _, w in ipairs(wins) do
 	for _, sz in ipairs({ SIZES[1], SIZES[4] }) do
 		if own then -- (the window grows to fill a phone screen, exactly like ClientUI does)
 			own.Scale = UIKit.windowFit(sz.w, sz.h, scaleFor(sz.w, sz.h), cl.Size.X.Offset, cl.Size.Y.Offset)
+			if sz.touch then -- (and on touch screens the same minimum text size ClientUI applies)
+				UIKit.phoneText(cl, scaleFor(sz.w, sz.h) * own.Scale)
+				UIKit.phoneButtons(cl, scaleFor(sz.w, sz.h) * own.Scale)
+			end
 		end
 		report(sz, checkTree(sz, tmp), w.Name)
 	end

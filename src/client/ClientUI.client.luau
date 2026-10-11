@@ -1003,6 +1003,10 @@ local function toggleWindow(name)
 		gui:SetAttribute("WindowOpen", name)
 		-- pop in (UI v3)
 		local fit = w.Fit()
+		if UserInputService.TouchEnabled then -- (phones: nothing smaller than 12px)
+			UIKit.phoneText(w.Frame, uiScale.Scale * fit)
+			UIKit.phoneButtons(w.Frame, uiScale.Scale * fit)
+		end
 		w.Scale.Scale = 0.55 * fit
 		TweenService:Create(w.Scale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = fit }):Play()
 		w.Frame.Position = UDim2.fromScale(0.5, 0.56)

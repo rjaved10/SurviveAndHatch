@@ -787,8 +787,59 @@ end
 -- normal 1:1 size, so PCs/laptops stay exactly as they are). w, h = the window's size; the side tabs stick
 -- out ~140px on the right.
 function K.windowFit(vpW, vpH, s, w, h)
-	local total = math.min(vpW * 0.92 / (w + 140), vpH * 0.94 / h)
+	local total = math.min(vpW * 0.9 / (w + 140), vpH * 0.86 / h)
 	return math.clamp(math.min(total, 1) / s, 1, 2)
+end
+
+-- PHONES: no text smaller than MIN px on screen. total = the window's full scale (UI scale x window fit).
+-- Fixed-size text grows to the minimum (and wraps); auto-sized text gets a minimum size.
+function K.phoneText(root, total, MIN)
+	MIN = MIN or 12
+	local need = math.ceil(MIN / total)
+	for _, t in ipairs(root:GetDescendants()) do
+		if t:IsA("TextLabel") or t:IsA("TextButton") or t:IsA("TextBox") then
+			if t.TextScaled then
+				local c = t:FindFirstChildOfClass("UITextSizeConstraint")
+				if not c then
+					c = Instance.new("UITextSizeConstraint")
+					c.MaxTextSize = 100
+					c.Parent = t
+				end
+				c.MinTextSize = math.max(c.MinTextSize, math.min(need, c.MaxTextSize))
+			elseif t.TextSize < need then
+				t.TextSize = need
+				t.TextWrapped = true
+			end
+		end
+	end
+end
+
+-- PHONES: every K.button (a holder frame + a "Face" that fills it) at least MIN px tall on screen, so a
+-- thumb can hit it. The holder grows round its own centre (square buttons, like the close X, stay square).
+function K.phoneButtons(root, total, MIN)
+	MIN = MIN or 44
+	local need = math.ceil(MIN / total)
+	for _, face in ipairs(root:GetDescendants()) do
+		local h = face.Parent
+		if
+			face.Name == "Face"
+			and face:IsA("GuiButton")
+			and h
+			and h:IsA("Frame")
+			and not h:GetAttribute("PhoneGrown")
+			and h.Size.Y.Scale == 0
+			and h.Size.Y.Offset > 0
+			and h.Size.Y.Offset < need
+		then
+			h:SetAttribute("PhoneGrown", true)
+			local oy = h.Size.Y.Offset
+			local square = h.Size.X.Scale == 0 and math.abs(h.Size.X.Offset - oy) < 1
+			local dy = need - oy
+			local dx = square and dy or 0
+			h.Size = UDim2.new(h.Size.X.Scale, h.Size.X.Offset + dx, 0, need)
+			h.Position = h.Position + UDim2.fromOffset(-dx * (0.5 - h.AnchorPoint.X), -dy * (0.5 - h.AnchorPoint.Y))
+		end
+	end
 end
 
 return K

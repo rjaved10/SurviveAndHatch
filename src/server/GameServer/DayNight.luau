@@ -78,7 +78,7 @@ return function(Ctx)
 		workspace:SetAttribute("Resetting", true)
 		GameState:SetAttribute("Night", true)
 		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)
-		-- 1. carried eggs are kept
+		-- 1. eggs still being carried go back to their nests (only eggs brought home count)
 		if Ctx.Carry then
 			Ctx.Carry.secureAll()
 		end

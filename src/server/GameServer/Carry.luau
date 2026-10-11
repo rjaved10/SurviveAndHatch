@@ -640,11 +640,14 @@ return function(Ctx)
 	end)
 
 	-- night reset: carried eggs are KEPT (they go straight to your hotbar)
+	-- night: an egg you're still carrying is NOT yours - it flies back to its nest (you only keep
+	-- eggs you got home before dark). (It used to be kept: grab one right before night = a free egg.)
 	function API.secureAll()
 		for plr in pairs(Carrying) do
 			if plr.Parent then
-				secure(plr, true)
-				notify(plr, "🌙 Night fell while you carried an egg - you get to keep it!", "good")
+				returnEggs(plr)
+				CarryEvent:FireClient(plr, "Dropped")
+				notify(plr, "🌙 Night fell before you got home - the egg flew back to its nest!", "warn")
 			end
 		end
 	end

@@ -1697,6 +1697,7 @@ end
 
 -- ---------------- FUSE MACHINE ----------------
 local FuseFn = remote("RemoteFunction", "Fuse")
+-- (old handler: Windows.luau replaces it with the Fusion Lab's 3-picked-pets version)
 FuseFn.OnServerInvoke = function(plr, name, mut)
 	local d = Data[plr]
 	if not d or type(name) ~= "string" then

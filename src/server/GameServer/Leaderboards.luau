@@ -166,7 +166,9 @@ return function(Ctx)
 	task.spawn(function()
 		while true do
 			task.wait(90)
-			for plr, d in pairs(Data) do
+			-- Studio tests with the sandbox on never write the real boards (like saves)
+			local sandbox = game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StudioSandbox") == true
+			for plr, d in pairs(sandbox and {} or Data) do
 				if plr.Parent then
 					for kind, store in pairs(stores) do
 						if kind ~= "Cash" then -- cash is saved with the player's data already

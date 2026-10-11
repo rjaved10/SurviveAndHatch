@@ -44,7 +44,7 @@ table.insert(keepOut, { p = GP, r = 30 })
 local LANE = 20
 local function clear(x, z, r)
 	r = r or 0
-	if math.abs(x) - r < LANE or math.abs(x) + r > HALF - 1 then
+	if math.abs(x) - r < LANE or math.abs(x) + r > HALF - 1 - (mp:GetAttribute("EdgeKeep") or 0) then -- (EdgeKeep: the wall channels, tools/dress_stage.luau)
 		return false
 	end
 	for _, k in ipairs(keepOut) do

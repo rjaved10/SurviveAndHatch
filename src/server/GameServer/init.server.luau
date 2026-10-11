@@ -670,9 +670,10 @@ local function questText(entry)
 	return string.format(q.Text, Format(entry.Target))
 end
 
+Config.QuestsOn = false -- (owner: quests are removed - no progress, no "Quest done" pop-ups)
 local function questProgress(plr, kind, amount, key)
 	local d = Data[plr]
-	if not d then
+	if not d or not Config.QuestsOn then
 		return
 	end
 	ensureQuests(plr, d)

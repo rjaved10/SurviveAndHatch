@@ -2084,7 +2084,7 @@ end
 -- The path out of the hub is split into stages. Deeper = rarer eggs, faster
 -- disasters. Speed is a recommendation (sign turns red), never a lock.
 -- studs per stage along the path: the first two are short (starting out), Frozen is the old 240,
--- then every stage after the snow gets longer
+-- then every stage after the snow gets longer (owner: the last 5 got a lot longer - tools/remap_stage_lengths.luau)
 Config.StageLengths = {
 	Meadow = 160,
 	Desert = 180,
@@ -2093,11 +2093,11 @@ Config.StageLengths = {
 	Storm = 300,
 	Cosmic = 330,
 	Jungle = 360,
-	Abyss = 390,
-	Candy = 420,
-	Crystal = 450,
-	Wasteland = 480,
-	Shadow = 510,
+	Abyss = 480,
+	Candy = 520,
+	Crystal = 560,
+	Wasteland = 600,
+	Shadow = 640,
 }
 Config.PathHalfWidth = 100 -- the path is 200 studs wide (owner: wider; was 140 - tools/widen_stages.luau)
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)

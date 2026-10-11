@@ -1627,7 +1627,9 @@ do
 		end)
 		s.Destroying:Connect(function()
 			spots[s] = nil
-			at:Destroy()
+			task.defer(function() -- (not mid-destroy: its parent can't be pulled out from under it)
+				at:Destroy()
+			end)
 		end)
 		s.Ended:Connect(function()
 			spots[s] = nil

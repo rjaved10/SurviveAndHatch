@@ -227,8 +227,8 @@ local pillarZ = {}
 for z = Z0 - 18, Z1 + 10, -PSTEP do
 	table.insert(pillarZ, z)
 end
-local function topper(s, x, z)
-	local y = TOPY + 2
+local function topper(s, x, z, base)
+	local y = base or TOPY -- (sits right on the pillar top)
 	if STAGE == "Crystal" then
 		for k = 0, 2 do -- a cluster of glowing crystals
 			local h = 7 - k * 1.8
@@ -825,7 +825,7 @@ for _, s in ipairs({ -1, 1 }) do
 	)
 	part(gate, Vector3.new(14, 3, 10), CFrame.new(x, GH + 1.5, gz), T.Stone2, T.StoneMat)
 	part(gate, Vector3.new(12.6, 1.2, 8.6), CFrame.new(x, GH * 0.5, gz), T.Trim, Enum.Material.Metal)
-	topper(s, x, gz)
+	topper(s, x, gz, GH + 3)
 end
 -- the lintel high over the whole stage
 part(

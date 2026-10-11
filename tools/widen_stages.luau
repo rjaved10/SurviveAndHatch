@@ -56,7 +56,9 @@ for _, area in ipairs(workspace.MapParts:GetChildren()) do
 		local bw = area:FindFirstChild("BrickWalls")
 		if bw then
 			for _, p in ipairs(bw:GetDescendants()) do
-				if p:IsA("BasePart") then
+				if p:IsA("BasePart") and math.abs(p.Position.X) < 50 then
+					p.Size += Vector3.new(2 * W, 0, 0) -- a wall across the stage (the far end): wider, not shifted
+				elseif p:IsA("BasePart") then
 					out_(p, sideOf(p.Position.X) * W)
 					moved += 1
 				end

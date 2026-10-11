@@ -8,7 +8,10 @@
 local SS = game:GetService("ServerStorage")
 local SAFE = -22
 local CFG = _G.SH_REMAP
-local ORDER = { "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic" }
+local ORDER = CFG.order or { "Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic" }
+-- (built-by-script folders aren't stretched: they're destroyed here and rebuilt afterwards
+--  by place_setpieces.luau / dress_stage.luau at the new lengths)
+local REBUILT = { Detail = true, Dressing = true }
 
 local spans = {}
 local zo, zn = SAFE, SAFE
@@ -122,11 +125,24 @@ for _, sf in ipairs(workspace.Stages:GetChildren()) do
 	if gp then
 		sf:SetAttribute("GuardianPos", Vector3.new(gp.X, gp.Y, keepDepth(gp.Z)))
 	end
+	for _, n in ipairs({ "Guardian", "SummonCircle" }) do -- they live with the guardian's home
+		local g = sf:FindFirstChild(n)
+		if g and gp then
+			local dz = keepDepth(gp.Z) - gp.Z
+			if g:IsA("Model") then
+				g:PivotTo(g:GetPivot() + Vector3.new(0, 0, dz))
+			elseif g:IsA("BasePart") then
+				g.CFrame += Vector3.new(0, 0, dz)
+			end
+		end
+	end
 end
 for _, mf in ipairs(workspace.MapParts:GetChildren()) do
 	if mf.Name ~= "HubMap" then
 		for _, sub in ipairs(mf:GetChildren()) do
-			if sub.Name == "Decor" then
+			if REBUILT[sub.Name] then
+				sub:Destroy()
+			elseif sub.Name == "Decor" then
 				shiftThing(sub)
 			else
 				structuralAll(sub)
@@ -134,9 +150,15 @@ for _, mf in ipairs(workspace.MapParts:GetChildren()) do
 		end
 	end
 end
-local mb = workspace.MapBounds:FindFirstChild("Stages")
-if mb then
-	structural(mb)
+for _, mb in ipairs(workspace.MapBounds:GetChildren()) do
+	if mb:IsA("BasePart") and mb.Name ~= "Hub" then
+		structural(mb)
+		-- a part can't be longer than 2048 studs: Roblox quietly clamps it, which opens a GAP in the bounds
+		-- (OutOfBounds then walls players off). Re-split the boxes by hand if this fires.
+		if mb.Size.Z >= 2047.9 then
+			warn("[remap] MapBounds." .. mb.Name .. " hit the 2048-stud part limit: split the bounds boxes!")
+		end
+	end
 end
 task.wait()
 return string.format("resized %d, moved %d; track end %.0f -> %.0f", resized, moved, zo, zn)

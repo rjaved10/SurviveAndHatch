@@ -2371,8 +2371,40 @@ do
 	function WIN.egg(eggKey)
 		return WIN.centred(EggVisualW.Build(eggKey, "Small"))
 	end
+	-- a closer camera for small cards (viewport() frames big previews with room to spare)
+	function WIN.close(cam, model, k)
+		local cf, ext = model:GetBoundingBox()
+		local r = math.max(ext.X, ext.Y, ext.Z)
+		cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.38, -r * 1.55) * (k or 1), cf.Position)
+	end
+	-- the pet wearing its mutation skin (Golden / Rainbow / Void, or a mix)
+	function WIN.petMut(def, mut)
+		local m = WIN.pet(def)
+		if mut and mut ~= "" then
+			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
+			local key = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
+			local skin = skins
+				and (
+					skins:GetAttribute(key .. Config.MutKey(Config.MutList(mut)))
+					or skins:GetAttribute(key .. Config.MutTop(mut))
+				)
+			for _, mp in ipairs(m:GetDescendants()) do
+				if mp:IsA("MeshPart") and skin and mp.Name ~= "Glow" and mp.Name ~= "StudGlow" then
+					mp.TextureID = skin
+				end
+			end
+		end
+		return m
+	end
 	function WIN.pet(def)
-		return WIN.centred(PetModels.Build(def, 1))
+		local m = PetModels.Build(def, 1)
+		-- (invisible helper boxes, e.g. the pen's HoverBox, would make the camera frame empty space)
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency >= 1 and p ~= m.PrimaryPart then
+				p:Destroy()
+			end
+		end
+		return WIN.centred(m)
 	end
 	-- black shape of a pet you haven't found yet
 	function WIN.silhouette(def)
@@ -2381,6 +2413,14 @@ do
 			if p:IsA("BasePart") and p.Name ~= "Root" then
 				p.Color = Color3.fromRGB(15, 15, 20)
 				p.Material = Enum.Material.SmoothPlastic
+				if p:IsA("MeshPart") then
+					p.TextureID = "" -- (textured pets would stay in colour)
+				end
+				if p.Name == "Glow" or p.Name == "StudGlow" then
+					p.Transparency = 1
+				end
+			elseif p:IsA("SurfaceAppearance") or p:IsA("Decal") or p:IsA("Texture") then
+				p:Destroy()
 			end
 		end
 		return m
@@ -2483,6 +2523,7 @@ end
 	local title = WIN.titleLabel(w)
 	local mode, sortBy = "Pets", "Value"
 	local selected = {}
+	local popIn = true
 	-- left column: sort + select all
 	local left = WIN.panel(w.Body, UDim2.new(0, 170, 1, -86), UDim2.fromOffset(0, 0))
 	label({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 6), Text = "Sort By:", Parent = left })
@@ -2568,10 +2609,10 @@ end
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = bar,
 	})
-	coinIcon(bar, UDim2.fromOffset(56, 56), UDim2.fromOffset(214, 9))
+	coinIcon(bar, UDim2.fromOffset(56, 56), UDim2.fromOffset(226, 9))
 	local totalL = label({
 		Size = UDim2.fromOffset(220, 46),
-		Position = UDim2.fromOffset(276, 14),
+		Position = UDim2.fromOffset(288, 14),
 		Text = "$0",
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextColor3 = Color3.fromRGB(130, 255, 110),
@@ -2710,11 +2751,12 @@ end
 				),
 			})
 			if i <= 40 then
-				viewport(
-					it.Def and WIN.pet(it.Def) or WIN.egg(it.Egg),
+				local _, cam, mdl = viewport(
+					it.Def and WIN.petMut(it.Def, it.Mut) or WIN.egg(it.Egg),
 					card,
-					{ Size = UDim2.fromOffset(110, 96), Position = UDim2.fromOffset(9, 6) }
+					{ Size = UDim2.fromOffset(110, 80), Position = UDim2.fromOffset(9, 16) }
 				)
+				WIN.close(cam, mdl)
 			end
 			label({
 				Size = UDim2.fromOffset(80, 18),
@@ -2748,13 +2790,31 @@ end
 				BackgroundColor3 = Color3.fromRGB(30, 60, 30),
 				Parent = card,
 			}, { corner(8) })
+			coinIcon(priceBar, UDim2.fromOffset(28, 28), UDim2.new(0, 4, 0.5, 0), Vector2.new(0, 0.5))
 			label({
-				Size = UDim2.new(1, -8, 1, -6),
-				Position = UDim2.fromOffset(4, 3),
+				Size = UDim2.new(1, -40, 1, -8),
+				Position = UDim2.fromOffset(36, 4),
 				Text = "$" .. F(it.Price),
 				TextColor3 = WHITE,
 				Parent = priceBar,
 			})
+			if sel then -- a green check on the cards you picked
+				local chk = new("Frame", {
+					Size = UDim2.fromOffset(26, 26),
+					AnchorPoint = Vector2.new(0, 0),
+					Position = UDim2.fromOffset(6, 22),
+					BackgroundColor3 = GREEN,
+					ZIndex = 3,
+					Parent = card,
+				}, { round(), stroke(BLACK, 2) })
+				label({ Size = UDim2.fromScale(1, 1), Text = "✓", ZIndex = 4, Parent = chk })
+			end
+			if popIn then
+				local sc = new("UIScale", { Scale = 0.6, Parent = card })
+				task.delay(0.025 * math.min(i, 24), function()
+					TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				end)
+			end
 			if it.InPen then
 				label({
 					Size = UDim2.fromOffset(60, 14),
@@ -2794,68 +2854,119 @@ end
 		end
 		totalL.Text = "$" .. F(total)
 		sellBtn.SetColor(total > 0 and GREEN or Color3.fromRGB(110, 115, 135))
+		popIn = false
 		if #items == 0 then
 			label({
-				Size = UDim2.fromOffset(400, 40),
-				Text = mode == "Pets" and "No pets to sell yet!" or "No eggs in your hotbar!",
-				Font = BODY,
+				Size = UDim2.fromOffset(440, 70),
+				Text = mode == "Pets" and "Nothing to sell here yet.\nLocked pets are kept safe."
+					or "No eggs to sell yet.\nSteal some from the stages!",
+				TextWrapped = true,
 				Parent = grid,
 			})
 		end
 	end
 	refreshers.Sell = refresh
-	w.AddTab("Eggs", "🥚", "Eggs", 1, function()
-		mode = "Eggs"
-		table.clear(selected)
-		refresh()
+	local tabs = {}
+	local function selectTab(m)
+		for k, t in pairs(tabs) do
+			t.Edge.Color = k == m and Color3.fromRGB(110, 255, 90) or BLACK
+			t.Edge.Thickness = k == m and 3 or 2
+			t.Box.BackgroundColor3 = k == m and Color3.fromRGB(70, 110, 60) or Color3.fromRGB(70, 72, 84)
+		end
+	end
+	for i, info in ipairs({ { "Pets", "Pets" }, { "Eggs", "Eggs" } }) do
+		local key = info[1]
+		local box = new("TextButton", {
+			Name = key,
+			Size = UDim2.fromOffset(118, 124),
+			BackgroundColor3 = Color3.fromRGB(70, 72, 84),
+			AutoButtonColor = false,
+			Text = "",
+			LayoutOrder = i,
+			Parent = w.Side,
+		}, { corner(8) })
+		local edge = stroke(BLACK, 2)
+		edge.Parent = box
+		label({ Size = UDim2.new(1, -8, 0, 28), Position = UDim2.fromOffset(4, 4), Text = key, Parent = box })
+		local _, cam, mdl = viewport(
+			key == "Pets" and WIN.pet(Config.GetPetDef("Puppy")) or WIN.egg(Config.StageEggOrder[1]),
+			box,
+			{ Size = UDim2.new(1, -16, 1, -40), Position = UDim2.fromOffset(8, 34) }
+		)
+		WIN.close(cam, mdl, 1.15)
+		local sc = new("UIScale", { Parent = box })
+		box.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.06 }):Play()
+		end)
+		box.MouseLeave:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
+		end)
+		box.Activated:Connect(function()
+			SoundFX.Play("Click")
+			mode = key
+			table.clear(selected)
+			selectTab(key)
+			popIn = true
+			refresh()
+		end)
+		tabs[key] = { Box = box, Edge = edge }
+	end
+	selectTab("Pets")
+	w.Frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if w.Frame.Visible then
+			popIn = true
+		end
 	end)
-	w.AddTab("Pets", "🐾", "Pets", 2, function()
-		mode = "Pets"
-		table.clear(selected)
-		refresh()
-	end)
-	w.SelectTab("Pets")
 end)();
 
 -- =====================================================================
--- FUSE MACHINE: 3 of the same pet -> 1 bigger pet of the next variant
+-- FUSION LAB (the Fuse Machine): 3 of the same pet -> 1 pet with the next mutation, as heavy as all 3.
+-- Left: 3 slots on a pipe. Middle: the glowing chamber (silhouette until all 3 are in, "0/3") + FUSE.
+-- Right: the mutations a fuse can add, the one this fuse gives highlighted. "+" opens the Pick a Pet window.
 -- =====================================================================
 (function()
 	local FuseFn = Remotes:WaitForChild("Fuse", 20)
-	local w = makeWindow("Fuse", "⚗️", Color3.fromRGB(190, 60, 255), UDim2.fromOffset(640, 560))
-	do
-		local t = WIN.titleLabel(w)
-		if t then
-			t.Text = "Fuse Machine"
+	local LAB = Color3.fromRGB(170, 70, 235)
+	local w = makeWindow("Fuse", "⚗️", LAB, UDim2.fromOffset(900, 520))
+	if w.Title then
+		w.Title.Text = "FUSION LAB"
+	end
+	local SLOT_BG = Color3.fromRGB(34, 22, 52)
+	local picks = { nil, nil, nil }
+	local refresh, picker
+	local function petById(id)
+		for _, p in ipairs(data and data.Pets or {}) do
+			if p.Id == id then
+				return p
+			end
 		end
 	end
-	local picks = { nil, nil, nil }
-	label({ Size = UDim2.new(1, 0, 0, 30), Text = "Bring 3 same Pets to Fuse", Parent = w.Body })
-	label({
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 30),
-		Text = "⭐ Golden > 🌈 Rainbow > 🌌 Void  •  the new pet is as heavy as all 3!",
-		Font = BODY,
-		TextColor3 = Color3.fromRGB(150, 255, 120),
-		Parent = w.Body,
-	})
-	local slotFrames = {}
-	local refresh
-	local picker
+	-- ---------------------------------------------------------------- left: 3 slots on a pipe
+	local slots = {}
 	for i = 1, 3 do
-		local x = (i - 2) * 190
-		local sf = WIN.panel(w.Body, UDim2.fromOffset(170, 120), UDim2.new(0.5, x - 85, 0, 62))
-		local name =
-			label({ Size = UDim2.new(1, -10, 0, 26), Position = UDim2.fromOffset(5, 6), Text = "Empty", Parent = sf })
+		local sf = new("Frame", {
+			Size = UDim2.fromOffset(196, 128),
+			Position = UDim2.fromOffset(0, (i - 1) * 140),
+			BackgroundColor3 = SLOT_BG,
+			Parent = w.Body,
+		}, { corner(10), stroke(Color3.fromRGB(110, 80, 150), 2) })
 		local holder = new("Frame", {
-			Size = UDim2.new(1, -10, 0, 80),
-			Position = UDim2.fromOffset(5, 34),
+			Size = UDim2.new(1, -10, 1, -30),
+			Position = UDim2.fromOffset(5, 4),
 			BackgroundTransparency = 1,
 			Parent = sf,
 		})
+		local name = label({
+			Size = UDim2.new(1, -36, 0, 22),
+			Position = UDim2.new(0, 6, 1, -26),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = sf,
+		})
 		local plus = button3D({
-			Size = UDim2.new(1, -30, 0, 56),
-			Position = UDim2.fromOffset(15, 44),
+			Size = UDim2.fromOffset(84, 70),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
 			Color = GREEN,
 			Text = "+",
 			Parent = sf,
@@ -2863,41 +2974,129 @@ end)();
 				picker(i)
 			end,
 		})
-		slotFrames[i] = { Frame = sf, Name = name, Holder = holder, Plus = plus }
-		-- pipe from the slot down to the middle
-		local px = 0.5 * 640 - 16 + x
-		new("Frame", {
-			Size = UDim2.fromOffset(18, 60),
-			Position = UDim2.new(0.5, x - 9, 0, 184),
-			BackgroundColor3 = Color3.fromRGB(30, 30, 34),
-			Parent = w.Body,
-		}, { stroke(Color3.fromRGB(110, 230, 60), 2) })
-		if i ~= 2 then
-			new("Frame", {
-				Size = UDim2.fromOffset(math.abs(x) - 70, 18),
-				Position = UDim2.new(0.5, x < 0 and (x - 9) or 70, 0, 238),
-				BackgroundColor3 = Color3.fromRGB(30, 30, 34),
-				Parent = w.Body,
-			}, { stroke(Color3.fromRGB(110, 230, 60), 2) })
-		end
+		local clear = button3D({
+			Size = UDim2.fromOffset(30, 30),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 4),
+			Color = RED,
+			Text = "X",
+			NoTilt = true,
+			Parent = sf,
+			OnClick = function()
+				picks[i] = nil
+				refresh()
+			end,
+		})
+		slots[i] = { Frame = sf, Holder = holder, Name = name, Plus = plus, Clear = clear }
 	end
-	local center =
-		WIN.panel(w.Body, UDim2.fromOffset(150, 150), UDim2.new(0.5, -75, 0, 244), Color3.fromRGB(24, 26, 36))
-	local centerHolder = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = center })
-	local resultL = label({
-		Size = UDim2.fromOffset(300, 24),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 398),
-		Text = "",
-		Font = BODY,
+	-- the pipe joining the slots to the chamber
+	new("Frame", {
+		Size = UDim2.fromOffset(12, 296),
+		Position = UDim2.fromOffset(206, 64),
+		BackgroundColor3 = Color3.fromRGB(120, 70, 190),
 		Parent = w.Body,
+	}, { corner(6), stroke(BLACK, 2) })
+	for i = 1, 3 do
+		new("Frame", {
+			Size = UDim2.fromOffset(18, 10),
+			Position = UDim2.fromOffset(196, 59 + (i - 1) * 140),
+			BackgroundColor3 = Color3.fromRGB(120, 70, 190),
+			Parent = w.Body,
+		}, { stroke(BLACK, 2) })
+		local bolt = new("Frame", {
+			Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.fromOffset(203, 55 + (i - 1) * 140),
+			BackgroundColor3 = Color3.fromRGB(160, 110, 230),
+			Parent = w.Body,
+		}, { corner(4), stroke(BLACK, 2) })
+		UIKit.breathe(bolt, 0.1, 3, i)
+	end
+	-- ---------------------------------------------------------------- middle: the chamber
+	local chamber = new("Frame", {
+		Size = UDim2.fromOffset(340, 340),
+		Position = UDim2.fromOffset(226, 0),
+		BackgroundColor3 = WHITE,
+		ClipsDescendants = true,
+		Parent = w.Body,
+	}, {
+		corner(12),
+		stroke(Color3.fromRGB(70, 40, 110), 3),
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(60, 40, 140)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(200, 70, 220)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 30, 120)),
+			}),
+		}),
 	})
-	local fuseBtn = button3D({
-		Size = UDim2.fromOffset(260, 60),
+	local rays = UIKit.rays(chamber, UDim2.fromScale(0.5, 0.55), 1.4, Color3.fromRGB(255, 200, 255), 1)
+	UIKit.loop(rays, function(t)
+		rays.Rotation = t * 12
+	end)
+	for _, x in ipairs({ 0.06, 0.94 }) do -- neon light strips down the sides
+		local strip = new("Frame", {
+			Size = UDim2.fromOffset(8, 220),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.52),
+			BackgroundColor3 = Color3.fromRGB(90, 230, 255),
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = chamber,
+		}, { corner(4) })
+		UIKit.loop(strip, function(t)
+			strip.BackgroundTransparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(t * 3 + x * 6))
+		end)
+	end
+	-- the glowing platform the pet stands on
+	local pad0 = new("Frame", {
+		Size = UDim2.fromOffset(200, 40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, -64),
+		BackgroundColor3 = Color3.fromRGB(255, 190, 255),
+		BackgroundTransparency = 0.35,
+		ZIndex = 2,
+		Parent = chamber,
+	}, { new("UICorner", { CornerRadius = UDim.new(0.5, 0) }), stroke(WHITE, 2, 0.3) })
+	UIKit.breathe(pad0, 0.06, 2.4)
+	local headline = label({
+		Size = UDim2.new(1, -20, 0, 38),
+		Position = UDim2.fromOffset(10, 10),
+		Text = "Add 3 Pets",
+		ZIndex = 4,
+		Parent = chamber,
+	})
+	local stage = new("Frame", {
+		Size = UDim2.fromOffset(220, 200),
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, 0),
-		Color = Color3.fromRGB(60, 160, 40),
-		Text = "3 Pets Left",
+		Position = UDim2.new(0.5, 0, 1, -66),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = chamber,
+	})
+	UIKit.bob(stage, 5, 3)
+	local counter = label({
+		Size = UDim2.new(1, 0, 0, 30),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10),
+		Text = "0/3",
+		ZIndex = 4,
+		Parent = chamber,
+	})
+	local flash = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 1,
+		ZIndex = 8,
+		Parent = chamber,
+	})
+	local fuseBtn
+	fuseBtn = button3D({
+		Size = UDim2.fromOffset(300, 64),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0, 226 + 170, 0, 352),
+		Color = Color3.fromRGB(110, 115, 135),
+		Text = "FUSE",
 		Parent = w.Body,
 		OnClick = function()
 			local ids = {}
@@ -2907,9 +3106,19 @@ end)();
 				end
 			end
 			if #ids < 3 or not FuseFn then
+				toast("Add 3 of the same pet first!", "info")
 				return
 			end
+			-- the chamber shakes, then a white flash
+			local home = chamber.Position
+			for k = 1, 8 do
+				chamber.Position = home + UDim2.fromOffset(math.random(-5, 5), math.random(-4, 4))
+				task.wait(0.03)
+			end
+			chamber.Position = home
 			local ok, msg = FuseFn:InvokeServer(ids)
+			flash.BackgroundTransparency = 0
+			TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 			if ok then
 				picks = { nil, nil, nil }
 				SoundFX.Play("RevealRare")
@@ -2919,56 +3128,85 @@ end)();
 			refresh()
 		end,
 	})
-	-- tip card on the left side: 3 small ≈ 1 big
-	local tip = WIN.panel(w.Frame, UDim2.fromOffset(250, 190), UDim2.new(0, -262, 0, 90))
-	local tipRow = new("Frame", {
-		Size = UDim2.new(1, -10, 0, 110),
-		Position = UDim2.fromOffset(5, 8),
-		BackgroundTransparency = 1,
-		Parent = tip,
+	-- ---------------------------------------------------------------- right: the mutation list
+	label({
+		Size = UDim2.fromOffset(290, 32),
+		Position = UDim2.fromOffset(578, 0),
+		Text = "POSSIBLE MUTATIONS",
+		TextColor3 = Color3.fromRGB(255, 200, 255),
+		Parent = w.Body,
 	})
-	local tipDef = Config.GetPetDef("Puppy")
-	if tipDef then
-		for k = 1, 3 do
-			viewport(
-				WIN.pet(tipDef),
-				tipRow,
-				{ Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(4 + (k - 1) * 30, 20 + (k % 2) * 26) }
-			)
-		end
-		label({ Size = UDim2.fromOffset(30, 40), Position = UDim2.fromOffset(120, 36), Text = "≈", Parent = tipRow })
-		viewport(WIN.pet(tipDef), tipRow, { Size = UDim2.fromOffset(100, 100), Position = UDim2.fromOffset(140, 4) })
+	local rows = {}
+	for i, k in ipairs(Config.MutationOrder) do
+		local m = Config.Mutations[k]
+		local row = new("Frame", {
+			Size = UDim2.fromOffset(290, 70),
+			Position = UDim2.fromOffset(578, 40 + (i - 1) * 80),
+			BackgroundColor3 = WHITE,
+			Parent = w.Body,
+		}, {
+			corner(10),
+			new("UIGradient", {
+				Color = ColorSequence.new(m.Color, darken(m.Color, 0.6)),
+			}),
+		})
+		local edge = stroke(BLACK, 2)
+		edge.Parent = row
+		label({
+			Size = UDim2.fromOffset(52, 52),
+			Position = UDim2.fromOffset(8, 9),
+			Text = m.Icon,
+			NoStroke = true,
+			Parent = row,
+		})
+		label({
+			Size = UDim2.fromOffset(150, 30),
+			Position = UDim2.fromOffset(66, 8),
+			Text = m.Name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row,
+		})
+		label({
+			Size = UDim2.fromOffset(150, 20),
+			Position = UDim2.fromOffset(67, 40),
+			Text = "x" .. m.Mult .. " Cash",
+			Font = BODY,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Color3.fromRGB(150, 255, 140),
+			Parent = row,
+		})
+		local tag = label({
+			Size = UDim2.fromOffset(80, 30),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = row,
+		})
+		local sc = new("UIScale", { Parent = row })
+		rows[k] = { Row = row, Edge = edge, Tag = tag, Scale = sc }
 	end
-	button3D({
-		Size = UDim2.fromOffset(120, 44),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -10),
-		Color = GREEN,
-		Text = "OK!",
-		Parent = tip,
-		OnClick = function()
-			tip.Visible = false
-		end,
+	local foot = label({
+		Size = UDim2.fromOffset(290, 70),
+		Position = UDim2.fromOffset(578, 288),
+		Text = "",
+		RichText = true,
+		TextWrapped = true,
+		Font = BODY,
+		Parent = w.Body,
 	})
-	local function petById(id)
-		for _, p in ipairs(data and data.Pets or {}) do
-			if p.Id == id then
-				return p
-			end
-		end
-	end
+	-- ---------------------------------------------------------------- refresh
 	refresh = function()
 		if not data then
 			return
 		end
-		local first = nil
-		local n = 0
+		local first, n = nil, 0
 		for i = 1, 3 do
 			local p = picks[i] and petById(picks[i])
 			if not p then
 				picks[i] = nil
 			end
-			local s = slotFrames[i]
+			local s = slots[i]
 			for _, c in ipairs(s.Holder:GetChildren()) do
 				c:Destroy()
 			end
@@ -2976,45 +3214,61 @@ end)();
 				n += 1
 				first = first or p
 				local def = Config.GetPetDef(p.Name)
-				s.Name.Text = p.Name
-				s.Name.TextColor3 = Config.RarityColors[def.Rarity]
-				viewport(WIN.pet(def), s.Holder, { Size = UDim2.fromScale(1, 1) })
+				local _, cam, mdl = viewport(WIN.petMut(def, p.Mut), s.Holder, { Size = UDim2.fromScale(1, 1) })
+				WIN.close(cam, mdl)
+				local mi = Config.MutInfo(p.Mut)
+				s.Name.Text = (mi and (mi.Icon .. " ") or "") .. p.Name
+				s.Name.TextColor3 = Config.RarityColors[def.Rarity] or WHITE
 				s.Plus.Base.Visible = false
-				local x = new(
-					"TextButton",
-					{ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", Parent = s.Holder }
-				)
-				x.Activated:Connect(function()
-					picks[i] = nil
-					refresh()
-				end)
+				s.Clear.Base.Visible = true
 			else
-				s.Name.Text = "Empty"
-				s.Name.TextColor3 = WHITE
+				s.Name.Text = ""
 				s.Plus.Base.Visible = true
+				s.Clear.Base.Visible = false
 			end
 		end
-		for _, c in ipairs(centerHolder:GetChildren()) do
+		for _, c in ipairs(stage:GetChildren()) do
 			c:Destroy()
 		end
+		local nextMut = first and Config.FuseResult(first.Mut or "")
 		if first then
 			local def = Config.GetPetDef(first.Name)
-			local nextMut = Config.FuseResult(first.Mut or "")
-			viewport(n == 3 and WIN.pet(def) or WIN.silhouette(def), centerHolder, { Size = UDim2.fromScale(1, 1) })
-			resultL.Text = nextMut
-					and ("→ " .. Config.MutInfo(nextMut).Icon .. " " .. Config.MutInfo(nextMut).Name .. " " .. first.Name .. " (x" .. Config.MutMult(
-						nextMut
-					) .. " cash)")
-				or "This pet has all 3 mutations (max)!"
+			viewport(
+				n == 3 and WIN.pet(def) or WIN.silhouette(def),
+				stage,
+				{ Size = UDim2.fromScale(1, 1), ZIndex = 3 }
+			)
+			headline.Text = n == 3 and ("Ready: " .. first.Name .. "!") or ("Add " .. (3 - n) .. " more " .. first.Name)
 		else
-			resultL.Text = ""
+			viewport(WIN.silhouette(Config.GetPetDef("Puppy")), stage, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+			headline.Text = "Add 3 Pets"
 		end
-		local left = 3 - n
-		fuseBtn.SetText(left > 0 and (left .. (left == 1 and " Pet Left" or " Pets Left")) or "FUSE!")
-		fuseBtn.SetColor(left > 0 and Color3.fromRGB(60, 160, 40) or Color3.fromRGB(190, 60, 255))
+		counter.Text = n .. "/3"
+		fuseBtn.SetColor(n == 3 and GREEN or Color3.fromRGB(110, 115, 135))
+		local have = first and Config.MutList(first.Mut or "") or {}
+		for k, r in pairs(rows) do
+			local owned = table.find(have, k) ~= nil
+			local isNext = nextMut ~= nil and table.find(Config.MutList(nextMut), k) ~= nil and not owned
+			r.Tag.Text = isNext and "NEXT!" or (owned and "✓" or "")
+			r.Tag.TextColor3 = isNext and GOLD or Color3.fromRGB(150, 255, 140)
+			r.Edge.Color = isNext and GOLD or BLACK
+			r.Edge.Thickness = isNext and 3 or 2
+			r.Row.BackgroundTransparency = (owned and not isNext) and 0.35 or 0
+			r.Scale.Scale = isNext and 1.04 or 1
+		end
+		if first and not nextMut then
+			foot.Text = "This pet already has <b>all 3</b> mutations!"
+		elseif first then
+			foot.Text = 'Fusing adds <font color="#FFD24A">'
+				.. Config.MutInfo(nextMut).Name
+				.. "</font>, and the new pet weighs as much as all 3!"
+		else
+			foot.Text =
+				'Every fuse adds the <font color="#FFD24A">next mutation</font>, and the new pet weighs as much as all 3!'
+		end
 	end
 	refreshers.Fuse = refresh
-	-- pick a pet for a slot (only the same pet as the others)
+	-- ---------------------------------------------------------------- Pick a Pet
 	picker = function(slot)
 		local first
 		for i = 1, 3 do
@@ -3023,98 +3277,221 @@ end)();
 				break
 			end
 		end
+		local sortBy = "Value"
 		local shade = new("TextButton", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = BLACK,
-			BackgroundTransparency = 0.4,
+			BackgroundTransparency = 0.35,
 			Text = "",
 			AutoButtonColor = false,
 			ZIndex = 40,
 			Parent = w.Frame,
 		}, { corner(16) })
-		local list = new("ScrollingFrame", {
-			Size = UDim2.new(1, -40, 1, -100),
-			Position = UDim2.fromOffset(20, 70),
-			BackgroundColor3 = PANEL2,
-			BorderSizePixel = 0,
+		local box = new("Frame", {
+			Size = UDim2.new(1, -40, 1, -30),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(26, 27, 34),
 			ZIndex = 41,
+			Parent = shade,
+		}, { corner(12), stroke(BLACK, 4) })
+		local bar = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 60),
+			BackgroundColor3 = GREEN,
+			ZIndex = 42,
+			Parent = box,
+		}, { corner(12), grad(lighten(GREEN, 0.2), darken(GREEN, 0.15), 90) })
+		label({
+			Size = UDim2.new(1, -100, 1, -12),
+			Position = UDim2.fromOffset(20, 6),
+			Text = first and ("Pick another " .. first.Name) or "Pick a Pet",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 43,
+			Parent = bar,
+		})
+		local function close()
+			shade:Destroy()
+		end
+		button3D({
+			Size = UDim2.fromOffset(48, 48),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Color = RED,
+			Text = "X",
+			ZIndex = 43,
+			Parent = bar,
+			OnClick = close,
+		})
+		local side = new("Frame", {
+			Size = UDim2.new(0, 150, 1, -140),
+			Position = UDim2.fromOffset(10, 70),
+			BackgroundColor3 = Color3.fromRGB(20, 21, 27),
+			ZIndex = 42,
+			Parent = box,
+		}, { corner(8) })
+		label({
+			Size = UDim2.new(1, 0, 0, 28),
+			Position = UDim2.fromOffset(0, 6),
+			Text = "Sort By:",
+			ZIndex = 43,
+			Parent = side,
+		})
+		local grid = new("ScrollingFrame", {
+			Size = UDim2.new(1, -180, 1, -140),
+			Position = UDim2.fromOffset(170, 70),
+			BackgroundColor3 = Color3.fromRGB(20, 21, 27),
+			BorderSizePixel = 0,
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollBarThickness = 8,
-			Parent = shade,
+			ZIndex = 42,
+			Parent = box,
 		}, {
-			corner(12),
+			corner(8),
 			pad(8),
 			new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(110, 120),
+				CellSize = UDim2.fromOffset(118, 132),
 				CellPadding = UDim2.fromOffset(8, 8),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
+		local hint = new("Frame", {
+			Size = UDim2.new(1, -20, 0, 56),
+			Position = UDim2.new(0, 10, 1, -64),
+			BackgroundColor3 = Color3.fromRGB(8, 8, 12),
+			ZIndex = 42,
+			Parent = box,
+		}, { corner(8) })
 		label({
-			Size = UDim2.new(1, -40, 0, 40),
-			Position = UDim2.fromOffset(20, 20),
-			Text = first and ("Pick another " .. first.Name) or "Pick a pet to fuse",
-			ZIndex = 41,
-			Parent = shade,
+			Size = UDim2.new(1, -30, 1, -14),
+			Position = UDim2.fromOffset(20, 7),
+			Text = "Pick 3 of the same pet!  Locked pets are kept safe.",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 43,
+			Parent = hint,
 		})
-		shade.Activated:Connect(function()
-			shade:Destroy()
-		end)
+		local fill
+		local wB, vB
+		wB = button3D({
+			Size = UDim2.new(1, -16, 0, 44),
+			Position = UDim2.fromOffset(8, 40),
+			Color = Color3.fromRGB(110, 115, 135),
+			Text = "⬇ Weight",
+			ZIndex = 43,
+			Parent = side,
+			OnClick = function()
+				sortBy = "Weight"
+				fill()
+			end,
+		})
+		vB = button3D({
+			Size = UDim2.new(1, -16, 0, 44),
+			Position = UDim2.fromOffset(8, 92),
+			Color = GREEN,
+			Text = "⬇ Value",
+			ZIndex = 43,
+			Parent = side,
+			OnClick = function()
+				sortBy = "Value"
+				fill()
+			end,
+		})
 		local used = {}
 		for i = 1, 3 do
 			if picks[i] then
 				used[picks[i]] = true
 			end
 		end
-		local count = 0
-		for _, p in ipairs(data.Pets or {}) do
-			local def = Config.GetPetDef(p.Name)
-			local ok = def
-				and not used[p.Id]
-				and Config.FuseResult(p.Mut or "")
-				and not (data.Locked and data.Locked[tostring(p.Id)])
-			if ok and first then
-				ok = p.Name == first.Name and (p.Mut or "") == (first.Mut or "")
-			end
-			if ok then
-				count += 1
-				local c = new(
-					"TextButton",
-					{ Text = "", BackgroundColor3 = PANEL, ZIndex = 42, LayoutOrder = count, Parent = list },
-					{ corner(10), stroke(Config.RarityColors[def.Rarity], 2) }
-				)
-				if count <= 40 then
-					viewport(
-						WIN.pet(def),
-						c,
-						{ Size = UDim2.fromOffset(100, 80), Position = UDim2.fromOffset(5, 4), ZIndex = 42 }
-					)
+		fill = function()
+			wB.SetColor(sortBy == "Weight" and GREEN or Color3.fromRGB(110, 115, 135))
+			vB.SetColor(sortBy == "Value" and GREEN or Color3.fromRGB(110, 115, 135))
+			for _, c in ipairs(grid:GetChildren()) do
+				if c:IsA("GuiObject") then
+					c:Destroy()
 				end
-				local mi = Config.MutInfo(p.Mut)
-				label({
-					Size = UDim2.new(1, -6, 0, 30),
-					Position = UDim2.new(0, 3, 1, -32),
-					Text = (mi and (mi.Icon .. " ") or "") .. p.Name .. " " .. F(p.KG or 1) .. "Kg",
+			end
+			local list = {}
+			for _, p in ipairs(data.Pets or {}) do
+				local def = Config.GetPetDef(p.Name)
+				local ok = def
+					and not used[p.Id]
+					and Config.FuseResult(p.Mut or "")
+					and not (data.Locked and data.Locked[tostring(p.Id)])
+				if ok and first then
+					ok = p.Name == first.Name and (p.Mut or "") == (first.Mut or "")
+				end
+				if ok then
+					table.insert(list, { P = p, Def = def, Value = Config.PetSellPrice(def, p.Level, p.Mut, p.KG) })
+				end
+			end
+			table.sort(list, function(a, b)
+				if sortBy == "Weight" then
+					return (a.P.KG or 1) > (b.P.KG or 1)
+				end
+				return a.Value > b.Value
+			end)
+			for i, it in ipairs(list) do
+				local p, def = it.P, it.Def
+				local c = new("TextButton", {
+					Text = "",
+					AutoButtonColor = false,
+					BackgroundColor3 = Color3.fromRGB(40, 42, 54),
 					ZIndex = 43,
+					LayoutOrder = i,
+					Parent = grid,
+				}, { corner(10), stroke(Config.RarityColors[def.Rarity], 2) })
+				if i <= 40 then
+					local _, cam, mdl = viewport(
+						WIN.petMut(def, p.Mut),
+						c,
+						{ Size = UDim2.fromOffset(104, 80), Position = UDim2.fromOffset(7, 18), ZIndex = 43 }
+					)
+					WIN.close(cam, mdl)
+				end
+				label({
+					Size = UDim2.new(1, -8, 0, 16),
+					Position = UDim2.fromOffset(4, 3),
+					Text = "(" .. F(p.KG or 1) .. "Kg)",
+					Font = BODY,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = Color3.fromRGB(190, 195, 210),
+					ZIndex = 44,
 					Parent = c,
 				})
+				local mi = Config.MutInfo(p.Mut)
+				label({
+					Size = UDim2.new(1, -6, 0, 26),
+					Position = UDim2.new(0, 3, 1, -30),
+					Text = (mi and (mi.Icon .. " ") or "") .. p.Name,
+					ZIndex = 44,
+					Parent = c,
+				})
+				local sc = new("UIScale", { Scale = 0.6, Parent = c })
+				task.delay(0.025 * math.min(i, 20), function()
+					TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				end)
 				c.Activated:Connect(function()
+					SoundFX.Play("Click")
 					picks[slot] = p.Id
-					shade:Destroy()
+					close()
 					refresh()
 				end)
 			end
+			if #list == 0 then
+				label({
+					Size = UDim2.fromOffset(420, 60),
+					Text = first and ("You don't have another " .. first.Name .. "!")
+						or "No pets to fuse yet.\nLocked pets are kept safe.",
+					Font = BODY,
+					TextWrapped = true,
+					ZIndex = 44,
+					Parent = grid,
+				})
+			end
 		end
-		if count == 0 then
-			label({
-				Size = UDim2.fromOffset(400, 50),
-				Text = first and "You don't have another one!" or "No pets that can be fused.",
-				Font = BODY,
-				ZIndex = 43,
-				Parent = list,
-			})
-		end
+		fill()
+		local sc = new("UIScale", { Scale = 0.7, Parent = box })
+		TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
 end)();
 

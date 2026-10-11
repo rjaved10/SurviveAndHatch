@@ -3816,7 +3816,7 @@ do
 			if st and st.Key == "Storm" and os.clock() >= flungUntil then
 				-- strike somewhere ahead of you, out on the wall tops or above them
 				local side = math.random() < 0.5 and -1 or 1
-				local x = side * math.random(70, 110)
+				local x = side * math.random(Config.PathHalfWidth, Config.PathHalfWidth + 40)
 				local z = math.clamp(root.Position.Z - math.random(20, 90), st.Z1 + 10, st.Z0 - 10)
 				bolt(Vector3.new(x + math.random(-10, 10), 140, z), Vector3.new(x, 30, z))
 				flash.Brightness, flash.Contrast = 0.45, 0.2

@@ -2099,7 +2099,7 @@ Config.StageLengths = {
 	Wasteland = 480,
 	Shadow = 510,
 }
-Config.PathHalfWidth = 70 -- the path is 140 studs wide
+Config.PathHalfWidth = 100 -- the path is 200 studs wide (owner: wider; was 140 - tools/widen_stages.luau)
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 Config.Stages = {
 	{

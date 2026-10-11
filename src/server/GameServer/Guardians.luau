@@ -1009,7 +1009,10 @@ return function(Ctx)
 						poof(g)
 						showFace(g, true, true)
 						FxEvent:FireAllClients("Sound", "Alert") -- "!": the eyes pop and it SEES you
-						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE / SPEED + 0.4)
+						-- the "!" sits right on top of its head (measured from the real model, any size)
+						local bcf, bext = g.Model:GetBoundingBox()
+						local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y
+						FxEvent:FireAllClients("GuardianBang", g.Root, top, 1.6, bext.Y)
 					end
 					-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
 					local pt = t - STIR

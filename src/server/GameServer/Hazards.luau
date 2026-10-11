@@ -1417,13 +1417,16 @@ return function(Ctx)
 						if plr:GetAttribute("SummonFrozen") then
 							-- you're frozen watching the summon: the wave waits at the nest, a short
 							-- head start behind you, and starts rolling when you're free to run
-							f.Z = math.min(f.Z, r.Position.Z - WAVE_HEAD_START)
+							-- head start: ~0.6 s of the wave's pace (16 studs in Meadow, much more in fast stages)
+							local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
+							f.Z = math.min(f.Z, r.Position.Z - head)
 							f.T0 = now + WAVE_REACT
 						else
 							local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
 							-- 92% of the chase pace: room to sidestep strikes at the recommended speed
 							local speed = Config.ChaseWalk(stage, carry) * 0.92 * math.clamp((now - f.T0) / 0.6, 0, 1)
-							f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2)
+							-- the wave never rolls PAST you: it stops at you (and catches you once it can)
+							f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
 							if f.Z >= r.Position.Z - 2 then
 								hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)
 							end

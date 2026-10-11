@@ -30,6 +30,7 @@ return function(Ctx)
 
 	-- the "!" over a nest while its egg is being carried
 	local function setAlert(nest, on)
+		on = false -- (no "!" over nests any more: the only "!" is on the guardian's head)
 		local pt = nest.Model:FindFirstChild("PromptPoint")
 		if not pt then
 			return

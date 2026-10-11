@@ -887,7 +887,7 @@ local function eggHatch(info)
 	bb:Destroy()
 end
 
-FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
+FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)
 		return
@@ -959,7 +959,23 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 			bb.AlwaysOnTop = true
 			bb.LightInfluence = 0
 			bb.Size = UDim2.fromScale(0, 0)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, (tonumber(b) or 8) + 2, 0)
+			-- sit right on top of its head: measure only the parts you can SEE (not hidden faces / helpers)
+			local top, low = nil, nil
+			local model = target:FindFirstAncestorWhichIsA("Model")
+			if model then
+				for _, p in ipairs(model:GetDescendants()) do
+					if p:IsA("BasePart") and p.Transparency < 0.9 then
+						local h = p.Position.Y + p.Size.Y / 2
+						top = top and math.max(top, h) or h
+						local l2 = p.Position.Y - p.Size.Y / 2
+						low = low and math.min(low, l2) or l2
+					end
+				end
+			end
+			local gH = (top and low) and (top - low) or (tonumber(d) or 18)
+			local sz = math.clamp(gH * 0.28, 5, 22) -- bigger "!" over bigger guardians
+			local above = top and (top - target.Position.Y) or (tonumber(b) or 8)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, above + sz * 0.55, 0)
 			local l = Instance.new("TextLabel")
 			l.Size = UDim2.fromScale(1, 1)
 			l.BackgroundTransparency = 1
@@ -974,7 +990,8 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 			l.Parent = bb
 			bb.Parent = player:FindFirstChildOfClass("PlayerGui")
 			-- pops in big (sized in studs so it sits over the face at any distance), jiggles, pops out
-			TweenService:Create(bb, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromScale(5, 6.5) })
+			TweenService
+				:Create(bb, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = UDim2.fromScale(sz * 0.77, sz) })
 				:Play()
 			task.delay(0.3, function()
 				for i = 1, 3 do

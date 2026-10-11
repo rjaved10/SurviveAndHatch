@@ -967,6 +967,7 @@ local function rollPet(plr, egg, sizeKey)
 end
 
 -- gives the pets and tells the client to play the hatch animation
+local giveEgg -- set below (eggs you carry; rewards earlier in this file use it too)
 local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 	local d = Data[plr]
 	local egg = Config.Eggs[eggKey]
@@ -1187,7 +1188,7 @@ DailyFn.OnServerInvoke = function(plr)
 	sync(plr)
 	if reward.Egg then
 		task.delay(0.6, function()
-			grantEggs(plr, reward.Egg, 1, "daily")
+			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
 		end)
 	end
 	return true, "Day " .. d.DailyDay .. " reward: +$" .. Format(coins) .. (reward.Egg and " and a free egg!" or "!")
@@ -1213,7 +1214,7 @@ CodeFn.OnServerInvoke = function(plr, code)
 	sync(plr)
 	if reward.Egg then
 		task.delay(0.4, function()
-			grantEggs(plr, reward.Egg, 1, "code")
+			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
 		end)
 	end
 	return true, "Code redeemed!" .. (reward.Coins and (" +$" .. Format(reward.Coins)) or "")
@@ -1279,7 +1280,7 @@ QuestFn.OnServerInvoke = function(plr, which)
 	if reward.Egg then
 		msg ..= " a free " .. Config.Eggs[reward.Egg].DisplayName .. "!"
 		task.delay(0.4, function()
-			grantEggs(plr, reward.Egg, 1, "quest")
+			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
 		end)
 	end
 	return true, msg
@@ -1394,7 +1395,6 @@ end
 -- Hub pens (module): one pen per player, fences grow with the pen level
 -- =====================================================================
 local OpenWindowEvent = remote("RemoteEvent", "OpenWindow")
-local giveEgg -- set below (eggs you carry)
 local Ctx = {
 	Data = Data,
 	Passes = Passes,
@@ -1539,8 +1539,12 @@ addXP = function(plr, amount)
 	d.XP = (d.XP or 0) + math.floor(amount)
 	local after, rank = Config.RankFor(d.XP)
 	if after > before then
-		local reward = Config.RankReward(after)
-		local gems = Config.RankDiamonds(after)
+		-- every rank passed pays out (a big XP grant can jump more than one)
+		local reward, gems = 0, 0
+		for r = before + 1, after do
+			reward += Config.RankReward(r)
+			gems += Config.RankDiamonds(r)
+		end
 		d.Coins += reward
 		d.Diamonds = (d.Diamonds or 0) + gems
 		plr:SetAttribute("Diamonds", d.Diamonds)

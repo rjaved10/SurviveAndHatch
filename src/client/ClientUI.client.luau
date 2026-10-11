@@ -358,14 +358,27 @@ local function button3D(props)
 	face.MouseButton1Up:Connect(function()
 		face.Position = UDim2.fromOffset(3, 3)
 	end)
+	local busy = false -- one press at a time: a double-click can't buy/sell/fuse twice
 	face.Activated:Connect(function()
+		if busy then
+			return
+		end
 		face.Position = UDim2.fromOffset(3, 3)
 		scale.Scale = 0.93
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = hovering and 1.07 or 1 })
 			:Play()
 		SoundFX.Play("Click")
 		if props.OnClick then
-			props.OnClick()
+			busy = true
+			local t0 = os.clock()
+			local ok, err = pcall(props.OnClick)
+			if os.clock() - t0 < 0.3 then
+				task.wait(0.3 - (os.clock() - t0))
+			end
+			busy = false
+			if not ok then
+				warn("[button] " .. tostring(err))
+			end
 		end
 	end)
 	local api = { Base = base, Face = face, Label = txt }
@@ -543,7 +556,12 @@ local function toast(msg, kind)
 	msg = tostring(msg)
 	-- the same message again: bump the one already showing ("x2") instead of stacking another
 	for _, c in ipairs(toastHolder:GetChildren()) do
-		if c:IsA("TextLabel") and c:GetAttribute("Msg") == msg and c.TextTransparency < 0.5 then
+		if
+			c:IsA("TextLabel")
+			and c:GetAttribute("Msg") == msg
+			and c.TextTransparency < 0.5
+			and os.clock() < (c:GetAttribute("Until") or 0) - 0.25 -- (not one that's already fading out)
+		then
 			local n = (c:GetAttribute("Count") or 1) + 1
 			c:SetAttribute("Count", n)
 			c:SetAttribute("Until", os.clock() + 3.6)
@@ -1194,6 +1212,10 @@ do
 		if r.Egg and Config.Eggs[r.Egg] then
 			return "🥚 " .. Config.Eggs[r.Egg].DisplayName .. (r.EggToPen and " - hatch it in your pen!" or "")
 		end
+		if r.Potion and Config.Potions[r.Potion] then -- (potion quests: not "$0")
+			local pt = Config.Potions[r.Potion]
+			return pt.Icon .. " " .. pt.Name
+		end
 		return "💵 $" .. F(r.Coins or 0) -- the server already scaled it (wins + quest tier)
 	end
 
@@ -1390,6 +1412,11 @@ do
 				onChange(state)
 			end,
 		})
+		return function(v) -- (show a state that was changed somewhere else)
+			state = v
+			b.SetColor(state and GREEN or RED)
+			b.SetText(state and "ON" or "OFF")
+		end
 	end
 	toggle("🎵 Music", 1, true, function(on)
 		SoundFX.SetMusic(on)
@@ -1397,8 +1424,12 @@ do
 	toggle("🔊 Sound Effects", 2, true, function(on)
 		SoundFX.SetSfx(on)
 	end)
-	toggle("⚡ Low Graphics", 3, false, function(on)
+	local setLow = toggle("⚡ Low Graphics", 3, player:GetAttribute("LowGraphics") == true, function(on)
 		player:SetAttribute("LowGraphics", on)
+	end)
+	-- the Low Graphics box under the menu flips the same setting: keep this one in step
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(function()
+		setLow(player:GetAttribute("LowGraphics") == true)
 	end)
 end
 -- ---------------------------------------------------------------
@@ -7107,7 +7138,11 @@ local panelApi = {}
 			eq[id] = true
 		end
 		pets.Title.Text = #(data.Equipped or {}) .. "/" .. (data.MaxEquip or 3) .. " Active"
-		slotBtn.SetText("+1 EQUIP [$" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)) .. "]")
+		if (data.ExtraSlots or 0) >= 10 then -- (the server's limit)
+			slotBtn.SetText("MAX SLOTS")
+		else
+			slotBtn.SetText("+1 EQUIP [$" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)) .. "]")
+		end
 		local list = {}
 		for _, p in ipairs(data.Pets or {}) do
 			local def = Config.GetPetDef(p.Name)

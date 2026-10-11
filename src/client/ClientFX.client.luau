@@ -1553,14 +1553,18 @@ task.spawn(function()
 		if st.Sig == sig then
 			return
 		end
-		st.Sig = sig
 		for _, p in ipairs(st.Pets) do
 			p.Model:Destroy()
 		end
 		st.Pets = {}
 		local area = pen:FindFirstChild("RoamArea", true)
 		local list = pen:GetAttribute("PetList") or ""
-		if not area or list == "" then
+		if not area then
+			st.Sig = nil -- (its ground hasn't loaded yet: try again when it does)
+			return
+		end
+		st.Sig = sig
+		if list == "" then
 			return
 		end
 		for entry in string.gmatch(list, "[^,]+") do
@@ -1836,6 +1840,19 @@ task.spawn(function()
 		end)
 		pen:GetAttributeChangedSignal("Size"):Connect(function()
 			task.defer(rebuild, pen)
+		end)
+		-- an upgrade only changes the depth (SizeZ) and rebuilds the pen's ground ("Built")
+		pen:GetAttributeChangedSignal("SizeZ"):Connect(function()
+			task.delay(0.3, rebuild, pen)
+		end)
+		pen.DescendantAdded:Connect(function(d)
+			if d.Name == "RoamArea" then
+				local st = states[pen]
+				if st then
+					st.Sig = nil
+				end
+				task.defer(rebuild, pen)
+			end
 		end)
 		rebuild(pen)
 	end

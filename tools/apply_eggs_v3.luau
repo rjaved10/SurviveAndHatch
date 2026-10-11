@@ -45,8 +45,9 @@ for key, cfg in pairs(_G.SH_EGGS3) do
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Parent = m
 	end
+	-- the uploaded mesh carries its own (tipped) pivot: put it at the egg's bottom centre, upright
+	shell.PivotOffset = shell.CFrame:Inverse() * CFrame.new(0, 0, 0)
 	m.PrimaryPart = shell
-	m.WorldPivot = CFrame.new(0, 0, 0)
 	local old = folder:FindFirstChild(m.Name)
 	if old then
 		old:Destroy()

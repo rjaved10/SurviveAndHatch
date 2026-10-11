@@ -2701,6 +2701,11 @@ local function onPlayerAdded(plr)
 		end
 		d0.V17 = 1
 		sync(plr)
+		-- (the character was placed before we knew this is a new player: face the stages for step 1)
+		if d0.Tutorial < 99 and plr.Character then
+			plr.Character:PivotTo(lobbySpawn(plr))
+			FxEvent:FireClient(plr, "CamBehind")
+		end
 		task.delay(3, function()
 			-- (v3) welcome toast removed: the tutorial welcome popup says this already
 		end)

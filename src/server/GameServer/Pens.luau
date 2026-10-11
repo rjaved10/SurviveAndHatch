@@ -545,8 +545,8 @@ return function(Ctx)
 		end
 		d.Coins -= nextLv.Cost
 		d.PenLevel = lv + 1
-		Ctx.questProgress(plr, "UpgradePen", 1)
-		API.refreshPen(plr)
+		Ctx.questProgress(plr, "UpgradePen", 1); -- (the full refresh: it also moves the eggs on the floor into the bigger layout)
+		(Ctx.refreshPen or API.refreshPen)(plr)
 		Ctx.sync(plr)
 		notify(
 			plr,
@@ -615,8 +615,11 @@ return function(Ctx)
 			for _, pen in ipairs(Pens) do
 				local plr = pen.Owner
 				local d = plr and Data[plr]
+				if d then
+					-- (kept up to date even at 0: offline earnings mustn't pay for pets you sold)
+					d.LastIncome = pen.Income or 0
+				end
 				if d and pen.Income and pen.Income > 0 then
-					d.LastIncome = pen.Income
 					if hasPass(plr, "AutoCollect") then
 						d.Coins += pen.Income
 						pen.AutoTick = (pen.AutoTick or 0) + 1

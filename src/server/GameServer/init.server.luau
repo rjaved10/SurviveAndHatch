@@ -2716,6 +2716,12 @@ local function onPlayerAdded(plr)
 		Passes[plr][key] = owns
 	end
 	Data[plr] = loadData(plr)
+	if not plr.Parent then
+		-- they left while their save was loading: PlayerRemoving already ran, so don't keep a pen
+		-- for them or autosave this copy over the progress they make in another server
+		Data[plr], LoadFailed[plr], LoadedSize[plr], Passes[plr] = nil, nil, nil, nil
+		return
+	end
 	assignPen(plr)
 	-- offline earnings: your pets kept working (at half speed) while you were away
 	do
@@ -2871,6 +2877,19 @@ Players.PlayerRemoving:Connect(function(plr)
 	LoadedSize[plr], LastBackup[plr] = nil, nil
 	LastHint[plr], HatchBusy[plr] = nil, nil
 	releasePen(plr)
+	-- a pen just freed up: give it to anyone who joined while every pen was taken
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= plr and Data[other] and not PenOf[other] then
+			assignPen(other)
+			if PenOf[other] then
+				refreshPen(other)
+				if other.Character then
+					other.Character:PivotTo(lobbySpawn(other))
+				end
+			end
+			break
+		end
+	end
 end)
 
 task.spawn(function()

@@ -2377,7 +2377,7 @@ Config.EggSizes = {
 	-- and Luck / MutLuck = x2 chance of rare pets and of mutations when it hatches
 	Storm = { Name = "Storm", Scale = 1.25, KG = 2, Carry = 0.9, Hatch = 1.2, Icon = "⚡", Luck = 2, MutLuck = 2 },
 	-- SECRET EGG (one may appear in a stage's nest each night): twice the size, x10 the weight, heavy to carry
-	Secret = { Name = "Secret", Scale = 2, KG = 10, Carry = 0.85, Hatch = 1, Icon = "🥚", Luck = 1.5, MutLuck = 2 },
+	Secret = { Name = "Secret", Scale = 3.6, KG = 10, Carry = 0.85, Hatch = 1, Icon = "🥚", Luck = 1.5, MutLuck = 2 },
 }
 
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes
@@ -2503,8 +2503,23 @@ function Config.KGMult(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
 	return 0.9 + 0.1 * Config.PetSizeMult(kg, rarity) -- 1x size = x1, 100x size = x10.9 cash
 end
-function Config.PetIncomeKG(def, level, mut, kg)
-	return math.max(1, math.floor(Config.PetIncome(def, level, mut) * Config.KGMult(kg, def.Rarity) + 0.5))
+-- power: a per-pet cash multiplier (Secret pets carry the strength of the stage their egg spawned in)
+function Config.PetIncomeKG(def, level, mut, kg, power)
+	return math.max(
+		1,
+		math.floor(Config.PetIncome(def, level, mut) * Config.KGMult(kg, def.Rarity) * (tonumber(power) or 1) + 0.5)
+	)
+end
+-- SECRET EGGS: every one spawns with a guaranteed mutation, and its pet is as strong as the stage it
+-- spawned in (its Mythic Secret Unicorn earns ~1.5x the best pet of that stage's egg; never below x1)
+Config.SecretMuts = { { "Golden", 55 }, { "Rainbow", 33 }, { "Void", 12 } }
+function Config.SecretPower(stage)
+	local egg = stage and Config.Eggs[stage.Egg or stage.Key]
+	local top = 0
+	for _, p in ipairs(egg and egg.Pets or {}) do
+		top = math.max(top, p.Boost or 0)
+	end
+	return math.max(1, math.floor(1.5 * top / 3500 * 10 + 0.5) / 10)
 end
 -- +1 EQUIP: price of the next extra pen slot
 function Config.ExtraSlotCost(n)
@@ -2605,8 +2620,8 @@ function Config.RarestName(score)
 end
 
 -- SELL SHOP prices
-function Config.PetSellPrice(def, level, mut, kg)
-	return Config.PetIncomeKG(def, level or 1, mut, kg) * 100
+function Config.PetSellPrice(def, level, mut, kg, power)
+	return Config.PetIncomeKG(def, level or 1, mut, kg, power) * 100
 end
 function Config.EggSellPrice(eggKey, sizeKey)
 	local egg = Config.Eggs[eggKey]

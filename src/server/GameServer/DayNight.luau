@@ -170,18 +170,19 @@ return function(Ctx)
 
 	-- a SECRET EGG appears in one stage's nest: everyone gets the pop-up
 	function API.secretEgg(stageKey)
-		local st = Ctx.Nests.spawnSecret(stageKey)
+		local st, mut = Ctx.Nests.spawnSecret(stageKey)
 		if not st then
 			return false
 		end
 		GameState:SetAttribute("SecretStage", st.Key)
-		Ctx.Remotes.Announce:FireAllClients(
-			"🥚✨ A SECRET EGG spawned in the " .. st.Name .. " stage! Steal it and survive!",
-			"Secret Egg"
-		)
+		-- "A 🌌 VOID SECRET EGG spawned in the Volcano stage!" (its pet is guaranteed that mutation)
+		local m = mut and Config.Mutations[mut]
+		local what = m and (m.Icon .. " " .. string.upper(m.Name) .. " SECRET EGG") or "SECRET EGG"
+		local text = "A " .. what .. " spawned in the " .. st.Name .. " stage! Steal it and survive!"
+		Ctx.Remotes.Announce:FireAllClients("🥚✨ " .. text, "Secret Egg")
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
-			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name)
+			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, text)
 		end
 		return true
 	end

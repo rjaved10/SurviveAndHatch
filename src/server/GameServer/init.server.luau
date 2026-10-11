@@ -200,6 +200,7 @@ local function defaultData()
 		Locked = {},
 		IndexClaims = {},
 		ExtraSlots = 0,
+		SecretMeta = {}, -- brought-home Secret eggs waiting to hatch: their {Mut, Power}, oldest first
 		PenSlotsMoved = false, -- (see loadData: old pen slots -> +1 EQUIP slots, once)
 		V17 = 0,
 		PlayTime = 0,
@@ -328,7 +329,7 @@ local function autoEquip(plr)
 		if def then
 			table.insert(list, {
 				Id = p.Id,
-				Income = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG),
+				Income = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power),
 				Boost = Config.PetStats(def, p.Level or 1).Boost,
 			})
 		end
@@ -1014,6 +1015,12 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 			notify(plr, "Pet storage full! Got $" .. Format(refund) .. " instead.", "warn")
 		else
 			local mut = rollMutation(plr, sizeKey)
+			local power = nil
+			if eggKey == "Secret" and type(d.SecretMeta) == "table" and #d.SecretMeta > 0 then
+				local meta = table.remove(d.SecretMeta, 1) -- (its guaranteed mutation + the stage's strength)
+				mut = meta.Mut or mut
+				power = (meta.Power or 1) > 1 and meta.Power or nil
+			end
 			-- BIG PET POTION: a chance this one hatches bigger (x2), or HUGE (x4)
 			local big = 1
 			if potionOn(d, "Luck") then
@@ -1033,9 +1040,10 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 				XP = 0,
 				Mut = mut,
 				KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * big * 10) / 10,
+				Power = power,
 				Gender = rng:NextNumber() < 0.5 and "M" or "F",
 			}
-			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut })
+			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut, Power = power })
 			-- a free spot in the pen? the new pet goes in (after the hatch animation)
 			local petId = pet.Id
 			task.delay(source == "pen" and 3.6 or 0.1, function()

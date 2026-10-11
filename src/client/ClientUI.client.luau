@@ -2788,8 +2788,8 @@ end
 						Def = def,
 						KG = p.KG or 1,
 						Mut = p.Mut,
-						Price = Config.PetSellPrice(def, p.Level, p.Mut, p.KG),
-						Inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG),
+						Price = Config.PetSellPrice(def, p.Level, p.Mut, p.KG, p.Power),
+						Inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power),
 						Rarity = def.Rarity,
 						Locked = data.Locked and data.Locked[tostring(p.Id)] == true,
 						InPen = eq[p.Id],
@@ -3535,7 +3535,10 @@ end)();
 					ok = p.Name == first.Name and (p.Mut or "") == (first.Mut or "")
 				end
 				if ok then
-					table.insert(list, { P = p, Def = def, Value = Config.PetSellPrice(def, p.Level, p.Mut, p.KG) })
+					table.insert(
+						list,
+						{ P = p, Def = def, Value = Config.PetSellPrice(def, p.Level, p.Mut, p.KG, p.Power) }
+					)
 				end
 			end
 			table.sort(list, function(a, b)
@@ -7215,7 +7218,7 @@ local panelApi = {}
 		end,
 	})
 	local function petIncome(p, def)
-		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG)
+		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
 	end
 	local function petsRefresh()
 		if not data then

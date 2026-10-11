@@ -47,7 +47,7 @@ return function(Ctx)
 				if p.Id == id then
 					local def = Config.GetPetDef(p.Name)
 					if def then
-						income += Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG or 1)
+						income += Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG or 1, p.Power)
 					end
 					break
 				end

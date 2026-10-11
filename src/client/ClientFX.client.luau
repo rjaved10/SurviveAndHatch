@@ -833,7 +833,7 @@ local function eggHatch(info)
 			(info.Info.Gender == "F" and "♀ " or "♂ ")
 				.. string.format("%.1f", kg)
 				.. " kg  •  $"
-				.. Config.Format(Config.PetIncomeKG(def, 1, mut, kg))
+				.. Config.Format(Config.PetIncomeKG(def, 1, mut, kg, info.Info.Power))
 				.. "/s",
 			18,
 			rc:Lerp(Color3.new(1, 1, 1), 0.4),
@@ -1104,9 +1104,11 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXSystem")
 			if ch then
 				ch:DisplaySystemMessage(
-					'<font color="#FFD54A"><b>🥚✨ A SECRET EGG spawned in the '
-						.. tostring(b or a)
-						.. " stage! Steal it and survive!</b></font>"
+					'<font color="#FFD54A"><b>🥚✨ '
+						.. tostring(
+							c or ("A SECRET EGG spawned in the " .. tostring(b or a) .. " stage! Steal it and survive!")
+						)
+						.. "</b></font>"
 				)
 			end
 		end)

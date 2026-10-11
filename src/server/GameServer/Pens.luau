@@ -371,7 +371,7 @@ return function(Ctx)
 			local p = byId[id]
 			local def = p and Config.GetPetDef(p.Name)
 			if def then
-				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG)
+				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
 				table.insert(shown, { Pet = p, Def = def, Income = inc })
 				income += inc
 			end

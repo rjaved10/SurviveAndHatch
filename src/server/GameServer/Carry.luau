@@ -184,6 +184,10 @@ return function(Ctx)
 			gems += (e.Stage and e.Stage.Index or 1) * (e.SizeKey == "Giant" and 2 or 1)
 			local key = e.SizeKey == "Small" and e.EggKey or (e.EggKey .. "|" .. e.SizeKey)
 			d.EggInv[key] = (d.EggInv[key] or 0) + 1
+			if e.EggKey == "Secret" then -- (its mutation + stage strength wait for the hatch, oldest first)
+				d.SecretMeta = d.SecretMeta or {}
+				table.insert(d.SecretMeta, { Mut = e.SecretMut, Power = e.SecretPower })
+			end
 			-- the nest stays empty until the night reset (it doesn't get this egg back)
 			e.Nest.TakenBy = nil
 			setAlert(e.Nest, false)
@@ -403,7 +407,14 @@ return function(Ctx)
 		local d0 = Data[plr]
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
-		table.insert(c.Eggs, { EggKey = info.EggKey, SizeKey = info.SizeKey, Nest = nest, Stage = nest.Stage })
+		table.insert(c.Eggs, {
+			EggKey = info.EggKey,
+			SizeKey = info.SizeKey,
+			Nest = nest,
+			Stage = nest.Stage,
+			SecretMut = info.SecretMut,
+			SecretPower = info.SecretPower,
+		})
 		-- the deepest stage you took from chases you
 		local newStage = not c.Stage or nest.Stage.Index > c.Stage.Index
 		if newStage then

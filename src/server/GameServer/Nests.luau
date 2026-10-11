@@ -237,8 +237,23 @@ return function(Ctx)
 		end
 		local nest = pool[rng:NextInteger(1, #pool)]
 		nest.EggKey, nest.SizeKey = "Secret", "Secret"
+		-- its guaranteed mutation + the strength of this stage (Config.SecretMuts / SecretPower)
+		local total, r = 0, 0
+		for _, m in ipairs(Config.SecretMuts) do
+			total += m[2]
+		end
+		r = rng:NextNumber() * total
+		nest.SecretMut = Config.SecretMuts[1][1]
+		for _, m in ipairs(Config.SecretMuts) do
+			if r < m[2] then
+				nest.SecretMut = m[1]
+				break
+			end
+			r -= m[2]
+		end
+		nest.SecretPower = Config.SecretPower(nest.Stage)
 		showEgg(nest)
-		return nest.Stage
+		return nest.Stage, nest.SecretMut
 	end
 
 	-- Disaster Forecast: every egg still sitting in this stage's nests turns into a Storm egg (and back)
@@ -268,7 +283,11 @@ return function(Ctx)
 		nest.TakenBy = plr
 		clearEgg(nest)
 		nest.Model:SetAttribute("HasEgg", false)
-		return { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest }
+		local info = { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest }
+		if nest.EggKey == "Secret" then
+			info.SecretMut, info.SecretPower = nest.SecretMut, nest.SecretPower
+		end
+		return info
 	end
 
 	-- the egg flies back to its nest (dropped or the carrier got caught)

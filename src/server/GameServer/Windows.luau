@@ -45,7 +45,7 @@ return function(Ctx)
 				local p, i = findPet(d, tonumber(id) or -1)
 				local def = p and Config.GetPetDef(p.Name)
 				if p and def and not d.Locked[tostring(p.Id)] then
-					total += Config.PetSellPrice(def, p.Level, p.Mut, p.KG)
+					total += Config.PetSellPrice(def, p.Level, p.Mut, p.KG, p.Power)
 					table.remove(d.Pets, i)
 					unequip(d, p.Id)
 					n += 1
@@ -195,6 +195,10 @@ return function(Ctx)
 			unequip(d, pets[i].Id)
 		end
 		keep.Mut = nextMut
+		keep.Power = math.max(pets[1].Power or 1, pets[2].Power or 1, pets[3].Power or 1) -- (Secret pets keep their strength)
+		if keep.Power <= 1 then
+			keep.Power = nil
+		end
 		keep.KG = math.floor(kg * 10) / 10 -- 3 small ≈ 1 big
 		keep.Level = math.max(pets[1].Level or 1, pets[2].Level or 1, pets[3].Level or 1)
 		Ctx.questProgress(plr, "Fuse", 1)

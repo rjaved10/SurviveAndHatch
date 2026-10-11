@@ -232,20 +232,21 @@ do
 end
 -- pen levels: a cash multiplier, luck, offline hours and the price. Pet slots DON'T grow with the pen
 -- (owner: more slots only from "+1 EQUIP" in the pets window); Slots = the base every pen has
--- (owner: smooth steps, no giant jumps: every level costs x10 the one before - same for treadmills)
+-- (balanced by a progression sim: a free player reaches Shadow in ~25 h, an upgrade every 30-90 min.
+--  Treadmill steps grow ~5x a level so speed keeps up with the stage speeds - see tools/econ_sim notes)
 Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your pets earn while you're away
 	{ Slots = 3, Mult = 1, Cost = 0, Luck = 0, Offline = 2 },
-	{ Slots = 3, Mult = 1.15, Cost = 5000, Luck = 0, Offline = 2 },
-	{ Slots = 3, Mult = 1.3, Cost = 50000, Luck = 2, Offline = 3 },
-	{ Slots = 3, Mult = 1.5, Cost = 500000, Luck = 3, Offline = 3 },
-	{ Slots = 3, Mult = 1.7, Cost = 5e6, Luck = 5, Offline = 4 },
-	{ Slots = 3, Mult = 2.0, Cost = 50e6, Luck = 6, Offline = 4 },
-	{ Slots = 3, Mult = 2.3, Cost = 500e6, Luck = 8, Offline = 5 },
-	{ Slots = 3, Mult = 2.6, Cost = 5e9, Luck = 10, Offline = 6 },
-	{ Slots = 3, Mult = 3.0, Cost = 50e9, Luck = 12, Offline = 7 },
-	{ Slots = 3, Mult = 3.5, Cost = 500e9, Luck = 15, Offline = 8 },
-	{ Slots = 3, Mult = 4.0, Cost = 5e12, Luck = 18, Offline = 10 },
-	{ Slots = 3, Mult = 5.0, Cost = 50e12, Luck = 25, Offline = 12 },
+	{ Slots = 3, Mult = 1.15, Cost = 3000, Luck = 0, Offline = 2 },
+	{ Slots = 3, Mult = 1.3, Cost = 25000, Luck = 2, Offline = 3 },
+	{ Slots = 3, Mult = 1.5, Cost = 120000, Luck = 3, Offline = 3 },
+	{ Slots = 3, Mult = 1.7, Cost = 600000, Luck = 5, Offline = 4 },
+	{ Slots = 3, Mult = 2.0, Cost = 3e6, Luck = 6, Offline = 4 },
+	{ Slots = 3, Mult = 2.3, Cost = 12e6, Luck = 8, Offline = 5 },
+	{ Slots = 3, Mult = 2.6, Cost = 50e6, Luck = 10, Offline = 6 },
+	{ Slots = 3, Mult = 3.0, Cost = 150e6, Luck = 12, Offline = 7 },
+	{ Slots = 3, Mult = 3.5, Cost = 500e6, Luck = 15, Offline = 8 },
+	{ Slots = 3, Mult = 4.0, Cost = 1.5e9, Luck = 18, Offline = 10 },
+	{ Slots = 3, Mult = 5.0, Cost = 5e9, Luck = 25, Offline = 12 },
 }
 -- money a pet makes per second in your pen (better + higher level pets earn more)
 
@@ -1996,7 +1997,7 @@ end
 -- trails: buy with cash, or unlock with a win streak
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
-	-- prices climb with the boost, on the same curve as pen / treadmill upgrades (owner: Legend = $1T)
+	-- listed in order of strength; each priced for the stage you'd buy it at (~30-60 min of that stage's income)
 	{
 		Key = "Sparkle",
 		Name = "Sparkle",
@@ -2008,15 +2009,24 @@ Config.Trails = {
 	{
 		Key = "Fire",
 		Name = "Fire",
-		Cost = 50000, -- $ (trails cost cash, no diamonds)
+		Cost = 40000, -- $ (trails cost cash, no diamonds)
 		Speed = 0.08,
 		C1 = Color3.fromRGB(255, 220, 60),
 		C2 = Color3.fromRGB(255, 60, 20),
 	},
 	{
+		Key = "Hot",
+		Name = "Hot Streak",
+		Streak = 5,
+		Cost = 150000, -- $ (trails cost cash, no diamonds)
+		Speed = 0.1,
+		C1 = Color3.fromRGB(255, 170, 40),
+		C2 = Color3.fromRGB(255, 40, 40),
+	},
+	{
 		Key = "Ice",
 		Name = "Ice",
-		Cost = 1e6, -- $ (trails cost cash, no diamonds)
+		Cost = 300000, -- $ (trails cost cash, no diamonds)
 		Speed = 0.11,
 		C1 = Color3.fromRGB(200, 245, 255),
 		C2 = Color3.fromRGB(60, 150, 255),
@@ -2024,15 +2034,24 @@ Config.Trails = {
 	{
 		Key = "Toxic",
 		Name = "Toxic",
-		Cost = 15e6, -- $ (trails cost cash, no diamonds)
+		Cost = 1.5e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.15,
 		C1 = Color3.fromRGB(190, 255, 80),
 		C2 = Color3.fromRGB(40, 160, 40),
 	},
 	{
+		Key = "Inferno",
+		Name = "Inferno",
+		Streak = 10,
+		Cost = 4e6, -- $ (trails cost cash, no diamonds)
+		Speed = 0.18,
+		C1 = Color3.fromRGB(255, 90, 0),
+		C2 = Color3.fromRGB(80, 0, 0),
+	},
+	{
 		Key = "Rainbow",
 		Name = "Rainbow",
-		Cost = 1e9, -- $ (trails cost cash, no diamonds)
+		Cost = 12e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.2,
 		C1 = Color3.fromRGB(255, 80, 80),
 		C2 = Color3.fromRGB(80, 120, 255),
@@ -2041,34 +2060,16 @@ Config.Trails = {
 	{
 		Key = "Galaxy",
 		Name = "Galaxy",
-		Cost = 40e9, -- $ (trails cost cash, no diamonds)
+		Cost = 80e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.3,
 		C1 = Color3.fromRGB(200, 120, 255),
 		C2 = Color3.fromRGB(20, 10, 60),
 	},
 	{
-		Key = "Hot",
-		Name = "Hot Streak",
-		Streak = 5,
-		Cost = 250000, -- $ (trails cost cash, no diamonds)
-		Speed = 0.1,
-		C1 = Color3.fromRGB(255, 170, 40),
-		C2 = Color3.fromRGB(255, 40, 40),
-	},
-	{
-		Key = "Inferno",
-		Name = "Inferno",
-		Streak = 10,
-		Cost = 120e6, -- $ (trails cost cash, no diamonds)
-		Speed = 0.18,
-		C1 = Color3.fromRGB(255, 90, 0),
-		C2 = Color3.fromRGB(80, 0, 0),
-	},
-	{
 		Key = "Legend",
 		Name = "Legend",
 		Streak = 25,
-		Cost = 1e12, -- $ (trails cost cash, no diamonds)
+		Cost = 400e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.35,
 		C1 = Color3.fromRGB(255, 240, 150),
 		C2 = Color3.fromRGB(255, 160, 0),
@@ -2563,15 +2564,15 @@ end
 Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (tutorial step)
 Config.TreadLevels = {
 	{ Step = 1, Cost = 0, Gems = 0 },
-	{ Step = 2, Cost = 5000, Gems = 8 },
-	{ Step = 4, Cost = 50000, Gems = 15 },
-	{ Step = 7, Cost = 500000, Gems = 25 },
-	{ Step = 12, Cost = 5e6, Gems = 40 },
-	{ Step = 20, Cost = 50e6, Gems = 60 },
-	{ Step = 32, Cost = 500e6, Gems = 90 },
-	{ Step = 50, Cost = 5e9, Gems = 130 },
-	{ Step = 80, Cost = 50e9, Gems = 180 },
-	{ Step = 125, Cost = 500e9, Gems = 250 },
+	{ Step = 5, Cost = 2500, Gems = 8 },
+	{ Step = 25, Cost = 20000, Gems = 15 },
+	{ Step = 120, Cost = 100000, Gems = 25 },
+	{ Step = 600, Cost = 500000, Gems = 40 },
+	{ Step = 3500, Cost = 2e6, Gems = 60 },
+	{ Step = 20000, Cost = 8e6, Gems = 90 },
+	{ Step = 150000, Cost = 25e6, Gems = 130 },
+	{ Step = 1200000, Cost = 60e6, Gems = 180 },
+	{ Step = 8000000, Cost = 180e6, Gems = 250 },
 }
 Config.BeltSpeed = 16 -- how fast the belt pushes you back
 Config.SpeedPotionRun = 1.3 -- speed potion: +30% RUN speed (on the walk speed itself, not the Speed number)

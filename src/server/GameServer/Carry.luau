@@ -258,7 +258,9 @@ return function(Ctx)
 		for i, e in ipairs(eggs) do
 			e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
 			setAlert(e.Nest, true)
-			local spot = groundAt(pos + Vector3.new((i - 1) * 3.5, 0, 0))
+			-- (never right at the safe line, where someone could grab it from safety and be home at once)
+			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
+			local spot = groundAt(at + Vector3.new((i - 1) * 3.5, 0, 0))
 			local m = EggVisual.Build(e.EggKey, e.SizeKey, 0.9)
 			m.Name = "DroppedEgg"
 			m:PivotTo(CFrame.new(spot) * CFrame.Angles(0, math.random() * 6, 0.35))
@@ -376,7 +378,7 @@ return function(Ctx)
 		end
 		-- Egg Luck pass: 25% chance the egg grows one size when you pick it up
 		local d0 = Data[plr]
-		c = c or { Eggs = {} }
+		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
 		table.insert(c.Eggs, { EggKey = info.EggKey, SizeKey = info.SizeKey, Nest = nest, Stage = nest.Stage })
 		-- the deepest stage you took from chases you
@@ -414,6 +416,9 @@ return function(Ctx)
 		if workspace:GetAttribute("Resetting") or plr:GetAttribute("Stealing") then
 			return
 		end
+		if rootOf(plr).Position.Z >= Config.SafeZoneZ then
+			return -- grab it from out in the stage, not from the safe zone
+		end
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
 			notify(plr, "Your hands are full!", "hint")
@@ -422,7 +427,7 @@ return function(Ctx)
 		entry.Gone = true
 		entry.Model:Destroy()
 		e.Nest.TakenBy = plr
-		c = c or { Eggs = {} }
+		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
 		e.Model = nil
 		table.insert(c.Eggs, e)
@@ -480,9 +485,10 @@ return function(Ctx)
 			task.wait(0.1)
 			for plr, c in pairs(Carrying) do
 				local root = rootOf(plr)
-				if not plr.Parent or not root then
+				if not plr.Parent or not root or (c.Char and plr.Character ~= c.Char) then
 					returnEggs(plr)
-				elseif root.Position.Z > Config.SafeZoneZ + 1 then
+				elseif root.Position.Z >= Config.SafeZoneZ then
+					-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
 					secure(plr)
 				end
 			end

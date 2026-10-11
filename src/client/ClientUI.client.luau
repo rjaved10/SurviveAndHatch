@@ -3520,7 +3520,7 @@ end)();
 	local DARK = Color3.fromRGB(31, 36, 66)
 	local CHIP = Color3.fromRGB(44, 51, 96)
 	local VARIANTS = {
-		{ Key = "Normal", Text = "Normal", Color = WHITE, Bg = WHITE },
+		{ Key = "Normal", Text = "Normal", Color = WHITE, Bg = Color3.fromRGB(70, 78, 120) }, -- (dark when not picked: white text on white vanished)
 		{ Key = "Golden", Text = "✨ Golden", Color = Color3.fromRGB(255, 211, 77), Bg = Color3.fromRGB(107, 74, 0) },
 		{ Key = "Void", Text = "🌑 Void", Color = Color3.fromRGB(199, 155, 255), Bg = Color3.fromRGB(43, 20, 80) },
 		{

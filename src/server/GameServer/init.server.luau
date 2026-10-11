@@ -114,6 +114,9 @@ local DeletePetFn = remote("RemoteFunction", "DeletePet")
 local DailyFn = remote("RemoteFunction", "ClaimDaily")
 local CodeFn = remote("RemoteFunction", "RedeemCode")
 local ReviveFn = remote("RemoteFunction", "UseRevive")
+ReviveFn.OnServerInvoke = function() -- (old round-mode feature: nothing uses it now; answer instead of hanging)
+	return false, "Revives aren't used anymore."
+end
 local HatchFn = remote("RemoteFunction", "HatchEgg")
 local QuestFn = remote("RemoteFunction", "ClaimQuest")
 remote("RemoteEvent", "Announce")

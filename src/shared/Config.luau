@@ -1695,7 +1695,15 @@ Config.Sounds = {
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
 	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)
 	Reveal = { Id = "rbxassetid://1839881844", Volume = 0.6 }, -- Spinning Around (b)
-	RevealRare = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (was Born To Be Great - owner: too harsh)
+	Purchase = { Id = "rbxassetid://10066947742", Volume = 0.6 }, -- selling / buying
+	Unlock = { Id = "rbxassetid://2789427964", Volume = 0.55 }, -- treadmill unlocked
+	Upgrade = { Id = "rbxassetid://3406813517", Volume = 0.55 }, -- pen / treadmill level up
+	RankUp = { Id = "rbxassetid://99192571692945", Volume = 0.55 }, -- new rank
+	Victory = { Id = "rbxassetid://81614326929268", Volume = 0.5 }, -- raid boss beaten
+	NightReset = { Id = "rbxassetid://86804428683500", Volume = 0.5 }, -- all eggs reset
+	Step = { Id = "rbxassetid://140323850218372", Volume = 0.6 }, -- tutorial step done
+	Notify = { Id = "rbxassetid://140515349341063", Volume = 0.45 }, -- the announcement line pops in
+	RevealRare = { Id = "rbxassetid://79130903404606", Volume = 0.6 }, -- UI synth_success (was Born To Be Great - owner: too harsh)
 	Reward = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (CoreKit): claims / gifts
 	Error = { Id = "rbxassetid://87519554692663", Volume = 0.4 }, -- ui-simple-negative-error (was the Roblox "ouch")
 	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1 },

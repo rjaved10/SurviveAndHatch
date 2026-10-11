@@ -106,7 +106,7 @@ return function(Ctx)
 			task.delay(1.5, API.secretEgg)
 		end
 		for _, plr in ipairs(Players:GetPlayers()) do
-			Ctx.FxEvent:FireClient(plr, "Sound", "Survive")
+			Ctx.FxEvent:FireClient(plr, "Sound", "NightReset")
 		end
 		task.wait(1)
 		for _, p in ipairs(wall:GetChildren()) do

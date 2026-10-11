@@ -1343,7 +1343,7 @@ do
 			codeResult.Text = msg or ""
 			codeResult.TextColor3 = ok and GREEN or RED
 			if ok then
-				SoundFX.Play("Coins")
+				SoundFX.Play("Reward")
 			else
 				SoundFX.Play("Error")
 			end
@@ -4761,7 +4761,7 @@ end)();
 			sRes.Text = msg or ""
 			sRes.TextColor3 = ok and Color3.fromRGB(150, 255, 150) or Color3.fromRGB(255, 130, 120)
 			if ok then
-				SoundFX.Play("Coins")
+				SoundFX.Play("Reward")
 			else
 				SoundFX.Play("Error")
 			end
@@ -4974,7 +4974,7 @@ end)();
 			ann.Visible = true
 			annScale.Scale = 0.6
 			TweenService:Create(annScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-			SoundFX.Play("Coins")
+			SoundFX.Play("Notify")
 			local shownAt = os.clock()
 			task.spawn(function()
 				-- 7s on its own; cut to 3.5s when the next one is waiting
@@ -7291,7 +7291,7 @@ end)();
 		petsAt = data and #data.Pets or 0
 		speedAt = player:GetAttribute("Speed") or 0
 		if n > 1 then
-			SoundFX.Play("Reward")
+			SoundFX.Play("Step")
 		end
 		StepEvent:FireServer(n)
 	end

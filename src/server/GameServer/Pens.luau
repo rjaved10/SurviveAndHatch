@@ -553,7 +553,7 @@ return function(Ctx)
 			"🏡 Pen upgraded to LEVEL " .. d.PenLevel .. "! It's bigger and holds " .. nextLv.Slots .. " pets!",
 			"legendary"
 		)
-		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
+		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")
 	end
 
 	-- collecting cash: step on the pad in your pen

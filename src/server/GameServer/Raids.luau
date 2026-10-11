@@ -226,7 +226,7 @@ return function(Ctx)
 			end
 			tellAll("⚔️ " .. name .. " was defeated by the server! 🎉", "legendary")
 			for _, plr in ipairs(Players:GetPlayers()) do
-				Ctx.FxEvent:FireClient(plr, "Sound", "Survive")
+				Ctx.FxEvent:FireClient(plr, "Sound", "Victory")
 			end
 		else
 			tellAll("💨 " .. name .. " escaped! Hit it harder next time.", "warn")

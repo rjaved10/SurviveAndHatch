@@ -80,7 +80,7 @@ return function(Ctx)
 		Ctx.questProgress(plr, "EarnCoins", total)
 		Ctx.questProgress(plr, "Sell", n)
 		Ctx.sync(plr)
-		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
+		Ctx.FxEvent:FireClient(plr, "Sound", "Purchase")
 		return true, "Sold " .. n .. " for $" .. Format(total) .. "!"
 	end
 

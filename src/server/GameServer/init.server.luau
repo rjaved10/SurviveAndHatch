@@ -1523,7 +1523,7 @@ addXP = function(plr, amount)
 				notify(other, plr.DisplayName .. " ranked up to [" .. rank.Name .. "]!", "good")
 			end
 		end
-		FxEvent:FireClient(plr, "Sound", "Coins")
+		FxEvent:FireClient(plr, "Sound", "RankUp")
 	end
 	updateTag(plr)
 end

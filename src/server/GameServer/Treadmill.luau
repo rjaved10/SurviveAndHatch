@@ -297,7 +297,7 @@ return function(Ctx)
 		API.refresh(pen)
 		Ctx.sync(plr)
 		notify(plr, "👟 Treadmill unlocked! Run on it to get faster!", "legendary")
-		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
+		Ctx.FxEvent:FireClient(plr, "Sound", "Unlock")
 	end
 
 	function API.refresh(pen)
@@ -359,7 +359,7 @@ return function(Ctx)
 			"👟 Treadmill LEVEL " .. d.TreadLevel .. "! Now +" .. API.perStep(plr) .. " speed per step!",
 			"legendary"
 		)
-		Ctx.FxEvent:FireClient(plr, "Sound", "Coins")
+		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")
 	end
 
 	function API.upgrade(plr, pen, withRobux)

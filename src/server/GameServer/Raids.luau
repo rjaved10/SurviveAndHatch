@@ -628,7 +628,7 @@ return function(Ctx)
 			r.NextSlam = t + 8
 			r.Anim = { Kind = "Slam", T0 = t, Dur = DUR.Slam } -- (the crash lands as the ring fills)
 			r.NextStrike = t + 2.4
-			task.spawn(slam, r.Pos, 30)
+			task.spawn(slam, r.Pos, 18)
 		end
 		if t >= r.NextRoar and not r.Anim then
 			r.NextRoar = t + rng:NextNumber(5, 8)

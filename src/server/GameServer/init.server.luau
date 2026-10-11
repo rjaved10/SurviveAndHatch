@@ -163,6 +163,7 @@ local function defaultData()
 		BestStreak = 0,
 		Survived = 0,
 		Hatched = 0,
+		TutBank = false, -- (the tutorial's one-time cash, so it survives a rejoin)
 		Pets = {},
 		Equipped = {},
 		NextPetId = 1,

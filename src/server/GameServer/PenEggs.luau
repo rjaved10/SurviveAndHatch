@@ -29,7 +29,9 @@ return function(Ctx)
 	end
 	local function growTime(plr, eggKey, sizeKey)
 		local t = plr:GetAttribute("Tutorial")
-		if type(t) == "number" and t < 99 then
+		local d = Data[plr]
+		-- only the tutorial's FIRST egg is quick (staying "in the tutorial" mustn't make every egg 10 s)
+		if type(t) == "number" and t < 99 and d and (d.Hatched or 0) == 0 then
 			return Config.TutorialHatchTime
 		end
 		local base = Config.HatchTime[eggKey] or 20

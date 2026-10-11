@@ -11,9 +11,9 @@ return function(key, m)
 	local root = char.HumanoidRootPart
 	local CE = RS:FindFirstChild("CarryEvent", true)
 	local result
-	local c1 = CE.OnClientEvent:Connect(function(k)
+	local c1 = CE.OnClientEvent:Connect(function(k, kind)
 		if k == "Caught" then
-			result = result or "CAUGHT"
+			result = result or ("CAUGHT by " .. tostring(kind))
 		elseif k == "Secured" then
 			result = result or "SAFE"
 		end

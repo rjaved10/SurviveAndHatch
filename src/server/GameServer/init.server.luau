@@ -1447,11 +1447,20 @@ if game:GetService("RunService"):IsStudio() then
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "SH_TestSteal" -- ServerStorage.SH_TestSteal:Invoke(player, stageKey) = take an egg there
 	hook.OnInvoke = function(plr, stageKey)
+		-- (the nest nearest the player, like pressing E there)
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		local best, bd = nil, math.huge
 		for _, n in ipairs(Ctx.Nests.Nests) do
 			if n.Stage.Key == stageKey and not n.Taken and n.EggKey then
-				Ctx.onTake(plr, n)
-				return true
+				local d = root and (n.Center - root.Position).Magnitude or 0
+				if d < bd then
+					best, bd = n, d
+				end
 			end
+		end
+		if best then
+			Ctx.onTake(plr, best)
+			return true
 		end
 		return false
 	end

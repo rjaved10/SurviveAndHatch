@@ -318,6 +318,7 @@ return function(Ctx)
 		local root = rootOf(plr)
 		local at = root and root.Position or pos
 		dropEggs(plr, at)
+		plr:SetAttribute("LastCaughtBy", kind) -- what got you (shown in tests / logs)
 		CarryEvent:FireClient(plr, "Caught", kind)
 		local away = root and ((root.Position - pos) * Vector3.new(1, 0, 1)) or Vector3.zero
 		local dir = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)

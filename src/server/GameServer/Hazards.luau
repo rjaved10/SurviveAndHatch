@@ -142,11 +142,17 @@ return function(Ctx)
 		end
 	end
 
+	-- a stage's sounds: only for players out in the stages near it - never in the safe zone
+	-- (the Meadow starts right at the safe line, so its margin used to reach into the hub)
 	local function stageSound(stage, name)
 		for _, plr in ipairs(API.playersInStage(stage, 60)) do
-			FxEvent:FireClient(plr, "Sound", name)
+			local r = rootOf(plr)
+			if r and r.Position.Z < Config.SafeZoneZ then
+				FxEvent:FireClient(plr, "Sound", name)
+			end
 		end
 	end
+	API.stageSound = stageSound
 
 	-- flat warning ring on the ground that fills in, then disappears
 	local function warnCircle(pos, radius, color, dur)

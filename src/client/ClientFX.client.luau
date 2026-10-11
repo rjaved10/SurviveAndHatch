@@ -292,6 +292,9 @@ local DISASTER_SFX = {
 	Void = true,
 	Explosion = true,
 	Splash = true,
+	EggCrack = true, -- (the "rock burst" when a guardian/disaster pops - 10 s long)
+	Alert = true, -- (a guardian's "!")
+	GuardianNotice = true, -- (its alert sting)
 }
 local function hush(seconds)
 	quietUntil = os.clock() + seconds
@@ -1333,6 +1336,21 @@ hubIsQuiet = function()
 	local left = (GameState:GetAttribute("DayEnds") or server) - server
 	return left / dayLen < 0.03
 end
+-- load the sounds that must land on cue in the background (a first play otherwise starts ~0.3 s late)
+task.spawn(function()
+	local list = {}
+	for _, name in ipairs({ "GuardianNotice", "Alert", "Countdown", "Announce", "Death", "Survive" }) do
+		local d = Config.Sounds[name]
+		if d and d.Id then
+			table.insert(list, d.Id)
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
+
+local wasInStage = false
 local function updateMusic()
 	if os.clock() < flungUntil then
 		return -- being flung home over the stages: keep what's playing until you land
@@ -1347,17 +1365,28 @@ local function updateMusic()
 		local st = Config.StageAt(root.Position.Z)
 		local key = st and ("Music" .. st.Key)
 		SoundFX.Music((key and Config.Sounds[key]) and key or "StageMusic")
-	elseif hubIsQuiet() then
-		SoundFX.Music(nil, 3) -- night at the hub: the music fades out, only the crickets
+		wasInStage = true
+		return
+	end
+	-- back in the safe zone from a stage: the stage's track cuts out fast (it used to linger ~4 s),
+	-- and so does every disaster sound still ringing out (thunder, rock bursts, wind...)
+	local out = wasInStage and 0.6 or nil
+	if wasInStage then
+		SoundFX.StopAllLoops()
+		SoundFX.StopNamed(DISASTER_SFX)
+	end
+	wasInStage = false
+	if hubIsQuiet() then
+		SoundFX.Music(nil, 3, out) -- night at the hub: the music fades out, only the crickets
 	else
-		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }, 4) -- morning: fades back in
+		SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }, out and 2 or 4, out) -- morning: fades back in
 	end
 end
 player:GetAttributeChangedSignal("Chased"):Connect(updateMusic)
 task.spawn(function()
 	while true do
 		updateMusic()
-		task.wait(0.5)
+		task.wait(0.25) -- (quick to notice you crossed the safe line)
 	end
 end)
 

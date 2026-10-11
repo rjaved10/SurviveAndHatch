@@ -82,7 +82,19 @@ local MAX_COPIES =
 	{ Click = 2, Hover = 1, Coins = 2, Error = 1, Announce = 1, Survive = 1, Reveal = 1, RevealRare = 1, Death = 1 }
 local DEFAULT_COPIES = 3
 -- music-length stings: cut them off (with a fade) so they never pile up
-local MAX_LENGTH = { Reveal = 4, RevealRare = 5, Survive = 5, Announce = 4, Coins = 2.5 }
+-- (some library clips are far longer than they sound: an 11 s thunderclap, a 10 s rock burst...
+-- cut them so they don't keep going after you've run home)
+local MAX_LENGTH = {
+	Reveal = 4,
+	RevealRare = 5,
+	Survive = 5,
+	Announce = 4,
+	Coins = 2.5,
+	Thunder = 3,
+	Crumble = 3.5,
+	EggCrack = 2.5,
+	GuardianNotice = 3,
+}
 
 local function def(name)
 	return Config.Sounds and Config.Sounds[name]
@@ -245,6 +257,18 @@ function SoundFX.StopLoop(s)
 end
 
 -- stop every ambience loop (round / disaster over)
+-- stop every playing copy of these one-shot sounds right now (names = a set: {Thunder = true, ...})
+function SoundFX.StopNamed(names)
+	for name in pairs(names) do
+		for _, s in ipairs(pools[name] or {}) do
+			if s.IsPlaying then
+				stopToken[s] = (stopToken[s] or 0) + 1
+				s:Stop()
+			end
+		end
+	end
+end
+
 function SoundFX.StopAllLoops()
 	for name, L in pairs(loops) do
 		loops[name] = nil
@@ -257,7 +281,8 @@ end
 -- plays the tracks one after another (and starts over).
 local currentMusic, currentName = nil, nil
 local playlistToken = 0
-function SoundFX.Music(name, fadeTime)
+-- fadeTime: how long the new track takes to fade in; outTime (optional): how fast the old one fades out
+function SoundFX.Music(name, fadeTime, outTime)
 	local key = type(name) == "table" and table.concat(name, "+") or name
 	if key == currentName then
 		return
@@ -265,7 +290,7 @@ function SoundFX.Music(name, fadeTime)
 	currentName = key
 	playlistToken += 1
 	if currentMusic then
-		fadeOut(currentMusic, fadeTime or 1.5)
+		fadeOut(currentMusic, outTime or fadeTime or 1.5)
 		currentMusic = nil
 	end
 	if type(name) == "table" then

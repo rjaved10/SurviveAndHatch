@@ -1691,6 +1691,7 @@ Config.Sounds = {
 	Death = { Id = "rbxasset://sounds/oof.ogg", Volume = 0.7 },
 	Announce = { Id = "rbxassetid://9047101692", Volume = 0.6 }, -- Bring The Heat Sting 2
 	Alert = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 1, Speed = 1.35 }, -- the guardian's "!" when it spots you
+	GuardianNotice = { Id = "rbxassetid://3165700530", Volume = 0.8 }, -- the alert sting as it notices you ("Alert! Critical! Danger! Warning! Alarm!", synthesized by BunnyNabbit for anyone to use, 0.84 s)
 	Countdown = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7 },
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
 	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)

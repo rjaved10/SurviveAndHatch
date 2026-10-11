@@ -583,9 +583,17 @@ return function(Ctx)
 		e.Model:SetAttribute("Asleep", not awake)
 	end
 
+	-- guardian / disaster sounds go to players out in that stage, not the whole server
+	-- (everyone in the safe zone used to hear every guardian waking up)
+	local function stageSound(stage, name)
+		if Hazards and Hazards.stageSound and stage then
+			Hazards.stageSound(stage, name)
+		end
+	end
+
 	local function poof(e, n)
 		e.Fx.Poof:Emit(n or 40)
-		FxEvent:FireAllClients("Sound", "EggCrack")
+		stageSound(e.Stage, "EggCrack")
 	end
 
 	-- move + squash: pos on the ground, face = look direction, Spin parts keep whirling
@@ -998,7 +1006,7 @@ return function(Ctx)
 				local released = false
 				local riseEnd = dn.Hop + dn.Rise
 				FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
-				FxEvent:FireAllClients("Sound", "Rumble")
+				stageSound(g.Stage, "Rumble")
 				-- WAKING UP (only when it was asleep):
 				--  1) stirs in its sleep (a shiver that gets stronger)
 				--  2) NOTICES you: eyes open while still low to the ground, it turns to look right at you, a "!" pops
@@ -1020,7 +1028,8 @@ return function(Ctx)
 							noticed = true
 							poof(g)
 							showFace(g, true, true)
-							FxEvent:FireAllClients("Sound", "Alert") -- "!": the eyes pop and it SEES you
+							stageSound(g.Stage, "Alert") -- "!": the eyes pop and it SEES you
+							stageSound(g.Stage, "GuardianNotice") -- ...with an alert sting
 							-- the "!" sits right on top of its head (measured from the real model, any size)
 							local bcf, bext = g.Model:GetBoundingBox()
 							local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y

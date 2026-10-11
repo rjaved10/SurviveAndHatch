@@ -557,6 +557,15 @@ return function(Ctx)
 			finish(true)
 			return
 		end
+		if workspace:GetAttribute("Resetting") then
+			-- night: the boss waits (raiders are sent home); its clock is paused too
+			local dt = now() - (r.LastNow or now())
+			r.LastNow = now()
+			r.Ends += dt
+			GameState:SetAttribute("RaidEnds", r.Ends)
+			return
+		end
+		r.LastNow = now()
 		if now() > r.Ends then
 			finish(false)
 			return
@@ -699,7 +708,13 @@ return function(Ctx)
 			woke = true
 		end)
 		while not woke and now() < tEnd do
-			task.wait(math.min(1, tEnd - now()))
+			local dt = task.wait(math.min(1, tEnd - now()))
+			if workspace:GetAttribute("Resetting") then -- night: the countdown stops
+				tEnd += dt
+				if GameState:GetAttribute("RaidAt") then
+					GameState:SetAttribute("RaidAt", GameState:GetAttribute("RaidAt") + dt)
+				end
+			end
 		end
 		c:Disconnect()
 		return woke

@@ -1006,8 +1006,11 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 				local flat = (root.Position - tp) * Vector3.new(1, 0, 1)
 				local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
 				-- frame the disaster AND the "!" above it, from a little above (over trees)
-				local look = tp + Vector3.new(0, (b or 6) * 0.45, 0)
-				local eye = look + dir * 30 + Vector3.new(0, 11, 0)
+				-- (giant guardians: pull back far enough that the whole creature is in the shot)
+				local size = b or 6
+				local back, up = math.max(30, size * 1.7), math.max(11, size * 0.35)
+				local look = tp + Vector3.new(0, size * 0.45, 0)
+				local eye = look + dir * back + Vector3.new(0, up, 0)
 				cam.CameraType = Enum.CameraType.Scriptable
 				player:SetAttribute("SpottedCam", true)
 				local holdT = tonumber(c) or 1.15
@@ -1024,7 +1027,7 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 				task.wait(0.35)
 				while os.clock() - t1 < holdT and target.Parent do
 					local look2 = target.Position + Vector3.new(0, (b or 6) * 0.45, 0)
-					cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(look2 + dir * 30 + Vector3.new(0, 11, 0), look2), 0.2)
+					cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(look2 + dir * back + Vector3.new(0, up, 0), look2), 0.2)
 					RS.RenderStepped:Wait()
 				end
 				local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1055,6 +1058,33 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c)
 			task.delay(b or 0.9, function()
 				if hum.Parent then
 					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+				end
+			end)
+		end
+	elseif kind == "Ragdoll" then
+		-- CAUGHT! you go limp, tumble to the ground right where you were, then get back up
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if root and hum then
+			hum.PlatformStand = true
+			hum:ChangeState(Enum.HumanoidStateType.Physics)
+			root.AssemblyLinearVelocity = a
+			root.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-5, 5), math.random(-9, 9))
+			shakePower = 1.5
+			shakeUntil = os.clock() + 0.45
+			SoundFX.Play("Death")
+			task.delay(b or 2, function()
+				if hum.Parent then
+					hum.PlatformStand = false
+					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+					-- stand up the right way round
+					local p = root.Position
+					local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+					if look.Magnitude < 0.1 then
+						look = Vector3.new(0, 0, 1)
+					end
+					root.CFrame = CFrame.lookAt(p + Vector3.new(0, 2, 0), p + Vector3.new(0, 2, 0) + look.Unit)
 				end
 			end)
 		end

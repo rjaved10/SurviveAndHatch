@@ -250,36 +250,82 @@ local MOTION = {
 		local burst = math.sin(k * math.pi) * 0.35
 		return 4 * (1 - k), 0.6 + 0.4 * k + burst, 0.6 + 0.4 * k + burst, CFrame.identity
 	end,
-	-- venom serpent: coils down low, sways hypnotically... then STRIKES forward, fangs first
+	-- venom serpent: coils down tight, sways hypnotically side to side, then STRIKES at you, fangs first
 	Jungle = function(t)
-		if t < RELEASE_AT - 0.4 then
-			local k = ease(t / 0.5)
-			return 0,
-				1 - 0.2 * k,
-				1 + 0.08 * k,
-				CFrame.Angles(0.1 * k, math.sin(t * 4) * 0.35 * k, math.sin(t * 4) * 0.1)
+		if t < 1.4 then
+			local k = ease(t / 0.4)
+			return 0, 1 - 0.25 * k, 1 + 0.1 * k, CFrame.Angles(0, math.sin(t * 5) * 0.5 * k, math.sin(t * 5) * 0.12 * k)
 		elseif t < RELEASE_AT then
-			local k = ease((t - (RELEASE_AT - 0.4)) / 0.4)
-			return 1.2 * k, 1 + 0.25 * k, 0.95, CFrame.Angles(0.5 * k, 0, 0)
+			local k = ease((t - 1.4) / (RELEASE_AT - 1.4))
+			return 2.5 * k, 1 + 0.35 * k, 0.95, CFrame.Angles(-0.4 * k, 0, 0)
 		end
-		local k = math.min(1, (t - RELEASE_AT) / 0.35)
-		return 1.2 * (1 - k), 1 + 0.25 * (1 - k), 1, CFrame.Angles(0.5 * (1 - k), 0, 0)
+		local k = math.min(1, (t - RELEASE_AT) / 0.3)
+		return 2.5 * (1 - k), 1.35 - 0.35 * k, 0.95 + 0.05 * k, CFrame.Angles(-0.4 + 0.9 * math.sin(k * math.pi), 0, 0)
 	end,
-	-- kraken: rises out of the deep, tentacles heaving, then CRASHES down like a wave
+	-- kraken: sinks down into the deep, tentacles churning... then RISES out like a tidal wave
 	Abyss = function(t)
-		if t < RELEASE_AT then
-			local k = ease(t / RELEASE_AT)
-			local heave = math.sin(t * 3) * 0.12
-			return 3.5 * k,
-				1 + 0.2 * k + heave,
-				1 + 0.1 * k - heave * 0.5,
-				CFrame.Angles(-0.2 * k, 0, math.sin(t * 2) * 0.1)
+		if t < 1.3 then
+			local k = ease(t / 1.3)
+			return -3 * k, 1 - 0.2 * k, 1 + 0.15 * k, CFrame.Angles(0, t * 2, math.sin(t * 8) * 0.06)
+		elseif t < RELEASE_AT then
+			local k = ease((t - 1.3) / (RELEASE_AT - 1.3))
+			return -3 + 9 * k, 0.8 + 0.5 * k, 1.15 - 0.15 * k, CFrame.Angles(-0.25 * k, 0, 0)
 		end
 		local k = math.min(1, (t - RELEASE_AT) / 0.4)
-		return 3.5 * (1 - k),
-			1 - 0.3 * math.sin(k * math.pi),
-			1 + 0.3 * math.sin(k * math.pi),
-			CFrame.Angles(0.25 * (1 - k), 0, 0)
+		return 6 * (1 - k), 1.3 - 0.3 * k, 1, CFrame.Angles(-0.25 + 0.45 * math.sin(k * math.pi), 0, 0)
+	end,
+	-- gingerbread titan: angry hops on the spot, faster and faster, then a huge BELLY-FLOP
+	Candy = function(t)
+		if t < 1.6 then
+			local hop = math.abs(math.sin(t * (6 + t * 4)))
+			return hop * 2.5, 1 + hop * 0.1, 1 - hop * 0.05, CFrame.Angles(0, 0, math.sin(t * 10) * 0.1)
+		elseif t < RELEASE_AT then
+			local k = (t - 1.6) / (RELEASE_AT - 1.6)
+			return 7 * math.sin(k * math.pi * 0.9), 1.1, 0.95, CFrame.Angles(0.5 * k, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 0, 0.7 + 0.3 * k, 1.25 - 0.25 * k, CFrame.Angles(0.9 * (1 - k), 0, 0)
+	end,
+	-- crystal golem: its crystals hum and it shivers, glowing... then it RAISES both fists and smashes
+	Crystal = function(t)
+		if t < 1.5 then
+			local k = ease(t / 0.3)
+			local buzz = math.sin(t * 70) * 0.04 * k
+			return 0.5 * k, 1 + buzz, 1 - buzz, CFrame.Angles(buzz, 0, buzz)
+		elseif t < RELEASE_AT then
+			local k = ease((t - 1.5) / (RELEASE_AT - 1.5))
+			return 3 * k, 1 + 0.2 * k, 1, CFrame.Angles(-0.3 * k, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.35)
+		return 3 * (1 - k),
+			1.2 - 0.45 * math.sin(k * math.pi),
+			1 + 0.2 * math.sin(k * math.pi),
+			CFrame.Angles(-0.3 + 0.6 * math.sin(k * math.pi), 0, 0)
+	end,
+	-- mutant beast: twitches and convulses as it MUTATES (swelling lopsided), then ROARS forward
+	Wasteland = function(t)
+		if t < RELEASE_AT then
+			local k = ease(t / RELEASE_AT)
+			local tw = math.noise(t * 6, 3) * 0.25 * (0.3 + k)
+			return math.abs(math.noise(t * 4, 9)) * 2,
+				1 + 0.25 * k + tw * 0.4,
+				1 + 0.2 * k - tw * 0.3,
+				CFrame.Angles(tw, tw * 0.6, -tw)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 0, 1.25 - 0.25 * k, 1.2 - 0.2 * k, CFrame.Angles(0.35 * math.sin(k * math.pi), 0, 0)
+	end,
+	-- shadow king: rises slowly into the sky, arms out, the whole world darkening... then STAMPS down
+	Shadow = function(t)
+		if t < RELEASE_AT - 0.25 then
+			local k = ease(t / (RELEASE_AT - 0.25))
+			return 8 * k, 1 + 0.08 * k, 1 + 0.06 * k, CFrame.Angles(-0.15 * k, 0, math.sin(t * 2) * 0.04)
+		elseif t < RELEASE_AT then
+			local k = (t - (RELEASE_AT - 0.25)) / 0.25
+			return 8 * (1 - k * k), 1.08, 1.06, CFrame.Angles(-0.15 + 0.3 * k, 0, 0)
+		end
+		local k = math.min(1, (t - RELEASE_AT) / 0.4)
+		return 0, 1 - 0.15 * math.sin(k * math.pi), 1 + 0.1 * math.sin(k * math.pi), CFrame.Angles(0.15 * (1 - k), 0, 0)
 	end,
 }
 local ATTACK_EVERY = { Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5 }
@@ -872,7 +918,7 @@ return function(Ctx)
 		local now = os.clock()
 		local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
 		if fz then
-			z = fz -- it bursts out where the wave is (behind you, coming from the nest you robbed)
+			z = fz - d.Radius * 0.8 -- it bursts out where the wave is (its body behind the front)
 		end
 		d.Pos = Vector3.new(math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8), 0, z)
 		d.Face = Vector3.new(0, 0, 1)
@@ -948,7 +994,7 @@ return function(Ctx)
 			--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
 			local fromFace = g.Face or face
 			local STIR, NOTICE = 0.5, 0.9
-			local lowSy, lowSxz = 0.55, 1.12
+			local lowSy, lowSxz = 1, 1 -- (it stays standing: just the eyes pop + the alert)
 			local noticed = false
 			while (os.clock() - t0) * SPEED < wake and g.Token == my do
 				local t = (os.clock() - t0) * SPEED
@@ -962,7 +1008,7 @@ return function(Ctx)
 						noticed = true
 						poof(g)
 						showFace(g, true, true)
-						FxEvent:FireAllClients("Sound", "Announce")
+						FxEvent:FireAllClients("Sound", "Alert") -- "!": the eyes pop and it SEES you
 						FxEvent:FireAllClients("GuardianBang", g.Root, g.Height * lowSy + 1.5, NOTICE / SPEED + 0.4)
 					end
 					-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
@@ -1002,8 +1048,9 @@ return function(Ctx)
 				lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
 				local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
 				local motion = MOTION[g.Key]
-				if motion then -- this creature's own summon
+				if motion then -- this creature's own summon (lift grows with the creature's size)
 					lift, sy, sxz, rot = motion(t)
+					lift *= math.max(1, (g.Height or 18) / 20)
 				elseif t < dn.Hop then -- (the golem's dance) jumps up in surprise
 					lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
 				elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
@@ -1292,7 +1339,7 @@ return function(Ctx)
 							-- touch = caught: flung back, egg dropped
 							if
 								now > (d.GraceUntil or 0)
-								and dist < d.Radius * 0.75 + 1.5
+								and dist < math.min(d.Radius, 11) * 0.75 + 1.5 + math.max(0, d.Radius - 11) * 0.8
 								and (not lastCatch[plr] or now - lastCatch[plr] > 1)
 							then
 								lastCatch[plr] = now

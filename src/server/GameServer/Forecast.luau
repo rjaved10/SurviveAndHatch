@@ -99,7 +99,16 @@ return function(Ctx)
 			woke = true
 		end)
 		while not woke and now() < t do
-			task.wait(math.min(1, t - now()))
+			local dt = task.wait(math.min(1, t - now()))
+			if workspace:GetAttribute("Resetting") then
+				-- night: the clock stops (everyone's home behind the reset wall)
+				t += dt
+				if live then
+					GameState:SetAttribute("ForecastEnds", (GameState:GetAttribute("ForecastEnds") or now()) + dt)
+				elseif GameState:GetAttribute("ForecastAt") then
+					GameState:SetAttribute("ForecastAt", GameState:GetAttribute("ForecastAt") + dt)
+				end
+			end
 		end
 		c:Disconnect()
 		return woke

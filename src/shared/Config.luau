@@ -1690,6 +1690,7 @@ Config.Sounds = {
 	Survive = { Id = "rbxassetid://1840076509", Volume = 0.6 }, -- Through the Roof (sting)
 	Death = { Id = "rbxasset://sounds/oof.ogg", Volume = 0.7 },
 	Announce = { Id = "rbxassetid://9047101692", Volume = 0.6 }, -- Bring The Heat Sting 2
+	Alert = { Id = "rbxasset://sounds/electronicpingshort.wav", Volume = 1, Speed = 1.35 }, -- the guardian's "!" when it spots you
 	Countdown = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7 },
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
 	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)

@@ -2,8 +2,9 @@
 --  CARRY  (GameServer > Carry)
 --  Take an egg from a nest -> carry it in front of you (bigger = slower).
 --  The stage's disaster chases you until you cross the SAFE ZONE line.
---  Caught: "CAUGHT!", you're flung back to the safe zone and the egg flies
---  home. Made it: the egg goes to your hotbar. Nothing else is ever lost.
+--  Caught: "CAUGHT!", you ragdoll where you were hit and DROP the egg right there:
+--  anyone can grab it (and gets chased home); untouched for DROP_TIME it flies
+--  back to its nest. Made it: the egg goes to your hotbar. Nothing else is ever lost.
 -- =====================================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -211,25 +212,118 @@ return function(Ctx)
 	end
 	API.secure = secure
 
-	-- the disaster got you
+	-- ===================== DROPPED EGGS =====================
+	-- caught: the eggs fall where you were. Anyone can grab one (E "Grab"); left alone for
+	-- DROP_TIME seconds it flies back to its nest.
+	local DROP_TIME = 20
+	local RAGDOLL_TIME = 2
 	local flinging = {}
+	local dropFolder = Instance.new("Folder")
+	dropFolder.Name = "DroppedEggs"
+	dropFolder.Parent = workspace
+	local groundParams = RaycastParams.new()
+	groundParams.FilterType = Enum.RaycastFilterType.Include
+	groundParams.FilterDescendantsInstances = { workspace:WaitForChild("Stages"), workspace:WaitForChild("MapParts") }
+	local function groundAt(p)
+		local hit = workspace:Raycast(Vector3.new(p.X, p.Y + 12, p.Z), Vector3.new(0, -60, 0), groundParams)
+		return hit and hit.Position or Vector3.new(p.X, 0, p.Z)
+	end
+	local pickUp -- (below)
+	local entries = {} -- [model] = dropped entry
+	workspace:GetAttributeChangedSignal("Resetting"):Connect(function()
+		if workspace:GetAttribute("Resetting") then
+			for m, entry in pairs(entries) do
+				entry.Gone = true
+				m:Destroy()
+			end
+			table.clear(entries)
+		end
+	end)
+
+	local function dropEggs(plr, pos)
+		local c = Carrying[plr]
+		if not c then
+			return
+		end
+		local eggs = c.Eggs
+		c.Eggs = {} -- (so clear() doesn't touch them)
+		for _, e in ipairs(eggs) do
+			if e.Model then
+				e.Model:Destroy()
+				e.Model = nil
+			end
+		end
+		clear(plr)
+		for i, e in ipairs(eggs) do
+			e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
+			setAlert(e.Nest, true)
+			local spot = groundAt(pos + Vector3.new((i - 1) * 3.5, 0, 0))
+			local m = EggVisual.Build(e.EggKey, e.SizeKey, 0.9)
+			m.Name = "DroppedEgg"
+			m:PivotTo(CFrame.new(spot) * CFrame.Angles(0, math.random() * 6, 0.35))
+			local anchor = Instance.new("Part")
+			anchor.Name = "Grab"
+			anchor.Size = Vector3.new(3, 3, 3)
+			anchor.Transparency = 1
+			anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+			anchor.CFrame = CFrame.new(spot + Vector3.new(0, 1.5, 0))
+			anchor.Parent = m
+			local glow = Instance.new("ParticleEmitter")
+			glow.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			glow.Color = ColorSequence.new(Color3.fromRGB(255, 240, 120))
+			glow.LightEmission = 1
+			glow.Rate = 10
+			glow.Lifetime = NumberRange.new(0.5, 1)
+			glow.Speed = NumberRange.new(2, 4)
+			glow.Size = NumberSequence.new(0.7, 0)
+			glow.SpreadAngle = Vector2.new(180, 180)
+			glow.Parent = anchor
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 230, 120), 10, 1.5
+			light.Parent = anchor
+			local egg = Config.Eggs[e.EggKey]
+			local pr = Instance.new("ProximityPrompt")
+			pr.ActionText = "Grab"
+			pr.ObjectText = egg and egg.DisplayName or "Egg"
+			pr.HoldDuration = 0.15
+			pr.MaxActivationDistance = 10
+			pr.RequiresLineOfSight = false
+			pr.Parent = anchor
+			m.Parent = dropFolder
+			local entry = { Egg = e, Model = m, Pos = spot, Gone = false }
+			entries[m] = entry
+			pr.Triggered:Connect(function(who)
+				pickUp(who, entry)
+			end)
+			task.delay(DROP_TIME, function()
+				if not entry.Gone then
+					entry.Gone = true
+					m:Destroy()
+					if not e.Nest.TakenBy then
+						setAlert(e.Nest, false)
+						Nests.giveBack(e.Nest, spot + Vector3.new(0, 2, 0))
+					end
+				end
+			end)
+		end
+	end
+
+	-- the disaster got you: ragdoll right there and drop the egg
 	local function caught(plr, kind, pos)
 		if flinging[plr] then
 			return
 		end
 		flinging[plr] = true
-		returnEggs(plr)
 		local root = rootOf(plr)
-		local land = Vector3.new(math.random(-30, 30), 4, Config.SafeZoneZ + math.random(8, 20))
-		local dur = root and math.clamp((root.Position - land).Magnitude / 140, 1.4, 3.2) or 1.5
+		local at = root and root.Position or pos
+		dropEggs(plr, at)
 		CarryEvent:FireClient(plr, "Caught", kind)
-		FxEvent:FireClient(plr, "Fling", land, dur)
-		task.delay(dur + 0.4, function()
+		local away = root and ((root.Position - pos) * Vector3.new(1, 0, 1)) or Vector3.zero
+		local dir = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
+		FxEvent:FireClient(plr, "Ragdoll", dir * 22 + Vector3.new(0, 26, 0), RAGDOLL_TIME)
+		plr:SetAttribute("FreedAt", os.clock() + RAGDOLL_TIME) -- (no hazard hits while you're down)
+		task.delay(RAGDOLL_TIME + 0.3, function()
 			flinging[plr] = nil
-			local r = rootOf(plr)
-			if r and r.Position.Z < Config.SafeZoneZ then
-				plr.Character:PivotTo(CFrame.new(land))
-			end
 		end)
 	end
 
@@ -307,6 +401,68 @@ return function(Ctx)
 			end
 			c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
 		end
+	end
+
+	-- grab a dropped egg: it's yours to carry home (and the stage's disaster comes for you)
+	pickUp = function(plr, entry)
+		local e = entry.Egg
+		if entry.Gone or flinging[plr] or not Data[plr] or not rootOf(plr) then
+			return
+		end
+		if workspace:GetAttribute("Resetting") or plr:GetAttribute("Stealing") then
+			return
+		end
+		local c = Carrying[plr]
+		if c and #c.Eggs >= capacity(plr) then
+			notify(plr, "Your hands are full!", "hint")
+			return
+		end
+		entry.Gone = true
+		entry.Model:Destroy()
+		e.Nest.TakenBy = plr
+		c = c or { Eggs = {} }
+		Carrying[plr] = c
+		e.Model = nil
+		table.insert(c.Eggs, e)
+		if not c.Stage or e.Stage.Index > c.Stage.Index then
+			c.Stage = e.Stage
+		end
+		setAlert(e.Nest, true)
+		local held = plr.Character and plr.Character:FindFirstChild("HeldEgg")
+		if held then
+			held:Destroy()
+		end
+		attachEggs(plr)
+		updateSlow(plr)
+		plr:SetAttribute("Chased", true)
+		plr:SetAttribute("ChaseKind", c.Stage.Disasters[1])
+		plr:SetAttribute("FreedAt", os.clock()) -- a moment to start running
+		CarryEvent:FireClient(plr, "Start", e.EggKey, e.SizeKey, c.Stage.Key)
+		if Hazards and Hazards.storm then
+			Hazards.storm(c.Stage) -- (the stage's wave picks up whoever carries it)
+		end
+	end
+
+	-- Studio only: ServerStorage.SH_TestGrab:Invoke(player) = grab the nearest dropped egg (prompts can't be scripted)
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_TestGrab"
+		hook.OnInvoke = function(plr)
+			local r = rootOf(plr)
+			local best, bd = nil, 1e9
+			for _, m in ipairs(dropFolder:GetChildren()) do
+				local d = r and (m:GetPivot().Position - r.Position).Magnitude or 0
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+			if best and entries[best] then
+				pickUp(plr, entries[best])
+				return true
+			end
+			return false
+		end
+		hook.Parent = game:GetService("ServerStorage")
 	end
 
 	DropEvent.OnServerEvent:Connect(function(plr)

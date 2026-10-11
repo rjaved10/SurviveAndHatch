@@ -5887,7 +5887,7 @@ end)();
 			showBig(
 				"CAUGHT!",
 				Color3.fromRGB(255, 70, 60),
-				"The egg flew back to its nest. Try again - be faster! 👟",
+				"You dropped the egg! Grab it again quick before someone else does! 🥚",
 				2.6
 			)
 			SoundFX.Play("Death")

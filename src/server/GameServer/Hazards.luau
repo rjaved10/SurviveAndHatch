@@ -1404,7 +1404,7 @@ return function(Ctx)
 						local f = frontOf[plr]
 						if not f or f.Stage ~= key then
 							-- it bursts out of the nest you just robbed
-							f = { Z = r.Position.Z - 6, T0 = now, Stage = key }
+							f = { Z = r.Position.Z - WAVE_HEAD_START, T0 = now + WAVE_REACT, Stage = key }
 							frontOf[plr] = f
 							burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
 						end

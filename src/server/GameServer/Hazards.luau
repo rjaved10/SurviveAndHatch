@@ -89,7 +89,13 @@ return function(Ctx)
 
 	-- one player gets hit (carrying an egg = caught; otherwise just knocked back)
 	local lastHit = {}
+	local frontOf -- (the chase waves, below)
 	local function hitPlayer(plr, pos, kind, stage)
+		-- in a chase, only YOUR chase's disaster can hit you (not other stages', other players' or a forecast's)
+		local mine = frontOf and frontOf[plr]
+		if mine and stage and mine.Stage ~= stage.Key then
+			return
+		end
 		if plr:GetAttribute("SummonFrozen") or os.clock() - (plr:GetAttribute("FreedAt") or -99) < 1.2 then
 			return -- frozen watching a guardian summon (or just let go): you couldn't dodge, so nothing hits you
 		end
@@ -1330,7 +1336,7 @@ return function(Ctx)
 	-- safe zone at the stage's chase pace (Config.ChaseWalk: just under its recommended run speed).
 	-- Strikes land along the wave; if it reaches you, you're caught. Faster than recommended = you
 	-- pull away; slower = it swallows you. [plr] = { Z = the wave's front, T0, Stage }
-	local frontOf = {}
+	frontOf = {}
 	local WAVE_HEAD_START = 16 -- studs behind you when the summon lets you go
 	local WAVE_REACT = 0.35 -- seconds before it starts rolling (time to react)
 	function API.frontOf(plr)

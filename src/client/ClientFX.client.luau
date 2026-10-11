@@ -2623,7 +2623,8 @@ task.spawn(function()
 		s.Parent = root
 		breaths[g] = s
 		local function upd()
-			local asleep = g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn
+			-- (no snoring while YOU are running from a disaster: the run scene stays tense)
+			local asleep = g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn and not player:GetAttribute("Chased")
 			if asleep and not s.IsPlaying then
 				s.TimePosition = math.random() * 10 -- not all in sync
 				s:Play()
@@ -2632,6 +2633,7 @@ task.spawn(function()
 			end
 		end
 		g:GetAttributeChangedSignal("Asleep"):Connect(upd)
+		player:GetAttributeChangedSignal("Chased"):Connect(upd)
 		task.spawn(function()
 			while g.Parent do
 				upd()

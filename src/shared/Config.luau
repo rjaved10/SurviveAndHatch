@@ -2362,6 +2362,7 @@ Config.HatchTime = {
 -- while that egg's stage has a live Disaster Forecast. The longer you wait, the bigger the pet.
 Config.EggDoubleTime = 60 * 60
 Config.EggForecastBoost = 5
+Config.EggOfflineGrowth = 0.5 -- while you're away eggs grow at half speed (playing beats idling)
 Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new player wait
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
 Config.RarityKG =

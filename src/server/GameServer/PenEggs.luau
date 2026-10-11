@@ -184,6 +184,10 @@ return function(Ctx)
 			return false
 		end
 		local rate = (workspace:GetAttribute("Forecast") == e.Egg) and Config.EggForecastBoost or 1
+		-- a gap of more than a minute = you were away (we tick every second while you're here)
+		if dt > 60 then
+			rate = Config.EggOfflineGrowth
+		end
 		local before = e.Growth or 1
 		e.Growth = math.min(Config.MaxEggGrowth, before * 2 ^ (dt * rate / Config.EggDoubleTime))
 		return e.Growth > before

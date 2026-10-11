@@ -738,7 +738,7 @@ do
 		Name = "RaidBar",
 		Size = UDim2.fromOffset(460, 74),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 74),
+		Position = UDim2.new(0.5, 0, 0, 8), -- (right at the top of the screen)
 		BackgroundColor3 = Color3.fromRGB(20, 14, 24),
 		BackgroundTransparency = 0.2,
 		Visible = false,
@@ -785,15 +785,58 @@ do
 		ZIndex = 3,
 		Parent = track,
 	}, NUMBER_FONT, 2)
+	-- YOUR raid HP (once you've joined the raid): under the GO button
+	local myHp = new("Frame", {
+		Name = "RaidMyHP",
+		Size = UDim2.fromOffset(260, 28),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -112), -- (just above the hotbar)
+		BackgroundColor3 = Color3.fromRGB(30, 14, 18),
+		Visible = false,
+		Parent = root,
+	}, { UIKit.corner(4), UIKit.border(INK, 2.5) })
+	local myFill = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		Parent = myHp,
+	}, {
+		UIKit.corner(4),
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(120, 255, 90), Color3.fromRGB(40, 190, 40)),
+			Rotation = 90,
+		}),
+	})
+	local myText = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextSize = 20,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = myHp,
+	}, NUMBER_FONT, 2)
+	local function drawMyHp()
+		local hp, max = player:GetAttribute("RaidHP"), player:GetAttribute("RaidHPMax")
+		myHp.Visible = hp ~= nil
+		if hp then
+			local k = math.clamp(hp / math.max(max or 100, 1), 0, 1)
+			TweenService:Create(myFill, TweenInfo.new(0.2), { Size = UDim2.fromScale(k, 1) }):Play()
+			myText.Text = hp > 0 and ("❤️ " .. hp .. " / " .. (max or 100)) or "☠️ DEFEATED"
+		end
+	end
+	player:GetAttributeChangedSignal("RaidHP"):Connect(drawMyHp)
+	drawMyHp()
 	local goHolder, goFace =
-		flatButton("RaidGo", UDim2.fromOffset(110, 40), Color3.fromRGB(60, 200, 60), Color3.fromRGB(10, 60, 10), bar)
+		flatButton("RaidGo", UDim2.fromOffset(130, 40), Color3.fromRGB(60, 200, 60), Color3.fromRGB(10, 60, 10), bar)
 	goHolder.AnchorPoint = Vector2.new(0.5, 0)
 	goHolder.Position = UDim2.new(0.5, 0, 1, 8)
-	text(
-		{ Size = UDim2.fromScale(1, 1), Text = "GO! ⚔️", TextSize = 24, ZIndex = 3, Parent = goFace },
-		LABEL_FONT,
-		2.5
-	)
+	text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "GO! ⚔️",
+		TextSize = 24,
+		TextXAlignment = Enum.TextXAlignment.Center, -- (HUD text is left-aligned by default)
+		ZIndex = 3,
+		Parent = goFace,
+	}, LABEL_FONT, 2.5)
 	UIKit.press(goFace, goHolder, function()
 		if JoinEvent then
 			JoinEvent:FireServer()
@@ -808,7 +851,7 @@ do
 		root
 	)
 	atkHolder.AnchorPoint = Vector2.new(0.5, 1)
-	atkHolder.Position = UDim2.new(0.5, 0, 1, -112) -- bottom centre, just above the hotbar
+	atkHolder.Position = UDim2.new(0.5, 0, 1, -150) -- bottom centre, above your raid HP bar (which sits on the hotbar)
 	atkHolder.Visible = false
 	for _, c in ipairs(atkHolder:GetDescendants()) do
 		if c:IsA("UICorner") then
@@ -952,8 +995,23 @@ do
 				local char = player.Character
 				local r = char and char:FindFirstChild("HumanoidRootPart")
 				local pos = GameState:GetAttribute("RaidPos")
-				local close = r ~= nil and pos ~= nil and (r.Position - pos).Magnitude < Config.RaidRange
-				atkHolder.Visible = close and band.Visible
+				local close = r ~= nil
+					and pos ~= nil
+					and (r.Position - pos).Magnitude < Config.RaidRange
+					and r.Position.Z < Config.SafeZoneZ -- (in the raid's own stage: not the safe zone / next stage)
+					and (function()
+						local st = Config.StageAt(r.Position.Z)
+						return st ~= nil and st.Key == GameState:GetAttribute("Raid")
+					end)()
+				-- (a window open - e.g. the "How It Works" card - goes on top: the big button steps aside)
+				local windowOpen = false
+				for _, c in ipairs(main:GetChildren()) do
+					if c:IsA("Frame") and c.Visible and c:FindFirstChild("HeadTop") then
+						windowOpen = true
+						break
+					end
+				end
+				atkHolder.Visible = close and band.Visible and not windowOpen
 				goHolder.Visible = not close
 			else
 				atkHolder.Visible = false

@@ -2315,6 +2315,15 @@ Config.RaidEvery = 30 * 60
 Config.RaidLength = 3 * 60
 Config.RaidWarn = 60
 Config.RaidRange = 70
+-- RAID HP: everyone who joins a raid (goes into its stage near the boss / presses GO / attacks) gets
+-- this much HP. The boss's strikes and slam take it away; at 0 you're defeated and out of that raid.
+-- If EVERY raider is defeated, the boss wins and nobody gets anything.
+Config.RaidPlayerHP = 100
+Config.RaidStrikeDamage = 20 -- one of its disaster strikes
+Config.RaidSlamDamage = 35 -- its ground slam
+-- no free eggs for tagging along: you need at least this share of the damage to earn the raid egg
+-- (lower in big groups: 0.5 / number of fighters, so an even team split still pays everyone)
+Config.RaidMinShare = 0.10
 Config.RaidBossScale = 1 -- the same size as the guardian at its nest
 Config.RaidPet = "Raid Titan" -- the raid-only pet (Config.Eggs.Raid, never sold)
 Config.RaidPetChance = 0.15 -- the top damage dealer's chance of getting it

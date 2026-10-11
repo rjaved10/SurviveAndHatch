@@ -535,6 +535,18 @@ RunService.Heartbeat:Connect(function()
 	if banner and banner.Visible then
 		below = banner.AbsolutePosition.Y - top + banner.AbsoluteSize.Y + 8
 	end
+	-- the HUD's raid bar (boss HP, GO!, your HP) sits at the top during a raid: stack under it
+	local hud = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("HUD4")
+	local raidBar = hud and hud:FindFirstChild("RaidBar", true)
+	if raidBar and raidBar:IsA("GuiObject") and raidBar.Visible then
+		local bottom = raidBar.AbsolutePosition.Y + raidBar.AbsoluteSize.Y
+		for _, c in ipairs(raidBar:GetChildren()) do
+			if c:IsA("GuiObject") and c.Visible then
+				bottom = math.max(bottom, c.AbsolutePosition.Y + c.AbsoluteSize.Y)
+			end
+		end
+		below = math.max(below, (bottom - top) / math.max(uiScale.Scale, 0.01) + 10)
+	end
 	local ann = gui:FindFirstChild("Announcement")
 	if ann then
 		local want = math.max(ANN_TOP, below)
@@ -8225,7 +8237,7 @@ end
 		Raid = {
 			"⚔️",
 			"A Raid Has Started!",
-			"A guardian is attacking the hub! Team up and hit <b>ATTACK</b> to beat it.\n"
+			"A giant guardian woke up in its stage! Press <b>GO</b> (or walk in) and hit <b>ATTACK</b>. You have <b>100 HP</b>: dodge its attacks! If everyone falls, nobody wins.\n"
 				.. "The best fighters win big rewards, and a rare <b>Raid Titan</b> pet.",
 		},
 	}
@@ -8245,11 +8257,7 @@ end
 		if openWindow ~= "How It Works" then
 			toggleWindow("How It Works")
 		end
-		-- out of the way: the top of the screen is busy with the announcements, and in a raid the boss bar,
-		-- GO! and the ATTACK button take the middle, so the raid card sits on the right
-		task.delay(0.25, function()
-			w.Frame.Position = key == "Raid" and UDim2.fromScale(0.73, 0.47) or UDim2.fromScale(0.5, 0.64)
-		end)
+		-- (in the middle of the screen, like every window: the raid bar now sits right at the top)
 		return true
 	end
 	local showing = nil

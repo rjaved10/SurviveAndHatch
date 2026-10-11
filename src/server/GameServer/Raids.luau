@@ -111,7 +111,14 @@ return function(Ctx)
 	end
 
 	-- the ground SLAM: a red ring fills in, then a shockwave throws everyone near it back
-	local function slam(pos, radius)
+	-- in the raid's own stage (not the safe zone, not the stage next door): only they can be attacked
+	local function inRaidStage(root, stage)
+		local z = root.Position.Z
+		return z < Config.SafeZoneZ and z <= stage.Z0 and z >= stage.Z1
+	end
+
+	local hurtRaider -- (set below: a raider loses raid HP)
+	local function slam(pos, radius, stage)
 		local ring = Instance.new("Part")
 		ring.Name = "Warning"
 		ring.Shape = Enum.PartType.Cylinder
@@ -149,18 +156,31 @@ return function(Ctx)
 		Ctx.FxEvent:FireAllClients("Shake", 0.8, 0.35, pos)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local r = rootOf(plr)
-			if r and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < radius then
+			if
+				r
+				and inRaidStage(r, stage) -- (the safe zone / other stages are safe from the raid)
+				and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < radius
+			then
 				Ctx.Hazards.knock(plr, pos, 75, 45)
+				if hurtRaider then
+					hurtRaider(plr, Config.RaidSlamDamage)
+				end
 			end
 		end
 	end
 
-	local function finish(won)
+	local function finish(won, wiped)
 		if not raid then
 			return
 		end
 		local r = raid
 		raid = nil
+		for plr in pairs(r.Reg or {}) do
+			if plr.Parent then
+				plr:SetAttribute("RaidHP", nil)
+				plr:SetAttribute("RaidHPMax", nil)
+			end
+		end
 		local home = Ctx.Guardians and Ctx.Guardians.Guardians and Ctx.Guardians.Guardians[r.Stage.Key]
 		if home and home.Model and home.Folder then
 			home.Model.Parent = home.Folder
@@ -180,15 +200,28 @@ return function(Ctx)
 			end
 			local egg = Config.Eggs[r.Stage.Egg]
 			local base = egg and egg.Price or 1000
+			local fighters = 0
+			for _, dmg in pairs(r.Dmg) do
+				if dmg > 0 then
+					fighters += 1
+				end
+			end
+			local minShare = math.min(Config.RaidMinShare or 0.1, 0.5 / math.max(fighters, 1))
 			for plr, dmg in pairs(r.Dmg) do
 				local d = Data[plr]
 				if d and plr.Parent and dmg > 0 then
 					local share = dmg / math.max(total, 1)
-					local cash = math.floor(base * (0.5 + share * 2.5)) -- solo kill = 3x the egg price
+					local fought = share >= minShare
+					-- solo kill = 3x the egg price; a few taps only earn your exact share (no free base pay)
+					local cash = math.floor(base * (fought and (0.5 + share * 2.5) or share * 3))
 					d.Coins += cash
 					local key = r.Stage.Egg .. "|Storm"
-					local eggs = plr == top and 2 or 1
-					d.EggInv[key] = (d.EggInv[key] or 0) + eggs
+					-- the egg is for real fighters: a few taps on someone else's kill only earns your cash share
+					local earned = plr == top or share >= minShare
+					local eggs = plr == top and 2 or earned and 1 or 0
+					if eggs > 0 then
+						d.EggInv[key] = (d.EggInv[key] or 0) + eggs
+					end
 					-- the raid-only pet: a chance for the top damage dealer
 					local def = plr == top and Config.GetPetDef(Config.RaidPet)
 					if def and rng:NextNumber() < Config.RaidPetChance then
@@ -206,28 +239,46 @@ return function(Ctx)
 						tellAll("👑 " .. plr.DisplayName .. " got the raid-only " .. def.Name .. "!", "legendary")
 					end
 					Ctx.sync(plr)
-					Ctx.notify(
-						plr,
-						"⚔️ "
-							.. name
-							.. " defeated! You did "
-							.. math.floor(share * 100 + 0.5)
-							.. "%: +$"
-							.. Ctx.Format(cash)
-							.. " and "
-							.. eggs
-							.. " ⚡ Storm "
-							.. (egg and egg.DisplayName or "Egg")
-							.. (eggs > 1 and "s" or "")
-							.. (plr == top and " (TOP DAMAGE!)" or ""),
-						"legendary"
-					)
+					if eggs > 0 then
+						Ctx.notify(
+							plr,
+							"⚔️ "
+								.. name
+								.. " defeated! You did "
+								.. math.floor(share * 100 + 0.5)
+								.. "%: +$"
+								.. Ctx.Format(cash)
+								.. " and "
+								.. eggs
+								.. " ⚡ Storm "
+								.. (egg and egg.DisplayName or "Egg")
+								.. (eggs > 1 and "s" or "")
+								.. (plr == top and " (TOP DAMAGE!)" or ""),
+							"legendary"
+						)
+					else
+						Ctx.notify(
+							plr,
+							"⚔️ "
+								.. name
+								.. " defeated! You did "
+								.. math.floor(share * 100 + 0.5)
+								.. "%: +$"
+								.. Ctx.Format(cash)
+								.. ". Do at least "
+								.. math.ceil(minShare * 100)
+								.. "% of the damage to earn the ⚡ Storm egg!",
+							"info"
+						)
+					end
 				end
 			end
 			tellAll("⚔️ " .. name .. " was defeated by the server! 🎉", "legendary")
 			for _, plr in ipairs(Players:GetPlayers()) do
 				Ctx.FxEvent:FireClient(plr, "Sound", "Victory")
 			end
+		elseif wiped then
+			tellAll("☠️ Every raider was defeated! " .. name .. " wins - no rewards this time.", "warn")
 		else
 			tellAll("💨 " .. name .. " escaped! Hit it harder next time.", "warn")
 		end
@@ -240,6 +291,68 @@ return function(Ctx)
 				end
 			end
 			game:GetService("Debris"):AddItem(boss, 0.9)
+		end
+	end
+
+	-- ---------------- RAID HP ----------------
+	-- joining the raid (in its stage near the boss, GO, or attacking) gives you raid HP
+	local function register(plr)
+		local r = raid
+		if not r or r.Reg[plr] or r.Dead[plr] then
+			return
+		end
+		r.Reg[plr] = true
+		r.PHP[plr] = Config.RaidPlayerHP
+		plr:SetAttribute("RaidHPMax", Config.RaidPlayerHP)
+		plr:SetAttribute("RaidHP", Config.RaidPlayerHP)
+	end
+	-- every raider still in the server is defeated: the boss wins, nobody gets anything
+	local function checkWipe()
+		local r = raid
+		if not r then
+			return
+		end
+		local any, alive = false, false
+		for plr in pairs(r.Reg) do
+			if plr.Parent then
+				any = true
+				if not r.Dead[plr] then
+					alive = true
+				end
+			end
+		end
+		if any and not alive then
+			finish(false, true)
+		end
+	end
+	hurtRaider = function(plr, amount)
+		local r = raid
+		if not r or not r.Reg[plr] or r.Dead[plr] or plr:GetAttribute("God") then
+			return -- (admin God Mode: raids can't hurt you either)
+		end
+		local hp = math.max(0, (r.PHP[plr] or Config.RaidPlayerHP) - amount)
+		r.PHP[plr] = hp
+		plr:SetAttribute("RaidHP", hp)
+		if hp > 0 then
+			return
+		end
+		-- DEFEATED: you go down, then you're carried back to the hub - out of this raid
+		r.Dead[plr] = true
+		Ctx.FxEvent:FireClient(plr, "Ragdoll", Vector3.new(0, 40, 30), 2.5)
+		Ctx.FxEvent:FireClient(plr, "Sound", "Death")
+		Ctx.notify(plr, "☠️ You were defeated! You're out of this raid.", "warn")
+		task.delay(2.6, function()
+			if plr.Parent and plr.Character and Ctx.spawnCFrame then
+				plr.Character:PivotTo(Ctx.spawnCFrame(plr))
+			end
+		end)
+		checkWipe()
+	end
+	-- the boss's disaster strikes (Hazards) cost raid HP too
+	Ctx.onAnyHit = function(plr, _kind, _pos, stage)
+		local r = raid
+		if r and stage and stage.Key == r.Stage.Key and r.Reg[plr] then
+			hurtRaider(plr, Config.RaidStrikeDamage)
 		end
 	end
 
@@ -278,6 +391,9 @@ return function(Ctx)
 			HP = hp,
 			Max = hp,
 			Dmg = {},
+			Reg = {}, -- [plr] = true: joined this raid (has raid HP)
+			PHP = {}, -- [plr] = raid HP left
+			Dead = {}, -- [plr] = true: defeated, out of this raid
 			Ends = now() + Config.RaidLength,
 			Last = {},
 			NextStrike = os.clock() + 3,
@@ -577,8 +693,10 @@ return function(Ctx)
 			local root = rootOf(plr)
 			if root then
 				local d = (root.Position - r.Pos).Magnitude
-				if d < Config.RaidRange * 1.6 then
+				-- a raider = out in the stage near the boss (never someone standing in the safe zone)
+				if d < Config.RaidRange * 1.6 and inRaidStage(root, r.Stage) and not r.Dead[plr] then
 					table.insert(raiders, plr)
+					register(plr)
 				end
 				if d < nd then
 					near, nd = root, d
@@ -617,13 +735,28 @@ return function(Ctx)
 				* CFrame.Angles(0, yawX, 0)
 				* CFrame.Angles(pitch, 0, roll)
 		)
+		-- its moves (dips, tilts, slams) must never push it through the floor: lift it back up
+		do
+			local cf, size = r.Boss:GetBoundingBox()
+			local bottom = cf.Position.Y - size.Y / 2
+			if bottom < r.Pos.Y then
+				r.Boss:PivotTo(r.Boss:GetPivot() + Vector3.new(0, r.Pos.Y - bottom, 0))
+			end
+		end
 		if #raiders > 0 and t >= r.NextStrike then
 			-- its disaster, aimed where someone is running
 			r.NextStrike = t + math.max(0.45, 1.3 - #raiders * 0.1)
 			local victim = raiders[rng:NextInteger(1, #raiders)]
 			local root = rootOf(victim)
-			local kind = r.Stage.Disasters[1]
-			kind = (kind == "Sandstorm" or kind == "BlackHole" or kind == "Boulder") and "Meteor" or kind
+			-- the stage's own disaster (Meadow: boulders, Desert: tornadoes...); area-wide ones
+			-- (sandstorm, black hole) can't be aimed, so it uses the stage's next one
+			local kind = "Meteor"
+			for _, k in ipairs(r.Stage.Disasters) do
+				if k ~= "Sandstorm" and k ~= "BlackHole" and Ctx.Hazards.Kinds[k] then
+					kind = k
+					break
+				end
+			end
 			local fn = Ctx.Hazards.Kinds[kind] or Ctx.Hazards.Kinds.Meteor
 			if root and fn then
 				if not r.Anim then
@@ -631,14 +764,15 @@ return function(Ctx)
 				end
 				local tgt = root.Position * Vector3.new(1, 0, 1)
 					+ root.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 0.9
-				task.delay(0.35, fn, r.Stage, tgt) -- it lands as the boss attacks
+				-- (the victim too: a raid tornado hunts THEM instead of wandering off)
+				task.delay(0.35, fn, r.Stage, tgt, nil, victim) -- it lands as the boss attacks
 			end
 		end
 		if #raiders > 0 and t >= r.NextSlam then
 			r.NextSlam = t + 8
 			r.Anim = { Kind = "Slam", T0 = t, Dur = DUR.Slam } -- (the crash lands as the ring fills)
 			r.NextStrike = t + 2.4
-			task.spawn(slam, r.Pos, r.SlamR)
+			task.spawn(slam, r.Pos, r.SlamR, r.Stage)
 		end
 		if t >= r.NextRoar and not r.Anim then
 			r.NextRoar = t + rng:NextNumber(5, 8)
@@ -655,9 +789,13 @@ return function(Ctx)
 		if not r or not root or r.HP <= 0 or workspace:GetAttribute("Resetting") then
 			return nil
 		end
-		if (root.Position - r.Pos).Magnitude > Config.RaidRange then
-			return nil
+		if (root.Position - r.Pos).Magnitude > Config.RaidRange or not inRaidStage(root, r.Stage) then
+			return nil -- (you fight it from inside its stage)
 		end
+		if r.Dead[plr] then
+			return nil -- (defeated: out of this raid)
+		end
+		register(plr)
 		local t = os.clock()
 		if r.Last[plr] and t - r.Last[plr] < 0.22 then
 			return nil
@@ -695,11 +833,20 @@ return function(Ctx)
 		if workspace:GetAttribute("Resetting") then
 			return -- (not through the night wall)
 		end
+		if r.Dead[plr] then
+			Ctx.notify(plr, "You were defeated in this raid - wait for the next one!", "warn")
+			return
+		end
+		register(plr)
 		plr.Character:PivotTo(CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, 40)) * CFrame.Angles(0, 0, 0))
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
 		if raid then
 			raid.Last[plr] = nil
+			if raid.Reg[plr] then
+				raid.Reg[plr], raid.PHP[plr], raid.Dead[plr] = nil, nil, nil
+				checkWipe()
+			end
 		end
 	end)
 
@@ -737,11 +884,29 @@ return function(Ctx)
 	function API.isLive()
 		return raid ~= nil
 	end
+	-- a raid never overlaps a night: if it would still be on when the eggs reset, it starts right
+	-- after that night instead (nights come every DayLength + ResetLength seconds)
+	local function clearOfNight(at)
+		local nightAt = GameState:GetAttribute("DayEnds")
+		if type(nightAt) ~= "number" then
+			return at
+		end
+		local cycle = Config.DayLength + Config.ResetLength
+		while nightAt + Config.ResetLength < at do
+			nightAt += cycle
+		end
+		if at < nightAt + Config.ResetLength and at + Config.RaidLength + 5 > nightAt then
+			return nightAt + Config.ResetLength + 3
+		end
+		return at
+	end
+	API.clearOfNight = clearOfNight
+
 	task.spawn(function()
 		task.wait(5)
 		while true do
 			local key = Config.Stages[rng:NextInteger(1, #Config.Stages)].Key
-			local at = now() + Config.RaidEvery
+			local at = clearOfNight(now() + Config.RaidEvery)
 			GameState:SetAttribute("RaidNext", key)
 			GameState:SetAttribute("RaidAt", at)
 			local woke = waitUntil(at - Config.RaidWarn)
@@ -758,6 +923,13 @@ return function(Ctx)
 			end
 			if pending then
 				key, pending = pending, nil
+			elseif not woke then
+				-- last check (nights pause the countdown, so the start can drift): still clear of the night?
+				local later = clearOfNight(now())
+				if later > now() + 1 then
+					GameState:SetAttribute("RaidAt", later)
+					waitUntil(later)
+				end
 			end
 			GameState:SetAttribute("RaidNext", nil)
 			GameState:SetAttribute("RaidAt", nil)

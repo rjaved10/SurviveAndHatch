@@ -1359,6 +1359,15 @@ local function updateMusic()
 		SoundFX.Music("ChaseMusic", 0.4)
 		return
 	end
+	-- in a raid (you joined it and you're still standing): battle music
+	if (player:GetAttribute("RaidHP") or 0) > 0 then
+		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if r and r.Position.Z < Config.SafeZoneZ then
+			SoundFX.Music("ChaseMusic", 0.4) -- (the same music as a chase)
+			wasInStage = true
+			return
+		end
+	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if root and root.Position.Z < Config.SafeZoneZ then
 		-- the stage you're in plays its own track (falls back to the general stage music)

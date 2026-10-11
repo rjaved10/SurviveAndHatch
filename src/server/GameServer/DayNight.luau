@@ -38,6 +38,13 @@ return function(Ctx)
 		glow.CanCollide = false
 		glow.Size = Vector3.new(HW * 2 + 4, 40, 0.6)
 		glow.Parent = m
+		-- the hub side's text sits on its own see-through panel IN FRONT of the forecast board's
+		-- pillars (they stand at the safe line, just in front of the wall, and used to cover the words)
+		local front = glow:Clone()
+		front.Name = "TextPanel"
+		front.Transparency = 1
+		front.CFrame = CFrame.new(0, 20, Config.SafeZoneZ + 3)
+		front.Parent = m
 		local labels = {}
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 			local sg = Instance.new("SurfaceGui")
@@ -46,7 +53,7 @@ return function(Ctx)
 			sg.PixelsPerStud = 12
 			sg.LightInfluence = 0
 			sg.AlwaysOnTop = false
-			sg.Parent = glow
+			sg.Parent = face == Enum.NormalId.Back and front or glow -- (Back = the hub side, +Z)
 			local l = Instance.new("TextLabel")
 			-- (low on the wall, under the forecast board that hangs in front of its top half: 4..19 studs up)
 			l.Size = UDim2.fromScale(0.9, 0.36)

@@ -123,6 +123,9 @@ return function(Ctx)
 		end
 		if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
 			lastHit[plr] = os.clock()
+			if Ctx.onAnyHit then
+				Ctx.onAnyHit(plr, kind, pos, stage) -- (raids: a hit costs raid HP)
+			end
 			local handled = Ctx.onHit and Ctx.onHit(plr, kind, pos, stage)
 			if not handled then
 				API.knock(plr, pos, 45, 35)
@@ -481,8 +484,14 @@ return function(Ctx)
 		end
 		return m, rings, placeIt
 	end
-	function H.Tornado(stage, target, chasePlr)
-		local pos = target and (target + Vector3.new(rng:NextNumber(-25, 25), 0, -rng:NextNumber(30, 45)))
+	-- huntPlr (raids): it appears near them and follows them for a few seconds, slow enough to outrun
+	function H.Tornado(stage, target, chasePlr, huntPlr)
+		local pos = target
+				and (huntPlr and (target + Vector3.new(rng:NextNumber(-14, 14), 0, -rng:NextNumber(14, 22))) or (target + Vector3.new(
+					rng:NextNumber(-25, 25),
+					0,
+					-rng:NextNumber(30, 45)
+				)))
 			or randomPoint(stage)
 		pos = Vector3.new(
 			math.clamp(pos.X, -HW + 8, HW - 8),
@@ -493,8 +502,8 @@ return function(Ctx)
 		task.wait(1.6)
 		local m, rings, placeIt = makeTornado(pos, stage)
 		stageSound(stage, "Tornado")
-		local life = chasePlr and 9 or rng:NextNumber(10, 16)
-		local speed = chasePlr and (stage.ChaseSpeed * 0.95) or 12
+		local life = chasePlr and 9 or huntPlr and 5 or rng:NextNumber(10, 16)
+		local speed = chasePlr and (stage.ChaseSpeed * 0.95) or huntPlr and 16 or 12
 		local goal = randomPoint(stage)
 		local t0 = os.clock()
 		local spin = 0
@@ -504,6 +513,12 @@ return function(Ctx)
 				local r = rootOf(chasePlr)
 				if not r or r.Position.Z > Config.SafeZoneZ or not (Ctx.isChased and Ctx.isChased(chasePlr)) then
 					break
+				end
+				goal = Vector3.new(r.Position.X, 0, r.Position.Z)
+			elseif huntPlr then
+				local r = rootOf(huntPlr)
+				if not r or r.Position.Z > Config.SafeZoneZ then
+					break -- (they made it out: it fizzles)
 				end
 				goal = Vector3.new(r.Position.X, 0, r.Position.Z)
 			elseif (goal - pos).Magnitude < 4 then

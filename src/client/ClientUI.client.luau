@@ -2261,10 +2261,7 @@ end)();
 			elseif owns(t) then
 				c.Btn.SetText("Equip")
 				c.Btn.SetColor(BLUE)
-			elseif t.Streak then
-				c.Btn.SetText("Best streak " .. t.Streak)
-				c.Btn.SetColor(Color3.fromRGB(110, 115, 135))
-			else
+			else -- (streak trails too: a best streak unlocks them free, otherwise they cost cash like the rest)
 				c.Btn.SetText("$" .. F(t.Cost or 0))
 				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))
 			end
@@ -2646,12 +2643,17 @@ end
 		Text = "Sell",
 		Parent = bar,
 	})
+	local selling = false -- (a double click doesn't send the sale twice)
 	local function doSell()
+		if selling then
+			return
+		end
+		selling = true
 		local list
 		if mode == "Pets" then
 			list = {}
 			for _, it in ipairs(w.Items) do
-				if selected[it.Key] then
+				if selected[it.Key] and not it.Locked then
 					table.insert(list, it.Id)
 				end
 			end
@@ -2668,11 +2670,16 @@ end
 			toast(msg, ok and "coins" or "warn")
 		end
 		table.clear(selected)
+		selling = false
+		refresh()
 	end
 	sellBtn.Face.Activated:Connect(function()
+		if selling then
+			return
+		end
 		local total, rare = 0, nil
 		for _, it in ipairs(w.Items or {}) do
-			if selected[it.Key] then
+			if selected[it.Key] and not it.Locked then
 				total += it.Price
 				if it.Rarity and Config.RarityOrder[it.Rarity] >= 3 then
 					rare = rare or it.Rarity
@@ -3112,6 +3119,8 @@ end)();
 		ZIndex = 4,
 		Parent = chamber,
 	})
+	local chamberHome = chamber.Position -- (where the shake always settles back to)
+	local fusing = false
 	local flash = new("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = WHITE,
@@ -3128,6 +3137,9 @@ end)();
 		Text = "FUSE",
 		Parent = w.Body,
 		OnClick = function()
+			if fusing then
+				return -- (a double click doesn't fuse twice or leave the chamber shaken off-centre)
+			end
 			local ids = {}
 			for i = 1, 3 do
 				if picks[i] then
@@ -3138,8 +3150,9 @@ end)();
 				toast("Add 3 of the same pet first!", "info")
 				return
 			end
+			fusing = true
 			-- the chamber shakes, then a white flash
-			local home = chamber.Position
+			local home = chamberHome
 			for k = 1, 8 do
 				chamber.Position = home + UDim2.fromOffset(math.random(-5, 5), math.random(-4, 4))
 				task.wait(0.03)
@@ -3154,6 +3167,7 @@ end)();
 			elseif msg then
 				toast(msg, "warn")
 			end
+			fusing = false
 			refresh()
 		end,
 	})
@@ -3232,6 +3246,9 @@ end)();
 		local first, n = nil, 0
 		for i = 1, 3 do
 			local p = picks[i] and petById(picks[i])
+			if p and data.Locked and data.Locked[tostring(p.Id)] then
+				p = nil -- locked since it was picked: locked pets can't be fused
+			end
 			if not p then
 				picks[i] = nil
 			end

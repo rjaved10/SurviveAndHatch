@@ -6512,7 +6512,7 @@ end)();
 				local egg = Config.Eggs[e.EggKey]
 				table.insert(
 					names,
-					(e.SizeKey ~= "Small" and (string.upper(e.SizeKey) .. " ") or "")
+					(e.SizeKey ~= "Small" and e.SizeKey ~= e.EggKey and (string.upper(e.SizeKey) .. " ") or "") -- (not "SECRET Secret Egg")
 						.. (egg and egg.DisplayName or e.EggKey)
 				)
 			end
@@ -6938,7 +6938,7 @@ local panelApi = {}
 				label({
 					Size = UDim2.new(1, -200, 0, 26),
 					Position = UDim2.fromOffset(78, 8),
-					Text = (e.Size ~= "Small" and (string.upper(e.Size) .. " ") or "")
+					Text = (e.Size ~= "Small" and e.Size ~= e.Egg and (string.upper(e.Size) .. " ") or "")
 						.. (egg and egg.DisplayName or "Egg"),
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextColor3 = egg and egg.Spots or WHITE,

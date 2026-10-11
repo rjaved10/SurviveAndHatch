@@ -1408,119 +1408,127 @@ return function(Ctx)
 		local cfg = STORM[stage.Key] or STORM.Meadow
 		workspace:SetAttribute("Storm_" .. stage.Key, true)
 		task.spawn(function()
-			-- (the carrier already gets the big RUN!! banner; this is for everyone else in the stage)
-			for _, plr in ipairs(API.playersInStage(stage, 40)) do
-				if not carrying(plr) then
-					Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
-				end
-			end
-			-- later stages hit a bit harder, up to stage 7 (after that the stage's own disaster is the step up)
-			local mult = 1 + 0.06 * math.min(stage.Index - 1, 6)
-			local key = stage.Key
-			local now0 = os.clock()
-			local nextAmb, nextExtra, nextGust = now0, now0 + (cfg.ExtraEvery or 0) * 0.4, now0 + 2
-			local nextAim = {}
-			local calm = 0
-			while true do
-				local dt = task.wait(0.05)
-				local now = os.clock()
-				-- move every carrier's wave; it catches whoever it reaches
-				local waves = {}
-				local hunted = chased(stage)
-				for plr, f in pairs(frontOf) do
-					if f.Stage == key and not table.find(hunted, plr) then
-						frontOf[plr] = nil -- home safe / dropped it / caught
+			-- (an error must not leave this stage "storming" forever: it could never storm again)
+			local okStorm, errStorm = pcall(function()
+				-- (the carrier already gets the big RUN!! banner; this is for everyone else in the stage)
+				for _, plr in ipairs(API.playersInStage(stage, 40)) do
+					if not carrying(plr) then
+						Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
 					end
 				end
-				for _, plr in ipairs(hunted) do
-					local r = rootOf(plr)
-					if r then
-						local f = frontOf[plr]
-						if not f or f.Stage ~= key then
-							-- it bursts out of the nest you just robbed
-							-- (same head start as after a summon: ~0.6 s of the wave's pace)
-							local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
-							f = { Z = r.Position.Z - head, T0 = now + WAVE_REACT, Stage = key }
-							frontOf[plr] = f
-							burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
-						end
-						if plr:GetAttribute("SummonFrozen") then
-							-- you're frozen watching the summon: the wave waits at the nest, a short
-							-- head start behind you, and starts rolling when you're free to run
-							-- head start: ~0.6 s of the wave's pace (16 studs in Meadow, much more in fast stages)
-							local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
-							f.Z = math.min(f.Z, r.Position.Z - head)
-							f.T0 = now + WAVE_REACT
-						else
-							local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
-							-- 92% of the chase pace: room to sidestep strikes at the recommended speed
-							local speed = Config.ChaseWalk(stage, carry) * 0.92 * math.clamp((now - f.T0) / 0.6, 0, 1)
-							-- the wave never rolls PAST you: it stops at you (and catches you once it can)
-							f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
-							if f.Z >= r.Position.Z - 2 then
-								hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)
-							end
-							table.insert(waves, f)
+				-- later stages hit a bit harder, up to stage 7 (after that the stage's own disaster is the step up)
+				local mult = 1 + 0.06 * math.min(stage.Index - 1, 6)
+				local key = stage.Key
+				local now0 = os.clock()
+				local nextAmb, nextExtra, nextGust = now0, now0 + (cfg.ExtraEvery or 0) * 0.4, now0 + 2
+				local nextAim = {}
+				local calm = 0
+				while true do
+					local dt = task.wait(0.05)
+					local now = os.clock()
+					-- move every carrier's wave; it catches whoever it reaches
+					local waves = {}
+					local hunted = chased(stage)
+					for plr, f in pairs(frontOf) do
+						if f.Stage == key and not table.find(hunted, plr) then
+							frontOf[plr] = nil -- home safe / dropped it / caught
 						end
 					end
-				end
-				if API.stormActive(stage) then
-					calm = 0
-				else
-					calm += dt
-					if calm > 1.5 then
-						break
-					end
-				end
-				if now >= nextAmb then
-					local kind = cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]
-					if #waves > 0 then
-						-- strikes pile up along the wave (just behind and around its front)
-						nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
-						local f = waves[rng:NextInteger(1, #waves)]
-						local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
-						task.spawn(H[kind], stage, Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, z))
-					else
-						-- (a forecast with nobody carrying: the whole stage)
-						nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
-						task.spawn(H[kind], stage)
-					end
-				end
-				if cfg.Extra and now >= nextExtra then
-					nextExtra = now + cfg.ExtraEvery
-					task.spawn(H[cfg.Extra], stage)
-				end
-				if cfg.Gust and now >= nextGust then
-					nextGust = now + cfg.Gust
-					task.spawn(H.Sandstorm, stage)
-				end
-				if cfg.Aim then
 					for _, plr in ipairs(hunted) do
 						local r = rootOf(plr)
-						local f = frontOf[plr]
-						-- aimed strikes only while the wave is close behind you (it's hunting you)
-						if
-							r
-							and carrying(plr)
-							and not plr:GetAttribute("SummonFrozen")
-							and (not f or r.Position.Z - f.Z < 70)
-						then
-							if not nextAim[plr] then
-								nextAim[plr] = now + 1 -- a moment to start running
-							elseif now >= nextAim[plr] then
-								nextAim[plr] = now + cfg.AimEvery / mult
-								local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-								local t = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)
-								t = Vector3.new(
-									math.clamp(t.X, -HW + 3, HW - 3),
-									0,
-									math.min(t.Z, Config.SafeZoneZ - 4)
-								)
-								task.spawn(H[cfg.Aim], stage, t)
+						if r then
+							local f = frontOf[plr]
+							if not f or f.Stage ~= key then
+								-- it bursts out of the nest you just robbed
+								-- (same head start as after a summon: ~0.6 s of the wave's pace)
+								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
+								f = { Z = r.Position.Z - head, T0 = now + WAVE_REACT, Stage = key }
+								frontOf[plr] = f
+								burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
+							end
+							if plr:GetAttribute("SummonFrozen") then
+								-- you're frozen watching the summon: the wave waits at the nest, a short
+								-- head start behind you, and starts rolling when you're free to run
+								-- head start: ~0.6 s of the wave's pace (16 studs in Meadow, much more in fast stages)
+								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
+								f.Z = math.min(f.Z, r.Position.Z - head)
+								f.T0 = now + WAVE_REACT
+							else
+								local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
+								-- 92% of the chase pace: room to sidestep strikes at the recommended speed
+								local speed = Config.ChaseWalk(stage, carry)
+									* 0.92
+									* math.clamp((now - f.T0) / 0.6, 0, 1)
+								-- the wave never rolls PAST you: it stops at you (and catches you once it can)
+								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
+								if f.Z >= r.Position.Z - 2 then
+									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), cfg.Aim or "Meteor", stage)
+								end
+								table.insert(waves, f)
+							end
+						end
+					end
+					if API.stormActive(stage) then
+						calm = 0
+					else
+						calm += dt
+						if calm > 1.5 then
+							break
+						end
+					end
+					if now >= nextAmb then
+						local kind = cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]
+						if #waves > 0 then
+							-- strikes pile up along the wave (just behind and around its front)
+							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
+							local f = waves[rng:NextInteger(1, #waves)]
+							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
+							task.spawn(H[kind], stage, Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, z))
+						else
+							-- (a forecast with nobody carrying: the whole stage)
+							nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
+							task.spawn(H[kind], stage)
+						end
+					end
+					if cfg.Extra and now >= nextExtra then
+						nextExtra = now + cfg.ExtraEvery
+						task.spawn(H[cfg.Extra], stage)
+					end
+					if cfg.Gust and now >= nextGust then
+						nextGust = now + cfg.Gust
+						task.spawn(H.Sandstorm, stage)
+					end
+					if cfg.Aim then
+						for _, plr in ipairs(hunted) do
+							local r = rootOf(plr)
+							local f = frontOf[plr]
+							-- aimed strikes only while the wave is close behind you (it's hunting you)
+							if
+								r
+								and carrying(plr)
+								and not plr:GetAttribute("SummonFrozen")
+								and (not f or r.Position.Z - f.Z < 70)
+							then
+								if not nextAim[plr] then
+									nextAim[plr] = now + 1 -- a moment to start running
+								elseif now >= nextAim[plr] then
+									nextAim[plr] = now + cfg.AimEvery / mult
+									local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+									local t = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)
+									t = Vector3.new(
+										math.clamp(t.X, -HW + 3, HW - 3),
+										0,
+										math.min(t.Z, Config.SafeZoneZ - 4)
+									)
+									task.spawn(H[cfg.Aim], stage, t)
+								end
 							end
 						end
 					end
 				end
+			end)
+			if not okStorm then
+				warn("[Hazards] storm " .. stage.Key .. ": " .. tostring(errStorm))
 			end
 			storming[stage.Key] = nil
 			workspace:SetAttribute("Storm_" .. stage.Key, nil)

@@ -2204,6 +2204,7 @@ do
 			if d then
 				d.Tutorial = 0
 				d.TreadUnlocked = false
+				d.TutBank = false -- (so the restarted tutorial's first egg is quick and pays the $100 again)
 				sync(plr)
 				n += 1
 			end

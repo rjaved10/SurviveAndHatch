@@ -187,6 +187,30 @@ return function(Ctx)
 		showEgg(nest)
 	end
 
+	-- the first stage never stays empty: new players (and the tutorial's "steal an egg in the Meadow")
+	-- always have one to take. If every Meadow nest is empty, one gets a new egg (others wait for night).
+	task.spawn(function()
+		while true do
+			task.wait(10)
+			if not workspace:GetAttribute("Resetting") then
+				local first = Config.Stages[1]
+				local any, spare = false, nil
+				for _, nest in ipairs(Nests) do
+					if nest.Stage == first or nest.Stage.Key == first.Key then
+						if not nest.Taken and nest.EggKey then
+							any = true
+						elseif nest.Taken and not nest.TakenBy then
+							spare = spare or nest -- (its egg was banked: nobody is carrying it)
+						end
+					end
+				end
+				if not any and spare then
+					API.fill(spare)
+				end
+			end
+		end
+	end)
+
 	function API.refillAll()
 		for _, nest in ipairs(Nests) do
 			if nest.Taken and nest.TakenBy and Ctx.isCarrying and Ctx.isCarrying(nest.TakenBy, nest) then

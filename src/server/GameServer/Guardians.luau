@@ -993,114 +993,137 @@ return function(Ctx)
 		local my = {}
 		g.Token = my
 		task.spawn(function()
-			local base = G_FLOAT[g.Key] or 0
-			local released = false
-			local riseEnd = dn.Hop + dn.Rise
-			FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
-			FxEvent:FireAllClients("Sound", "Rumble")
-			-- WAKING UP (only when it was asleep):
-			--  1) stirs in its sleep (a shiver that gets stronger)
-			--  2) NOTICES you: eyes open while still low to the ground, it turns to look right at you, a "!" pops
-			--     up over its face (everyone sees it) and it glares for a moment
-			--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
-			local fromFace = g.Face or face
-			local STIR, NOTICE = 0.5, 0.9
-			local lowSy, lowSxz = 1, 1 -- (it stays standing: just the eyes pop + the alert)
-			local noticed = false
-			while (os.clock() - t0) * SPEED < wake and g.Token == my do
-				local t = (os.clock() - t0) * SPEED
-				if t < STIR then
-					local k = t / STIR
-					local lift0, sy0, sxz0 = sleepStyle(g, os.clock())
-					local shiver = CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.05 * k)
-					place(g, g.Home, fromFace, lift0, sy0 + k * 0.06, sxz0, shiver)
-				elseif t < STIR + NOTICE then
-					if not noticed then
-						noticed = true
-						poof(g)
-						showFace(g, true, true)
-						FxEvent:FireAllClients("Sound", "Alert") -- "!": the eyes pop and it SEES you
-						-- the "!" sits right on top of its head (measured from the real model, any size)
-						local bcf, bext = g.Model:GetBoundingBox()
-						local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y
-						FxEvent:FireAllClients("GuardianBang", g.Root, top, 1.6, bext.Y)
+			local okS, errS = pcall(function()
+				local base = G_FLOAT[g.Key] or 0
+				local released = false
+				local riseEnd = dn.Hop + dn.Rise
+				FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
+				FxEvent:FireAllClients("Sound", "Rumble")
+				-- WAKING UP (only when it was asleep):
+				--  1) stirs in its sleep (a shiver that gets stronger)
+				--  2) NOTICES you: eyes open while still low to the ground, it turns to look right at you, a "!" pops
+				--     up over its face (everyone sees it) and it glares for a moment
+				--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
+				local fromFace = g.Face or face
+				local STIR, NOTICE = 0.5, 0.9
+				local lowSy, lowSxz = 1, 1 -- (it stays standing: just the eyes pop + the alert)
+				local noticed = false
+				while (os.clock() - t0) * SPEED < wake and g.Token == my do
+					local t = (os.clock() - t0) * SPEED
+					if t < STIR then
+						local k = t / STIR
+						local lift0, sy0, sxz0 = sleepStyle(g, os.clock())
+						local shiver = CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.05 * k)
+						place(g, g.Home, fromFace, lift0, sy0 + k * 0.06, sxz0, shiver)
+					elseif t < STIR + NOTICE then
+						if not noticed then
+							noticed = true
+							poof(g)
+							showFace(g, true, true)
+							FxEvent:FireAllClients("Sound", "Alert") -- "!": the eyes pop and it SEES you
+							-- the "!" sits right on top of its head (measured from the real model, any size)
+							local bcf, bext = g.Model:GetBoundingBox()
+							local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y
+							FxEvent:FireAllClients("GuardianBang", g.Root, top, 1.6, bext.Y)
+						end
+						-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
+						local pt = t - STIR
+						g.PopK = 1 + 0.45 * (1 - math.exp(-pt * 9)) + 0.35 * math.exp(-pt * 4) * math.sin(pt * 22)
+						local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round
+						local f2 = fromFace:Lerp(face, k)
+						f2 = f2.Magnitude > 0.01 and f2.Unit or face
+						local bob = math.abs(math.sin((t - STIR) * 9)) * 0.25 * (1 - k)
+						place(g, g.Home, f2, (G_FLOAT[g.Key] or 0) + bob, lowSy, lowSxz, CFrame.identity)
+					else
+						if g.Notice then
+							showFace(g, true) -- getting up: the shock turns to anger
+						end
+						local k = (t - STIR - NOTICE) / (wake - STIR - NOTICE)
+						local e = 1 - (1 - k) ^ 3
+						local over = math.sin(k * math.pi) * 0.08
+						place(
+							g,
+							g.Home,
+							face,
+							(G_FLOAT[g.Key] or 0) + math.sin(k * math.pi) * 1.2,
+							lowSy + (1 - lowSy) * e + over,
+							lowSxz + (1 - lowSxz) * e,
+							CFrame.identity
+						)
 					end
-					-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
-					local pt = t - STIR
-					g.PopK = 1 + 0.45 * (1 - math.exp(-pt * 9)) + 0.35 * math.exp(-pt * 4) * math.sin(pt * 22)
-					local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round
-					local f2 = fromFace:Lerp(face, k)
-					f2 = f2.Magnitude > 0.01 and f2.Unit or face
-					local bob = math.abs(math.sin((t - STIR) * 9)) * 0.25 * (1 - k)
-					place(g, g.Home, f2, (G_FLOAT[g.Key] or 0) + bob, lowSy, lowSxz, CFrame.identity)
-				else
-					if g.Notice then
-						showFace(g, true) -- getting up: the shock turns to anger
+					task.wait()
+				end
+				-- (a server hitch can skip the "gets up" frames: make sure the angry face is the one showing)
+				if g.Token == my and g.Notice then
+					showFace(g, true)
+				end
+				fromFace = face
+				g.Fx.Magic.Enabled = true
+				while (os.clock() - t0) * SPEED < wake + SUMMON_TIME and g.Token == my do
+					local t = (os.clock() - t0) * SPEED - wake
+					-- it turns to look right at you in the first moments after waking
+					local turnK = math.clamp(t / 0.3, 0, 1)
+					local lookF = fromFace:Lerp(face, turnK)
+					lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
+					local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
+					local motion = MOTION[g.Key]
+					if motion then -- this creature's own summon (lift grows with the creature's size)
+						lift, sy, sxz, rot = motion(t)
+						lift *= math.max(1, (g.Height or 18) / 20)
+					elseif t < dn.Hop then -- (the golem's dance) jumps up in surprise
+						lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
+					elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
+						local k = (t - dn.Hop) / dn.Rise
+						lift = k * dn.Height + math.sin(t * 24) * dn.Jitter
+						rot = CFrame.Angles(
+							math.sin(t * dn.WobbleSpeed) * dn.Wobble,
+							k * k * math.pi * 2 * dn.Spins,
+							math.cos(t * dn.WobbleSpeed) * dn.Wobble
+						)
+						sy, sxz = 1 + k * dn.Stretch, 1 - k * dn.Stretch * 0.4
+					elseif t < RELEASE_AT then -- drops and winds up
+						local k = (t - riseEnd) / (RELEASE_AT - riseEnd)
+						lift = dn.Height * (1 - k * k)
+						sy, sxz =
+							1 + dn.Stretch - k * (dn.Stretch + dn.Squash),
+							1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
+					else -- SLAM! then bounce back to normal
+						local k = math.min(1, (t - RELEASE_AT) / 0.4)
+						sy, sxz = 1 - dn.Squash * (1 - k) + math.sin(k * math.pi) * 0.12, 1 + dn.Squash * 0.65 * (1 - k)
 					end
-					local k = (t - STIR - NOTICE) / (wake - STIR - NOTICE)
-					local e = 1 - (1 - k) ^ 3
-					local over = math.sin(k * math.pi) * 0.08
-					place(
-						g,
-						g.Home,
-						face,
-						(G_FLOAT[g.Key] or 0) + math.sin(k * math.pi) * 1.2,
-						lowSy + (1 - lowSy) * e + over,
-						lowSxz + (1 - lowSxz) * e,
-						CFrame.identity
-					)
+					-- the glowing circle grows and turns under it
+					local grow = math.min(1, t / 1.6)
+					local dia = 6 + grow * (g.Radius * 2.6)
+					g.Circle.Size = Vector3.new(0.3, dia, dia)
+					g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0))
+						* CFrame.Angles(0, t * 3, 0)
+						* CFrame.Angles(0, 0, math.pi / 2)
+					g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08)
+						or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
+					g.CircleLight.Brightness = t < RELEASE_AT and grow * 4 or 0
+					if t >= riseEnd then
+						g.Fx.Magic.Enabled = false
+					end
+					if not released and t >= RELEASE_AT then
+						released = true
+						for plr in pairs(g.Pending) do
+							if stillThief(plr) then
+								releaseFor(g, plr)
+							end
+							freeze(plr, false)
+						end
+						table.clear(g.Pending)
+					end
+					place(g, g.Home, lookF, base + lift, sy, sxz, rot)
+					task.wait()
 				end
-				task.wait()
-			end
-			fromFace = face
-			g.Fx.Magic.Enabled = true
-			while (os.clock() - t0) * SPEED < wake + SUMMON_TIME and g.Token == my do
-				local t = (os.clock() - t0) * SPEED - wake
-				-- it turns to look right at you in the first moments after waking
-				local turnK = math.clamp(t / 0.3, 0, 1)
-				local lookF = fromFace:Lerp(face, turnK)
-				lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
-				local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
-				local motion = MOTION[g.Key]
-				if motion then -- this creature's own summon (lift grows with the creature's size)
-					lift, sy, sxz, rot = motion(t)
-					lift *= math.max(1, (g.Height or 18) / 20)
-				elseif t < dn.Hop then -- (the golem's dance) jumps up in surprise
-					lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
-				elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
-					local k = (t - dn.Hop) / dn.Rise
-					lift = k * dn.Height + math.sin(t * 24) * dn.Jitter
-					rot = CFrame.Angles(
-						math.sin(t * dn.WobbleSpeed) * dn.Wobble,
-						k * k * math.pi * 2 * dn.Spins,
-						math.cos(t * dn.WobbleSpeed) * dn.Wobble
-					)
-					sy, sxz = 1 + k * dn.Stretch, 1 - k * dn.Stretch * 0.4
-				elseif t < RELEASE_AT then -- drops and winds up
-					local k = (t - riseEnd) / (RELEASE_AT - riseEnd)
-					lift = dn.Height * (1 - k * k)
-					sy, sxz =
-						1 + dn.Stretch - k * (dn.Stretch + dn.Squash),
-						1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
-				else -- SLAM! then bounce back to normal
-					local k = math.min(1, (t - RELEASE_AT) / 0.4)
-					sy, sxz = 1 - dn.Squash * (1 - k) + math.sin(k * math.pi) * 0.12, 1 + dn.Squash * 0.65 * (1 - k)
+				g.Circle.Transparency = 1
+				g.CircleLight.Brightness = 0
+				g.Fx.Magic.Enabled = false
+				if g.Token ~= my then
+					return
 				end
-				-- the glowing circle grows and turns under it
-				local grow = math.min(1, t / 1.6)
-				local dia = 6 + grow * (g.Radius * 2.6)
-				g.Circle.Size = Vector3.new(0.3, dia, dia)
-				g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0))
-					* CFrame.Angles(0, t * 3, 0)
-					* CFrame.Angles(0, 0, math.pi / 2)
-				g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08)
-					or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
-				g.CircleLight.Brightness = t < RELEASE_AT and grow * 4 or 0
-				if t >= riseEnd then
-					g.Fx.Magic.Enabled = false
-				end
-				if not released and t >= RELEASE_AT then
-					released = true
+				if not released then
 					for plr in pairs(g.Pending) do
 						if stillThief(plr) then
 							releaseFor(g, plr)
@@ -1109,39 +1132,37 @@ return function(Ctx)
 					end
 					table.clear(g.Pending)
 				end
-				place(g, g.Home, lookF, base + lift, sy, sxz, rot)
-				task.wait()
-			end
-			g.Circle.Transparency = 1
-			g.CircleLight.Brightness = 0
-			g.Fx.Magic.Enabled = false
-			if g.Token ~= my then
-				return
-			end
-			if not released then
-				for plr in pairs(g.Pending) do
+				-- thieves who came in too late for this summon get the next one
+				local nextUp = false
+				for _, plr in ipairs(g.Queue) do
 					if stillThief(plr) then
-						releaseFor(g, plr)
+						g.Pending[plr] = true
+						nextUp = true
+					else
+						freeze(plr, false)
 					end
+				end
+				table.clear(g.Queue)
+				if nextUp then
+					summon(g)
+				else
+					g.State = "Watch"
+				end
+			end)
+			if not okS then
+				-- (an error mid-summon mustn't leave the guardian stuck in "Summon" with thieves frozen)
+				warn("[Guardians] summon " .. tostring(g.Key) .. ": " .. tostring(errS))
+				for plr in pairs(g.Pending) do
+					freeze(plr, false)
+				end
+				for _, plr in ipairs(g.Queue) do
 					freeze(plr, false)
 				end
 				table.clear(g.Pending)
-			end
-			-- thieves who came in too late for this summon get the next one
-			local nextUp = false
-			for _, plr in ipairs(g.Queue) do
-				if stillThief(plr) then
-					g.Pending[plr] = true
-					nextUp = true
-				else
-					freeze(plr, false)
+				table.clear(g.Queue)
+				if g.Token == my then
+					g.State = "Watch"
 				end
-			end
-			table.clear(g.Queue)
-			if nextUp then
-				summon(g)
-			else
-				g.State = "Watch"
 			end
 		end)
 	end
@@ -1204,6 +1225,12 @@ return function(Ctx)
 		if Hazards and Hazards.storm then
 			Hazards.storm(stage) -- the wave erupts from this nest right away (the summon plays meanwhile)
 		end
+		if not g.Model.Parent then
+			-- the guardian is away fighting as a RAID boss: no summon dance to watch (and nothing to see),
+			-- so no freeze - its disaster comes straight out
+			releaseFor(g, plr)
+			return handle
+		end
 		FxEvent:FireClient(plr, "Sound", "Announce")
 		freeze(plr, true)
 		local now = os.clock()
@@ -1255,141 +1282,148 @@ return function(Ctx)
 			local now = os.clock()
 			local resetting = workspace:GetAttribute("Resetting")
 			for key, g in pairs(G) do
-				local pool = Pools[key]
-				if resetting and (g.State ~= "Sleep" or g.Token) then
-					g.Token = nil
-					g.Circle.Transparency = 1
-					g.Fx.Magic.Enabled = false
-					for plr in pairs(g.Pending) do
-						freeze(plr, false)
+				-- (one guardian erroring mustn't stop every guardian and chase for the rest of the server)
+				local ok, err = pcall(function()
+					local pool = Pools[key]
+					if resetting and (g.State ~= "Sleep" or g.Token) then
+						g.Token = nil
+						g.Circle.Transparency = 1
+						g.Fx.Magic.Enabled = false
+						for plr in pairs(g.Pending) do
+							freeze(plr, false)
+						end
+						for _, plr in ipairs(g.Queue) do
+							freeze(plr, false)
+						end
+						table.clear(g.Pending)
+						table.clear(g.Queue)
+						for _, d in ipairs(pool) do
+							hideDisaster(d)
+						end
+						sleep(g)
 					end
-					for _, plr in ipairs(g.Queue) do
-						freeze(plr, false)
-					end
-					table.clear(g.Pending)
-					table.clear(g.Queue)
+					-- the disasters: each chases its own thief
+					local nearest, nd = nil, nil
+					local anyOut = false
 					for _, d in ipairs(pool) do
-						hideDisaster(d)
-					end
-					sleep(g)
-				end
-				-- the disasters: each chases its own thief
-				local nearest, nd = nil, nil
-				local anyOut = false
-				for _, d in ipairs(pool) do
-					if d.State ~= "Off" then
-						anyOut = true
-					end
-					if d.State == "Chase" then
-						local plr = d.Target
-						local r = plr and plr.Parent and rootOf(plr)
-						if not r or r.Position.Z >= Config.SafeZoneZ then
-							vanish(d)
-						else
-							local to = Vector3.new(r.Position.X, 0, r.Position.Z) - d.Pos
-							local dist = to.Magnitude
-							local gk = math.clamp((now - (d.GrowStart or 0)) / 0.45, 0, 1)
-							local grow = 0.25 + 0.75 * (1 - (1 - gk) ^ 3) + math.sin(gk * math.pi) * 0.12
-							local look = (dist > 0.1) and to.Unit or nil
-							if now < (d.HoldUntil or 0) then
-								-- HOLD: it bursts out and glares at you before it moves
-								local k = math.sin(now * 14) * 0.03
-								place(d, d.Pos, look, 0, (1 + k) * grow, (1 - k) * grow, CFrame.identity)
+						if d.State ~= "Off" then
+							anyOut = true
+						end
+						if d.State == "Chase" then
+							local plr = d.Target
+							local r = plr and plr.Parent and rootOf(plr)
+							if not r or r.Position.Z >= Config.SafeZoneZ then
+								vanish(d)
 							else
-								local t = now - (d.ChaseStart or now)
-								local lift, sy, sxz, rot, mult, landed = STYLE[d.Key](d, t)
-								d.LastP = d.CurP or 0
-								-- CHASE_PACE x the stage's recommended run speed (no rubber-banding);
-								-- surges/dives are short bursts at 40% strength
-								local speed = Config.ChaseWalk(d.Stage, (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1)
-								speed *= (1 + ((mult or 1) - 1) * 0.4)
-								-- it leads the WAVE (Hazards.frontOf): right behind you, as fast as the wave;
-								-- with no wave (forecast) it storms around the stage. Touching it catches you.
-								local st = d.Stage
-								local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
-								if fz then
-									d.Roam = Vector3.new(r.Position.X, 0, fz - d.Radius * 0.8) -- its body ends at the front
-									d.RoamUntil = now + 0.2
-									speed *= 2 -- keeps up with the wave front
-								elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
-									local hw = Config.PathHalfWidth - 10
-									local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14
-									d.Roam = Vector3.new(
-										-hw + math.random() * hw * 2,
-										0,
-										st.Z1 + 12 + math.random() * math.max(1, zHi - st.Z1 - 12)
-									)
-									d.RoamUntil = now + 3 + math.random() * 2
-								end
-								local rt = d.Roam - d.Pos
-								if rt.Magnitude > 0.1 then
-									d.Pos += rt.Unit * math.min(rt.Magnitude, speed * 0.6 * dt)
-									d.Pos = Vector3.new(
-										math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4),
-										0,
-										math.min(d.Pos.Z, Config.SafeZoneZ - 3)
-									)
-								end
-								place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
-								if landed then
-									d.Fx.Dust:Emit(14)
-									FxEvent:FireAllClients("Shake", 0.45, 0.2, d.Pos)
-								end
-								if d.Key == "Storm" and now > (d.NextFlash or 0) then
-									d.NextFlash = now + math.random(15, 30) / 10
-									-- only for players near this disaster (not the whole server / the safe zone)
-									for _, other in ipairs(Players:GetPlayers()) do
-										local orr = rootOf(other)
-										if
-											orr
-											and (orr.Position - d.Pos).Magnitude < 140
-											and orr.Position.Z < Config.SafeZoneZ
-										then
-											FxEvent:FireClient(other, "Sound", "Thunder")
+								local to = Vector3.new(r.Position.X, 0, r.Position.Z) - d.Pos
+								local dist = to.Magnitude
+								local gk = math.clamp((now - (d.GrowStart or 0)) / 0.45, 0, 1)
+								local grow = 0.25 + 0.75 * (1 - (1 - gk) ^ 3) + math.sin(gk * math.pi) * 0.12
+								local look = (dist > 0.1) and to.Unit or nil
+								if now < (d.HoldUntil or 0) then
+									-- HOLD: it bursts out and glares at you before it moves
+									local k = math.sin(now * 14) * 0.03
+									place(d, d.Pos, look, 0, (1 + k) * grow, (1 - k) * grow, CFrame.identity)
+								else
+									local t = now - (d.ChaseStart or now)
+									local lift, sy, sxz, rot, mult, landed = STYLE[d.Key](d, t)
+									d.LastP = d.CurP or 0
+									-- CHASE_PACE x the stage's recommended run speed (no rubber-banding);
+									-- surges/dives are short bursts at 40% strength
+									local speed = Config.ChaseWalk(d.Stage, (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1)
+									speed *= (1 + ((mult or 1) - 1) * 0.4)
+									-- it leads the WAVE (Hazards.frontOf): right behind you, as fast as the wave;
+									-- with no wave (forecast) it storms around the stage. Touching it catches you.
+									local st = d.Stage
+									local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
+									if fz then
+										d.Roam = Vector3.new(r.Position.X, 0, fz - d.Radius * 0.8) -- its body ends at the front
+										d.RoamUntil = now + 0.2
+										speed *= 2 -- keeps up with the wave front
+									elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
+										local hw = Config.PathHalfWidth - 10
+										local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14
+										d.Roam = Vector3.new(
+											-hw + math.random() * hw * 2,
+											0,
+											st.Z1 + 12 + math.random() * math.max(1, zHi - st.Z1 - 12)
+										)
+										d.RoamUntil = now + 3 + math.random() * 2
+									end
+									local rt = d.Roam - d.Pos
+									if rt.Magnitude > 0.1 then
+										d.Pos += rt.Unit * math.min(rt.Magnitude, speed * 0.6 * dt)
+										d.Pos = Vector3.new(
+											math.clamp(d.Pos.X, -Config.PathHalfWidth + 4, Config.PathHalfWidth - 4),
+											0,
+											math.min(d.Pos.Z, Config.SafeZoneZ - 3)
+										)
+									end
+									place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
+									if landed then
+										d.Fx.Dust:Emit(14)
+										FxEvent:FireAllClients("Shake", 0.45, 0.2, d.Pos)
+									end
+									if d.Key == "Storm" and now > (d.NextFlash or 0) then
+										d.NextFlash = now + math.random(15, 30) / 10
+										-- only for players near this disaster (not the whole server / the safe zone)
+										for _, other in ipairs(Players:GetPlayers()) do
+											local orr = rootOf(other)
+											if
+												orr
+												and (orr.Position - d.Pos).Magnitude < 140
+												and orr.Position.Z < Config.SafeZoneZ
+											then
+												FxEvent:FireClient(other, "Sound", "Thunder")
+											end
 										end
 									end
 								end
-							end
-							-- touch = caught: flung back, egg dropped
-							if
-								now > (d.GraceUntil or 0)
-								and dist < math.min(d.Radius, 11) * 0.75 + 1.5 + math.max(0, d.Radius - 11) * 0.8
-								and (not lastCatch[plr] or now - lastCatch[plr] > 1)
-							then
-								lastCatch[plr] = now
-								if Ctx.onHit then
-									Ctx.onHit(plr, d.Kind, d.Pos, d.Stage)
+								-- touch = caught: flung back, egg dropped
+								if
+									now > (d.GraceUntil or 0)
+									and dist < math.min(d.Radius, 11) * 0.75 + 1.5 + math.max(0, d.Radius - 11) * 0.8
+									and (not lastCatch[plr] or now - lastCatch[plr] > 1)
+								then
+									lastCatch[plr] = now
+									if Ctx.onHit then
+										Ctx.onHit(plr, d.Kind, d.Pos, d.Stage)
+									end
 								end
-							end
-							-- the old extra hazard attacks are OFF (THROW_HAZARDS)
-							if THROW_HAZARDS and now >= (d.NextAttack or 0) then
-								d.NextAttack = now + (ATTACK_EVERY[d.Kind] or 2.5) / (1 + 0.08 * (d.Stage.Index - 1))
-								Hazards.attack(d.Stage, plr)
-							end
-							if d.State == "Chase" and (not nd or dist < nd) then
-								nearest, nd = d, dist
+								-- the old extra hazard attacks are OFF (THROW_HAZARDS)
+								if THROW_HAZARDS and now >= (d.NextAttack or 0) then
+									d.NextAttack = now
+										+ (ATTACK_EVERY[d.Kind] or 2.5) / (1 + 0.08 * (d.Stage.Index - 1))
+									Hazards.attack(d.Stage, plr)
+								end
+								if d.State == "Chase" and (not nd or dist < nd) then
+									nearest, nd = d, dist
+								end
 							end
 						end
 					end
-				end
-				-- the guardian: asleep, or awake at home glaring at the nearest of its disasters
-				if g.State == "Sleep" then
-					place(g, g.Home, nil, sleepStyle(g, now))
-				elseif g.State == "Watch" then
-					local look = nearest and (nearest.Pos - g.Home) * Vector3.new(1, 0, 1) or Vector3.zero
-					local f = look.Magnitude > 0.5 and look.Unit or nil
-					place(
-						g,
-						g.Home,
-						f,
-						(G_FLOAT[g.Key] or 0) + math.abs(math.sin(now * 5)) * 0.8,
-						1 + math.sin(now * 10) * 0.03,
-						1,
-						CFrame.identity
-					)
-					if not anyOut and #g.Queue == 0 then
-						sleep(g)
+					-- the guardian: asleep, or awake at home glaring at the nearest of its disasters
+					if g.State == "Sleep" then
+						place(g, g.Home, nil, sleepStyle(g, now))
+					elseif g.State == "Watch" then
+						local look = nearest and (nearest.Pos - g.Home) * Vector3.new(1, 0, 1) or Vector3.zero
+						local f = look.Magnitude > 0.5 and look.Unit or nil
+						place(
+							g,
+							g.Home,
+							f,
+							(G_FLOAT[g.Key] or 0) + math.abs(math.sin(now * 5)) * 0.8,
+							1 + math.sin(now * 10) * 0.03,
+							1,
+							CFrame.identity
+						)
+						if not anyOut and #g.Queue == 0 then
+							sleep(g)
+						end
 					end
+				end)
+				if not ok then
+					warn("[Guardians] " .. tostring(key) .. ": " .. tostring(err))
 				end
 			end
 		end

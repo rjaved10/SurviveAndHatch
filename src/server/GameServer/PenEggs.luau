@@ -31,7 +31,7 @@ return function(Ctx)
 		local t = plr:GetAttribute("Tutorial")
 		local d = Data[plr]
 		-- only the tutorial's FIRST egg is quick (staying "in the tutorial" mustn't make every egg 10 s)
-		if type(t) == "number" and t < 99 and d and (d.Hatched or 0) == 0 then
+		if type(t) == "number" and t < 99 and d and not d.TutBank then -- (TutBank = the tutorial egg already hatched)
 			return Config.TutorialHatchTime
 		end
 		local base = Config.HatchTime[eggKey] or 20
@@ -348,7 +348,10 @@ return function(Ctx)
 					return false, "Not ready yet!"
 				end
 				-- storage full: keep the (grown) egg on the floor instead of trading it for a small refund
-				if Ctx.maxPets and #d.Pets >= Ctx.maxPets(plr) then
+				local tut = plr:GetAttribute("Tutorial")
+				local tutorialEgg = type(tut) == "number" and tut < 99 and not d.TutBank
+				-- (the tutorial's egg always hatches: during the tutorial the menu to sell pets is hidden)
+				if not tutorialEgg and Ctx.maxPets and #d.Pets >= Ctx.maxPets(plr) then
 					return false, "Pet storage full! Sell or fuse some pets first."
 				end
 				busy[plr] = true

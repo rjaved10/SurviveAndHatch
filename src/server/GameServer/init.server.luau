@@ -1486,6 +1486,17 @@ giveEgg = function(plr, eggKey)
 end
 Ctx.giveEgg = giveEgg
 Ctx.grantEggs = grantEggs
+-- Studio only: ServerStorage.SH_TestGrant:Invoke(player, eggKey, n) = hatch n eggs right now (the real
+-- grantEggs, potions and all); returns the pet names + their {KG, Gender, Mut}
+if game:GetService("RunService"):IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "SH_TestGrant"
+	hook.OnInvoke = function(plr, eggKey, n)
+		local names, infos = grantEggs(plr, eggKey, n or 1, "test", "Small", 1)
+		return names, infos
+	end
+	hook.Parent = game:GetService("ServerStorage")
+end
 Ctx.maxPets = maxPets
 Ctx.applyStats = function(plr)
 	applyStats(plr, false)

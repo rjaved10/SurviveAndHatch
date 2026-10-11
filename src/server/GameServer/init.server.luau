@@ -1938,7 +1938,7 @@ end
 task.spawn(function()
 	while true do
 		task.wait(60) -- one roll a minute
-		if #Players:GetPlayers() > 0 and rng:NextNumber() < (Config.SecretEggChance or 0.005) then
+		if false and #Players:GetPlayers() > 0 and rng:NextNumber() < (Config.SecretEggChance or 0.005) then
 			spawnSecretEgg()
 		end
 	end
@@ -2258,8 +2258,10 @@ do
 		end
 		return true, pt.Name .. " given"
 	end
-	function cmds.SecretEgg()
-		return spawnSecretEgg(), "Secret egg spawned (if there wasn't one already)"
+	function cmds.SecretEgg(admin, stageKey)
+		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
+		local ok = DayNightApi.secretEgg(key)
+		return ok, ok and "Secret egg spawned!" or "No free nest for it"
 	end
 	function cmds.GiveXP(admin, who, amount)
 		for _, plr in ipairs(targets(admin, who)) do

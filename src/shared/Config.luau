@@ -2293,6 +2293,8 @@ Config.EggSizes = {
 	-- STORM EGG: only during a stage's Disaster Forecast. Heavier (you need more speed), bigger pets,
 	-- and Luck / MutLuck = x2 chance of rare pets and of mutations when it hatches
 	Storm = { Name = "Storm", Scale = 1.25, KG = 2, Carry = 0.9, Hatch = 1.2, Icon = "⚡", Luck = 2, MutLuck = 2 },
+	-- SECRET EGG (one may appear in a stage's nest each night): twice the size, x10 the weight, heavy to carry
+	Secret = { Name = "Secret", Scale = 2, KG = 10, Carry = 0.85, Hatch = 1, Icon = "🥚", Luck = 1.5, MutLuck = 2 },
 }
 
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes
@@ -2513,7 +2515,8 @@ Config.DayLength = 5 * 60 -- seconds of day
 Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 
 -- secret egg event (also startable from the admin panel)
-Config.SecretEggEvery = 20 * 60 -- seconds between secret eggs
+Config.SecretEggEvery = 20 * 60 -- (old town spawn, unused)
+Config.SecretEggNightChance = 1 / 3 -- each night reset: chance a SECRET EGG appears in a stage's nest
 Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
 
 return Config

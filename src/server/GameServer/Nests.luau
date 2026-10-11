@@ -113,6 +113,43 @@ return function(Ctx)
 				* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		)
 		m.Name = "NestEgg"
+		if nest.SizeKey == "Secret" then
+			-- the SECRET EGG: a pillar of light you can see from anywhere in the stage
+			local beam = Instance.new("Part")
+			beam.Name = "SecretBeam"
+			beam.Shape = Enum.PartType.Cylinder
+			beam.Size = Vector3.new(160, 4, 4)
+			beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 80, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			beam.Color = Color3.fromRGB(80, 255, 170)
+			beam.Material = Enum.Material.Neon
+			beam.Transparency = 0.55
+			beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.CastShadow =
+				true, false, false, false, false
+			beam.Parent = m
+			local tag = Instance.new("BillboardGui")
+			tag.Size = UDim2.fromOffset(240, 60)
+			tag.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+			tag.AlwaysOnTop = true
+			tag.LightInfluence = 0
+			tag.MaxDistance = 600
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = "🥚 SECRET EGG!"
+			l.TextColor3 = Color3.fromRGB(90, 255, 170)
+			local st = Instance.new("UIStroke")
+			st.Thickness = 3
+			st.Parent = l
+			l.Parent = tag
+			tag.Adornee = beam
+			tag.StudsOffsetWorldSpace = Vector3.new(0, -70, 0)
+			tag.Parent = beam
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = Color3.fromRGB(80, 255, 170), 22, 3
+			light.Parent = beam
+		end
 		if nest.SizeKey == "Storm" then
 			-- a STORM EGG (Disaster Forecast): it crackles with light so you can spot it from afar
 			local core = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
@@ -160,10 +197,29 @@ return function(Ctx)
 		end
 	end
 
+	-- SECRET EGG: puts one in a random free nest (harder stages more likely); returns its stage
+	function API.spawnSecret(stageKey)
+		local pool = {}
+		for _, nest in ipairs(Nests) do
+			if not nest.Taken and (not stageKey or nest.Stage.Key == stageKey) then
+				for _ = 1, nest.Stage.Index do -- weight: stage 12 is 12x as likely as stage 1
+					table.insert(pool, nest)
+				end
+			end
+		end
+		if #pool == 0 then
+			return nil
+		end
+		local nest = pool[rng:NextInteger(1, #pool)]
+		nest.EggKey, nest.SizeKey = "Secret", "Secret"
+		showEgg(nest)
+		return nest.Stage
+	end
+
 	-- Disaster Forecast: every egg still sitting in this stage's nests turns into a Storm egg (and back)
 	function API.setForecast(stageKey, on)
 		for _, nest in ipairs(Nests) do
-			if nest.Stage.Key == stageKey and nest.EggKey then
+			if nest.Stage.Key == stageKey and nest.EggKey and nest.SizeKey ~= "Secret" then
 				nest.SizeKey = on and "Storm" or "Small"
 				if not nest.Taken then
 					showEgg(nest)

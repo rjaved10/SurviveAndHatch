@@ -101,6 +101,9 @@ return function(Ctx)
 			l.Text = "ALL EGGS RESET!"
 		end
 		GameState:SetAttribute("EggsReset", os.clock())
+		if math.random() < (Config.SecretEggNightChance or 0) then
+			task.delay(1.5, API.secretEgg)
+		end
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "Survive")
 		end
@@ -119,6 +122,24 @@ return function(Ctx)
 		workspace:SetAttribute("Resetting", false)
 		GameState:SetAttribute("Night", false)
 		GameState:SetAttribute("DayEnds", os.time() + Config.DayLength)
+	end
+
+	-- a SECRET EGG appears in one stage's nest: everyone gets the pop-up
+	function API.secretEgg(stageKey)
+		local st = Ctx.Nests.spawnSecret(stageKey)
+		if not st then
+			return false
+		end
+		GameState:SetAttribute("SecretStage", st.Key)
+		Ctx.Remotes.Announce:FireAllClients(
+			"🥚✨ A SECRET EGG spawned in the " .. st.Name .. " stage! Steal it and survive!",
+			"Secret Egg"
+		)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
+			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name)
+		end
+		return true
 	end
 
 	function API.forceNight()

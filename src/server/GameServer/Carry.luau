@@ -72,7 +72,7 @@ return function(Ctx)
 		local y = 0
 		for _, e in ipairs(c.Eggs) do
 			if not e.Model or not e.Model.Parent then
-				local m, eroot = EggVisual.BuildWelded(e.EggKey, e.SizeKey, 0.62)
+				local m, eroot = EggVisual.BuildWelded(e.EggKey, e.SizeKey, 0.62, e.SecretMut)
 				m.Name = "CarriedEgg"
 				local _, ext = m:GetBoundingBox()
 				-- held against the chest: welded to the torso so it bobs and leans with the run
@@ -268,7 +268,7 @@ return function(Ctx)
 			-- (never right at the safe line, where someone could grab it from safety and be home at once)
 			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
 			local spot = groundAt(at + Vector3.new((i - 1) * 3.5, 0, 0))
-			local m = EggVisual.Build(e.EggKey, e.SizeKey, 0.9)
+			local m = EggVisual.Build(e.EggKey, e.SizeKey, 0.9, e.SecretMut)
 			m.Name = "DroppedEgg"
 			m:PivotTo(CFrame.new(spot) * CFrame.Angles(0, math.random() * 6, 0.35))
 			local anchor = Instance.new("Part")
@@ -572,7 +572,10 @@ return function(Ctx)
 		end
 		local eggKey, sizeKey = string.match(key, "^(.-)|(%a+)$")
 		eggKey, sizeKey = eggKey or key, sizeKey or "Small"
-		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, 0.62) -- same size as a carried egg
+		local d = Data[plr]
+		local nextMeta = eggKey == "Secret" and d and type(d.SecretMeta) == "table" and d.SecretMeta[1]
+		local mutKey = nextMeta and nextMeta.Mut or nil
+		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, 0.62, mutKey) -- same size as a carried egg
 		if not ok or not m or not eroot then
 			return
 		end

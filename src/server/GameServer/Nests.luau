@@ -103,7 +103,7 @@ return function(Ctx)
 		if nest.Visual then
 			nest.Visual:Destroy()
 		end
-		local m = EggVisual.Build(nest.EggKey, nest.SizeKey)
+		local m = EggVisual.Build(nest.EggKey, nest.SizeKey, nil, nest.EggKey == "Secret" and nest.SecretMut or nil)
 		local bcf, bext = m:GetBoundingBox()
 		buildBowl(nest, bext)
 		-- egg bottom rests on the nest floor
@@ -120,7 +120,8 @@ return function(Ctx)
 			beam.Shape = Enum.PartType.Cylinder
 			beam.Size = Vector3.new(160, 4, 4)
 			beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 80, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			beam.Color = Color3.fromRGB(80, 255, 170)
+			local mut = nest.SecretMut and Config.Mutations[nest.SecretMut]
+			beam.Color = mut and mut.Color or Color3.fromRGB(80, 255, 170) -- (its mutation's colour)
 			beam.Material = Enum.Material.Neon
 			beam.Transparency = 0.55
 			beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.CastShadow =
@@ -299,7 +300,8 @@ return function(Ctx)
 		nest.TakenBy = nil
 		nest.Dropped = nil
 		if fromPos then
-			local flyer = EggVisual.Build(nest.EggKey, nest.SizeKey)
+			local flyer =
+				EggVisual.Build(nest.EggKey, nest.SizeKey, nil, nest.EggKey == "Secret" and nest.SecretMut or nil)
 			flyer:PivotTo(CFrame.new(fromPos))
 			flyer.Parent = workspace
 			local target = nest.Center + Vector3.new(0, 0.45, 0)

@@ -1000,7 +1000,7 @@ end
 
 -- gives the pets and tells the client to play the hatch animation
 local giveEgg -- set below (eggs you carry; rewards earlier in this file use it too)
-local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
+local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta)
 	local d = Data[plr]
 	local egg = Config.Eggs[eggKey]
 	if not d or not egg then
@@ -1016,8 +1016,11 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult)
 		else
 			local mut = rollMutation(plr, sizeKey)
 			local power = nil
-			if eggKey == "Secret" and type(d.SecretMeta) == "table" and #d.SecretMeta > 0 then
-				local meta = table.remove(d.SecretMeta, 1) -- (its guaranteed mutation + the stage's strength)
+			local meta = secretMeta -- (a pen egg brings its own; otherwise the oldest brought home)
+			if not meta and eggKey == "Secret" and type(d.SecretMeta) == "table" and #d.SecretMeta > 0 then
+				meta = table.remove(d.SecretMeta, 1)
+			end
+			if eggKey == "Secret" and meta then
 				mut = meta.Mut or mut
 				power = (meta.Power or 1) > 1 and meta.Power or nil
 			end

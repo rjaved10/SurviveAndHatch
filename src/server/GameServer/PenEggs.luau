@@ -103,7 +103,9 @@ return function(Ctx)
 		local pos = pen.Center + Vector3.new(e.X, 0, e.Z)
 		local size = Config.EggSizes[e.Size] or Config.EggSizes.Small
 		local grow = e.Growth or 1
-		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * math.min(grow, 5000) ^ 0.2) -- grown eggs are bigger (x5000 = ~5.5x size)
+		-- grown eggs are bigger (x5000 = ~5.5x size); a Secret egg keeps its full nest size
+		local base = e.Size == "Secret" and 1 or 0.8
+		local egg = EggVisual.Build(e.Egg, e.Size, base * math.min(grow, 5000) ^ 0.2, e.SecretMut)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()
@@ -261,10 +263,14 @@ return function(Ctx)
 			d.EggInv[key] = nil
 		end
 		d.NextEggId = (d.NextEggId or 0) + 1
+		-- a Secret egg takes its mutation + stage strength along (oldest brought home first)
+		local meta = eggKey == "Secret" and type(d.SecretMeta) == "table" and table.remove(d.SecretMeta, 1) or nil
 		local e = {
 			Id = d.NextEggId,
 			Egg = eggKey,
 			Size = sizeKey,
+			SecretMut = meta and meta.Mut or nil,
+			SecretPower = meta and meta.Power or nil,
 			Ready = os.time() + growTime(plr, eggKey, sizeKey),
 			GrownAt = os.time(),
 			X = spot.X,
@@ -369,7 +375,8 @@ return function(Ctx)
 					end
 					v.Model:Destroy()
 				end
-				local names, infos = Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1)
+				local secretMeta = e.SecretMut and { Mut = e.SecretMut, Power = e.SecretPower } or nil
+				local names, infos = Ctx.grantEggs(plr, e.Egg, 1, "pen", e.Size, e.Growth or 1, secretMeta)
 				-- tutorial: the first pet "earns" the treadmill money straight away, into the cash pad,
 				-- so the next step teaches collecting it
 				local tut = plr:GetAttribute("Tutorial")

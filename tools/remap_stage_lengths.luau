@@ -160,5 +160,15 @@ for _, mb in ipairs(workspace.MapBounds:GetChildren()) do
 		end
 	end
 end
+-- each stage's band (the coloured start line) sits exactly on its stage's hub-side edge
+-- (stretching moved them off before: Candy's showed up as a strip inside Abyss)
+for _, mf in ipairs(workspace.MapParts:GetChildren()) do
+	local b, fl = mf:FindFirstChild("StageBand"), mf:FindFirstChild("Floor")
+	fl = fl and fl:FindFirstChildWhichIsA("BasePart")
+	if b and fl then
+		b.Size = Vector3.new(fl.Size.X, b.Size.Y, 6)
+		b.CFrame = CFrame.new(fl.Position.X, b.Position.Y, fl.Position.Z + fl.Size.Z / 2 - 3)
+	end
+end
 task.wait()
 return string.format("resized %d, moved %d; track end %.0f -> %.0f", resized, moved, zo, zn)

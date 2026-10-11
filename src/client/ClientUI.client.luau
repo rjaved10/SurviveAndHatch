@@ -5191,11 +5191,33 @@ end)();
 		shownLevel = nil
 		refreshTread(data)
 	end
+	-- the cash / speed packs grow with you: their titles show what they give YOU (data.PackAmount)
+	local function packTitle(card, key, fmt)
+		local lbl
+		for _, d in ipairs(card:GetDescendants()) do
+			if d:IsA("TextLabel") and (d.Text:find("SPEED") or d.Text:sub(1, 1) == "$") then
+				lbl = d
+				break
+			end
+		end
+		if not lbl then
+			return
+		end
+		task.spawn(function()
+			while lbl.Parent do
+				local n = data and data.PackAmount and data.PackAmount[key]
+				if n then
+					lbl.Text = fmt(n)
+				end
+				task.wait(1)
+			end
+		end)
+	end
 	-- speed packs: 3 per row, moving art cards
 	local sGrid = grid(sp, 3, 3, 270)
 	for i, info in ipairs(Config.SpeedPackInfo) do
 		local id = Config.Products[info.Key] or 0
-		local _, price = UIKit.artCard({
+		local spCard, price = UIKit.artCard({
 			Name = info.Key,
 			Bg = V5.bg_speed,
 			Icon = V5["speed_" .. i],
@@ -5211,6 +5233,9 @@ end)();
 		})
 		priceLater(price, function()
 			return WIN.price(id, false)
+		end)
+		packTitle(spCard, info.Key, function(n)
+			return "<font color='#68FF46'>+" .. F(n) .. "</font> SPEED"
 		end)
 	end
 
@@ -5264,7 +5289,7 @@ end)();
 	local mGrid = grid(mp, 1, 3, 270)
 	for i, info in ipairs(Config.ProductInfo) do
 		local id = Config.Products[info.Key] or 0
-		local _, price = UIKit.artCard({
+		local cashCard, price = UIKit.artCard({
 			Name = info.Key,
 			Bg = V5.bg_money,
 			Icon = V5["cash_" .. math.min(i, 6)],
@@ -5280,6 +5305,9 @@ end)();
 		})
 		priceLater(price, function()
 			return WIN.price(id, false)
+		end)
+		packTitle(cashCard, info.Key, function(n)
+			return "$" .. F(n)
 		end)
 	end
 

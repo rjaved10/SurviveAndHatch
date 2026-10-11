@@ -790,6 +790,16 @@ local function sync(plr)
 		DiffUnlocked = d.DiffUnlocked,
 		Speed = d.Speed,
 		TreadLevel = d.TreadLevel,
+		PackAmount = (function() -- what each cash / speed pack gives YOU right now (grows with you)
+			local ips, t = potionIncomeOf(plr), {}
+			for _, p in ipairs(Config.ProductInfo) do
+				t[p.Key] = Config.CashPackAmount(p.Key, ips)
+			end
+			for _, p in ipairs(Config.SpeedPackInfo) do
+				t[p.Key] = Config.SpeedPackAmount(p.Key, d.Speed or 0)
+			end
+			return t
+		end)(),
 		PotionCost = (function() -- what each potion costs YOU right now (it grows with your income)
 			local ips = potionIncomeOf(plr)
 			local t = {}
@@ -2701,12 +2711,7 @@ MarketplaceService.ProcessReceipt = function(info)
 			TreadApi.refreshFor(plr)
 		end
 	elseif string.sub(key, 1, 9) == "SpeedPack" then
-		local amount = 0
-		for _, sp in ipairs(Config.SpeedPackInfo) do
-			if sp.Key == key then
-				amount = sp.Speed
-			end
-		end
+		local amount = Config.SpeedPackAmount(key, d.Speed or 0) -- (grows with your Speed)
 		d.Speed = (d.Speed or 0) + amount
 		plr:SetAttribute("Speed", effSpeed(plr))
 		applyStats(plr)
@@ -2715,7 +2720,7 @@ MarketplaceService.ProcessReceipt = function(info)
 		giveEgg(plr, "Crystal")
 		notify(plr, "💎 Crystal Egg added! Place it in your pen to hatch it. Thank you! 💖", "legendary")
 	else
-		local amount = ProductBase[key] or 0 -- fixed amount per pack
+		local amount = ProductBase[key] and Config.CashPackAmount(key, potionIncomeOf(plr)) or 0 -- (grows with you)
 		d.Coins += amount
 		notify(plr, "+$" .. Format(amount) .. "! Thank you! 💖", "coins")
 	end

@@ -127,14 +127,28 @@ function Config.TreadProductFor(level)
 	return level <= 4 and "TreadUp1" or level <= 7 and "TreadUp2" or "TreadUp3"
 end
 Config.ProductInfo = {
-	-- fixed cash per Robux pack (Base = exact $ the player gets)
-	{ Key = "Coins1", Icon = "💵", Title = "Pocket Cash", Base = 10000 },
-	{ Key = "CoinsSmall", Icon = "💵", Title = "Small Cash", Base = 50000 },
-	{ Key = "CoinsMedium", Icon = "💵", Title = "Big Cash", Base = 150000 },
-	{ Key = "Coins4", Icon = "💵", Title = "Mega Cash", Base = 500000 },
-	{ Key = "CoinsLarge", Icon = "💵", Title = "Huge Cash", Base = 1000000 },
-	{ Key = "Coins6", Icon = "💵", Title = "Insane Cash", Base = 5000000 },
+	-- cash per Robux pack GROWS WITH YOU: Base at the least, or Minutes of your pets' cash
+	-- (Config.CashPackAmount) - so a pack is always worth buying, early or late
+	{ Key = "Coins1", Icon = "💵", Title = "Pocket Cash", Base = 10000, Minutes = 10 },
+	{ Key = "CoinsSmall", Icon = "💵", Title = "Small Cash", Base = 50000, Minutes = 45 },
+	{ Key = "CoinsMedium", Icon = "💵", Title = "Big Cash", Base = 150000, Minutes = 120 },
+	{ Key = "Coins4", Icon = "💵", Title = "Mega Cash", Base = 500000, Minutes = 300 },
+	{ Key = "CoinsLarge", Icon = "💵", Title = "Huge Cash", Base = 1000000, Minutes = 600 },
+	{ Key = "Coins6", Icon = "💵", Title = "Insane Cash", Base = 5000000, Minutes = 2400 },
 }
+-- tidy amounts: 2 significant digits, rounded up
+local function tidy(n)
+	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(n, 1))) - 1)
+	return math.ceil(n / mag) * mag
+end
+function Config.CashPackAmount(key, incomePerSec)
+	for _, p in ipairs(Config.ProductInfo) do
+		if p.Key == key then
+			return tidy(math.max(p.Base, (tonumber(incomePerSec) or 0) * 60 * (p.Minutes or 0)))
+		end
+	end
+	return 0
+end
 
 -- SPEED PACKS (Shop > Speed): fixed 👟 Speed per Robux pack, sized to the stage speeds
 -- (Meadow 20 .. Cosmic 30K), so a pack is a real jump in what you can steal.
@@ -150,14 +164,24 @@ Config.SpeedBoosts = {
 	{ Key = "SpeedX128", Mult = 128, Price = 499 },
 }
 
+-- speed packs GROW WITH YOU too: Speed at the least, or this share of the Speed you already have
+-- (Config.SpeedPackAmount) - the big packs double / triple you, wherever you are
 Config.SpeedPackInfo = {
-	{ Key = "SpeedPack1", Speed = 1000, Art = "shoe", Price = 79 },
-	{ Key = "SpeedPack2", Speed = 5000, Art = "shoes2", Price = 249 },
-	{ Key = "SpeedPack3", Speed = 25000, Art = "shoePile", Price = 699 },
-	{ Key = "SpeedPack4", Speed = 100000, Art = "shoeMythic", Price = 1499 },
-	{ Key = "SpeedPack5", Speed = 500000, Art = "shoeChest", Price = 1999 },
-	{ Key = "SpeedPack6", Speed = 2000000, Art = "vault", Price = 2999 },
+	{ Key = "SpeedPack1", Speed = 1000, Share = 0.15, Art = "shoe", Price = 79 },
+	{ Key = "SpeedPack2", Speed = 5000, Share = 0.4, Art = "shoes2", Price = 249 },
+	{ Key = "SpeedPack3", Speed = 25000, Share = 1, Art = "shoePile", Price = 699 },
+	{ Key = "SpeedPack4", Speed = 100000, Share = 2, Art = "shoeMythic", Price = 1499 },
+	{ Key = "SpeedPack5", Speed = 500000, Share = 3, Art = "shoeChest", Price = 1999 },
+	{ Key = "SpeedPack6", Speed = 2000000, Share = 5, Art = "vault", Price = 2999 },
 }
+function Config.SpeedPackAmount(key, speed)
+	for _, p in ipairs(Config.SpeedPackInfo) do
+		if p.Key == key then
+			return tidy(math.max(p.Speed, (tonumber(speed) or 0) * (p.Share or 0)))
+		end
+	end
+	return 0
+end
 
 -- ---------------------------------------------------------------
 -- Rounds

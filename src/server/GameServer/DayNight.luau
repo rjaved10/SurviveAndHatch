@@ -84,19 +84,17 @@ return function(Ctx)
 		end
 		-- 2. everyone in the stages goes home - and STAYS home: the client moves its own character, so a
 		-- client that lagged out (or pulled its internet) can snap back to where it was in the stage once it
-		-- reconnects. During the reset nobody may be out there at all; for 30 s after it, anyone who was
-		-- just home and is suddenly deep in a stage (faster than anyone can run) is sent home again.
-		-- (Walking back in after the reset is fine: that takes far longer than the 4 s window.)
-		local lastHome = {} -- plr -> os.clock() they were last seen in the safe zone
+		-- reconnects. During the reset nobody may be out there at all; for 30 s after it, a SNAP is sent home
+		-- again: one jump from the safe zone to deep in a stage between two checks (0.25 s apart) that's far
+		-- more than that player can run in the time (their own walk speed). Running there - however fast - is fine.
+		local lastPos = {} -- plr -> where they were at the last check
 		local function sweep()
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 				if r and r.Position.Z < Config.SafeZoneZ then
 					plr.Character:PivotTo(Ctx.spawnCFrame(plr))
-					lastHome[plr] = os.clock()
-				elseif r then
-					lastHome[plr] = os.clock()
 				end
+				lastPos[plr] = r and r.Position or nil
 			end
 		end
 		sweep()
@@ -105,24 +103,26 @@ return function(Ctx)
 		end
 		task.spawn(function()
 			local t0 = os.clock()
+			local CHECK = 0.25
 			while os.clock() - t0 < Config.ResetLength + 30 do
-				task.wait(0.25)
+				task.wait(CHECK)
 				if workspace:GetAttribute("Resetting") then
 					sweep() -- nobody is out in the stages while the eggs reset
 				else
 					for _, plr in ipairs(Players:GetPlayers()) do
 						local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-						if r and r.Position.Z >= Config.SafeZoneZ then
-							lastHome[plr] = os.clock()
-						elseif
-							r
-							and lastHome[plr]
-							and r.Position.Z < Config.SafeZoneZ - 100
-							and os.clock() - lastHome[plr] < 4
-						then
-							plr.Character:PivotTo(Ctx.spawnCFrame(plr)) -- snapped back out there: home again
-							lastHome[plr] = os.clock()
+						local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+						local was = lastPos[plr]
+						if r and hum and was then
+							local canRun = math.max(hum.WalkSpeed, 16) * CHECK * 2 + 30 -- (generous)
+							local snapped = was.Z >= Config.SafeZoneZ
+								and r.Position.Z < Config.SafeZoneZ - 60
+								and (r.Position - was).Magnitude > canRun
+							if snapped then
+								plr.Character:PivotTo(Ctx.spawnCFrame(plr)) -- snapped back out there: home again
+							end
 						end
+						lastPos[plr] = r and r.Position or nil
 					end
 				end
 			end

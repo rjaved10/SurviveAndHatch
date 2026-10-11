@@ -635,5 +635,9 @@ return function(Ctx)
 	for _, pen in ipairs(Pens) do
 		build(pen, 1)
 	end
+	Players.PlayerRemoving:Connect(function(plr)
+		lastUpgrade[plr], lastCollect[plr] = nil, nil
+	end)
+
 	return API
 end

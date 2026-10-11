@@ -1685,6 +1685,26 @@ end);
 			task.wait(0.5)
 		end
 	end)
+	-- sit just above the HUD's bottom-right rows (night timer, forecast, raid), however many are showing
+	task.spawn(function()
+		local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD4", 30)
+		local canvas = hud and hud:WaitForChild("Canvas", 10)
+		while box.Parent do
+			local sc = uiScale.Scale
+			local H = gui.AbsoluteSize.Y
+			local bottom = H - 86 * sc
+			if canvas and hud.Enabled and canvas.Visible then
+				for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
+					local row = canvas:FindFirstChild(n)
+					if row and row:IsA("GuiObject") and row.Visible then
+						bottom = math.min(bottom, row.AbsolutePosition.Y - gui.AbsolutePosition.Y - 6 * sc)
+					end
+				end
+			end
+			box.Position = UDim2.new(1, -14, 1, (bottom - H) / sc)
+			task.wait(0.25)
+		end
+	end)
 end)();
 
 -- =====================================================================
@@ -6662,7 +6682,11 @@ end)();
 	RunService.Heartbeat:Connect(function()
 		local tut = player:GetAttribute("Tutorial")
 		local inTutorial = type(tut) == "number" and tut < 99 -- (the tutorial line already says it)
-		local show = selectedEgg ~= nil and player:GetAttribute("Chased") ~= true and not inTutorial
+		-- (hidden while a window is open: it would sit on top of the window)
+		local show = selectedEgg ~= nil
+			and player:GetAttribute("Chased") ~= true
+			and not inTutorial
+			and openWindow == nil
 		local here = show and inMyPen()
 		hint.Visible = show
 		local atk = player.PlayerGui:FindFirstChild("RaidAttack", true)
@@ -6676,7 +6700,8 @@ end)();
 	local ray = RaycastParams.new()
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	local function tryPlaceAt(screen: Vector2, isTouch: boolean)
-		if not selectedEgg or player:GetAttribute("Chased") == true then
+		-- (a click on an open window's plain background isn't "processed": don't place through it)
+		if not selectedEgg or player:GetAttribute("Chased") == true or openWindow ~= nil then
 			return
 		end
 		local pen = myPen()

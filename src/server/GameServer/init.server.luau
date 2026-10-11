@@ -1118,10 +1118,14 @@ DeletePetsFn.OnServerInvoke = function(plr, ids)
 	end
 	local n = 0
 	for _, id in ipairs(ids) do
-		if type(id) == "number" then
+		if type(id) == "number" and not d.Locked[tostring(id)] then -- locked pets are kept safe
 			local _, i = findPet(d, id)
 			if i then
 				table.remove(d.Pets, i)
+				local e = table.find(d.Equipped, id)
+				if e then
+					table.remove(d.Equipped, e)
+				end
 				n += 1
 			end
 		end
@@ -1129,13 +1133,17 @@ DeletePetsFn.OnServerInvoke = function(plr, ids)
 			break
 		end
 	end
+	if penRefreshHook then
+		penRefreshHook(plr)
+	end
+	applyStats(plr)
 	sync(plr)
 	return true, "Deleted " .. n .. " pet" .. (n == 1 and "" or "s")
 end
 
 DeletePetFn.OnServerInvoke = function(plr, id)
 	local d = Data[plr]
-	if not d or type(id) ~= "number" then
+	if not d or type(id) ~= "number" or d.Locked[tostring(id)] then
 		return false
 	end
 	local _, i = findPet(d, id)
@@ -1147,6 +1155,10 @@ DeletePetFn.OnServerInvoke = function(plr, id)
 	if e then
 		table.remove(d.Equipped, e)
 	end
+	if penRefreshHook then
+		penRefreshHook(plr)
+	end
+	applyStats(plr)
 	sync(plr)
 	return true
 end
@@ -1650,14 +1662,37 @@ PotionFn.OnServerInvoke = function(plr, key)
 	sync(plr)
 	refreshPen(plr)
 	applyStats(plr, false)
-	task.delay(pt.Minutes * 60 + 1, function()
-		if plr.Parent and Data[plr] then
-			refreshPen(plr)
-			applyStats(plr, false)
-			sync(plr)
+	-- (buying again adds time: say how long it lasts now)
+	local left = math.ceil((d.Potions[key] - os.time()) / 60)
+	return true, pt.Icon .. " " .. pt.Name .. " active for " .. left .. " minutes!"
+end
+-- potions turning on/off (bought, stacked, quest rewards, still running when you rejoin):
+-- refresh the player's stats the moment any potion's state changes
+do
+	local potionWas = {}
+	Players.PlayerRemoving:Connect(function(plr)
+		potionWas[plr] = nil
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local d = Data[plr]
+				if d and type(d.Potions) == "table" then
+					local state = ""
+					for key in pairs(Config.Potions) do
+						state ..= potionOn(d, key) and "1" or "0"
+					end
+					if potionWas[plr] ~= nil and potionWas[plr] ~= state then
+						refreshPen(plr)
+						applyStats(plr, false)
+						sync(plr)
+					end
+					potionWas[plr] = state
+				end
+			end
 		end
 	end)
-	return true, pt.Icon .. " " .. pt.Name .. " active for " .. pt.Minutes .. " minutes!"
 end
 
 -- ---------------- FUSE MACHINE ----------------

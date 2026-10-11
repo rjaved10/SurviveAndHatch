@@ -1826,5 +1826,11 @@ return function(Ctx)
 		return handle
 	end
 
+	-- forget players who leave (a wave or a hit timer would otherwise keep them in memory)
+	Players.PlayerRemoving:Connect(function(plr)
+		frontOf[plr] = nil
+		lastHit[plr] = nil
+	end)
+
 	return API
 end

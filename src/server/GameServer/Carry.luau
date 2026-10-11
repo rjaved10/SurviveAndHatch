@@ -218,9 +218,8 @@ return function(Ctx)
 	-- DROP_TIME seconds it flies back to its nest.
 	local DROP_TIME = 20
 	local RAGDOLL_TIME = 3 -- seconds you're limp after being caught (the flight + lying there)
-	local FLING_OUT = 140 -- caught: how hard you're thrown away from the disaster (studs/s)
-	local FLING_UP = 85 -- ...and up (85 = ~0.9 s in the air, ~18 studs high: under the 31-stud walls)
-	-- together: a big ~120-stud throw across the stage (the egg stays where you were caught)
+	local FLING_OUT = 70 -- caught in the first stage: how hard you're thrown away from the disaster (studs/s)
+	local FLING_UP = 60 -- ...and up (deeper stages throw you back 2 whole stages instead: see caught())
 	local flinging = {}
 	local dropFolder = Instance.new("Folder")
 	dropFolder.Name = "DroppedEggs"
@@ -326,6 +325,21 @@ return function(Ctx)
 		dropEggs(plr, at)
 		plr:SetAttribute("LastCaughtBy", kind) -- what got you (shown in tests / logs)
 		CarryEvent:FireClient(plr, "Caught", kind)
+		-- caught past the first stage: thrown back 2 stages (the deeper you are, the bigger the throw;
+		-- from stage 2 that's all the way home). In the first stage you just tumble where you are.
+		local st = Config.StageAt(at.Z)
+		if st and st.Index >= 2 then
+			local back = Config.Stages[st.Index - 2]
+			local z = back and (back.Z0 + back.Z1) / 2 or Config.SafeZoneZ + 15
+			local land = groundAt(Vector3.new(math.clamp(at.X, -45, 45), at.Y, z)) + Vector3.new(0, 3, 0)
+			local dur = math.clamp(1.4 + (land - at).Magnitude / 350, 1.6, 4) -- (farther = longer flight)
+			FxEvent:FireClient(plr, "Fling", land, dur)
+			plr:SetAttribute("FreedAt", os.clock() + dur + 0.5) -- (no hazard hits while you fly)
+			task.delay(dur + 0.8, function()
+				flinging[plr] = nil
+			end)
+			return
+		end
 		local away = root and ((root.Position - pos) * Vector3.new(1, 0, 1)) or Vector3.zero
 		local dir = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
 		FxEvent:FireClient(plr, "Ragdoll", dir * FLING_OUT + Vector3.new(0, FLING_UP, 0), RAGDOLL_TIME)

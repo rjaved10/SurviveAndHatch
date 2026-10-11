@@ -1125,19 +1125,22 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			end)
 		end
 	elseif kind == "Fling" then
-		-- CAUGHT! a big spinning arc through the air back to the safe zone
+		-- CAUGHT! a big spinning arc through the air, back 2 stages (or home)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if root and hum then
 			local start, land, dur = root.Position, a, b or 2
-			flungUntil = os.clock() + dur + 0.5 -- no stage sounds flipping by while you fly home
-			if hubIsQuiet() then
-				SoundFX.Music(nil, 1)
-			else
-				SoundFX.Music({ "LobbyMusic", "LobbyMusic2" }) -- straight to the hub's music
+			flungUntil = os.clock() + dur + 0.5 -- no stage sounds flipping by while you fly
+			if land.Z >= Config.SafeZoneZ then -- (flung all the way home: straight to the hub's music)
+				if hubIsQuiet() then
+					SoundFX.Music(nil, 1)
+				else
+					SoundFX.Music({ "LobbyMusic", "LobbyMusic2" })
+				end
 			end
-			local peak = math.clamp((land - start).Magnitude * 0.3, 25, 90)
+			-- a bigger throw goes higher (thrown back 2 stages from deep in = a huge arc)
+			local peak = math.clamp((land - start).Magnitude * 0.3, 25, 140)
 			local t0 = os.clock()
 			hum.PlatformStand = true
 			SoundFX.Play("Tornado")

@@ -2801,8 +2801,8 @@ end
 			if sel then -- a green check on the cards you picked
 				local chk = new("Frame", {
 					Size = UDim2.fromOffset(26, 26),
-					AnchorPoint = Vector2.new(0, 0),
-					Position = UDim2.fromOffset(6, 22),
+					AnchorPoint = Vector2.new(0, 1),
+					Position = UDim2.new(0, 6, 1, -42), -- (bottom-left of the picture, clear of "IN PEN")
 					BackgroundColor3 = GREEN,
 					ZIndex = 3,
 					Parent = card,
@@ -2855,13 +2855,22 @@ end
 		totalL.Text = "$" .. F(total)
 		sellBtn.SetColor(total > 0 and GREEN or Color3.fromRGB(110, 115, 135))
 		popIn = false
+		-- (a grid cell is too narrow for the message: it sits over the grid instead)
+		local oldMsg = w.Body:FindFirstChild("EmptyMsg")
+		if oldMsg then
+			oldMsg:Destroy()
+		end
 		if #items == 0 then
 			label({
-				Size = UDim2.fromOffset(440, 70),
+				Name = "EmptyMsg",
+				Size = UDim2.new(1, -206, 0, 70),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 90, 0.5, -37),
 				Text = mode == "Pets" and "Nothing to sell here yet.\nLocked pets are kept safe."
 					or "No eggs to sell yet.\nSteal some from the stages!",
 				TextWrapped = true,
-				Parent = grid,
+				ZIndex = 5,
+				Parent = w.Body,
 			})
 		end
 	end

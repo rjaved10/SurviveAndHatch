@@ -80,6 +80,14 @@ return function(Ctx)
 		Ctx.questProgress(plr, "EarnCoins", total)
 		Ctx.questProgress(plr, "Sell", n)
 		Ctx.sync(plr)
+		if kind == "Pets" then -- sold pets may have been in the pen: their perks (speed, jump...) go with them
+			if Ctx.refreshPen then
+				Ctx.refreshPen(plr)
+			end
+			if Ctx.applyStats then
+				Ctx.applyStats(plr)
+			end
+		end
 		Ctx.FxEvent:FireClient(plr, "Sound", "Purchase")
 		return true, "Sold " .. n .. " for $" .. Format(total) .. "!"
 	end

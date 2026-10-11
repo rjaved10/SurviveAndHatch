@@ -1,0 +1,15 @@
+_G.SH_DRAGONS = {
+	Pet_SandDragon = { model = 114421144975461, tex = 131418277052858, glow = { 1.000, 0.667, 0.157 } },
+	Pet_IceDragon = { model = 105653506567870, tex = 137375448371418, glow = { 0.471, 0.902, 1.000 } },
+	Pet_StormDragon = { model = 116095767399442, tex = 75722889364410, glow = { 1.000, 0.922, 0.314 } },
+	Pet_InfernoDragon = { model = 104669609430975, tex = 83059329215447, glow = { 1.000, 0.549, 0.118 } },
+	Pet_VoidDragon = { model = 137929106272423, tex = 128364059835850, glow = { 0.784, 0.353, 1.000 } },
+	Pet_JungleDragon = { model = 133037755716495, tex = 82991950086932, glow = { 0.549, 1.000, 0.353 } },
+	Pet_NuclearDragon = { model = 82953131403467, tex = 109128630107365, glow = { 0.588, 1.000, 0.235 } },
+	Pet_EclipseDragon = { model = 117505729563527, tex = 130816975957134, glow = { 1.000, 0.784, 0.235 } },
+	Pet_SugarDragon = { model = 107691801969536, tex = 116896346565287, glow = { 1.000, 0.471, 0.863 } },
+	Pet_CrystalDragon = { model = 127581138159727, tex = 84871000063456, glow = { 0.549, 1.000, 1.000 } },
+	Pet_OmegaDragon = { model = 105926211121929, tex = 90153807157534, glow = { 0.000, 1.000, 0.549 } },
+	Pet_ThunderDragon = { model = 70704738686013, tex = 138182397407607, glow = { 0.471, 0.863, 1.000 } },
+	Pet_SuperchargedDragon = { model = 131550544669695, tex = 126260420405543, glow = { 0.235, 0.863, 1.000 } },
+}

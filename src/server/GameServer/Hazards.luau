@@ -1461,7 +1461,7 @@ return function(Ctx)
 							if not f or f.Stage ~= key then
 								-- it bursts out of the nest you just robbed
 								-- (same head start as after a summon: ~0.6 s of the wave's pace)
-								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
+								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.8) -- (0.8 s of pace: room for reaction time + phone lag)
 								f = { Z = r.Position.Z - head, T0 = now + WAVE_REACT, Stage = key }
 								frontOf[plr] = f
 								burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
@@ -1470,7 +1470,7 @@ return function(Ctx)
 								-- you're frozen watching the summon: the wave waits at the nest, a short
 								-- head start behind you, and starts rolling when you're free to run
 								-- head start: ~0.6 s of the wave's pace (16 studs in Meadow, much more in fast stages)
-								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.6)
+								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.8) -- (0.8 s of pace: room for reaction time + phone lag)
 								f.Z = math.min(f.Z, r.Position.Z - head)
 								f.T0 = now + WAVE_REACT
 							else

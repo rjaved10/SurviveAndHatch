@@ -373,7 +373,7 @@ return function(Ctx)
 		local laneLen = math.abs(endZ - startZ)
 		local lane = part({
 			Name = "Warning",
-			Size = Vector3.new(9, 0.2, laneLen),
+			Size = Vector3.new(12, 0.2, laneLen), -- (as wide as the ball actually hits: 2 x (4.5 + 1.5))
 			Color = Color3.fromRGB(255, 60, 50),
 			Material = Enum.Material.Neon,
 			Transparency = 0.6,
@@ -874,7 +874,7 @@ return function(Ctx)
 		local endZ = math.min(target and target.Z + 60 or stage.Z0, Config.SafeZoneZ) - 2
 		local lane = part({
 			Name = "Warning",
-			Size = Vector3.new(9, 0.2, math.abs(endZ - startZ)),
+			Size = Vector3.new(12, 0.2, math.abs(endZ - startZ)), -- (as wide as the gumball hits)
 			Color = Color3.fromRGB(255, 120, 200),
 			Material = Enum.Material.Neon,
 			Transparency = 0.6,
@@ -916,7 +916,20 @@ return function(Ctx)
 	end
 
 	-- CARAMEL (Candy): a sticky pool spreads out; anyone in it slows to a crawl
-	local stuck = {}
+	-- [plr] = how many pools hold them right now (overlapping pools mustn't un-slow each other)
+	local stuckIn = {}
+	local function unstick(plr)
+		stuckIn[plr] = (stuckIn[plr] or 1) - 1
+		if stuckIn[plr] <= 0 then
+			stuckIn[plr] = nil
+			if plr.Parent and Ctx.applyStats then
+				Ctx.applyStats(plr)
+			end
+		end
+	end
+	Players.PlayerRemoving:Connect(function(plr)
+		stuckIn[plr] = nil
+	end)
 	function H.Caramel(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, Color3.fromRGB(230, 150, 60), 1.2)
@@ -931,31 +944,33 @@ return function(Ctx)
 			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 		})
 		local t0 = os.clock()
+		local mine = {} -- players THIS pool slowed
 		while os.clock() - t0 < 5 do
 			task.wait(0.15)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
 				local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+				local chase = frontOf and frontOf[plr]
 				if r and hum then
 					local inside = (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 9
 						and r.Position.Y < 8
-					if inside and not stuck[plr] then
-						stuck[plr] = hum.WalkSpeed
-						hum.WalkSpeed = hum.WalkSpeed * 0.45
-					elseif not inside and stuck[plr] then
-						stuck[plr] = nil
-						if Ctx.applyStats then
-							Ctx.applyStats(plr)
+						and not (chase and chase.Stage ~= stage.Key) -- (only your own chase's stage)
+						and not plr:GetAttribute("SummonFrozen")
+					if inside and not mine[plr] then
+						mine[plr] = true
+						stuckIn[plr] = (stuckIn[plr] or 0) + 1
+						if stuckIn[plr] == 1 then
+							hum.WalkSpeed = hum.WalkSpeed * 0.45
 						end
+					elseif not inside and mine[plr] then
+						mine[plr] = nil
+						unstick(plr)
 					end
 				end
 			end
 		end
-		for plr in pairs(stuck) do
-			stuck[plr] = nil
-			if Ctx.applyStats then
-				Ctx.applyStats(plr)
-			end
+		for plr in pairs(mine) do
+			unstick(plr)
 		end
 		TweenService:Create(pool, TweenInfo.new(0.6), { Transparency = 1 }):Play()
 		Debris:AddItem(pool, 0.65)
@@ -1067,17 +1082,22 @@ return function(Ctx)
 		}):Play()
 		stageSound(stage, "Explosion")
 		local t0 = os.clock()
+		local launched = {} -- (once per geyser, like every other hit's cooldown)
 		while os.clock() - t0 < 1.5 do
 			task.wait(0.1)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
+				local mine = frontOf and frontOf[plr]
 				if
 					r
+					and not launched[plr]
+					and not (mine and mine.Stage ~= stage.Key) -- only YOUR chase's disaster can hit you
 					and not plr:GetAttribute("SummonFrozen")
 					and os.clock() - (plr:GetAttribute("FreedAt") or -99) > 1.2
 					and r.Position.Z < Config.SafeZoneZ
 					and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 5.5
 				then
+					launched[plr] = true
 					local handled = Ctx.onHit and Ctx.onHit(plr, "AcidGeyser", pos, stage)
 					if not handled then
 						API.knock(plr, pos, 20, 90) -- launched sky-high
@@ -1170,7 +1190,11 @@ return function(Ctx)
 
 	-- DARK ORB (Shadow): a pulsing orb of darkness drifts after the nearest player for a few seconds
 	function H.DarkOrb(stage, target)
-		local pos = (target or randomPoint(stage)) + Vector3.new(0, 4, 0)
+		local ground = target or randomPoint(stage)
+		-- (everything warns first: a purple ring where it will appear)
+		warnCircle(Vector3.new(ground.X, 0, ground.Z), 5, Color3.fromRGB(170, 70, 255), 0.9)
+		task.wait(0.9)
+		local pos = ground + Vector3.new(0, 4, 0)
 		local orb = part({
 			Name = "DarkOrb",
 			Shape = Enum.PartType.Ball,
@@ -1353,7 +1377,11 @@ return function(Ctx)
 			local f = frontOf[plr]
 			if r and carrying(plr) and r.Position.Z < Config.SafeZoneZ then
 				local inStage = r.Position.Z <= stage.Z0 + 4 and r.Position.Z >= stage.Z1 - 4
-				if (f and f.Stage == stage.Key) or (inStage and not f) then
+				-- a new chase belongs to the stage the egg came from (a dropped deep-stage egg grabbed
+				-- near home still brings ITS wave), else to the stage you're standing in
+				local from = Ctx.carryStageKey and Ctx.carryStageKey(plr)
+				local ours = if from then from == stage.Key else inStage
+				if (f and f.Stage == stage.Key) or (ours and not f) then
 					table.insert(list, plr)
 				end
 			end

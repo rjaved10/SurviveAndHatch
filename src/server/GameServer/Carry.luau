@@ -346,6 +346,11 @@ return function(Ctx)
 		return false
 	end
 	Ctx.isCarrying = API.isCarrying
+	-- the stage your carried egg(s) came from (the deepest one): its wave is the one that chases you
+	Ctx.carryStageKey = function(plr)
+		local c = Carrying[plr]
+		return c and c.Stage and c.Stage.Key or nil
+	end
 	Ctx.isChased = API.isChased
 
 	-- E "Take" at a nest

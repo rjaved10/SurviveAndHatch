@@ -28,6 +28,10 @@ return function(Ctx)
 		return 4 + math.floor((d and d.PenLevel or 1) / 2)
 	end
 	local function growTime(plr, eggKey, sizeKey)
+		local t = plr:GetAttribute("Tutorial")
+		if type(t) == "number" and t < 99 then
+			return Config.TutorialHatchTime
+		end
 		local base = Config.HatchTime[eggKey] or 20
 		local size = Config.EggSizes[sizeKey] or Config.EggSizes.Small
 		return math.floor(base * size.Hatch * (Ctx.hasPass(plr, "FastHatch") and 0.5 or 1) + 0.5)
@@ -97,7 +101,7 @@ return function(Ctx)
 		local pos = pen.Center + Vector3.new(e.X, 0, e.Z)
 		local size = Config.EggSizes[e.Size] or Config.EggSizes.Small
 		local grow = e.Growth or 1
-		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * grow ^ 0.3) -- grown eggs are bigger (x25 growth = ~2.6x size)
+		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * math.min(grow, 2000) ^ 0.22) -- grown eggs are bigger (x2000 = ~5x size)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()
@@ -123,18 +127,17 @@ return function(Ctx)
 			eggDef and eggDef.Spots:Lerp(Color3.new(1, 1, 1), 0.3) or Color3.new(1, 1, 1)
 		)
 		local timer = label(bb, "", UDim2.new(1, 0, 0.64, 0), UDim2.fromScale(0, 0.36), Color3.new(1, 1, 1))
-		if (e.Growth or 1) > 1.01 then
-			bb.Size = UDim2.fromOffset(120, 84)
-			nameL.Size, timer.Size, timer.Position =
-				UDim2.new(1, 0, 0.27, 0), UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.27)
-			label(
-				bb,
-				"🌙 x" .. string.format("%.1f", e.Growth) .. " KG",
-				UDim2.new(1, 0, 0.28, 0),
-				UDim2.fromScale(0, 0.72),
-				Color3.fromRGB(190, 160, 255)
-			)
-		end
+		e.DrawnAt = e.Growth or 1
+		bb.Size = UDim2.fromOffset(120, 84)
+		nameL.Size, timer.Size, timer.Position =
+			UDim2.new(1, 0, 0.27, 0), UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.27)
+		local growL = label(
+			bb,
+			"📈 x" .. string.format("%.1f", e.Growth or 1) .. " KG",
+			UDim2.new(1, 0, 0.28, 0),
+			UDim2.fromScale(0, 0.72),
+			Color3.fromRGB(190, 160, 255)
+		)
 		local pp = Instance.new("ProximityPrompt")
 		pp.Name = "HatchPrompt"
 		pp.ActionText = "Hatch!"
@@ -149,44 +152,8 @@ return function(Ctx)
 				API.open(plr, e.Id)
 			end
 		end)
-		-- TEND: look after your egg today and it grows tonight (untended eggs don't)
-		local tp = Instance.new("ProximityPrompt")
-		tp.Name = "TendPrompt"
-		tp.ActionText = "Tend 💧"
-		tp.ObjectText = "Grows tonight"
-		tp.HoldDuration = 0.5
-		tp.KeyboardKeyCode = Enum.KeyCode.R
-		tp.MaxActivationDistance = 9
-		tp.RequiresLineOfSight = false
-		tp.UIOffset = Vector2.new(0, 70)
-		-- (no tending during the tutorial: it comes back once the tutorial is done)
-		local function tutoring()
-			local t = plr:GetAttribute("Tutorial")
-			return type(t) == "number" and t < 99
-		end
-		tp.Enabled = not e.Tended and not tutoring()
-		local tutConn = plr:GetAttributeChangedSignal("Tutorial"):Connect(function()
-			tp.Enabled = not e.Tended and not tutoring()
-		end)
-		m.Destroying:Connect(function()
-			tutConn:Disconnect()
-		end)
-		tp.Parent = anchor
-		local tendL =
-			label(bb, "💧 Tended", UDim2.new(1, 0, 0.3, 0), UDim2.fromScale(0, -0.32), Color3.fromRGB(120, 200, 255))
-		tendL.Visible = e.Tended == true
-		tp.Triggered:Connect(function(who)
-			if who ~= plr or e.Tended then
-				return
-			end
-			e.Tended = true
-			tp.Enabled = false
-			tendL.Visible = true
-			Ctx.FxEvent:FireClient(plr, "Sound", "Splash")
-			notify(plr, "💧 Egg tended! It will grow tonight.", "good")
-		end)
 		m.Parent = pen.Model
-		return { Model = m, Timer = timer, Prompt = pp, Tend = tp, Entry = e, Egg = egg }
+		return { Model = m, Timer = timer, Prompt = pp, Entry = e, Egg = egg, Growth = growL }
 	end
 
 	-- (re)draw every egg on a player's pen floor
@@ -207,8 +174,44 @@ return function(Ctx)
 		API.tick(plr)
 	end
 
+	-- an egg's KG multiplier keeps climbing while it waits (doubling every EggDoubleTime, faster in a
+	-- live forecast of its stage). e.GrownAt = when we last added growth (works across leaving/rejoining)
+	local function grow(e, now)
+		local last = e.GrownAt or now
+		e.GrownAt = now
+		local dt = now - last
+		if dt <= 0 then
+			return false
+		end
+		local rate = (workspace:GetAttribute("Forecast") == e.Egg) and Config.EggForecastBoost or 1
+		local before = e.Growth or 1
+		e.Growth = math.min(Config.MaxEggGrowth, before * 2 ^ (dt * rate / Config.EggDoubleTime))
+		return e.Growth > before
+	end
+	API.grow = grow
+
 	function API.tick(plr)
 		local now = os.time()
+		local d = Data[plr]
+		local redraw = false
+		for _, e in ipairs(d and d.PenEggs or {}) do
+			local before = e.Growth or 1
+			grow(e, now)
+			-- the egg model gets visibly bigger every +25%
+			if (e.Growth or 1) >= (e.DrawnAt or 1) * 1.25 then
+				redraw = true
+			end
+			local v = Visuals[plr] and Visuals[plr][e.Id]
+			if v and v.Growth and (e.Growth or 1) ~= before then
+				v.Growth.Text = "📈 x"
+					.. (e.Growth >= 100 and string.format("%.0f", e.Growth) or string.format("%.1f", e.Growth))
+					.. " KG"
+			end
+		end
+		if redraw then
+			API.refresh(plr)
+			return
+		end
 		for _, v in pairs(Visuals[plr] or {}) do
 			local left = v.Entry.Ready - now
 			if left <= 0 then
@@ -253,6 +256,7 @@ return function(Ctx)
 			Egg = eggKey,
 			Size = sizeKey,
 			Ready = os.time() + growTime(plr, eggKey, sizeKey),
+			GrownAt = os.time(),
 			X = spot.X,
 			Z = spot.Z,
 		}
@@ -337,6 +341,7 @@ return function(Ctx)
 					return false, "Not ready yet!"
 				end
 				busy[plr] = true
+				grow(e, os.time())
 				table.remove(d.PenEggs, i)
 				local v = Visuals[plr] and Visuals[plr][id]
 				local eggCF, eggScale
@@ -409,43 +414,50 @@ return function(Ctx)
 	end
 	API.Visuals = Visuals
 
-	-- NIGHT: eggs you TENDED today grow (the bonus fades a little every night it has grown);
-	-- then everyone's eggs need tending again
+	-- NIGHT: every egg on your pen floor gets a growth spurt automatically (the bonus fades a little
+	-- every night it has grown), on top of the steady growth while it waits
 	function API.nightGrowth()
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local d = Data[plr]
 			if d and #d.PenEggs > 0 then
-				local best, grew, missed = 1, 0, 0
+				local best = 1
 				for _, e in ipairs(d.PenEggs) do
-					if e.Tended then
-						local bonus = (Config.NightGrowth - 1) * (Config.NightGrowthFade or 1) ^ (e.Nights or 0)
-						e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (1 + bonus))
-						e.Nights = (e.Nights or 0) + 1
-						grew += 1
-					else
-						missed += 1
-					end
+					local bonus = (Config.NightGrowth - 1) * (Config.NightGrowthFade or 1) ^ (e.Nights or 0)
+					e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (1 + bonus))
+					e.Nights = (e.Nights or 0) + 1
 					e.Tended = nil
 					best = math.max(best, e.Growth or 1)
 				end
 				API.refresh(plr)
-				if grew > 0 then
-					notify(
-						plr,
-						"🌙 "
-							.. grew
-							.. " tended egg"
-							.. (grew == 1 and "" or "s")
-							.. " grew overnight! Biggest is now x"
-							.. string.format("%.1f", best)
-							.. " KG.",
-						"legendary"
-					)
-				elseif missed > 0 and (tonumber(d.Tutorial) or 99) >= 99 then
-					notify(plr, "💧 Tend your pen eggs during the day so they grow at night!", "hint")
-				end
+				notify(
+					plr,
+					"🌙 Your eggs grew overnight! Biggest is now x" .. string.format("%.1f", best) .. " KG.",
+					"legendary"
+				)
 			end
 		end
+	end
+
+	-- Studio only: ServerStorage.SH_AgeEggs:Invoke(player, seconds) = pretend that much time passed
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_AgeEggs"
+		hook.OnInvoke = function(plr, secs)
+			local d = Data[plr]
+			local out = {}
+			for _, e in ipairs(d and d.PenEggs or {}) do
+				e.GrownAt = (e.GrownAt or os.time()) - secs
+				e.Ready -= secs
+				table.insert(out, e)
+			end
+			API.tick(plr)
+			local r = {}
+			for _, e in ipairs(out) do
+				table.insert(r, string.format("%s x%.2f", e.Egg, e.Growth or 1))
+			end
+			return table.concat(r, ", ")
+		end
+		hook.Parent = game:GetService("ServerStorage")
 	end
 
 	Players.PlayerRemoving:Connect(function(plr)

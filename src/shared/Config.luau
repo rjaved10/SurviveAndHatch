@@ -2340,21 +2340,27 @@ Config.ForecastNames = {
 Config.EggSizeOrder = { "Small", "Medium", "Giant" }
 -- seconds to grow on your pen floor (x the size's Hatch multiplier)
 Config.HatchTime = {
-	Meadow = 6,
-	Desert = 10,
-	Frozen = 16,
-	Volcano = 25,
-	Storm = 35,
-	Cosmic = 50,
-	Jungle = 70,
-	Abyss = 95,
-	Wasteland = 130,
-	Shadow = 160,
-	Candy = 40,
-	Crystal = 60,
-	Secret = 45,
-	Thunderstorm = 30,
+	Meadow = 60, -- 1 min
+	Desert = 5 * 60,
+	Frozen = 10 * 60,
+	Volcano = 15 * 60,
+	Storm = 20 * 60,
+	Cosmic = 30 * 60,
+	Jungle = 45 * 60,
+	Abyss = 60 * 60,
+	Candy = 90 * 60,
+	Crystal = 2 * 3600,
+	Wasteland = 3 * 3600,
+	Shadow = 4 * 3600,
+	Thunderstorm = 30 * 60,
+	Secret = 45 * 60,
 }
+-- EGGS KEEP GROWING while they sit in your pen (before AND after they're ready to hatch): their KG
+-- doubles every EggDoubleTime seconds of real time (offline too), and grows EggForecastBoost x faster
+-- while that egg's stage has a live Disaster Forecast. The longer you wait, the bigger the pet.
+Config.EggDoubleTime = 60 * 60
+Config.EggForecastBoost = 5
+Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new player wait
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
 Config.RarityKG =
 	{ Common = { 1, 6 }, Uncommon = { 3, 12 }, Rare = { 8, 30 }, Legendary = { 25, 90 }, Mythic = { 80, 300 } }
@@ -2367,7 +2373,7 @@ Config.RaritySize = { Common = 1, Uncommon = 1.3, Rare = 1.8, Legendary = 2.5, M
 -- NIGHT GROWTH: an egg left sitting on your pen floor grows every night (x1.6 KG per night, up to x25)
 Config.NightGrowth = 1.6
 Config.NightGrowthFade = 0.85 -- each night an egg has already grown, its bonus fades: 1.6x, then 1.51x, 1.43x...
-Config.MaxEggGrowth = 25
+Config.MaxEggGrowth = 2000 -- (x2000 KG: a heavy mythic can pass a million kg)
 -- SIZE MULTIPLIER (1x .. 100x): how many times bigger than the lightest pet of its rarity
 -- (Common: 1 kg = 1x, 100 kg = 10x, 10,000 kg = 100x; Mythic: 80 kg = 1x .. 800,000 kg = 100x)
 function Config.PetSizeMult(kg, rarity)

@@ -1956,6 +1956,7 @@ Config.PotionOrder = { "Speed", "Luck", "Cash" }
 -- trails: buy with cash, or unlock with a win streak
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
+	-- prices climb with the boost, on the same curve as pen / treadmill upgrades (owner: Legend = $1T)
 	{
 		Key = "Sparkle",
 		Name = "Sparkle",
@@ -1967,7 +1968,7 @@ Config.Trails = {
 	{
 		Key = "Fire",
 		Name = "Fire",
-		Cost = 20000, -- $ (trails cost cash, no diamonds)
+		Cost = 50000, -- $ (trails cost cash, no diamonds)
 		Speed = 0.08,
 		C1 = Color3.fromRGB(255, 220, 60),
 		C2 = Color3.fromRGB(255, 60, 20),
@@ -1975,7 +1976,7 @@ Config.Trails = {
 	{
 		Key = "Ice",
 		Name = "Ice",
-		Cost = 60000, -- $ (trails cost cash, no diamonds)
+		Cost = 1e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.11,
 		C1 = Color3.fromRGB(200, 245, 255),
 		C2 = Color3.fromRGB(60, 150, 255),
@@ -1983,7 +1984,7 @@ Config.Trails = {
 	{
 		Key = "Toxic",
 		Name = "Toxic",
-		Cost = 150000, -- $ (trails cost cash, no diamonds)
+		Cost = 15e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.15,
 		C1 = Color3.fromRGB(190, 255, 80),
 		C2 = Color3.fromRGB(40, 160, 40),
@@ -1991,7 +1992,7 @@ Config.Trails = {
 	{
 		Key = "Rainbow",
 		Name = "Rainbow",
-		Cost = 500000, -- $ (trails cost cash, no diamonds)
+		Cost = 1e9, -- $ (trails cost cash, no diamonds)
 		Speed = 0.2,
 		C1 = Color3.fromRGB(255, 80, 80),
 		C2 = Color3.fromRGB(80, 120, 255),
@@ -2000,7 +2001,7 @@ Config.Trails = {
 	{
 		Key = "Galaxy",
 		Name = "Galaxy",
-		Cost = 1500000, -- $ (trails cost cash, no diamonds)
+		Cost = 40e9, -- $ (trails cost cash, no diamonds)
 		Speed = 0.3,
 		C1 = Color3.fromRGB(200, 120, 255),
 		C2 = Color3.fromRGB(20, 10, 60),
@@ -2018,7 +2019,7 @@ Config.Trails = {
 		Key = "Inferno",
 		Name = "Inferno",
 		Streak = 10,
-		Cost = 800000, -- $ (trails cost cash, no diamonds)
+		Cost = 120e6, -- $ (trails cost cash, no diamonds)
 		Speed = 0.18,
 		C1 = Color3.fromRGB(255, 90, 0),
 		C2 = Color3.fromRGB(80, 0, 0),
@@ -2027,7 +2028,7 @@ Config.Trails = {
 		Key = "Legend",
 		Name = "Legend",
 		Streak = 25,
-		Cost = 3000000, -- $ (trails cost cash, no diamonds)
+		Cost = 1e12, -- $ (trails cost cash, no diamonds)
 		Speed = 0.35,
 		C1 = Color3.fromRGB(255, 240, 150),
 		C2 = Color3.fromRGB(255, 160, 0),

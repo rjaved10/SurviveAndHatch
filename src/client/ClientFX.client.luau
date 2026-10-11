@@ -1542,6 +1542,67 @@ do
 end
 
 -- =====================================================================
+-- SPEED POTION: whoever has one on gets a glowing streak behind them while they run (everyone sees it)
+-- =====================================================================
+do
+	local function setStreak(plr, on)
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
+		local tr = root:FindFirstChild("SpeedPotionTrail")
+		if on and not tr then
+			local a0 = Instance.new("Attachment")
+			a0.Name = "SpeedTrailTop"
+			a0.Position = Vector3.new(0, 1.6, 0.4)
+			a0.Parent = root
+			local a1 = Instance.new("Attachment")
+			a1.Name = "SpeedTrailBottom"
+			a1.Position = Vector3.new(0, -2.2, 0.4)
+			a1.Parent = root
+			tr = Instance.new("Trail")
+			tr.Name = "SpeedPotionTrail"
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(Color3.fromRGB(120, 230, 255), Color3.fromRGB(60, 120, 255))
+			tr.Transparency =
+				NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+			tr.Lifetime = 0.55
+			tr.MinLength = 0.1
+			tr.LightEmission = 1
+			tr.FaceCamera = true
+			tr.Parent = root
+			local e = Instance.new("ParticleEmitter") -- blue sparks flicking off you
+			e.Name = "SpeedTrailSparks"
+			e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			e.Color = ColorSequence.new(Color3.fromRGB(140, 220, 255))
+			e.LightEmission = 1
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
+			e.Lifetime = NumberRange.new(0.3, 0.5)
+			e.Rate = 18
+			e.Speed = NumberRange.new(1, 3)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Parent = a0
+		elseif not on and tr then
+			tr:Destroy()
+			for _, n in ipairs({ "SpeedTrailTop", "SpeedTrailBottom" }) do
+				local a = root:FindFirstChild(n)
+				if a then
+					a:Destroy()
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			for _, plr in ipairs(Players:GetPlayers()) do
+				setStreak(plr, plr:GetAttribute("SpeedPotion") == true)
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+
+-- =====================================================================
 -- BIOME AMBIENCE: each stage sounds like that place (Config.Biome)
 -- a quiet looping bed under the stage track + one-shots (ravens, wolves, bubbles...)
 -- from a random spot around you. Never in the safe zone; cut when you leave.

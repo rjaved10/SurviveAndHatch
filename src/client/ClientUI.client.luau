@@ -1880,7 +1880,7 @@ end)();
 			NoStroke = true,
 			Parent = chip,
 		})
-		button3D({
+		local buy = button3D({
 			Size = UDim2.new(1, -24, 0, 50),
 			Position = UDim2.new(0, 12, 1, -62),
 			Color = BLUE,
@@ -1896,7 +1896,7 @@ end)();
 				end
 			end,
 		})
-		states[key] = { Chip = chipText, Def = pt }
+		states[key] = { Chip = chipText, Def = pt, Buy = buy }
 	end
 	-- the chip shows time left while the potion is active
 	task.spawn(function()
@@ -1907,6 +1907,9 @@ end)();
 					local left = (data and data.Potions and data.Potions[key] or 0) - now
 					st.Chip.Text = left > 0 and string.format("✅ %d:%02d left", left // 60, left % 60)
 						or ("⏱ " .. st.Def.Minutes .. " min")
+					-- (the price grows with your income: the server sends what it costs YOU)
+					local cost = data and data.PotionCost and data.PotionCost[key] or st.Def.Cost or 0
+					st.Buy.SetText("$" .. F(cost))
 				end
 			end
 			task.wait(0.5)
@@ -2270,7 +2273,7 @@ end)();
 			Size = UDim2.new(1, -12, 1, -8),
 			Position = UDim2.fromOffset(6, 4),
 			RichText = true,
-			Text = '<font color="#7CFF6B">+' .. math.floor((t.Speed or 0) * 100 + 0.5) .. "%</font> Speed",
+			Text = '<font color="#7CFF6B">+' .. math.floor((t.Speed or 0) * 100 + 0.5) .. "%</font> Run Speed",
 			ZIndex = 4,
 			Parent = pill,
 		})
@@ -7146,10 +7149,15 @@ local panelApi = {}
 			waiting += c
 		end
 		placeBtn.Base.Visible = waiting > 0
+		-- the Lucky Potion shows right where it matters (better odds when these eggs hatch)
+		local lucky = data.Potions and (data.Potions.Luck or 0) > os.time()
 		placeBtn.SetText("Place All (" .. waiting .. ")")
 		growInfo.Text = n == 0 and waiting == 0 and "No eggs growing. Bring eggs back from the stages!"
 			or (waiting > 0 and n >= maxN) and ("Pen floor full (" .. n .. "/" .. maxN .. "): open eggs to make room")
 			or (n .. " / " .. maxN .. " eggs on your pen floor")
+		if lucky then
+			growInfo.Text = "🍀 +50% Luck active!  " .. growInfo.Text
+		end
 	end
 	grow.Refresh = growRefresh
 	task.spawn(function()

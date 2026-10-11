@@ -1932,6 +1932,7 @@ Config.Potions = {
 		Desc = "+50% chance for rare pets",
 		Minutes = 15,
 		Cost = 25000,
+		IncomeMinutes = 1.5,
 		Color = Color3.fromRGB(90, 220, 110),
 	},
 	Cash = {
@@ -1940,18 +1941,31 @@ Config.Potions = {
 		Desc = "2x cash from everything",
 		Minutes = 15,
 		Cost = 50000,
+		IncomeMinutes = 2,
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Speed = {
 		Icon = "👟",
 		Name = "Speed Potion",
-		Desc = "x1.5 speed",
+		Desc = "+30% run speed",
 		Minutes = 10,
 		Cost = 10000,
+		IncomeMinutes = 1,
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }
 Config.PotionOrder = { "Speed", "Luck", "Cash" }
+-- a potion's price grows with you: Cost at the least, or IncomeMinutes of your pets' cash
+-- (so a Cash Potion = 2 minutes of income for 15 minutes of double cash), rounded to a tidy number
+function Config.PotionCost(key, incomePerSec)
+	local pt = Config.Potions[key]
+	if not pt then
+		return 0
+	end
+	local c = math.max(pt.Cost or 0, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
+	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
+	return math.ceil(c / mag) * mag
+end
 
 -- trails: buy with cash, or unlock with a win streak
 Config.Trails = {
@@ -2510,7 +2524,7 @@ Config.TreadLevels = {
 	{ Step = 125, Cost = 1.5e12, Gems = 250 },
 }
 Config.BeltSpeed = 16 -- how fast the belt pushes you back
-Config.SpeedPotionMult = 1.5 -- speed potion: x1.5 speed
+Config.SpeedPotionRun = 1.3 -- speed potion: +30% RUN speed (on the walk speed itself, not the Speed number)
 Config.PerkSpeedPoints = 20 -- each +1 pet Speed perk = +20 speed
 
 -- =====================================================================

@@ -388,6 +388,16 @@ return function(Ctx)
 		return shown, income
 	end
 
+	-- your pets' cash per second (without the Cash Potion's x2: potion prices are based on it)
+	function API.incomeOf(plr)
+		local d = Data[plr]
+		local _, inc = penPets(plr)
+		if d and potionOn(d, "Cash") then
+			inc /= 2
+		end
+		return inc
+	end
+
 	function API.showBank(pen)
 		local d = pen.Owner and Data[pen.Owner]
 		local bank = d and math.floor(d.PenBank or 0) or 0

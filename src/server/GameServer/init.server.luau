@@ -420,34 +420,48 @@ local function coinMult(plr)
 	return m
 end
 
+-- your pets' cash per second, for potion prices (filled in once the Pens module is loaded, below)
+local potionIncomeOf = function(_plr)
+	return 0
+end
+
 -- walk speed: your 👟 Speed stat (treadmill) + pet perks + VIP + potion, slower while carrying a big egg
 local carrySlow = {} -- [plr] = multiplier while carrying (set by the Carry module)
 local TrailSpeed = {}
 for _, t in ipairs(Config.Trails) do
 	TrailSpeed[t.Key] = t.Speed or 0
 end
--- your speed number (the 👟 on screen): treadmill speed + pet perks, x trail / potion / VIP
+-- your speed number (the 👟 on screen): treadmill speed + pet perks
 local function effSpeed(plr)
 	local d = Data[plr]
 	if not d then
 		return 0
 	end
 	local base = math.max(d.Speed or 0, Config.StartSpeed or 0) + petStats(d).Speed * Config.PerkSpeedPoints -- nobody is below the starting speed
-	local mult = 1 + (TrailSpeed[d.Trail or ""] or 0)
+	return math.floor(base)
+end
+-- trail / Speed Potion / VIP boost your RUN speed directly. (They used to multiply the Speed number, and
+-- walk speed grows so slowly with it that x1.5 only meant +3% running - nobody could feel it.)
+local function runMult(plr)
+	local d = Data[plr]
+	if not d then
+		return 1
+	end
+	local m = 1 + (TrailSpeed[d.Trail or ""] or 0)
 	if potionOn(d, "Speed") then
-		mult *= Config.SpeedPotionMult
+		m *= Config.SpeedPotionRun
 	end
 	if hasPass(plr, "VIP") then
-		mult *= 1.1
+		m *= 1.1
 	end
-	return math.floor(base * mult)
+	return m
 end
 local function speedFor(plr)
 	local d = Data[plr]
 	if not d then
 		return 16
 	end
-	local walk = Config.WalkSpeedFor(effSpeed(plr))
+	local walk = math.min(Config.WalkSpeedFor(effSpeed(plr)) * runMult(plr), Config.MaxWalkSpeed)
 	-- Slow Mode (HUD toggle): only for players fast enough to be offered it
 	if plr:GetAttribute("SlowMode") == true and effSpeed(plr) >= Config.SlowModeSpeed then
 		walk = math.min(walk, Config.SlowModeWalk)
@@ -775,6 +789,14 @@ local function sync(plr)
 		DiffUnlocked = d.DiffUnlocked,
 		Speed = d.Speed,
 		TreadLevel = d.TreadLevel,
+		PotionCost = (function() -- what each potion costs YOU right now (it grows with your income)
+			local ips = potionIncomeOf(plr)
+			local t = {}
+			for key in pairs(Config.Potions) do
+				t[key] = Config.PotionCost(key, ips)
+			end
+			return t
+		end)(),
 		TreadUnlocked = d.TreadUnlocked,
 		PenEggs = d.PenEggs,
 		Locked = d.Locked,
@@ -1426,6 +1448,7 @@ local Ctx = {
 }
 local PensApi = require(script:WaitForChild("Pens"))(Ctx)
 Ctx.PensApi = PensApi
+potionIncomeOf = PensApi.incomeOf
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
 local refreshPen, inOwnPen = PensApi.refreshPen, PensApi.inOwnPen
 local assignPen, releasePen = PensApi.assignPen, PensApi.releasePen
@@ -1668,7 +1691,7 @@ PotionFn.OnServerInvoke = function(plr, key)
 	if not d or not pt then
 		return false
 	end
-	local cost = pt.Cost or 0
+	local cost = Config.PotionCost(key, potionIncomeOf(plr))
 	if (d.Coins or 0) < cost then
 		return false, "You need $" .. Format(cost) .. "!"
 	end
@@ -1698,6 +1721,7 @@ do
 					for key in pairs(Config.Potions) do
 						state ..= potionOn(d, key) and "1" or "0"
 					end
+					plr:SetAttribute("SpeedPotion", potionOn(d, "Speed") or nil) -- (everyone sees the speed trail)
 					if potionWas[plr] ~= nil and potionWas[plr] ~= state then
 						refreshPen(plr)
 						applyStats(plr, false)

@@ -1097,6 +1097,19 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 				end
 			end)
 		end
+	elseif kind == "SecretEgg" then
+		-- a SECRET EGG spawned: say it in the chat too (the banner can be missed)
+		pcall(function()
+			local TCS = game:GetService("TextChatService")
+			local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXSystem")
+			if ch then
+				ch:DisplaySystemMessage(
+					'<font color="#FFD54A"><b>🥚✨ A SECRET EGG spawned in the '
+						.. tostring(b or a)
+						.. " stage! Steal it and survive!</b></font>"
+				)
+			end
+		end)
 	elseif kind == "Ragdoll" then
 		-- CAUGHT! you go limp, tumble to the ground right where you were, then get back up
 		local char = player.Character

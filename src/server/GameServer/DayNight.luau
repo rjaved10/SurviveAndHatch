@@ -82,15 +82,51 @@ return function(Ctx)
 		if Ctx.Carry then
 			Ctx.Carry.secureAll()
 		end
-		-- 2. everyone in the stages goes home
-		for _, plr in ipairs(Players:GetPlayers()) do
-			local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-			if r and r.Position.Z < Config.SafeZoneZ then
-				plr.Character:PivotTo(Ctx.spawnCFrame(plr))
+		-- 2. everyone in the stages goes home - and STAYS home: the client moves its own character, so a
+		-- client that lagged out (or pulled its internet) can snap back to where it was in the stage once it
+		-- reconnects. During the reset nobody may be out there at all; for 30 s after it, anyone who was
+		-- just home and is suddenly deep in a stage (faster than anyone can run) is sent home again.
+		-- (Walking back in after the reset is fine: that takes far longer than the 4 s window.)
+		local lastHome = {} -- plr -> os.clock() they were last seen in the safe zone
+		local function sweep()
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				if r and r.Position.Z < Config.SafeZoneZ then
+					plr.Character:PivotTo(Ctx.spawnCFrame(plr))
+					lastHome[plr] = os.clock()
+				elseif r then
+					lastHome[plr] = os.clock()
+				end
 			end
+		end
+		sweep()
+		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
 		end
-		Ctx.Remotes.Announce:FireAllClients("🌙 Night has fallen! Every egg is being reset...", "Day & Night")
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < Config.ResetLength + 30 do
+				task.wait(0.25)
+				if workspace:GetAttribute("Resetting") then
+					sweep() -- nobody is out in the stages while the eggs reset
+				else
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+						if r and r.Position.Z >= Config.SafeZoneZ then
+							lastHome[plr] = os.clock()
+						elseif
+							r
+							and lastHome[plr]
+							and r.Position.Z < Config.SafeZoneZ - 100
+							and os.clock() - lastHome[plr] < 4
+						then
+							plr.Character:PivotTo(Ctx.spawnCFrame(plr)) -- snapped back out there: home again
+							lastHome[plr] = os.clock()
+						end
+					end
+				end
+			end
+		end)
 		-- 3. the wall with the countdown
 		local wall, labels = makeWall()
 		for t = Config.ResetLength, 1, -1 do

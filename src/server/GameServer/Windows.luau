@@ -59,6 +59,12 @@ return function(Ctx)
 				count = math.floor(tonumber(count) or 0)
 				local have = d.EggInv[key] or 0
 				count = math.clamp(count, 0, have)
+				do
+					local eggK, sizeK = string.match(key, "^(.-)|(%a+)$")
+					if Config.EggSellPrice(eggK or key, sizeK or "Small") <= 0 then
+						count = 0 -- (Robux / event eggs can't be sold)
+					end
+				end
 				if count > 0 then
 					local egg, size = string.match(key, "^(.-)|(%a+)$")
 					egg, size = egg or key, size or "Small"

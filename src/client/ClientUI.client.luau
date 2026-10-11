@@ -2768,7 +2768,7 @@ end
 				if n > 0 then
 					local egg, size = string.match(k, "^(.-)|(%a+)$")
 					egg, size = egg or k, size or "Small"
-					if Config.Eggs[egg] then
+					if Config.Eggs[egg] and Config.EggSellPrice(egg, size) > 0 then -- (not Robux/event eggs)
 						table.insert(items, {
 							Key = "e" .. k,
 							InvKey = k,

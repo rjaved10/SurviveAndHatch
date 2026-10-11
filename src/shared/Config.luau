@@ -2476,8 +2476,8 @@ Config.IndexRewards = {
 	Wasteland = { Cash = 90000000000, Speed = 900000 },
 	Shadow = { Cash = 900000000000, Speed = 3000000 },
 	Thunderstorm = { Diamonds = 100, Speed = 3000 },
-	Candy = { Diamonds = 50, Speed = 1500 },
-	Crystal = { Diamonds = 80, Speed = 2500 },
+	Candy = { Cash = 2250000000, Speed = 200000 }, -- (on the stage curve between Abyss and Wasteland;
+	Crystal = { Cash = 15000000000, Speed = 400000 }, --  was a tiny limited-egg reward)
 	Secret = { Diamonds = 120, Speed = 4000 },
 }
 
@@ -2486,6 +2486,13 @@ Config.PetNameList = {}
 do
 	for _, key in ipairs(Config.EggOrder) do
 		for _, p in ipairs(Config.Eggs[key].Pets) do
+			table.insert(Config.PetNameList, p.Name)
+		end
+	end
+	-- the raid-only pet isn't in an egg in EggOrder: add it AT THE END (earlier positions are
+	-- stored in saved leaderboard scores and must not move), so it doesn't show as "?"
+	for _, p in ipairs(Config.Eggs.Raid and Config.Eggs.Raid.Pets or {}) do
+		if not table.find(Config.PetNameList, p.Name) then
 			table.insert(Config.PetNameList, p.Name)
 		end
 	end
@@ -2520,6 +2527,9 @@ end
 function Config.EggSellPrice(eggKey, sizeKey)
 	local egg = Config.Eggs[eggKey]
 	local size = Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small
+	if egg and (egg.Price or 0) <= 0 then
+		return 0 -- Robux / event eggs (Thunderstorm, Secret...) can't be sold: they'd go for $10
+	end
 	return math.max(10, math.floor((egg and egg.Price or 1000) * 0.1 * size.KG))
 end
 

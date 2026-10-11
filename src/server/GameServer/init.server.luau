@@ -2204,7 +2204,7 @@ do
 		if not kg or kg <= 0 then
 			kg = rollKG(def.Rarity, "Small")
 		end
-		kg = math.clamp(math.floor(kg * 10) / 10, 0.1, 1e6)
+		kg = math.clamp(math.floor(kg * 10) / 10, 0.1, Config.MaxPetKG() * 27) -- (up to a 3-step fused max pet)
 		local n = 0
 		for _, plr in ipairs(targets(admin, who)) do
 			local d = Data[plr]

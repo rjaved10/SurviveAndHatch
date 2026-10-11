@@ -5886,8 +5886,8 @@ end)();
 		end)
 	end
 	local kgBox = box(rpm, "kg (blank = random)", "")
-	btn(rpm, "MAX 1.2M kg", RED, function()
-		kgBox.Text = "1215000"
+	btn(rpm, "MAX " .. F(Config.MaxPetKG()) .. " kg", RED, function() -- (the heaviest one hatch can give)
+		kgBox.Text = tostring(Config.MaxPetKG())
 	end)
 	pickMut("")
 	local rpp = row()

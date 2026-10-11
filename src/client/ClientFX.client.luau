@@ -1558,6 +1558,8 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
+				-- how it moves follows its actual body (Pets3D models carry an "Anim" tag: Crab, Frog, Shark...)
+				local kind = m:GetAttribute("Anim") or def.Kind
 				local pos = groundPoint(area)
 				m:PivotTo(CFrame.new(pos + Vector3.new(0, 1.0 * scale, 0)))
 				if def.Kind == "Dragon" then
@@ -1726,15 +1728,17 @@ task.spawn(function()
 					Cycle = rng:NextNumber(0, 6),
 					Amp = 0,
 					Speed = (
-						def.Kind == "Bunny" and 5.5
-						or def.Kind == "Dragon" and 5
-						or (def.Kind == "Slime" or def.Kind == "Penguin" or def.Kind == "Bear") and 3.4
+						(kind == "Bunny" or kind == "Rat") and 5.5
+						or kind == "Dragon" and 4.4
+						or (kind == "Titan" or kind == "Seal") and 2.8
+						or (kind == "Slime" or kind == "Penguin" or kind == "Bear" or kind == "Octopus") and 3.4
+						or (kind == "Crab" or kind == "Scorpion") and 4.8
 						or 4.2
 					),
 					Seed = rng:NextNumber(0, 10),
 					Rainbow = rainbowParts,
 					Crazy = m:GetAttribute("Crazy") and m:FindFirstChild("StackGlow") or nil,
-					Kind = def.Kind,
+					Kind = kind,
 					NextBubble = os.clock() + rng:NextNumber(4, 14),
 					NextAct = os.clock() + rng:NextNumber(3, 9),
 					Act = nil,
@@ -1785,9 +1789,7 @@ task.spawn(function()
 							-- LegFN / LegFP / LegBN / LegBP (or LegN / LegP for two-legged pets)
 							local fb, side = string.match(nm, "^Leg([FB]?)([NP])")
 							local phase = (side == "N") and 1 or -1
-							if fb == "B" then
-								phase = -phase
-							end -- diagonal pairs move together
+							-- (a cartoon pace: front + back on one side move together, so the feet never clash)
 							local piv = Vector3.new(b.Base.X, b.Base.Y + b.Part.Size.Y * 0.42, b.Base.Z) -- the hip / shoulder
 							table.insert(
 								ent.Legs,
@@ -2019,14 +2021,119 @@ task.spawn(function()
 			1 + (h - 0.5) * 0.06 * amp,
 			1
 	end
-	GAITS.Dragon = function(c, amp, t, sc) -- always flying: hovers and bobs with each wing beat, noses down when moving
-		local beat = math.sin(t * 5)
-		return CFrame.new(0, (1.3 + math.sin(t * 2) * 0.2 + beat * 0.08) * sc, 0) * CFrame.Angles(
-			-0.12 * amp - math.cos(t * 2) * 0.05,
-			0,
+	GAITS.Dragon = function(c, amp, t, sc) -- a heavy, proud stomp on the ground (it takes off for its tricks)
+		local h = math.abs(math.sin(c))
+		local stomp = amp * (1 - h) ^ 4
+		return CFrame.new(0, h * 0.14 * sc * amp, 0) * CFrame.Angles(
+			math.sin(t * 1.1) * 0.03,
+			math.sin(c) * 0.06 * amp,
+			math.sin(c) * 0.07 * amp
+		),
+			1 - 0.05 * stomp + math.sin(t * 1.6) * 0.012,
+			1 + 0.03 * stomp
+	end
+	-- the new bodies (Pets3D "Anim" tag)
+	GAITS.Rat = function(c, amp, t, sc) -- quick little scurry, nose twitching
+		return CFrame.new(0, math.abs(math.sin(c * 1.6)) * 0.12 * sc * amp, 0) * CFrame.Angles(
+			math.sin(t * 22) * 0.015,
+			math.sin(c * 1.6) * 0.06 * amp,
 			0
 		),
-			1 + beat * 0.02,
+			1,
+			1
+	end
+	GAITS.Monkey = function(c, amp, t, sc) -- bouncy knuckle-gallop
+		local h = math.abs(math.sin(c))
+		return CFrame.new(0, h * 0.5 * sc * amp, 0) * CFrame.Angles(
+			-math.cos(c * 2) * 0.16 * amp,
+			0,
+			math.sin(t * 1.4) * 0.04
+		),
+			1 + (h - 0.5) * 0.08 * amp,
+			1
+	end
+	GAITS.Frog = function(c, amp, t, sc) -- big froggy leaps: crouch, stretch out in the air, splat
+		local ph = (c * 0.16) % 1
+		local air = ph < 0.55 and math.sin(ph / 0.55 * math.pi) or 0
+		local land = ph >= 0.55 and math.max(0, 1 - (ph - 0.55) * 6) or 0
+		return CFrame.new(0, air * 1.4 * sc * amp, 0) * CFrame.Angles(-air * 0.35 * amp + math.sin(t * 2) * 0.02, 0, 0),
+			1 + amp * (0.22 * air - 0.22 * land),
+			1 + amp * 0.18 * land
+	end
+	GAITS.Crab = function(c, amp, t, sc) -- scuttles SIDEWAYS (its body turns across the way it walks)
+		local side = 1.4 * math.clamp(amp * 1.6, 0, 1)
+		return CFrame.Angles(0, side, 0)
+			* CFrame.new(0, math.abs(math.sin(c * 2.2)) * 0.08 * sc * amp, 0)
+			* CFrame.Angles(0, 0, math.sin(c * 2.2) * 0.08 * amp),
+			1,
+			1
+	end
+	GAITS.Scorpion = function(c, amp, t, sc) -- low, fast scuttle, tail held high and twitching
+		return CFrame.new(0, math.abs(math.sin(c * 2)) * 0.05 * sc * amp, 0) * CFrame.Angles(
+			math.sin(t * 3) * 0.03,
+			math.sin(c * 2) * 0.05 * amp,
+			math.sin(c * 2) * 0.04 * amp
+		),
+			1,
+			1
+	end
+	GAITS.Axolotl = function(c, amp, t, sc) -- wiggly side-to-side waddle
+		return CFrame.Angles(0, math.sin(c) * 0.22 * amp + math.sin(t * 1.5) * 0.05, math.sin(c) * 0.05 * amp),
+			1 + math.sin(t * 2.4) * 0.02,
+			1
+	end
+	GAITS.Seal = function(c, amp, t, sc) -- flop-flop: rocks forward and squashes with each scoot
+		local h = math.abs(math.sin(c * 0.9))
+		return CFrame.new(0, h * 0.25 * sc * amp, 0) * CFrame.Angles(-math.sin(c * 0.9) * 0.18 * amp, 0, 0),
+			1 - 0.12 * amp * (1 - h) ^ 3,
+			1 + 0.08 * amp * (1 - h) ^ 3
+	end
+	GAITS.Titan = function(c, amp, t, sc) -- slow, heavy stomps that shake it
+		local h = math.abs(math.sin(c * 0.8))
+		local stomp = amp * (1 - h) ^ 6
+		return CFrame.new(0, h * 0.18 * sc * amp, 0) * CFrame.Angles(
+			0,
+			0,
+			math.sin(c * 0.8) * 0.1 * amp + math.sin(t * 0.7) * 0.02
+		),
+			1 - 0.1 * stomp,
+			1 + 0.06 * stomp
+	end
+	GAITS.Shark = function(c, amp, t, sc) -- swims through the air: tail sweeps side to side, gentle bob
+		return CFrame.new(0, (1.1 + math.sin(t * 1.3) * 0.18) * sc, 0) * CFrame.Angles(
+			math.sin(t * 1.3) * 0.05,
+			math.sin(t * (2.2 + amp * 2)) * (0.12 + 0.1 * amp),
+			math.sin(t * 1.1) * 0.06
+		),
+			1,
+			1
+	end
+	GAITS.Octopus = function(c, amp, t, sc) -- floats, pulsing like it is swimming
+		local pulse = math.sin(t * 2.6)
+		return CFrame.new(0, (0.9 + pulse * 0.25) * sc, 0) * CFrame.Angles(
+			-0.1 * amp + math.sin(t * 1.2) * 0.05,
+			0,
+			math.sin(t * 0.9) * 0.06
+		),
+			1 - pulse * 0.08,
+			1 + pulse * 0.06
+	end
+	GAITS.Serpent = function(c, amp, t, sc) -- the Leviathan glides along undulating
+		return CFrame.new(0, (1.2 + math.sin(t * 1.6) * 0.25) * sc, 0) * CFrame.Angles(
+			math.sin(t * 1.6) * 0.1,
+			math.sin(t * 2.0) * 0.18,
+			math.sin(t * 2.0 + 1) * 0.12
+		),
+			1,
+			1
+	end
+	GAITS.Bat = function(c, amp, t, sc) -- flutters about erratically
+		return CFrame.new(
+			math.noise(t * 1.5, 1) * 0.4 * sc,
+			(1.6 + math.sin(t * 7) * 0.12 + math.noise(t, 2) * 0.4) * sc,
+			0
+		) * CFrame.Angles(-0.1 * amp, 0, math.noise(t * 2, 3) * 0.3),
+			1,
 			1
 	end
 	GAITS.Phoenix = function(c, amp, t, sc) -- soaring glide, higher and calmer
@@ -2169,6 +2276,35 @@ task.spawn(function()
 	ACTF.Swoop = function(t, e, sc)
 		return CFrame.new(0, -e * 1.0 * sc, -e * 1.5 * sc) * CFrame.Angles(-math.sin(t * TAU) * 0.4, 0, 0), 1, 1
 	end
+	ACTF.Snap = function(t, e, sc) -- crab: rears up and snaps its claws
+		return CFrame.new(0, e * 0.4 * sc, 0) * CFrame.Angles(-0.3 * e, 0, math.sin(t * TAU * 4) * 0.12 * e), 1, 1
+	end
+	ACTF.Flip = function(t, e, sc) -- frog: a big backflip
+		return CFrame.new(0, e * 2.4 * sc, 0) * CFrame.Angles(t * TAU, 0, 0), 1 + 0.15 * e, 1
+	end
+	ACTF.Slam = function(t, e, sc) -- titan: rises up, then SLAMS down
+		local up = t < 0.6 and math.sin(t / 0.6 * math.pi * 0.5) or math.max(0, 1 - (t - 0.6) * 5)
+		local hit = t >= 0.6 and math.max(0, 1 - (t - 0.6) * 3) or 0
+		return CFrame.new(0, up * 1.2 * sc, 0) * CFrame.Angles(-0.25 * up, 0, 0), 1 - 0.18 * hit, 1 + 0.12 * hit
+	end
+	ACTF.Dive = function(t, e, sc) -- shark: dives down and bursts back up
+		return CFrame.new(0, -math.sin(t * TAU) * 0.8 * sc, 0) * CFrame.Angles(math.cos(t * TAU) * 0.5, 0, 0), 1, 1
+	end
+	ACTF.Squish = function(t, e, sc) -- octopus: squeezes, then puffs up
+		local s = math.sin(t * TAU * 2)
+		return CFrame.new(0, -0.2 * e * sc, 0), 1 - 0.25 * s * e, 1 + 0.2 * s * e
+	end
+	ACTF.Sting = function(t, e, sc) -- scorpion: lunges forward with a sting
+		return CFrame.new(0, 0, -e * 0.9 * sc) * CFrame.Angles(0.25 * e, 0, 0), 1, 1
+	end
+	ACTF.Coil = function(t, e, sc) -- leviathan: corkscrews round
+		return CFrame.new(0, e * 1.0 * sc, 0) * CFrame.Angles(0, t * TAU, math.sin(t * TAU) * 0.4), 1, 1
+	end
+	ACTF.Swing = function(t, e, sc) -- monkey: swings round on an invisible vine
+		return CFrame.new(math.sin(t * TAU) * 0.8 * sc, e * 1.3 * sc, 0) * CFrame.Angles(0, 0, -math.sin(t * TAU) * 0.6),
+			1,
+			1
+	end
 	local MESH_ACTS = {
 		Dog = { { "Sit", 1.8 }, { "Shake", 1.0 }, { "Zoomies", 1.4 } },
 		Cat = { { "Stretch", 1.8 }, { "Groom", 1.6 }, { "Pounce", 1.0 } },
@@ -2183,6 +2319,18 @@ task.spawn(function()
 		Unicorn = { { "Rear", 1.6 }, { "Prance", 1.4 } },
 		Dragon = { { "BarrelRoll", 1.4 }, { "Roar", 1.6 }, { "Swoop", 1.8 }, { "FlyUp", 2.0 } },
 		Phoenix = { { "Loop", 2.0 }, { "BarrelRoll", 1.4 }, { "Swoop", 1.8 } },
+		Rat = { { "Twitch", 1.2 }, { "Zoomies", 1.4 } },
+		Monkey = { { "Swing", 1.6 }, { "Binky", 0.9 } },
+		Frog = { { "Flip", 1.2 }, { "BigBounce", 1.5 } },
+		Crab = { { "Snap", 1.4 }, { "Shake", 1.0 } },
+		Scorpion = { { "Sting", 1.0 }, { "Shake", 1.0 } },
+		Axolotl = { { "Binky", 0.9 }, { "Shiver", 1.0 } },
+		Seal = { { "Slide", 1.8 }, { "Shiver", 1.0 } },
+		Titan = { { "Slam", 1.6 }, { "Roar", 1.6 } },
+		Shark = { { "Dive", 1.6 }, { "BarrelRoll", 1.4 } },
+		Octopus = { { "Squish", 1.4 }, { "FlyUp", 1.6 } },
+		Serpent = { { "Coil", 2.0 }, { "Roar", 1.6 } },
+		Bat = { { "Loop", 1.6 }, { "BarrelRoll", 1.2 } },
 	}
 	local ACT_EMOJI = {
 		Howl = "🌙",
@@ -2195,6 +2343,11 @@ task.spawn(function()
 		Melt = "💧",
 		Zoomies = "💨",
 		Binky = "✨",
+		Snap = "🦀",
+		Flip = "✨",
+		Slam = "💥",
+		Squish = "💧",
+		Swing = "🍌",
 	}
 	local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 	local ELEMENT = {
@@ -2244,7 +2397,7 @@ task.spawn(function()
 		end
 		elementBurst(p)
 	end
-	local FLYERS = { Phoenix = true, Bird = true, Dragon = true }
+	local FLYERS = { Phoenix = true, Bird = true, Dragon = true, Bat = true, Shark = true, Serpent = true }
 	-- how fast each kind can turn (radians per second): small quick animals snap round, big flyers swing wide
 	TURN_RATE = TURN_RATE and TURN_RATE or {}
 	for k, v in pairs({
@@ -2259,8 +2412,20 @@ task.spawn(function()
 		Owl = 2.6,
 		Bird = 3.0,
 		Unicorn = 2.4,
-		Dragon = 1.4,
+		Dragon = 1.6,
 		Phoenix = 1.6,
+		Rat = 4.0,
+		Monkey = 3.2,
+		Frog = 2.4,
+		Crab = 3.0,
+		Scorpion = 3.4,
+		Axolotl = 2.6,
+		Seal = 1.8,
+		Titan = 1.2,
+		Shark = 1.8,
+		Octopus = 2.0,
+		Serpent = 1.4,
+		Bat = 3.6,
 	}) do
 		TURN_RATE[k] = v
 	end
@@ -2271,6 +2436,7 @@ task.spawn(function()
 		Bird = { 16, 0.6, 0.05 },
 		Owl = { 14, 0.55, 0 },
 		Unicorn = { 3, 0.25, 0.06 },
+		Bat = { 18, 0.7, 0.1 },
 	}
 	local BUSY = {
 		FlyUp = true,
@@ -2286,7 +2452,7 @@ task.spawn(function()
 		local f = FLAP[p.Kind] or FLAP.Unicorn
 		local t = (now + p.Seed) * p.Tempo
 		local busy = p.Act and now < p.ActUntil and BUSY[p.Act]
-		local power = (p.Kind == "Phoenix" or p.Kind == "Dragon") and 1 or amp
+		local power = (p.Kind == "Phoenix" or p.Kind == "Bat") and 1 or p.Kind == "Dragon" and 0.18 + amp * 0.12 or amp
 		if busy then
 			power = 1.3
 		end
@@ -2305,15 +2471,19 @@ task.spawn(function()
 		Wolf = 0.72,
 		Bear = 0.4,
 		Unicorn = 0.75,
-		Dragon = 0.5,
+		Dragon = 0.42,
 		Penguin = 0.3,
+		Rat = 0.7,
+		Monkey = 0.6,
+		Axolotl = 0.5,
+		Titan = 0.38,
 		Bunny = "hop",
 		Bird = "hop",
 		Owl = "hop",
 		Phoenix = 0.25,
 	}
 	local function legAngle(p, l, c, amp)
-		if p.Kind == "Dragon" then
+		if p.Kind == "Dragon" and p.Act and os.clock() < p.ActUntil and BUSY[p.Act] then
 			-- folded up against the belly in flight: hind legs swept back flat, front legs folded under the chest
 			return (l.Front and -1.15 or -1.45) + math.sin(os.clock() * 2.5 + p.Seed + (l.Front and 0 or 1)) * 0.04
 		end

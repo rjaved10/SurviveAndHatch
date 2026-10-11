@@ -106,6 +106,7 @@ end
 local pools = {} -- name -> {Sound}
 local lastPlay = {} -- name -> os.clock()
 local stopToken = {} -- Sound -> number (cancels pending cut-offs)
+local fadeOf = {} -- Sound -> its running cut-off fade tween
 
 function SoundFX.Play(name, pitch)
 	if not SoundFX.SfxOn or type(name) ~= "string" then
@@ -149,6 +150,10 @@ function SoundFX.Play(name, pitch)
 	end
 	lastPlay[name] = now
 	local d = def(name)
+	if fadeOf[s] then
+		fadeOf[s]:Cancel() -- (a copy reused mid fade-out would otherwise play silently)
+		fadeOf[s] = nil
+	end
 	s.Volume = VOLUME[name] or (d and d.Volume) or 0.5
 	s.PlaybackSpeed = ((d and d.Speed) or 1) * (pitch or 1)
 	s.TimePosition = 0
@@ -164,8 +169,12 @@ function SoundFX.Play(name, pitch)
 			end
 			local base = s.Volume
 			local tw = TweenService:Create(s, TweenInfo.new(0.4), { Volume = 0 })
+			fadeOf[s] = tw
 			tw:Play()
 			tw.Completed:Wait()
+			if fadeOf[s] == tw then
+				fadeOf[s] = nil
+			end
 			if stopToken[s] == token then
 				s:Stop()
 				s.Volume = base

@@ -767,8 +767,16 @@ if game:GetService("RunService"):IsClient() then
 		for _, l in ipairs(live) do
 			table.insert(loops, l)
 		end
+		-- (shop art cards: only animate while their window is actually showing; forget destroyed ones)
+		local keep = {}
 		for _, c in ipairs(cards) do
-			if c.Holder.Parent and c.Holder.AbsoluteSize.X > 0 then
+			if c.Holder.Parent then
+				table.insert(keep, c)
+			end
+		end
+		cards = keep
+		for _, c in ipairs(cards) do
+			if c.Holder.AbsoluteSize.X > 0 and shown(c.Holder) then
 				local p = c.Phase
 				c.Rays.Rotation = (t * 14 + p * 40) % 360
 				c.Icon.Position = c.Home + UDim2.fromOffset(0, math.sin(t * 2.2 + p) * 5)

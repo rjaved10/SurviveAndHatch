@@ -545,8 +545,10 @@ return function(Ctx)
 		end
 		d.Coins -= nextLv.Cost
 		d.PenLevel = lv + 1
-		Ctx.questProgress(plr, "UpgradePen", 1); -- (the full refresh: it also moves the eggs on the floor into the bigger layout)
-		(Ctx.refreshPen or API.refreshPen)(plr)
+		Ctx.questProgress(plr, "UpgradePen", 1)
+		-- (the full refresh: it also moves the eggs on the floor into the bigger layout)
+		local refresh = Ctx.refreshPen or API.refreshPen
+		refresh(plr)
 		Ctx.sync(plr)
 		notify(
 			plr,

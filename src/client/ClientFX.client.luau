@@ -887,6 +887,22 @@ local function eggHatch(info)
 	bb:Destroy()
 end
 
+-- after the server places you (joining / respawning at your pen): camera straight behind you
+FxEvent.OnClientEvent:Connect(function(kind)
+	if kind ~= "CamBehind" then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root or player:GetAttribute("SpottedCam") then
+		return
+	end
+	local dist = math.clamp((cam.CFrame.Position - cam.Focus.Position).Magnitude, 10, 20)
+	local look = root.CFrame.LookVector
+	local eye = root.Position - look * dist + Vector3.new(0, dist * 0.45, 0)
+	cam.CFrame = CFrame.lookAt(eye, root.Position + Vector3.new(0, 1.5, 0))
+end)
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)

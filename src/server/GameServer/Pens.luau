@@ -505,7 +505,12 @@ return function(Ctx)
 			end
 			return CFrame.lookAt(sp, c)
 		end
-		-- owner: you appear just outside your gate (as before), facing the stages (-Z)
+		-- tutorial done: you appear right in the middle of your gate, facing into your pen
+		local d = Ctx.Data and Ctx.Data[plr]
+		if pen and pen.Spawn and d and (tonumber(d.Tutorial) or 99) >= 99 then
+			return pen.Spawn
+		end
+		-- still in the tutorial: just outside your gate, facing the stages (-Z) - the first step is to steal an egg
 		if pen and pen.Spawn then
 			local pos = pen.Spawn.Position + Vector3.new(math.random() * 3 - 1.5, 0, math.random() * 2 - 1)
 			return CFrame.lookAt(pos, pos + Vector3.new(0, 0, -10))

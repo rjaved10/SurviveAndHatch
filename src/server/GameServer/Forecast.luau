@@ -139,7 +139,19 @@ return function(Ctx)
 		board.Material = Enum.Material.SmoothPlastic
 		board.Anchored, board.CanCollide, board.CanQuery, board.CanTouch = true, false, false, false
 		board.Parent = workspace
-		for _, x in ipairs({ -28, 28 }) do
+		-- the studded, baked board model (tools/forecast_board.py): brick pillars, brick frame, grassy top.
+		-- The text goes on an invisible panel over its screen (57 x 10.6, centred 30 up, faces 0.35 out)
+		local model = ReplicatedStorage:FindFirstChild("V17Assets")
+			and ReplicatedStorage.V17Assets:FindFirstChild("ForecastBoard")
+		if model then
+			local m = model:Clone()
+			m.CFrame = CFrame.new(0, model.Position.Y, Config.SafeZoneZ - 2)
+			m.Name = "BoardModel"
+			m.Parent = board
+			board.Size = Vector3.new(57, 10.6, 0.8)
+			board.Transparency = 1
+		end
+		for _, x in ipairs(model and {} or { -28, 28 }) do
 			local post = Instance.new("Part")
 			post.Name = "ForecastPost"
 			post.Size = Vector3.new(1.6, 30, 1.6)
@@ -172,6 +184,8 @@ return function(Ctx)
 		end
 		while board.Parent do
 			local t = now()
+			-- at night the text takes the world's light, so the board darkens with the walls next to it
+			gui.LightInfluence = GameState:GetAttribute("Night") and 1 or 0
 			local live = GameState:GetAttribute("Forecast")
 			local nxt = GameState:GetAttribute("ForecastNext")
 			if live then

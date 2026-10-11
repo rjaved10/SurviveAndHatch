@@ -2596,6 +2596,7 @@ local function onCharacter(plr, char)
 		local root = char:WaitForChild("HumanoidRootPart", 5)
 		if root then
 			char:PivotTo(lobbySpawn(plr))
+			FxEvent:FireClient(plr, "CamBehind") -- (the camera swings round behind you)
 		end
 		if applyTrailHook then
 			applyTrailHook(plr)
@@ -2669,6 +2670,7 @@ local function onPlayerAdded(plr)
 	PenEggsApi.refresh(plr)
 	if plr.Character then
 		plr.Character:PivotTo(lobbySpawn(plr))
+		FxEvent:FireClient(plr, "CamBehind")
 	end
 	local d0 = Data[plr]
 	local eggCount = 0

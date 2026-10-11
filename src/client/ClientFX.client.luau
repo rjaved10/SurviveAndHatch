@@ -584,7 +584,10 @@ local function eggPlace(model: Model?, from: Vector3?)
 		el += fxDt()
 	end
 	-- 2) land: dust puff + a few sparkles, then squash, bounce and wobble to rest
-	SoundFX.Play("EggTap", 0.9)
+	local owner = model:GetAttribute("Owner") or (model.Parent and model.Parent:GetAttribute("Owner"))
+	if owner == nil or owner == player.UserId then -- (other players' eggs land silently)
+		SoundFX.Play("EggTap", 0.9)
+	end
 	burstAt(final.Position + Vector3.new(0, 0.3, 0), {
 		{
 			Block = "Smoke",
@@ -700,8 +703,10 @@ local function eggHatch(info)
 		end
 		el += fxDt()
 	end
-	-- 2) crack: a violent shiver and swell
-	SoundFX.Play("EggCrack")
+	-- 2) crack: a violent shiver and swell (only the egg's owner hears its hatch sounds)
+	if mine then
+		SoundFX.Play("EggCrack")
+	end
 	el = 0
 	while el < 0.25 do
 		local a = el / 0.25
@@ -781,7 +786,9 @@ local function eggHatch(info)
 			Drag = 4,
 		},
 	})
-	SoundFX.Play(best >= 4 and "RevealRare" or "Reveal")
+	if mine then
+		SoundFX.Play(best >= 4 and "RevealRare" or "Reveal")
+	end
 	if not def then
 		return
 	end

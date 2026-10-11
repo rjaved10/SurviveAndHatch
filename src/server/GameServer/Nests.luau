@@ -220,7 +220,13 @@ return function(Ctx)
 	function API.setForecast(stageKey, on)
 		for _, nest in ipairs(Nests) do
 			if nest.Stage.Key == stageKey and nest.EggKey and nest.SizeKey ~= "Secret" then
-				nest.SizeKey = on and "Storm" or "Small"
+				-- (back to a freshly rolled size afterwards, not always Small)
+				if on then
+					nest.SizeKey = "Storm"
+				elseif nest.SizeKey == "Storm" then
+					local _, size = roll(nest.Stage)
+					nest.SizeKey = size == "Storm" and "Small" or size
+				end
 				if not nest.Taken then
 					showEgg(nest)
 				end

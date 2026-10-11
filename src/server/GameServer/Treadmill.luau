@@ -395,7 +395,7 @@ return function(Ctx)
 
 	UpgradeEvent.OnServerEvent:Connect(function(plr)
 		local pen = PenOf[plr]
-		if pen then
+		if pen and API.isOpen(pen) then -- (same rule as the sign: unlock the treadmill first)
 			API.upgrade(plr, pen, false)
 		end
 	end)

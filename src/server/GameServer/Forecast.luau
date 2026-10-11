@@ -224,43 +224,69 @@ return function(Ctx)
 		end
 	end)
 
+	-- a night reset pauses every storm (and ends it): a LIVE stage gets its storm back afterwards
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local stage = live and Config.StageIndex[live]
+			if
+				stage
+				and not workspace:GetAttribute("Resetting")
+				and Ctx.Hazards
+				and Ctx.Hazards.isStorming
+				and not Ctx.Hazards.isStorming(stage)
+			then
+				pcall(Ctx.Hazards.storm, stage)
+			end
+		end
+	end)
+
+	local function cycle()
+		-- calm: the next one is announced on the HUD
+		local key = nextStage()
+		local at = now() + (Config.ForecastEvery - Config.ForecastLength)
+		GameState:SetAttribute("ForecastNext", key)
+		GameState:SetAttribute("ForecastAt", at)
+		local woke = waitUntil(at - Config.ForecastWarn)
+		if not woke then
+			local stage = Config.StageIndex[key]
+			tellAll(
+				(Config.ForecastNames[key] or "A disaster")
+					.. " coming to "
+					.. (stage and stage.Name or key)
+					.. " in 1 minute! Storm eggs incoming!",
+				"warn"
+			)
+			woke = waitUntil(at)
+		end
+		if pending then
+			key, pending = pending, nil
+		end
+		-- live
+		start(key)
+		GameState:SetAttribute("ForecastNext", nil)
+		GameState:SetAttribute("ForecastAt", nil)
+		waitUntil(now() + Config.ForecastLength)
+		skip = false
+		if pending then
+			-- an admin started another one mid-way: go straight to it
+			local k = pending
+			pending = nil
+			start(k)
+			waitUntil(now() + Config.ForecastLength)
+		end
+		stop()
+	end
 	task.spawn(function()
 		task.wait(5)
 		while true do
-			-- calm: the next one is announced on the HUD
-			local key = nextStage()
-			local at = now() + (Config.ForecastEvery - Config.ForecastLength)
-			GameState:SetAttribute("ForecastNext", key)
-			GameState:SetAttribute("ForecastAt", at)
-			local woke = waitUntil(at - Config.ForecastWarn)
-			if not woke then
-				local stage = Config.StageIndex[key]
-				tellAll(
-					(Config.ForecastNames[key] or "A disaster")
-						.. " coming to "
-						.. (stage and stage.Name or key)
-						.. " in 1 minute! Storm eggs incoming!",
-					"warn"
-				)
-				woke = waitUntil(at)
+			-- (an error in one forecast mustn't stop all of them, or leave a stage stuck LIVE)
+			local ok, err = pcall(cycle)
+			if not ok then
+				warn("[Forecast] " .. tostring(err))
+				pcall(stop)
+				task.wait(5)
 			end
-			if pending then
-				key, pending = pending, nil
-			end
-			-- live
-			start(key)
-			GameState:SetAttribute("ForecastNext", nil)
-			GameState:SetAttribute("ForecastAt", nil)
-			waitUntil(now() + Config.ForecastLength)
-			skip = false
-			if pending then
-				-- an admin started another one mid-way: go straight to it
-				local k = pending
-				pending = nil
-				start(k)
-				waitUntil(now() + Config.ForecastLength)
-			end
-			stop()
 		end
 	end)
 

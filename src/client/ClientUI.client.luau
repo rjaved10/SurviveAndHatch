@@ -6834,12 +6834,35 @@ local panelApi = {}
 	local PANEL_W = 380
 	local openPanel = nil
 	local panels = {}
+	-- the panels end just ABOVE the HUD's bottom-right rows (raid / forecast / night timer), never on top
+	-- of them, and get shorter on small screens instead of running off the top
+	local PANEL_H = 440
+	local panelBottom = UDim.new(0.58, PANEL_H / 2) -- (until measured)
+	local function fitPanels()
+		local sc = math.max(uiScale.Scale, 0.01)
+		local H = gui.AbsoluteSize.Y
+		local bottom = H - 86 * sc
+		local hud = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("HUD4")
+		local canvas = hud and hud:FindFirstChild("Canvas")
+		if canvas and hud.Enabled and canvas.Visible then
+			for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
+				local row = canvas:FindFirstChild(n)
+				if row and row:IsA("GuiObject") and row.Visible then
+					bottom = math.min(bottom, row.AbsolutePosition.Y - gui.AbsolutePosition.Y - 8 * sc)
+				end
+			end
+		end
+		local top = 70 * sc -- (room for the top bar)
+		local h = math.clamp((bottom - top) / sc, 220, PANEL_H)
+		panelBottom = UDim.new(0, bottom / sc)
+		return h
+	end
 	local function makePanel(name, headerText, headerColor)
 		local f = new("Frame", {
 			Name = name,
-			Size = UDim2.new(0, PANEL_W, 0, 440),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(1, 20, 0.58, 0),
+			Size = UDim2.new(0, PANEL_W, 0, PANEL_H),
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(UDim.new(1, 20), panelBottom),
 			BackgroundColor3 = Color3.fromRGB(245, 236, 214),
 			Visible = false,
 			Parent = gui,
@@ -6885,18 +6908,21 @@ local panelApi = {}
 			local on = (n == name) and openPanel ~= name
 			if on then
 				p.Frame.Visible = true
-				p.Frame.Position = UDim2.new(1, 20, 0.58, 0)
+				p.ShownAt = os.clock()
+				p.Frame.Size = UDim2.new(0, PANEL_W, 0, fitPanels())
+				p.Frame.Position = UDim2.new(UDim.new(1, 20), panelBottom)
 				TweenService:Create(
 					p.Frame,
 					TweenInfo.new(0.22, Enum.EasingStyle.Quad),
-					{ Position = UDim2.new(1, -PANEL_W - 96, 0.58, 0) }
+					{ Position = UDim2.new(UDim.new(1, -PANEL_W - 96), panelBottom) }
 				):Play()
 				if p.Refresh then
 					p.Refresh()
 				end
 			elseif p.Frame.Visible then
 				local f = p.Frame
-				TweenService:Create(f, TweenInfo.new(0.18), { Position = UDim2.new(1, 20, 0.58, 0) }):Play()
+				TweenService:Create(f, TweenInfo.new(0.18), { Position = UDim2.new(UDim.new(1, 20), panelBottom) })
+					:Play()
 				task.delay(0.18, function()
 					if openPanel ~= n then
 						f.Visible = false
@@ -6907,6 +6933,18 @@ local panelApi = {}
 		openPanel = (openPanel ~= name) and name or nil
 	end
 	panelApi.show = show
+	-- a raid / forecast row can appear while a panel is open: keep it fitted above them
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			local p = openPanel and panels[openPanel]
+			if p and p.Frame.Visible and os.clock() - (p.ShownAt or 0) > 0.3 then -- (not mid slide-in)
+				local h = fitPanels()
+				p.Frame.Size = UDim2.new(0, PANEL_W, 0, h)
+				p.Frame.Position = UDim2.new(UDim.new(1, -PANEL_W - 96), panelBottom)
+			end
+		end
+	end)
 	-- other scripts (tutorial) can open a panel: gui:SetAttribute("OpenPanel", "Pets")
 	gui:GetAttributeChangedSignal("OpenPanel"):Connect(function()
 		local n = gui:GetAttribute("OpenPanel")
@@ -6991,12 +7029,14 @@ local panelApi = {}
 
 	-- ---------- GROWING EGGS ----------
 	local grow = makePanel("Growing", "Growing Eggs", Color3.fromRGB(205, 160, 95))
-	button3D({
-		Size = UDim2.fromOffset(140, 46),
+	-- "Place All": puts every egg waiting in your egg bag onto the pen floor so it starts growing
+	-- (only shows when there IS something waiting; the count says how many)
+	local placeBtn = button3D({
+		Size = UDim2.fromOffset(176, 46),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 6),
 		Color = ORANGE,
-		Text = "Grow All",
+		Text = "Place All",
 		Parent = grow.Head,
 		OnClick = function()
 			if not GrowAllFn then
@@ -7101,7 +7141,14 @@ local panelApi = {}
 			end
 		end
 		local n, maxN = #(data.PenEggs or {}), 4 + math.floor((data.PenLevel or 1) / 2)
-		growInfo.Text = n == 0 and "No eggs growing. Bring eggs back from the stages!"
+		local waiting = 0
+		for _, c in pairs(data.EggInv or {}) do
+			waiting += c
+		end
+		placeBtn.Base.Visible = waiting > 0
+		placeBtn.SetText("Place All (" .. waiting .. ")")
+		growInfo.Text = n == 0 and waiting == 0 and "No eggs growing. Bring eggs back from the stages!"
+			or (waiting > 0 and n >= maxN) and ("Pen floor full (" .. n .. "/" .. maxN .. "): open eggs to make room")
 			or (n .. " / " .. maxN .. " eggs on your pen floor")
 	end
 	grow.Refresh = growRefresh

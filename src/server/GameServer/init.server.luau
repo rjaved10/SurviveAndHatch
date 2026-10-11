@@ -2574,7 +2574,11 @@ MarketplaceService.ProcessReceipt = function(info)
 		return receiptSaved(plr) -- already given: just make sure it's saved
 	end
 	-- the weekly featured egg bundles + gifts
-	if WindowsApi.receipt(plr, info.ProductId) then
+	local isFeatured, giftTarget = WindowsApi.receipt(plr, info.ProductId)
+	if isFeatured then
+		if giftTarget and giftTarget ~= plr then
+			task.spawn(saveData, giftTarget) -- the gift is in their save straight away
+		end
 		table.insert(d.PurchaseLog, info.PurchaseId)
 		while #d.PurchaseLog > 100 do
 			table.remove(d.PurchaseLog, 1)

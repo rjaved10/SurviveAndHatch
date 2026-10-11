@@ -291,6 +291,7 @@ return function(Ctx)
 						"legendary"
 					)
 					notify(plr, "🎁 Gift sent to " .. target.DisplayName .. "!", "good")
+					return true, target -- (the caller saves them too)
 				else
 					giveEggs(plr, b.Eggs) -- they left: the eggs go to you instead
 					notify(plr, "They left the game, so the eggs are yours! 🎁", "good")

@@ -152,7 +152,10 @@ return function(Ctx)
 		pp.Parent = anchor
 		pp.Triggered:Connect(function(who)
 			if who == plr then
-				API.open(plr, e.Id)
+				local ok, msg = API.open(plr, e.Id)
+				if not ok and msg then
+					notify(plr, msg, "warn") -- (e.g. "Pet storage full!")
+				end
 			end
 		end)
 		m.Parent = pen.Model

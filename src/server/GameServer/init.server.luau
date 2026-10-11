@@ -2884,6 +2884,7 @@ Players.PlayerRemoving:Connect(function(plr)
 			assignPen(other)
 			if PenOf[other] then
 				refreshPen(other)
+				PenEggsApi.refresh(other) -- (draw their saved floor eggs in the new pen)
 				if other.Character then
 					other.Character:PivotTo(lobbySpawn(other))
 				end

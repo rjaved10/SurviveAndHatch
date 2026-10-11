@@ -257,6 +257,7 @@ return function(Ctx)
 		clear(plr)
 		for i, e in ipairs(eggs) do
 			e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
+			e.Nest.Dropped = true -- (lying on the ground: the Meadow top-up mustn't refill this nest)
 			setAlert(e.Nest, true)
 			-- (never right at the safe line, where someone could grab it from safety and be home at once)
 			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
@@ -432,6 +433,7 @@ return function(Ctx)
 		entry.Gone = true
 		entry.Model:Destroy()
 		e.Nest.TakenBy = plr
+		e.Nest.Dropped = nil
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
 		e.Model = nil

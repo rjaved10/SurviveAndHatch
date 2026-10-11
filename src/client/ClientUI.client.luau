@@ -2696,7 +2696,13 @@ end
 				end
 			end
 		end
-		local ok, msg = SellFn:InvokeServer(mode, list)
+		local called, ok, msg = false, false, nil
+		if SellFn then -- (if the call fails the Sell button must still unlock)
+			called, ok, msg = pcall(SellFn.InvokeServer, SellFn, mode, list)
+		end
+		if not called then
+			ok, msg = false, "Couldn't sell - try again!"
+		end
 		if msg then
 			toast(msg, ok and "coins" or "warn")
 		end
@@ -3189,7 +3195,11 @@ end)();
 				task.wait(0.03)
 			end
 			chamber.Position = home
-			local ok, msg = FuseFn:InvokeServer(ids)
+			-- (if the call itself fails the button must still unlock, not stay "fusing" forever)
+			local called, ok, msg = pcall(FuseFn.InvokeServer, FuseFn, ids)
+			if not called then
+				ok, msg = false, "Couldn't fuse - try again!"
+			end
 			flash.BackgroundTransparency = 0
 			TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 			if ok then
@@ -6734,7 +6744,7 @@ end)();
 		local show = selectedEgg ~= nil
 			and player:GetAttribute("Chased") ~= true
 			and not inTutorial
-			and openWindow == nil
+			and (openWindow == nil or openWindow == "How It Works")
 		local here = show and inMyPen()
 		hint.Visible = show
 		local atk = player.PlayerGui:FindFirstChild("RaidAttack", true)
@@ -6749,7 +6759,11 @@ end)();
 	ray.FilterType = Enum.RaycastFilterType.Exclude
 	local function tryPlaceAt(screen: Vector2, isTouch: boolean)
 		-- (a click on an open window's plain background isn't "processed": don't place through it)
-		if not selectedEgg or player:GetAttribute("Chased") == true or openWindow ~= nil then
+		if
+			not selectedEgg
+			or player:GetAttribute("Chased") == true
+			or (openWindow ~= nil and openWindow ~= "How It Works") -- (the small tip card doesn't block)
+		then
 			return
 		end
 		local pen = myPen()
@@ -8218,11 +8232,11 @@ end
 	local shown = {}
 	local function tip(key)
 		if shown[key] or not data or (data.Tips and data.Tips[key]) then
-			return
+			return false
 		end
 		local tut = player:GetAttribute("Tutorial")
 		if type(tut) == "number" and tut < 99 then
-			return -- (not on top of the tutorial; next time)
+			return false -- (not on top of the tutorial; next time)
 		end
 		shown[key] = true
 		TipEvent:FireServer(key)
@@ -8236,6 +8250,7 @@ end
 		task.delay(0.25, function()
 			w.Frame.Position = key == "Raid" and UDim2.fromScale(0.73, 0.47) or UDim2.fromScale(0.5, 0.64)
 		end)
+		return true
 	end
 	local showing = nil
 	local function closeIfShowing(key)
@@ -8245,8 +8260,8 @@ end
 		showing = nil
 	end
 	local function tipShown(key)
-		tip(key)
-		if openWindow == "How It Works" then
+		-- (only when THIS tip actually opened: an already-seen tip mustn't take over the card)
+		if tip(key) and openWindow == "How It Works" then
 			showing = key
 		end
 	end

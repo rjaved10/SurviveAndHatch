@@ -184,6 +184,7 @@ return function(Ctx)
 		end
 		nest.Taken = false
 		nest.TakenBy = nil
+		nest.Dropped = nil
 		showEgg(nest)
 	end
 
@@ -199,7 +200,7 @@ return function(Ctx)
 					if nest.Stage == first or nest.Stage.Key == first.Key then
 						if not nest.Taken and nest.EggKey then
 							any = true
-						elseif nest.Taken and not nest.TakenBy then
+						elseif nest.Taken and not nest.TakenBy and not nest.Dropped then
 							spare = spare or nest -- (its egg was banked: nobody is carrying it)
 						end
 					end
@@ -277,6 +278,7 @@ return function(Ctx)
 		end
 		nest.Taken = false
 		nest.TakenBy = nil
+		nest.Dropped = nil
 		if fromPos then
 			local flyer = EggVisual.Build(nest.EggKey, nest.SizeKey)
 			flyer:PivotTo(CFrame.new(fromPos))

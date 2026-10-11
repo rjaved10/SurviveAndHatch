@@ -45,6 +45,7 @@ return function(key, m)
 					Geyser = 6,
 					Caramel = 9.5,
 					LavaCrack = 0,
+					DarkOrb = 6, -- (a drifting orb: a player sees it and steers round it)
 				}
 				if LINGER[w.Name] and LINGER[w.Name] > 0 and w:IsA("BasePart") then
 					-- lingering hazards: a player sees them and steers round them

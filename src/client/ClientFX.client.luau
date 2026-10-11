@@ -1557,6 +1557,18 @@ do
 end
 
 -- =====================================================================
+-- RAINBOW SECRET EGGS: their aura + ring cycle through every colour (parts tagged RainbowCycle)
+-- =====================================================================
+RunService.RenderStepped:Connect(function()
+	local t = os.clock() * 0.35
+	for _, p in ipairs(CollectionService:GetTagged("RainbowCycle")) do
+		if p:IsA("BasePart") then
+			p.Color = Color3.fromHSV((t + (p:GetAttribute("HueOffset") or 0)) % 1, 0.8, 1)
+		end
+	end
+end)
+
+-- =====================================================================
 -- SPEED POTION: whoever has one on gets a glowing streak behind them while they run (everyone sees it)
 -- =====================================================================
 do

@@ -169,8 +169,8 @@ return function(Ctx)
 	end
 
 	-- a SECRET EGG appears in one stage's nest: everyone gets the pop-up
-	function API.secretEgg(stageKey)
-		local st, mut = Ctx.Nests.spawnSecret(stageKey)
+	function API.secretEgg(stageKey, forceMut)
+		local st, mut = Ctx.Nests.spawnSecret(stageKey, forceMut)
 		if not st then
 			return false
 		end

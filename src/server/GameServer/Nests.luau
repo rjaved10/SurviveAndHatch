@@ -224,7 +224,7 @@ return function(Ctx)
 	end
 
 	-- SECRET EGG: puts one in a random free nest (harder stages more likely); returns its stage
-	function API.spawnSecret(stageKey)
+	function API.spawnSecret(stageKey, forceMut)
 		local pool = {}
 		for _, nest in ipairs(Nests) do
 			if not nest.Taken and (not stageKey or nest.Stage.Key == stageKey) then
@@ -251,6 +251,9 @@ return function(Ctx)
 				break
 			end
 			r -= m[2]
+		end
+		if forceMut and Config.Mutations[forceMut] then -- (admin: pick the mutation)
+			nest.SecretMut = forceMut
 		end
 		nest.SecretPower = Config.SecretPower(nest.Stage)
 		showEgg(nest)

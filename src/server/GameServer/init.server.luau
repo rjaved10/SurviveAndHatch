@@ -2398,9 +2398,9 @@ do
 		end
 		return true, pt.Name .. " given"
 	end
-	function cmds.SecretEgg(admin, stageKey)
+	function cmds.SecretEgg(admin, stageKey, mutKey)
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
-		local ok = DayNightApi.secretEgg(key)
+		local ok = DayNightApi.secretEgg(key, type(mutKey) == "string" and mutKey or nil)
 		return ok, ok and "Secret egg spawned!" or "No free nest for it"
 	end
 	function cmds.GiveXP(admin, who, amount)

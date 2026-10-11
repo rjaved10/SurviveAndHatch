@@ -809,9 +809,15 @@ remote("RemoteEvent", "TutorialStep").OnServerEvent:Connect(function(plr, step)
 	end
 end)
 
+-- STUDIO SANDBOX: with workspace attribute StudioSandbox = true, a Studio play test never reads or writes
+-- the real saved profile (a fresh profile every test, nothing saved). Live servers ignore it (IsStudio).
+local function sandboxed()
+	return game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StudioSandbox") == true
+end
+
 local function loadData(plr)
 	local saved, ok = nil, false
-	if store then
+	if store and not sandboxed() then
 		for _ = 1, 3 do
 			ok = pcall(function()
 				saved = store:GetAsync("u_" .. plr.UserId)
@@ -822,7 +828,7 @@ local function loadData(plr)
 			task.wait(1)
 		end
 	end
-	if not ok then
+	if not ok and not sandboxed() then
 		LoadFailed[plr] = true
 	end
 	local d = reconcile(saved)
@@ -844,7 +850,7 @@ end
 
 local function saveData(plr)
 	local d = Data[plr]
-	if not d or not store or LoadFailed[plr] then
+	if not d or not store or LoadFailed[plr] or sandboxed() then
 		return false
 	end
 	if looksWiped(plr, d) then

@@ -2017,49 +2017,104 @@ end)();
 	refresh()
 end)();
 -- =====================================================================
--- TRAIL BOUTIQUE window (opened at the Trail Boutique counter in town)
+-- TRAIL SHOP (opened at the Trail Boutique counter): big cards side by side (scroll sideways), each in
+-- its trail's colours with light rays, a blocky runner dragging the trail, the speed it gives and a
+-- buy / equip button. Cards pop in one after another; hovering lifts a card.
 -- =====================================================================
 (function()
 	local TrailFn = Remotes:WaitForChild("Trail", 20)
-	local PINK = Color3.fromRGB(255, 95, 185)
-	local w = makeWindow("Trail Boutique", "✨", PINK, UDim2.fromOffset(820, 440))
+	local TPURPLE = Color3.fromRGB(150, 80, 235)
+	local w = makeWindow("Trail Boutique", "✨", TPURPLE, UDim2.fromOffset(880, 480))
+	if w.Title then
+		w.Title.Text = "TRAIL SHOP"
+	end
+	-- lightning bolts bobbing along the title bar
+	do
+		local head = w.Frame:FindFirstChild("HeadTop")
+		for i = 1, 3 do
+			local b = label({
+				Size = UDim2.fromOffset(34, 34),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5 + i * 0.1, 0, 0.5, 0),
+				Text = "⚡",
+				NoStroke = true,
+				ZIndex = 6,
+				Parent = head,
+			})
+			UIKit.bob(b, 3, 12, i * 1.7)
+		end
+	end
 	local scroll = new("ScrollingFrame", {
-		Size = UDim2.new(1, 0, 1, -28),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = Color3.fromRGB(210, 210, 230),
 		Parent = w.Body,
 	}, {
-		new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(116, 150),
-			CellPadding = UDim2.fromOffset(10, 10),
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 14),
+			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		pad(6, 4, 12, 6),
+		pad(6, 8, 8, 14),
 	})
-	label({
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.new(0, 0, 1, -22),
-		Text = "👟 Trails make you FASTER!  •  Buy them with cash",
-		Font = BODY,
-		TextScaled = false,
-		TextSize = 14,
-		TextColor3 = Color3.fromRGB(200, 200, 220),
-		NoStroke = true,
-		Parent = w.Body,
-	})
-	local RAINBOW = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
-		ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 220, 60)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 255, 120)),
-		ColorSequenceKeypoint.new(0.75, Color3.fromRGB(80, 160, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(230, 80, 255)),
-	})
-	local btns = {}
+	-- a blocky runner leaning into a sprint, its trail sweeping out behind it
+	local function runner(c1, c2, rainbow)
+		local m = Instance.new("Model")
+		local function part(size, cf, col, neon)
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.Size = size
+			p.CFrame = cf
+			p.Color = col
+			p.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.Parent = m
+			return p
+		end
+		local body = c1:Lerp(WHITE, 0.1)
+		local limb = c1:Lerp(c2, 0.35)
+		local root = CFrame.new(0, 3.4, 0) * CFrame.Angles(math.rad(-18), 0, 0)
+		part(Vector3.new(2, 2, 1), root, body)
+		part(Vector3.new(1.25, 1.25, 1.25), root * CFrame.new(0, 1.7, 0), body)
+		part(
+			Vector3.new(1, 2, 1),
+			root * CFrame.new(-1.5, 0.7, 0) * CFrame.Angles(math.rad(55), 0, 0) * CFrame.new(0, -0.9, 0),
+			limb
+		)
+		part(
+			Vector3.new(1, 2, 1),
+			root * CFrame.new(1.5, 0.7, 0) * CFrame.Angles(math.rad(-55), 0, 0) * CFrame.new(0, -0.9, 0),
+			limb
+		)
+		part(
+			Vector3.new(1, 2, 1),
+			root * CFrame.new(-0.5, -1.1, 0) * CFrame.Angles(math.rad(-50), 0, 0) * CFrame.new(0, -0.9, 0),
+			limb
+		)
+		part(
+			Vector3.new(1, 2, 1),
+			root * CFrame.new(0.5, -1.1, 0) * CFrame.Angles(math.rad(40), 0, 0) * CFrame.new(0, -0.9, 0),
+			limb
+		)
+		for k = 1, 16 do
+			local t = k / 16
+			local col = rainbow and Color3.fromHSV((t * 0.85) % 1, 0.75, 1) or c1:Lerp(c2, t)
+			local p = part(
+				Vector3.new(0.5, 1.9 - t * 0.9, 0.75),
+				CFrame.new(0, 3.2 + math.sin(t * 3.4) * 1.0 - t * 0.6, 0.9 + t * 7),
+				col,
+				true
+			)
+			p.Transparency = t * 0.45
+		end
+		return m
+	end
 	local function owns(t)
 		if not data then
 			return false
@@ -2068,43 +2123,89 @@ end)();
 			or (data.Trails and data.Trails[t.Key]) and true
 			or false
 	end
+	local cards = {}
 	for i, t in ipairs(Config.Trails) do
-		local card = new(
-			"Frame",
-			{ BackgroundColor3 = Color3.fromRGB(50, 53, 80), LayoutOrder = i, Parent = scroll },
-			{ corner(12), stroke(BLACK, 3), grad(WHITE, Color3.fromRGB(165, 165, 182), 90) }
-		)
-		new("Frame", {
-			Size = UDim2.new(1, -16, 0, 12),
-			Position = UDim2.fromOffset(8, 12),
+		local card = new("Frame", {
+			Name = t.Key,
+			Size = UDim2.fromOffset(244, 340),
 			BackgroundColor3 = WHITE,
+			LayoutOrder = i,
+			ClipsDescendants = true,
+			Parent = scroll,
+		}, {
+			corner(14),
+			new("UIGradient", {
+				Rotation = 90,
+				Color = t.Rainbow and ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 120)),
+					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 220, 90)),
+					ColorSequenceKeypoint.new(0.65, Color3.fromRGB(100, 220, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 60, 200)),
+				}) or ColorSequence.new(lighten(t.C1, 0.15), darken(t.C2, 0.45)),
+			}),
+		})
+		local edge = stroke(Color3.fromRGB(24, 20, 36), 3)
+		edge.Parent = card
+		local sc = new("UIScale", { Parent = card })
+		UIKit.rays(card, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
+		-- a dark sheen at the bottom so the pill + button read on any colour
+		new("Frame", {
+			Size = UDim2.fromScale(1, 0.45),
+			Position = UDim2.fromScale(0, 0.55),
+			BackgroundColor3 = BLACK,
+			BorderSizePixel = 0,
+			ZIndex = 1,
 			Parent = card,
 		}, {
-			round(),
-			stroke(BLACK, 1.5),
-			new("UIGradient", { Color = t.Rainbow and RAINBOW or ColorSequence.new(t.C1, t.C2) }),
+			new("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new(1, 0.55),
+			}),
 		})
 		label({
-			Size = UDim2.new(1, -16, 0, 24),
-			Position = UDim2.fromOffset(8, 32),
-			Text = t.Name,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -16, 0, 40),
+			Position = UDim2.fromOffset(8, 10),
+			Text = t.Name .. " Trail",
+			ZIndex = 3,
 			Parent = card,
 		})
-		label({
-			Size = UDim2.new(1, -16, 0, 14),
-			Position = UDim2.fromOffset(9, 58),
-			Text = "👟 +" .. math.floor((t.Speed or 0) * 100 + 0.5) .. "% speed",
-			Font = BODY,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = Color3.fromRGB(195, 200, 225),
+		local art = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 176),
+			Position = UDim2.fromOffset(0, 46),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
 			Parent = card,
+		})
+		local _, cam, m = viewport(runner(t.C1, t.C2, t.Rainbow), art, { ZIndex = 2 })
+		do
+			local cf, ext = m:GetBoundingBox()
+			local r = math.max(ext.X, ext.Y, ext.Z)
+			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 1.55, r * 0.2, -r * 0.75), cf.Position)
+		end
+		UIKit.bob(art, 4, 2, i)
+		local pill = new("Frame", {
+			Size = UDim2.new(1, -30, 0, 40),
+			Position = UDim2.new(0, 15, 1, -112),
+			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
+			BackgroundTransparency = 0.1,
+			ZIndex = 3,
+			Parent = card,
+		}, { corner(8), stroke(BLACK, 2) })
+		label({
+			Size = UDim2.new(1, -12, 1, -8),
+			Position = UDim2.fromOffset(6, 4),
+			RichText = true,
+			Text = '<font color="#7CFF6B">+' .. math.floor((t.Speed or 0) * 100 + 0.5) .. "%</font> Speed",
+			ZIndex = 4,
+			Parent = pill,
 		})
 		local b = button3D({
-			Size = UDim2.new(1, -12, 0, 46),
-			Position = UDim2.new(0, 6, 1, -52),
-			Color = BLUE,
+			Size = UDim2.new(1, -30, 0, 56),
+			Position = UDim2.new(0, 15, 1, -66),
+			Color = GREEN,
 			Text = "",
+			ZIndex = 4,
+			NoTilt = true,
 			Parent = card,
 			OnClick = function()
 				if not TrailFn or not data then
@@ -2112,30 +2213,58 @@ end)();
 				end
 				local equipped = data.Trail == t.Key
 				local ok, msg = TrailFn:InvokeServer(equipped and "" or t.Key, true)
+				if ok then
+					SoundFX.Play(owns(t) and "Click" or "Purchase")
+				end
 				if msg then
 					toast(msg, ok and "good" or "warn")
 				end
 			end,
 		})
-		btns[t.Key] = { Btn = b, Def = t }
+		card.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.04 }):Play()
+		end)
+		card.MouseLeave:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
+		end)
+		cards[t.Key] = { Card = card, Edge = edge, Btn = b, Def = t, Scale = sc }
 	end
 	local function refresh()
-		for key, tb in pairs(btns) do
-			local t = tb.Def
-			if data and data.Trail == key then
-				tb.Btn.SetText("EQUIPPED ✓")
-				tb.Btn.SetColor(GREEN)
+		for key, c in pairs(cards) do
+			local t = c.Def
+			local equipped = data and data.Trail == key
+			c.Edge.Color = equipped and WHITE or Color3.fromRGB(24, 20, 36)
+			c.Edge.Thickness = equipped and 4 or 3
+			if equipped then
+				c.Btn.SetText("EQUIPPED")
+				c.Btn.SetColor(GREEN)
 			elseif owns(t) then
-				tb.Btn.SetText("Equip")
-				tb.Btn.SetColor(BLUE)
+				c.Btn.SetText("Equip")
+				c.Btn.SetColor(BLUE)
+			elseif t.Streak then
+				c.Btn.SetText("Best streak " .. t.Streak)
+				c.Btn.SetColor(Color3.fromRGB(110, 115, 135))
 			else
-				tb.Btn.SetText("$" .. F(t.Cost or 0))
-				tb.Btn.SetColor(BLUE)
+				c.Btn.SetText("$" .. F(t.Cost or 0))
+				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))
 			end
 		end
 	end
 	refresh()
 	refreshers["Trail Boutique"] = refresh
+	-- cards pop in one after another each time the shop opens
+	w.Frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not w.Frame.Visible then
+			return
+		end
+		for i, t in ipairs(Config.Trails) do
+			local entry = cards[t.Key]
+			entry.Scale.Scale = 0.6
+			task.delay(0.05 * i, function()
+				TweenService:Create(entry.Scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end)
+		end
+	end)
 end)();
 
 -- =====================================================================

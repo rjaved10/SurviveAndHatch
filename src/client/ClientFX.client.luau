@@ -3197,14 +3197,19 @@ task.spawn(function()
 		s.Looped = true
 		s.Volume = 4.5
 		s.PlaybackSpeed = 0.78 + math.random() * 0.06 -- deeper = bigger guardian, each a bit different
-		s.RollOffMode = Enum.RollOffMode.LinearSquare -- stays loud across the whole egg area, then fades
-		s.RollOffMinDistance = 40
-		s.RollOffMaxDistance = 160
+		s.RollOffMode = Enum.RollOffMode.LinearSquare -- loud round the nests, gone before the next stage
+		s.RollOffMinDistance = 25
+		s.RollOffMaxDistance = 65
 		s.Parent = root
 		breaths[g] = s
 		local function upd()
 			-- (no snoring while YOU are running from a disaster: the run scene stays tense)
 			local asleep = g:GetAttribute("Asleep") ~= false and SoundFX.SfxOn and not player:GetAttribute("Chased")
+			-- only when you're IN this guardian's stage, near its eggs (never from the hub or another stage)
+			local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local st = me and me.Position.Z < Config.SafeZoneZ and Config.StageAt(me.Position.Z)
+			local near = (st and st.Key == g.Parent.Name and (me.Position - root.Position).Magnitude < 55) == true
+			asleep = asleep and near
 			if asleep and not s.IsPlaying then
 				s.TimePosition = math.random() * 10 -- not all in sync
 				s:Play()

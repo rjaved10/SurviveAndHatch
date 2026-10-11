@@ -2393,7 +2393,11 @@ function Config.PetDisplayScale(kg, rarity)
 	kg = math.max(0.1, kg or 1)
 	local p = math.log(Config.PetHeight1M / Config.PetHeight1kg) / math.log(1e6)
 	local h = Config.PetHeight1kg * kg ^ p * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
-	return math.clamp(h / 2.8, 1, 40) -- models are built 2.8 studs tall
+	-- record pets keep growing past a million kg (a bit slower): 15M kg ~ 190 studs tall
+	if kg > 1e6 then
+		h = Config.PetHeight1kg * 1e6 ^ p * (kg / 1e6) ^ 0.2 * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
+	end
+	return math.clamp(h / 2.8, 1, 70) -- models are built 2.8 studs tall
 end
 function Config.PetSizeScale(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common

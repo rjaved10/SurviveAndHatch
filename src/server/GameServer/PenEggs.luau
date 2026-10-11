@@ -101,7 +101,7 @@ return function(Ctx)
 		local pos = pen.Center + Vector3.new(e.X, 0, e.Z)
 		local size = Config.EggSizes[e.Size] or Config.EggSizes.Small
 		local grow = e.Growth or 1
-		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * math.min(grow, 2000) ^ 0.22) -- grown eggs are bigger (x2000 = ~5x size)
+		local egg = EggVisual.Build(e.Egg, e.Size, 0.8 * math.min(grow, 5000) ^ 0.2) -- grown eggs are bigger (x5000 = ~5.5x size)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()

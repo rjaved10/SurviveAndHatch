@@ -2376,7 +2376,7 @@ Config.RaritySize = { Common = 1, Uncommon = 1.3, Rare = 1.8, Legendary = 2.5, M
 -- NIGHT GROWTH: an egg left sitting on your pen floor grows every night (x1.6 KG per night, up to x25)
 Config.NightGrowth = 1.6
 Config.NightGrowthFade = 0.85 -- each night an egg has already grown, its bonus fades: 1.6x, then 1.51x, 1.43x...
-Config.MaxEggGrowth = 2000 -- (x2000 KG: a heavy mythic can pass a million kg)
+Config.MaxEggGrowth = 5000 -- (x5000 KG: a Secret-egg mythic can reach 15 million kg)
 -- SIZE MULTIPLIER (1x .. 100x): how many times bigger than the lightest pet of its rarity
 -- (Common: 1 kg = 1x, 100 kg = 10x, 10,000 kg = 100x; Mythic: 80 kg = 1x .. 800,000 kg = 100x)
 function Config.PetSizeMult(kg, rarity)

@@ -8151,14 +8151,32 @@ end
 			w.Frame.Position = key == "Raid" and UDim2.fromScale(0.73, 0.47) or UDim2.fromScale(0.5, 0.64)
 		end)
 	end
+	local showing = nil
+	local function closeIfShowing(key)
+		if showing == key and openWindow == "How It Works" then
+			toggleWindow("How It Works")
+		end
+		showing = nil
+	end
+	local function tipShown(key)
+		tip(key)
+		if openWindow == "How It Works" then
+			showing = key
+		end
+	end
+	-- (the card closes itself when what it explains is over)
 	GameState:GetAttributeChangedSignal("Night"):Connect(function()
 		if GameState:GetAttribute("Night") == true then
-			tip("Night")
+			tipShown("Night")
+		else
+			closeIfShowing("Night")
 		end
 	end)
 	GameState:GetAttributeChangedSignal("Raid"):Connect(function()
 		if GameState:GetAttribute("Raid") then
-			tip("Raid")
+			tipShown("Raid")
+		else
+			closeIfShowing("Raid")
 		end
 	end)
 end)()

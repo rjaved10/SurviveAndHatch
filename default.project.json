@@ -34,6 +34,9 @@
       },
       "ShopArt": {
         "$path": "src/shared/ShopArt.luau"
+      },
+      "TreadmillLooks": {
+        "$path": "src/shared/TreadmillLooks.luau"
       }
     },
     "ServerScriptService": {

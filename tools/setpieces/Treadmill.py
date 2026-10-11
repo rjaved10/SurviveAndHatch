@@ -1,0 +1,212 @@
+"""TREADMILL LEVEL LOOKS: one sculpted machine per treadmill level (Lv1 .. Lv10), each a big step up.
+bash tools/bake_setpieces.sh Treadmill   ->  Models/Props_v4/Treadmill/pr_Treadmill_Lv<N>.*
+then  python tools/treadmill_looks.py  ->  src/shared/TreadmillLooks.luau (the live glow parts + effects).
+Treadmill-pivot space, front/console = -Z, ground = y -0.4. The live Belt (y 0.45, 4.6 x 10.8), Slats and the
+upgrade screen (TreadSign at (0, 5, -4.6), tilted -20 about X, 5.2 x 3.4) stay real parts: nothing sits over
+the belt (|x| < 2.4) below y 8 except the dash at the front, and the screen housing is always at (0, 4.87, -4.957).
+mat="Neon" parts are NOT baked: they're built live as glowing Neon (trims, gems, lights).
+tag="fx:<Kind>" parts are NOT baked either: they mark where a live effect goes (Fire, Sparkle, Snow, Stars,
+Smoke). Their colour = the effect colour.
+Themes: 1 Starter (wood) -> 2 Sport (blue) -> 3 Turbo (lime) -> 4 Blaze (orange, exhausts) -> 5 Racer (red,
+fenders, flames) -> 6 Cyber (neon, speakers) -> 7 Frost (ice spikes, wings) -> 8 Royal (gold, gems, crown) ->
+9 Galaxy (halo, planets, crystals) -> 10 Legend (angel wings, crowned arch, rocket boosters).
+"""
+import math
+
+
+def build(box, spike, c, rng):
+    DECK = c(34, 36, 44)
+
+    def neon(n, pos, size, col, shape="Block", tilt=0.0, yaw=0.0, lean=0.0):
+        box(n, pos, size, col, False, tilt, yaw, shape, lean, mat="Neon")
+
+    def fx(n, kind, pos, col):
+        box(n, pos, (0.4, 0.4, 0.4), col, False, mat="ForceField", tag="fx:" + kind)
+
+    def chassis(n, M, M2, T, glow=None, pod_h=1.6, grips=None):
+        """the sculpted body every level shares: side pods, nose, rear bumper, console towers, dash, bars"""
+        grips = grips or DECK
+        box(n, (0, 0.0, 0.2), (5.4, 0.8, 12.2), DECK)  # deck under the belt
+        for s in (-1, 1):
+            box(n, (s * 3.2, -0.4 + pod_h / 2, 0.1), (1.6, pod_h, 12.2), M, shape="Rounded")  # side pods
+            box(n, (s * 3.2, pod_h - 0.35, 0.1), (1.2, 0.2, 11.6), T, False)  # pod top trim
+            box(n, (s * 3.05, 3.1, -5.35), (1.0, 5.4, 1.3), M2, shape="Rounded")  # console towers
+            box(n, (s * 3.05, 4.25, -3.7), (0.55, 0.55, 3.2), T, False)  # handlebars
+            box(n, (s * 3.05, 4.25, -2.45), (0.75, 0.75, 1.2), grips, False, shape="Rounded")  # grips
+            if glow:
+                neon(n, (s * 3.2, pod_h - 0.2, 0.1), (0.45, 0.12, 11.0), glow)  # glowing pod line
+                neon(n, (s * 3.62, 3.1, -5.35), (0.12, 4.2, 0.5), glow)  # glowing tower edge
+        box(n, (0, 0.35, -6.35), (6.9, 1.5, 1.5), M, shape="Rounded")  # nose
+        box(n, (0, 0.05, 6.45), (6.9, 0.9, 1.1), M2, shape="Rounded")  # rear bumper
+        box(n, (0, 4.87, -4.957), (5.8, 4.0, 0.6), M2, lean=-20)  # screen housing
+        box(n, (0, 7.15, -5.35), (7.0, 0.9, 1.5), M, shape="Rounded")  # top cap
+        if glow:
+            neon(n, (0, 6.75, -4.62), (5.6, 0.14, 0.14), glow, lean=-20)  # light bar over the screen
+            for s in (-1, 1):
+                neon(n, (s * 2.0, 0.2, 7.0), (1.2, 0.35, 0.12), c(255, 40, 40))  # tail lights
+
+    def gem(n, pos, d, col, live=True):
+        if live:
+            neon(n, pos, (d, d, d), col, "Ball")
+        else:
+            box(n, pos, (d, d, d), col, False, shape="Ball")
+
+    def wing(n, s, root, feathers, cols):
+        """a fan of feathers rising up and out from root (x, y, z) on side s: (length, angle deg, width)"""
+        for j, (L_, a, w) in enumerate(feathers):
+            r = math.radians(a)
+            cx, cy = root[0] + s * math.cos(r) * L_ / 2, root[1] + math.sin(r) * L_ / 2
+            box(n, (cx, cy, root[2] + j * 0.35), (L_, w, 0.6), cols[j % len(cols)], False, tilt=s * a, shape="Rounded")
+
+    def arch(n, z, R, y0, cols, k_n=15, d=1.0, glow=None):
+        """a ring arch over the back of the belt (high: you run underneath it)"""
+        for k in range(k_n):
+            a = k / (k_n - 1) * math.pi
+            p = (math.cos(a) * R, y0 + math.sin(a) * R, z)
+            box(n, p, (d, d, d), cols[k % len(cols)], False, tilt=math.degrees(a))
+            if glow and k % 2 == 1:
+                neon(n, (p[0], p[1], z - d * 0.55), (d * 0.5, d * 0.5, 0.1), glow, tilt=math.degrees(a))
+        for s in (-1, 1):
+            box(n, (s * R, (y0 - 0.4) / 2 + 0.6, z), (d * 1.1, y0 - 0.2, d * 1.1), cols[0])
+
+    # ---------------------------------------------------------------- Lv1 STARTER: a workshop wood build
+    n = "Lv1"
+    WOOD, WOOD2, IRON, ROPE = c(156, 108, 64), c(118, 80, 46), c(96, 98, 104), c(206, 176, 116)
+    chassis(n, WOOD, WOOD2, IRON, grips=ROPE)
+    for z in (-3.5, 0, 3.5):  # iron brackets on the pods
+        for s in (-1, 1):
+            box(n, (s * 4.02, 0.4, z), (0.1, 1.2, 0.5), IRON, False)
+    for x in (-2.2, 0, 2.2):  # nail heads on the cap
+        box(n, (x, 7.62, -5.35), (0.3, 0.12, 0.3), IRON, False)
+
+    # ---------------------------------------------------------------- Lv2 SPORT: blue + white, first glow
+    n = "Lv2"
+    BLUE, NAVY, WHITE, CYAN = c(50, 130, 255), c(30, 40, 70), c(235, 240, 250), c(80, 200, 255)
+    chassis(n, BLUE, NAVY, WHITE, CYAN)
+    for s in (-1, 1):
+        box(n, (s * 4.02, 0.5, -1), (0.1, 0.35, 9), WHITE, False)  # side stripe
+
+    # ---------------------------------------------------------------- Lv3 TURBO: lime + carbon, vents, fins
+    n = "Lv3"
+    LIME, CARB, GREY, GLOW3 = c(120, 220, 60), c(28, 30, 32), c(200, 205, 210), c(170, 255, 60)
+    chassis(n, CARB, CARB, GREY, GLOW3)
+    for s in (-1, 1):
+        box(n, (s * 3.2, 0.5, -1.5), (1.65, 0.7, 7), LIME, False, shape="Rounded")  # lime pod panels
+        for k in range(4):
+            box(n, (s * 4.02, 0.55, 2.4 + k * 0.7), (0.1, 0.45, 0.35), c(10, 10, 12), False)  # vents
+        box(n, (s * 3.3, 1.9, 5.6), (0.35, 1.4, 1.6), LIME, False, tilt=-s * 10)  # rear fins
+    box(n, (0, 7.65, -5.35), (2.4, 0.3, 1.0), LIME, False)
+
+    # ---------------------------------------------------------------- Lv4 BLAZE: orange + black, exhausts, smoke
+    n = "Lv4"
+    ORG, BLK, YEL, GLOW4 = c(255, 130, 20), c(30, 28, 30), c(255, 210, 40), c(255, 160, 40)
+    chassis(n, ORG, BLK, YEL, GLOW4, pod_h=1.8)
+    for k in range(7):  # hazard chevrons on the pods
+        for s in (-1, 1):
+            box(n, (s * 4.03, 0.6, -4.5 + k * 1.5), (0.1, 0.7, 0.6), BLK if k % 2 else YEL, False)
+    for s in (-1, 1):  # twin exhausts out the back of each pod
+        for dx in (-0.35, 0.35):
+            box(n, (s * 3.2 + dx, 0.75, 6.75), (1.4, 0.55, 0.55), c(180, 180, 190), False, shape="Cylinder", yaw=90)
+        fx(n, "Smoke", (s * 3.2, 0.75, 7.5), c(120, 120, 120))
+    box(n, (0, 7.15, -6.15), (0.3, 1.1, 1.1), BLK, False, shape="Cylinder", yaw=90)  # turbo fan
+    for k in range(4):
+        box(n, (0, 7.15, -6.25), (0.95, 0.22, 0.08), ORG, False, tilt=k * 45)
+
+    # ---------------------------------------------------------------- Lv5 RACER: red + white, fenders, flames
+    n = "Lv5"
+    RED, DRED, WHT, FLM = c(225, 30, 40), c(120, 15, 25), c(250, 250, 250), c(255, 120, 30)
+    chassis(n, RED, DRED, WHT, c(255, 60, 60), pod_h=1.8)
+    for s in (-1, 1):
+        box(n, (s * 4.03, 0.55, 0), (0.1, 0.22, 11.4), WHT, False)  # racing stripes
+        box(n, (s * 4.03, 0.9, 0), (0.1, 0.22, 11.4), WHT, False)
+        box(n, (s * 3.4, 1.55, -5.9), (2.2, 0.45, 2.4), RED, shape="Rounded", tilt=-s * 8)  # front fenders
+        for k in range(3):  # flame licks painted along the pods
+            spike(n, (s * 4.0, 0.0, 1.0 + k * 1.6), 1.6, 0.7, [FLM, c(255, 220, 60)], tilt=-s * 25, tiers=2)
+        box(n, (s * 2.0, 0.6, 6.95), (1.6, 0.7, 0.7), c(200, 200, 210), False, shape="Cylinder", yaw=90)  # exhausts
+        fx(n, "Fire", (s * 2.0, 0.6, 7.9), FLM)
+    box(n, (0, 3.4, 6.2), (6.2, 0.35, 1.8), RED, False)  # rear wing up on posts (above the step-on)
+    for s in (-1, 1):
+        box(n, (s * 3.2, 2.4, 6.2), (0.35, 2.0, 0.6), DRED, False)
+    neon(n, (0, 3.6, 6.2), (5.8, 0.1, 0.2), c(255, 60, 60))
+
+    # ---------------------------------------------------------------- Lv6 CYBER: black + neon, speakers, holo
+    n = "Lv6"
+    BK, BK2, PNK, CYN = c(22, 20, 30), c(44, 38, 62), c(255, 60, 220), c(60, 230, 255)
+    chassis(n, BK, BK2, c(90, 80, 120), PNK, pod_h=1.8)
+    for s in (-1, 1):
+        neon(n, (s * 4.03, 0.5, 0), (0.1, 0.12, 11.4), CYN)  # second neon line
+        box(n, (s * 3.3, 2.45, 5.4), (1.5, 3.0, 1.6), BK2, shape="Rounded")  # speaker towers
+        for y, d in ((3.1, 1.0), (1.9, 0.75)):
+            box(n, (s * 3.3, y, 4.58), (0.12, d, d), c(12, 10, 16), False, shape="Cylinder", yaw=90)
+            neon(n, (s * 3.3, y, 4.5), (0.06, d * 1.15, d * 1.15), CYN if y > 2 else PNK, "Cylinder", yaw=90)
+        neon(n, (s * 3.3, 4.0, 5.4), (1.3, 0.12, 1.4), PNK)
+    for k in range(6):  # equaliser bars on the cap
+        h = [0.5, 0.9, 1.3, 0.8, 1.1, 0.6][k]
+        neon(n, (-2.25 + k * 0.9, 7.6 + h / 2, -5.35), (0.5, h, 0.5), CYN if k % 2 else PNK)
+    fx(n, "Sparkle", (0, 8.2, -5.35), CYN)
+
+    # ---------------------------------------------------------------- Lv7 FROST: ice + chrome, spikes, wings, snow
+    n = "Lv7"
+    ICE, ICE2, CHR, ICEG = c(170, 230, 255), c(110, 180, 240), c(225, 235, 245), c(140, 240, 255)
+    chassis(n, CHR, ICE2, ICE, ICEG, pod_h=1.8)
+    for s in (-1, 1):
+        for k in range(5):  # ice crystals along the pods
+            spike(n, (s * 3.5, 1.3, -3.6 + k * 2.0), 1.2 + (k % 2) * 0.8, 0.6, [ICE, CHR], tilt=-s * 20, tiers=2)
+        wing(n, s, (s * 3.4, 6.0, -5.4), ((4.2, 58, 0.75), (3.8, 40, 0.7), (3.3, 22, 0.65), (2.6, 6, 0.6)), [ICE, CHR])
+    for k in range(5):  # icicle crown on the cap
+        spike(n, (-2.4 + k * 1.2, 7.55, -5.35), 1.0 + (k == 2) * 1.0 + (k % 2) * 0.4, 0.55, [ICE, CHR], tiers=2)
+    fx(n, "Snow", (0, 9, -1), c(255, 255, 255))
+
+    # ---------------------------------------------------------------- Lv8 ROYAL: gold + velvet, gems, crown
+    n = "Lv8"
+    GOLD, GOLD2, VEL, IVR = c(255, 196, 40), c(215, 145, 30), c(150, 20, 45), c(250, 244, 228)
+    chassis(n, GOLD, GOLD2, IVR, c(255, 220, 90), pod_h=1.9, grips=VEL)
+    for s in (-1, 1):
+        box(n, (s * 3.2, 0.45, 0.1), (1.65, 0.8, 9.5), VEL, False, shape="Rounded")  # velvet panels
+        for k, z in enumerate((-3.5, -1, 1.5, 4)):
+            gem(n, (s * 4.05, 0.5, z), 0.55, [c(255, 40, 80), c(60, 120, 255), c(40, 230, 120), c(255, 40, 80)][k])
+        gem(n, (s * 3.05, 6.0, -6.05), 0.6, c(60, 120, 255))
+    box(n, (0, 7.9, -5.35), (3.2, 0.7, 1.6), GOLD)  # crown
+    for k in range(5):
+        spike(n, (-1.3 + k * 0.65, 8.2, -5.35), 1.0 + (k == 2) * 0.8 - abs(k - 2) * 0.15, 0.55, [GOLD], tiers=2)
+        gem(n, (-1.3 + k * 0.65, 9.3 + (k == 2) * 0.8 - abs(k - 2) * 0.15, -5.35), 0.35, IVR)
+    gem(n, (0, 7.9, -6.2), 0.6, c(255, 40, 80))
+    fx(n, "Sparkle", (0, 8.6, -5.35), c(255, 220, 90))
+
+    # ---------------------------------------------------------------- Lv9 GALAXY: deep space, halo, planets
+    n = "Lv9"
+    SPC, SPC2, CR, CR2, STAR = c(40, 26, 90), c(70, 40, 140), c(140, 230, 255), c(220, 140, 255), c(255, 240, 150)
+    chassis(n, SPC, SPC2, CR, CR2, pod_h=1.9)
+    arch(n, 5.3, 3.6, 3.2, [SPC2, SPC], 15, 1.0, CR)
+    for s in (-1, 1):
+        for j in range(3):  # crystal clusters on the pods
+            spike(n, (s * (3.3 + j * 0.15), 1.3, -2.5 + j * 1.6), 1.8 + j * 0.6, 0.7, [CR, CR2], tilt=-s * (10 + j * 12), tiers=3)
+    box(n, (0, 8.0, -5.35), (1.8, 1.8, 1.8), c(255, 150, 60), False, shape="Ball")  # a planet on the cap
+    box(n, (0, 8.0, -5.35), (0.15, 3.4, 3.4), CR2, False, shape="Cylinder", tilt=90, lean=20)  # its ring
+    gem(n, (-2.6, 7.9, -5.35), 0.7, CR)
+    gem(n, (2.6, 8.3, -5.35), 0.5, STAR)
+    gem(n, (0, 6.8 + 3.6 + 0.2, 5.3), 0.9, STAR)  # a star on the halo
+    fx(n, "Stars", (0, 6.5, 5.3), CR)
+
+    # ---------------------------------------------------------------- Lv10 LEGEND: gold + diamond, angel wings, boosters
+    n = "Lv10"
+    GOLD, GOLD2, DIA, WING, FIRE = c(255, 205, 50), c(225, 160, 30), c(190, 240, 255), c(255, 252, 244), c(255, 120, 30)
+    chassis(n, GOLD, WING, DIA, c(255, 230, 120), pod_h=2.0)  # gold body, pearl towers, diamond bars
+    arch(n, 5.3, 3.8, 3.2, [GOLD, GOLD2], 17, 1.1, DIA)
+    box(n, (0, 3.2 + 3.8 + 0.9, 5.3), (2.8, 0.8, 1.4), GOLD)  # crown on the arch
+    for k in range(5):
+        spike(n, (-1.1 + k * 0.55, 8.3, 5.3), 1.1 + (k == 2) * 0.8 - abs(k - 2) * 0.1, 0.5, [GOLD], tiers=2)
+    gem(n, (0, 7.9, 4.55), 0.7, DIA)
+    for s in (-1, 1):
+        wing(n, s, (s * 3.4, 6.2, -5.4), ((5.4, 64, 0.9), (5.2, 48, 0.9), (4.8, 32, 0.85), (4.2, 17, 0.8), (3.4, 3, 0.75)), [WING, c(235, 240, 252)])
+        box(n, (s * 3.2, 0.9, 6.9), (2.4, 1.3, 1.3), c(230, 232, 240), False, shape="Cylinder", yaw=90)  # boosters
+        box(n, (s * 3.2, 0.9, 8.15), (0.3, 1.0, 1.0), c(60, 60, 70), False, shape="Cylinder", yaw=90)
+        neon(n, (s * 3.2, 0.9, 8.3), (0.08, 0.75, 0.75), FIRE, "Cylinder", yaw=90)
+        fx(n, "Fire", (s * 3.2, 0.9, 8.8), FIRE)
+        gem(n, (s * 4.15, 0.6, -2), 0.6, DIA)
+        gem(n, (s * 4.15, 0.6, 1), 0.6, DIA)
+    box(n, (0, 7.9, -5.35), (2.6, 0.6, 1.4), GOLD)  # small crown on the dash too
+    for k in range(3):
+        spike(n, (-0.7 + k * 0.7, 8.15, -5.35), 0.9 + (k == 1) * 0.5, 0.5, [GOLD], tiers=2)
+    gem(n, (0, 7.9, -6.1), 0.6, DIA)
+    fx(n, "Sparkle", (0, 9.0, 5.3), c(255, 240, 160))

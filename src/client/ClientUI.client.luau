@@ -428,6 +428,18 @@ local gui = new("ScreenGui", {
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	Parent = player:WaitForChild("PlayerGui"),
 })
+-- the OLD HUD pieces (HUD v4 in HUD.client.luau replaced them) never show, not even for a moment:
+-- they're only destroyed at the very end of this script, and a slow start (a remote still loading)
+-- used to leave them on screen on top of the new HUD
+local OLD_HUD = { HUD = true, TopRight = true, Menu = true, PanelButtons = true, NightTimer = true }
+gui.ChildAdded:Connect(function(c)
+	if OLD_HUD[c.Name] and c:IsA("GuiObject") then
+		c.Visible = false
+		c:GetPropertyChangedSignal("Visible"):Connect(function()
+			c.Visible = false
+		end)
+	end
+end)
 local overlayGui = new("ScreenGui", {
 	Name = "SurviveOverlay",
 	ResetOnSpawn = false,

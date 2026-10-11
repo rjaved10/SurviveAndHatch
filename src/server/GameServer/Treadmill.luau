@@ -232,6 +232,164 @@ return function(Ctx)
 
 	-- the treadmill only shows on a TAKEN pen whose owner has unlocked it; until then a new player sees
 	-- the UNLOCK sign in its place (an empty pen shows neither)
+	-- =================================================================
+	-- LEVEL LOOKS: every treadmill level is its own machine (TreadmillLooks: the baked mesh + live Neon
+	-- glow + effects). A level-up swaps the old look for the new one, with a burst of sparkles.
+	-- =================================================================
+	local AssetService = game:GetService("AssetService")
+	local Looks = require(ReplicatedStorage:WaitForChild("TreadmillLooks"))
+	local meshes = {} -- level -> MeshPart template (false = failed)
+	local loading = {}
+	local function meshFor(lv)
+		while loading[lv] do
+			task.wait(0.1)
+		end
+		if meshes[lv] ~= nil then
+			return meshes[lv] or nil
+		end
+		loading[lv] = true
+		local id = Looks[lv].MeshId
+		local ok, mp = pcall(function()
+			return AssetService:CreateMeshPartAsync(Content.fromUri(id))
+		end)
+		if not ok then
+			ok, mp = pcall(function()
+				return (AssetService :: any):CreateMeshPartAsync(id)
+			end)
+		end
+		meshes[lv] = ok and mp or false
+		loading[lv] = nil
+		if not ok then
+			warn("[Treadmill] couldn't load the level " .. lv .. " look:", mp)
+		end
+		return ok and mp or nil
+	end
+	local FX_TEX = {
+		Fire = "rbxasset://textures/particles/fire_main.dds",
+		Smoke = "rbxasset://textures/particles/smoke_main.dds",
+		Sparkle = "rbxasset://textures/particles/sparkles_main.dds",
+		Stars = "rbxasset://textures/particles/sparkles_main.dds",
+		Snow = "rbxasset://textures/particles/sparkles_main.dds",
+	}
+	local function effect(kind, color, at)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = FX_TEX[kind] or FX_TEX.Sparkle
+		e.LightEmission = (kind == "Smoke") and 0 or 1
+		e.Color = ColorSequence.new(color, kind == "Fire" and Color3.fromRGB(255, 220, 80) or color)
+		if kind == "Fire" then -- (the attachment's +Y points out the back: a jet of flame)
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0) })
+			e.Speed, e.Lifetime, e.Rate = NumberRange.new(7, 10), NumberRange.new(0.25, 0.4), 40
+			e.SpreadAngle = Vector2.new(8, 8)
+		elseif kind == "Smoke" then
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 2.2) })
+			e.Transparency =
+				NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+			e.Speed, e.Lifetime, e.Rate = NumberRange.new(2, 4), NumberRange.new(1, 1.6), 6
+			e.Acceleration = Vector3.new(0, 3, 0)
+		elseif kind == "Snow" then
+			e.Size = NumberSequence.new(0.35)
+			e.Speed, e.Lifetime, e.Rate = NumberRange.new(1, 3), NumberRange.new(2.5, 3.5), 14
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Acceleration = Vector3.new(0, -2.5, 0)
+		else -- Sparkle / Stars: twinkles around the top
+			e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
+			e.Speed, e.Lifetime, e.Rate =
+				NumberRange.new(1.5, 4), NumberRange.new(0.8, 1.4), kind == "Stars" and 12 or 9
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.RotSpeed = NumberRange.new(-90, 90)
+		end
+		e.Parent = at
+		return e
+	end
+	local function lookParts(look)
+		local list = { look }
+		for _, d in ipairs(look:GetDescendants()) do
+			table.insert(list, d)
+		end
+		return list
+	end
+	local function applyLook(m, lv)
+		lv = math.clamp(lv, 1, #Looks)
+		if m.LookLv == lv or m.LookWant == lv then
+			return
+		end
+		m.LookWant = lv
+		task.spawn(function()
+			local tpl = meshFor(lv)
+			if not tpl or m.LookWant ~= lv then
+				return
+			end
+			local L = Looks[lv]
+			local piv = m.Model:GetPivot()
+			local look = Instance.new("Model")
+			look.Name = "LevelLook"
+			local mp = tpl:Clone()
+			mp.Name = "Body"
+			mp.Size = L.Size
+			mp.TextureID = L.TextureID
+			mp.CFrame = piv * CFrame.new(L.Center) * CFrame.Angles(0, math.pi, 0) -- (the FBX arrives turned 180)
+			mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+			mp.Parent = look
+			for _, g in ipairs(L.Neon) do
+				local p = Instance.new("Part")
+				p.Name = "Glow"
+				p.Shape = Enum.PartType[g.Shape]
+				p.Size, p.Color, p.Material = g.Size, g.Color, Enum.Material.Neon
+				p.CFrame = piv * g.CF
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Parent = look
+			end
+			if #L.Neon > 0 then
+				local light = Instance.new("PointLight")
+				light.Color, light.Range, light.Brightness, light.Shadows = L.Neon[1].Color, 12, 1.2, false
+				light.Parent = mp
+			end
+			for _, f in ipairs(L.FX) do
+				local at = Instance.new("Attachment")
+				at.Parent = mp
+				at.WorldCFrame = piv * CFrame.new(f.Pos) * CFrame.Angles(math.rad(90), 0, 0) -- +Y = out the back
+				effect(f.Kind, f.Color, at)
+			end
+			-- out with the old (the place's original "Baked" mesh, or the last level's look)
+			for _, name in ipairs({ "Baked", "LevelLook" }) do
+				local old = m.Model:FindFirstChild(name)
+				if old then
+					for _, d in ipairs(lookParts(old)) do
+						m.Looks[d] = nil
+					end
+					old:Destroy()
+				end
+			end
+			look.Parent = m.Model
+			m.LookLv = lv
+			-- it vanishes with the rest of the treadmill when the pen is empty / locked
+			for _, d in ipairs(lookParts(look)) do
+				if d:IsA("BasePart") then
+					m.Looks[d] = { Kind = "Part", T = 0, C = false }
+					if m.Shown == false then
+						d.Transparency = 1
+					end
+				elseif d:IsA("ParticleEmitter") or d:IsA("Light") then
+					m.Looks[d] = { Kind = "Gui" }
+					d.Enabled = m.Shown ~= false
+				end
+			end
+			if m.LevelUpFx and m.Shown ~= false then -- the level-up moment: a big burst
+				m.LevelUpFx = nil
+				local at = Instance.new("Attachment")
+				at.Parent = mp
+				at.WorldPosition = piv.Position + Vector3.new(0, 3, 0)
+				local e = effect("Sparkle", Color3.fromRGB(255, 230, 120), at)
+				e.Speed = NumberRange.new(10, 18)
+				e:Emit(60)
+				e.Enabled = false
+				task.delay(2, function()
+					at:Destroy()
+				end)
+			end
+		end)
+	end
+
 	local function stateOf(pen)
 		local d = pen.Owner and Data[pen.Owner]
 		if not d then
@@ -318,6 +476,7 @@ return function(Ctx)
 		m.CashPrompt.Enabled = nx ~= nil
 		m.CashPrompt.ObjectText = nx and ("$" .. Format(nx.Cost)) or ""
 		pen.Model:SetAttribute("TreadLevel", lv)
+		applyLook(m, lv) -- (each level is its own machine)
 		-- same sign on the other side too, so it reads from both directions
 		local old = m.Sign:FindFirstChild("SurfaceGuiFront")
 		if old then
@@ -352,6 +511,10 @@ return function(Ctx)
 	local function levelUp(plr, pen)
 		local d = Data[plr]
 		d.TreadLevel = level(d) + 1
+		local m = mills[pen]
+		if m then
+			m.LevelUpFx = true -- (the new look arrives with a burst of sparkles)
+		end
 		API.refresh(pen)
 		Ctx.sync(plr)
 		notify(
@@ -391,6 +554,26 @@ return function(Ctx)
 		end
 		d.Coins -= nx.Cost
 		levelUp(plr, pen)
+	end
+
+	-- Studio only: ServerStorage.SH_SetTread:Invoke(player, level) = jump your treadmill to that level (look test)
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_SetTread"
+		hook.OnInvoke = function(plr, lv)
+			local d, pen = Data[plr], PenOf[plr]
+			if not d or not pen then
+				return false
+			end
+			d.TreadLevel = math.clamp(lv, 1, #Config.TreadLevels)
+			local m = mills[pen]
+			if m then
+				m.LevelUpFx = true
+			end
+			API.refresh(pen)
+			return true
+		end
+		hook.Parent = game:GetService("ServerStorage")
 	end
 
 	UpgradeEvent.OnServerEvent:Connect(function(plr)

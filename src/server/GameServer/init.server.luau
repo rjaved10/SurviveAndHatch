@@ -200,6 +200,7 @@ local function defaultData()
 		Locked = {},
 		IndexClaims = {},
 		ExtraSlots = 0,
+		PenSlotsMoved = false, -- (see loadData: old pen slots -> +1 EQUIP slots, once)
 		V17 = 0,
 		PlayTime = 0,
 		IndexMut = {}, -- "Name|Golden" etc: mutated versions ever owned (Index v2 tabs)
@@ -836,6 +837,14 @@ local function loadData(plr)
 		LoadFailed[plr] = true
 	end
 	local d = reconcile(saved)
+	-- PEN SLOTS MOVED (once per player): pen upgrades used to add pet slots (3 -> 16); now only +1 EQUIP
+	-- does. Whoever upgraded before keeps every slot they had: the pen's old extra slots become +1 EQUIP slots.
+	if not d.PenSlotsMoved then
+		local OLD_PEN_SLOTS = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16 }
+		local lv = math.clamp(d.PenLevel or 1, 1, #OLD_PEN_SLOTS)
+		d.ExtraSlots = (d.ExtraSlots or 0) + (OLD_PEN_SLOTS[lv] - 3)
+		d.PenSlotsMoved = true
+	end
 	LoadedSize[plr] = { Pets = #d.Pets, Coins = d.Coins or 0 }
 	return d
 end

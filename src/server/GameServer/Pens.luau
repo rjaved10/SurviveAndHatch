@@ -552,7 +552,11 @@ return function(Ctx)
 		Ctx.sync(plr)
 		notify(
 			plr,
-			"🏡 Pen upgraded to LEVEL " .. d.PenLevel .. "! It's bigger and holds " .. nextLv.Slots .. " pets!",
+			"🏡 Pen upgraded to LEVEL "
+				.. d.PenLevel
+				.. "! It's bigger and your pets earn x"
+				.. nextLv.Mult
+				.. " cash!",
 			"legendary"
 		)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")

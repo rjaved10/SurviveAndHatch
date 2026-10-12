@@ -2617,21 +2617,22 @@ Config.RaidMinShare = 0.10
 -- (above it, it still grows with everyone in the server.) The SHADOW KING is the final boss: 1 billion,
 -- a whole server's fight - and its wounds stay (RaidKeepWounds): every escape leaves it weaker next time.
 Config.RaidMinHP = {
-	Meadow = 6e3,
-	Desert = 12e3,
-	Frozen = 35e3,
-	Volcano = 53e3,
-	Storm = 117e3,
-	Cosmic = 155e3,
-	Jungle = 290e3,
-	Abyss = 430e3,
-	Candy = 1.1e6,
-	Crystal = 2.6e6,
-	Wasteland = 7e6,
+	Meadow = 1.2e3,
+	Desert = 6e3,
+	Frozen = 27e3,
+	Volcano = 52e3,
+	Storm = 145e3,
+	Cosmic = 270e3,
+	Jungle = 670e3,
+	Abyss = 1.4e6,
+	Candy = 5e6,
+	Crystal = 15e6,
+	Wasteland = 58e6,
 	Shadow = 1e9,
 }
 Config.RaidKeepWounds = { Shadow = true }
 -- the Shadow King gets longer: 4 players at 50B speed with Void Scythes beat it in ~2.5 min of hitting
+-- (no pets needed; good pets make it ~1 min)
 Config.RaidLengthFor = { Shadow = 4 * 60 }
 Config.RaidBossScale = 1 -- the same size as the guardian at its nest
 Config.RaidPet = "Raid Titan" -- the raid-only pet (Config.Eggs.Raid, never sold)

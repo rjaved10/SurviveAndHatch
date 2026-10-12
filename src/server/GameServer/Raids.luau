@@ -37,24 +37,23 @@ return function(Ctx)
 		end
 	end
 
-	-- a player's hit: your pets x your speed x your rebirths, so strong players hit MUCH harder
-	--   pets: 10 + 2 x the square root of what your equipped pets earn per second
-	--   speed: x speed^0.15 (20 speed = x1.6, 1M = x8, 5B = x28, 50B = x40): fast players hit MUCH harder
+	-- a player's hit (before the weapon): SPEED x pets x rebirths. Speed + weapon carry it; pets are a bonus.
+	--   speed: speed^0.42 (20 speed = x3.5, 1M = x330, 5B = x11K, 50B = x30K)
+	--   pets: x1 (none equipped) .. ~x3 (top pets): 1 + log10(1 + what your equipped pets earn per second) / 3
 	--   rebirths: x the rebirth cash boost (+50% each)
-	-- (a fresh player hits ~25, a Shadow-stage player ~10K+)
+	-- (so 4 players at 50B speed with Void Scythes beat the 1B Shadow King in ~2.5 min even with no pets)
 	local function damageOf(plr)
 		local d = Data[plr]
-		local pets = petDamageOf(plr)
 		if not d then
-			return pets
+			return 1
 		end
-		local speedMult = math.max(d.Speed or 0, 10) ^ 0.15 -- (20 speed x1.6, 1M x8, 5B x28, 50B x40)
-		return math.floor(pets * speedMult * Config.RebirthCashMult(d.Rebirths))
+		local speedMult = math.max(d.Speed or 0, 10) ^ 0.42
+		return math.max(1, math.floor(speedMult * petDamageOf(plr) * Config.RebirthCashMult(d.Rebirths)))
 	end
-	petDamageOf = function(plr)
+	petDamageOf = function(plr) -- (the pet bonus: x1 .. ~x3)
 		local d = Data[plr]
 		if not d then
-			return 10
+			return 1
 		end
 		local income = 0
 		for _, id in ipairs(d.Equipped or {}) do
@@ -68,7 +67,7 @@ return function(Ctx)
 				end
 			end
 		end
-		return math.floor(10 + math.sqrt(income) * 2)
+		return 1 + math.log10(1 + income) / 3
 	end
 
 	-- WOUNDS THAT STAY (Config.RaidKeepWounds: the Shadow King): if it escapes, the damage it

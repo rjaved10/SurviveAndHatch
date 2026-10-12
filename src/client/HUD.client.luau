@@ -1082,3 +1082,28 @@ local function tutorialHide()
 end
 player:GetAttributeChangedSignal("Tutorial"):Connect(tutorialHide)
 tutorialHide()
+
+-- =====================================================================
+-- PHONES: Roblox's jump button lives in the bottom-right corner, right where the raid / forecast /
+-- night rows sit. On touch screens those rows stack at the TOP right instead (under the top bar,
+-- above the egg / pet buttons) - same rows, same look, just out of the thumb's way.
+-- =====================================================================
+if
+	UserInputService.TouchEnabled or (game:GetService("RunService"):IsStudio() and workspace:GetAttribute("FakeTouch"))
+then
+	task.spawn(function()
+		while true do
+			local s = math.max(scale.Scale, 0.01)
+			local y = math.max(64 / s, 96) -- (just under Roblox's top bar)
+			for _, n in ipairs({ "RaidTimer", "Forecast", "NightTimer" }) do
+				local row = root:FindFirstChild(n)
+				if row and row:IsA("GuiObject") and row.Visible then
+					row.AnchorPoint = Vector2.new(1, 0)
+					row.Position = UDim2.new(1, -6, 0, y)
+					y += row.AbsoluteSize.Y / s + 4
+				end
+			end
+			task.wait(0.5)
+		end
+	end)
+end

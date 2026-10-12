@@ -1751,7 +1751,12 @@ end);
 			if canvas and hud.Enabled and canvas.Visible then
 				for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
 					local row = canvas:FindFirstChild(n)
-					if row and row:IsA("GuiObject") and row.Visible then
+					if
+						row
+						and row:IsA("GuiObject")
+						and row.Visible
+						and row.AbsolutePosition.Y > gui.AbsoluteSize.Y * 0.5
+					then -- (phones: the rows sit at the top)
 						bottom = math.min(bottom, row.AbsolutePosition.Y - gui.AbsolutePosition.Y - 6 * sc)
 					end
 				end
@@ -6896,17 +6901,22 @@ local panelApi = {}
 		local sc = math.max(uiScale.Scale, 0.01)
 		local H = gui.AbsoluteSize.Y
 		local bottom = H - 86 * sc
+		local top = 70 * sc -- (room for the top bar)
 		local hud = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("HUD4")
 		local canvas = hud and hud:FindFirstChild("Canvas")
 		if canvas and hud.Enabled and canvas.Visible then
 			for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
 				local row = canvas:FindFirstChild(n)
 				if row and row:IsA("GuiObject") and row.Visible then
-					bottom = math.min(bottom, row.AbsolutePosition.Y - gui.AbsolutePosition.Y - 8 * sc)
+					local y = row.AbsolutePosition.Y - gui.AbsolutePosition.Y
+					if y > H * 0.5 then
+						bottom = math.min(bottom, y - 8 * sc) -- (PC: the rows are at the bottom right)
+					else
+						top = math.max(top, y + row.AbsoluteSize.Y + 8 * sc) -- (phones: at the top right)
+					end
 				end
 			end
 		end
-		local top = 70 * sc -- (room for the top bar)
 		local h = math.clamp((bottom - top) / sc, 220, PANEL_H)
 		panelBottom = UDim.new(0, bottom / sc)
 		return h

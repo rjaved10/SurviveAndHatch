@@ -12,6 +12,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local COOLDOWN = 1.2 -- seconds between swings
 local REACH = 8 -- studs from you to them
 local IMMUNE = 4 -- seconds a victim can't be hit again
+local SWING_SFX = "rbxassetid://114339845055217" -- a hard swing whoosh (pitch varies a little per swing)
+local HIT_SFX = "rbxassetid://9113502506" -- Body Hits 8 (ProSoundEffects): a wooden plank thumping a body
 
 return function(Ctx)
 	local API = {}
@@ -129,7 +131,7 @@ return function(Ctx)
 		Ctx.FxEvent:FireAllClients("BatSwing", plr)
 		local h = tool:FindFirstChild("Handle")
 		if h then
-			sound("rbxasset://sounds/swordlunge.wav", h, 1.1, 0.5)
+			sound(SWING_SFX, h, 0.95 + math.random() * 0.15, 0.8)
 		end
 		task.wait(0.2) -- (the hit lands when the bat comes round)
 		local me = rootOf(plr)
@@ -159,12 +161,12 @@ return function(Ctx)
 		if not ok then
 			return
 		end
-		sound("rbxasset://sounds/swordslash.wav", vr, 0.6, 1)
+		sound(HIT_SFX, vr, 1, 1)
 		-- knocked over, away from the hitter
 		local away = ((vr.Position - me.Position) * Vector3.new(1, 0, 1))
 		away = away.Magnitude > 0.1 and away.Unit or me.CFrame.LookVector
 		best:SetAttribute("ACGrace", math.max(best:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 3))
-		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 45 + Vector3.new(0, 28, 0), 1.6)
+		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 45 + Vector3.new(0, 28, 0), 1.6, true)
 		Ctx.notify(best, "💥 " .. plr.DisplayName .. " hit you with a bat and stole your egg!", "warn")
 		if got > 0 then
 			Ctx.notify(plr, "🏏 BONK! You stole " .. best.DisplayName .. "'s egg - RUN HOME!", "good")

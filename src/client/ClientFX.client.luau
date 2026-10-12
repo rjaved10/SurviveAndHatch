@@ -1194,7 +1194,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			root.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-5, 5), math.random(-9, 9))
 			shakePower = 1.5
 			shakeUntil = os.clock() + 0.45
-			SoundFX.Play("Death")
+			if not c then -- (c = quiet: a bat hit has its own thump instead of the "oof")
+				SoundFX.Play("Death")
+			end
 			task.delay(b or 2, function()
 				if hum.Parent then
 					hum.PlatformStand = false

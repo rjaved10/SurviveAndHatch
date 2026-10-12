@@ -213,7 +213,8 @@ local rebirthPill = pill(
 local setRebirthBadge = numberBadge(rebirthPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
 task.spawn(function()
 	while rebirthPill.Parent do
-		local ready = (tonumber(player:GetAttribute("Speed")) or 0) >= Config.Rebirth.Speed
+		local ready = (tonumber(player:GetAttribute("Speed")) or 0)
+			>= Config.RebirthNeed(player:GetAttribute("Rebirths"))
 		setRebirthBadge(ready and 1 or 0)
 		task.wait(1)
 	end

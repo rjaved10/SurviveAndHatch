@@ -2594,6 +2594,11 @@ Config.Rebirth = {
 		{ At = 10, Text = "Rainbow ♻️ name tag" },
 	},
 }
+-- the speed you need for your NEXT rebirth: 50B, then x2 each time (100B, 200B, 400B...) so every run
+-- stays ~10 h even with the boosts (sim: rebirth 1-4 ~10 h, then longer - a long-term goal)
+function Config.RebirthNeed(r)
+	return Config.Rebirth.Speed * 2 ^ (tonumber(r) or 0)
+end
 function Config.RebirthCashMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer
 end

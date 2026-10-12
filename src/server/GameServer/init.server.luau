@@ -753,6 +753,7 @@ local function sync(plr)
 		if rbv then
 			rbv.Value = d.Rebirths or 0
 		end
+		plr:SetAttribute("Rebirths", d.Rebirths or 0)
 		local sp = ls:FindFirstChild("Speed")
 		if sp then
 			sp.Value = math.floor(effSpeed(plr) or d.Speed or 0)
@@ -1749,8 +1750,9 @@ RebirthFn.OnServerInvoke = function(plr)
 	if not d then
 		return false
 	end
-	if (d.Speed or 0) < Config.Rebirth.Speed then
-		return false, "You need " .. Format(Config.Rebirth.Speed) .. " Speed to rebirth!"
+	local need = Config.RebirthNeed(d.Rebirths)
+	if (d.Speed or 0) < need then
+		return false, "You need " .. Format(need) .. " Speed to rebirth!"
 	end
 	if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then
 		return false, "Bring your egg home first!"

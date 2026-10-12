@@ -1157,9 +1157,10 @@ do
 		Text = "REBIRTH!",
 		Parent = B,
 		OnClick = function()
-			local ready = data and (data.Speed or 0) >= Config.Rebirth.Speed
+			local need = Config.RebirthNeed(data and data.Rebirths)
+			local ready = data and (data.Speed or 0) >= need
 			if not ready then
-				toast("You need " .. F(Config.Rebirth.Speed) .. " Speed to rebirth!", "warn")
+				toast("You need " .. F(need) .. " Speed to rebirth!", "warn")
 				return
 			end
 			if os.clock() > confirmUntil then -- (a second tap to be sure: it resets your cash + speed)
@@ -1200,9 +1201,10 @@ do
 			pct(Config.RebirthSpeedMult(r + 1))
 		)
 		local sp = data.Speed or 0
-		local frac = math.clamp(sp / Config.Rebirth.Speed, 0, 1)
+		local need = Config.RebirthNeed(r)
+		local frac = math.clamp(sp / need, 0, 1)
 		fill.Size = UDim2.fromScale(math.max(frac, 0.02), 1)
-		barText.Text = "👟 " .. F(sp) .. " / " .. F(Config.Rebirth.Speed) .. " Speed"
+		barText.Text = "👟 " .. F(sp) .. " / " .. F(need) .. " Speed"
 		local bits = {}
 		for _, rw in ipairs(Config.Rebirth.Rewards) do
 			local done = r >= rw.At

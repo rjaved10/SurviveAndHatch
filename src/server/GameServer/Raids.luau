@@ -390,6 +390,16 @@ return function(Ctx)
 		-- beaten: its own death (GameServer > RaidDeaths); escaped: it fades away
 		local boss = r.Boss
 		if boss and won then
+			-- DEATH CAM: everyone who fought (and anyone watching in that stage) gets a close-up of it
+			local bcf, bext = boss:GetBoundingBox()
+			local len = (Deaths.Length[r.Stage.Key] or 3.5)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local root = rootOf(plr)
+				local watching = r.Reg[plr] or (root and inRaidStage(root, r.Stage))
+				if watching then
+					Ctx.FxEvent:FireClient(plr, "DeathCam", bcf.Position, math.max(bext.X, bext.Y, bext.Z), len + 0.6)
+				end
+			end
 			Deaths.play(r.Stage.Key, boss, r.Pos.Y)
 		elseif boss then
 			for _, p in ipairs(boss:GetDescendants()) do

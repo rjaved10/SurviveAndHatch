@@ -6420,6 +6420,16 @@ end)();
 			run("GivePotion", who(), key)
 		end)
 	end
+	section("⚔️ Give weapons (Item Shop)")
+	local rw = row()
+	for _, w in ipairs(Config.Weapons) do
+		btn(rw, w.Name, w.C2 or ORANGE, function()
+			run("GiveWeapon", who(), w.Key)
+		end)
+	end
+	btn(rw, "Reset (Bat only)", RED, function()
+		run("ResetWeapons", who())
+	end)
 	page("Events", "📢", ORANGE)
 	section("📢 Announce to everyone")
 	local r7 = row()
@@ -9065,8 +9075,8 @@ end
 		Raid = {
 			"⚔️",
 			"A Raid Has Started!",
-			"A giant guardian woke up in its stage! Press <b>GO</b> (or walk in) and smack it with your <b>BAT</b> - stronger players hit harder! You have <b>150 HP</b>: dodge its attacks! If everyone falls, nobody wins.\n"
-				.. "The best fighters win big rewards, and a rare <b>Raid Titan</b> pet.",
+			"Press <b>GO</b> and hit it with your weapon! More <b>speed</b> + a better <b>Item Shop</b> weapon = more damage. Dodge its attacks!\n"
+				.. "Fighters win cash, <b>Storm eggs</b> and maybe a <b>Raid Titan</b>. Beat the <b>Shadow King</b>: <b>KINGSLAYER</b>!",
 		},
 	}
 	local shown = {}
@@ -9090,8 +9100,12 @@ end
 	end
 	local showing = nil
 	local function closeIfShowing(key)
-		if showing == key and openWindow == "How It Works" then
+		-- (only if it's really still on screen: toggling a hidden card would OPEN it instead)
+		local w = windows["How It Works"]
+		if showing == key and openWindow == "How It Works" and w and w.Frame.Visible then
 			toggleWindow("How It Works")
+		elseif openWindow == "How It Works" and w and not w.Frame.Visible then
+			openWindow = nil
 		end
 		showing = nil
 	end

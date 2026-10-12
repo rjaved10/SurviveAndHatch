@@ -25,6 +25,11 @@ return function(Ctx)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
 	local function capacity(plr)
+		-- (the tutorial is one egg, start to finish: no second egg even with the Carry 2 Eggs pass)
+		local t = plr:GetAttribute("Tutorial")
+		if type(t) == "number" and t < 99 then
+			return 1
+		end
 		return Ctx.hasPass(plr, "Carry2") and 2 or 1
 	end
 

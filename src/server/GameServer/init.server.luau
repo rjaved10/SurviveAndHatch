@@ -2601,6 +2601,40 @@ do
 		end
 		return true, pt.Name .. " given"
 	end
+	-- ⚔️ weapons (Item Shop): give one (owned + in hand), or take them all away (back to the Bat)
+	function cmds.GiveWeapon(admin, who, key)
+		local w = Config.WeaponByKey[tostring(key)]
+		if not w then
+			return false, "Unknown weapon"
+		end
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d then
+				d.Weapons = type(d.Weapons) == "table" and d.Weapons or { Bat = true }
+				d.Weapons[w.Key] = true
+				d.Weapon = w.Key
+				sync(plr)
+				if Ctx.Bat and Ctx.Bat.refresh then
+					pcall(Ctx.Bat.refresh, plr)
+				end
+			end
+		end
+		return true, w.Name .. " given"
+	end
+	function cmds.ResetWeapons(admin, who)
+		for _, plr in ipairs(targets(admin, who)) do
+			local d = Data[plr]
+			if d then
+				d.Weapons = { Bat = true }
+				d.Weapon = "Bat"
+				sync(plr)
+				if Ctx.Bat and Ctx.Bat.refresh then
+					pcall(Ctx.Bat.refresh, plr)
+				end
+			end
+		end
+		return true, "Weapons reset (Bat only)"
+	end
 	function cmds.SecretEgg(admin, stageKey, mutKey)
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
 		local ok = DayNightApi.secretEgg(key, type(mutKey) == "string" and mutKey or nil)

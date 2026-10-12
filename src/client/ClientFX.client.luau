@@ -1020,6 +1020,59 @@ do
 	end)
 end
 
+-- DEATH CAM (GameServer > Raids): a raid boss was beaten - the camera swoops in close, slowly circles it
+-- while it dies, then glides back behind you and hands control back
+do
+	local busy = false
+	FxEvent.OnClientEvent:Connect(function(kind, center, size, dur)
+		if kind ~= "DeathCam" or busy or typeof(center) ~= "Vector3" then
+			return
+		end
+		busy = true
+		local cam = workspace.CurrentCamera
+		local fromCF = cam.CFrame
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		-- start on the side of the boss you were looking from
+		local flat = (fromCF.Position - center) * Vector3.new(1, 0, 1)
+		local a0 = flat.Magnitude > 0.1 and math.atan2(flat.X, flat.Z) or 0
+		local dist = math.clamp(size * 1.25, 18, 260)
+		local function shot(a, k)
+			local p = center + Vector3.new(math.sin(a) * dist, size * 0.18 + dist * 0.12, math.cos(a) * dist)
+			return CFrame.lookAt(p, center + Vector3.new(0, size * 0.05 * k, 0))
+		end
+		cam.CameraType = Enum.CameraType.Scriptable
+		local t0 = os.clock()
+		local IN, OUT = 0.6, 0.6
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local t = os.clock() - t0
+			local a = a0 + t * 0.18 -- (a slow orbit)
+			if t < IN then -- swoop in
+				local u = t / IN
+				u = u * u * (3 - 2 * u)
+				cam.CFrame = fromCF:Lerp(shot(a, 1), u)
+			elseif t < dur then
+				cam.CFrame = shot(a, 1)
+			elseif t < dur + OUT then -- glide back behind you
+				local u = (t - dur) / OUT
+				u = u * u * (3 - 2 * u)
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart") or root
+				local back = r
+						and CFrame.lookAt(
+							r.Position - r.CFrame.LookVector * 14 + Vector3.new(0, 6, 0),
+							r.Position + Vector3.new(0, 1.5, 0)
+						)
+					or fromCF
+				cam.CFrame = shot(a, 1):Lerp(back, u)
+			else
+				conn:Disconnect()
+				cam.CameraType = Enum.CameraType.Custom
+				busy = false
+			end
+		end)
+	end)
+end
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)

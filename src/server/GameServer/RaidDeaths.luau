@@ -15,6 +15,17 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 return function(Ctx)
 	local API = {}
 	local rng = Random.new()
+	-- Studio only: workspace attribute SH_DeathSlow = 6 plays every death 6x slower (to watch / screenshot)
+	local IS_STUDIO = game:GetService("RunService"):IsStudio()
+	local function SLOW()
+		return IS_STUDIO and (tonumber(workspace:GetAttribute("SH_DeathSlow")) or 1) or 1
+	end
+	local function W(t)
+		task.wait((t or 0) * SLOW())
+	end
+	local function D(t, f, ...)
+		return task.delay((t or 0) * SLOW(), f, ...)
+	end
 
 	local function partsOf(m)
 		local list = {}
@@ -28,7 +39,7 @@ return function(Ctx)
 	local function tw(obj, t, props, style, dir)
 		local x = TweenService:Create(
 			obj,
-			TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out),
+			TweenInfo.new(t * SLOW(), style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out),
 			props
 		)
 		x:Play()
@@ -44,7 +55,7 @@ return function(Ctx)
 			end
 		end)
 		tw(v, t, { Value = goal }, style, dir)
-		Debris:AddItem(v, t + 0.1)
+		Debris:AddItem(v, t * SLOW() + 0.1)
 	end
 	local function tweenScale(m, t, to, style, dir)
 		local v = Instance.new("NumberValue")
@@ -56,20 +67,21 @@ return function(Ctx)
 			end
 		end)
 		tw(v, t, { Value = to }, style, dir)
-		Debris:AddItem(v, t + 0.1)
+		Debris:AddItem(v, t * SLOW() + 0.1)
 	end
 	local function shake(m, t, amp)
 		local base = m:GetPivot()
 		local t0 = os.clock()
 		task.spawn(function()
-			while os.clock() - t0 < t and m.Parent do
-				local k = 1 - (os.clock() - t0) / t
+			local tt = t * SLOW()
+			while os.clock() - t0 < tt and m.Parent do
+				local k = 1 - (os.clock() - t0) / tt
 				m:PivotTo(
 					base
 						* CFrame.new(rng:NextNumber(-amp, amp) * k, 0, rng:NextNumber(-amp, amp) * k)
 						* CFrame.Angles(0, rng:NextNumber(-0.04, 0.04) * k, 0)
 				)
-				task.wait(0.03)
+				W(0.03)
 			end
 			if m.Parent then
 				m:PivotTo(base)
@@ -77,7 +89,7 @@ return function(Ctx)
 		end)
 	end
 	local function fade(m, t, delay)
-		task.delay(delay or 0, function()
+		D(delay or 0, function()
 			for _, p in ipairs(partsOf(m)) do
 				tw(p, t, { Transparency = 1 })
 			end
@@ -114,7 +126,7 @@ return function(Ctx)
 		for _, p in ipairs(partsOf(m)) do
 			tw(p, t, { Color = color })
 			if material then
-				task.delay(t, function()
+				D(t, function()
 					p.Material = material
 				end)
 			end
@@ -153,7 +165,7 @@ return function(Ctx)
 		l.Color, l.Range, l.Brightness = color, range, 6
 		l.Parent = a
 		tw(l, t, { Brightness = 0 })
-		Debris:AddItem(a, t + 0.1)
+		Debris:AddItem(a, t * SLOW() + 0.1)
 	end
 	local function ring(pos, color, radius, t)
 		local r = Instance.new("Part")
@@ -165,7 +177,7 @@ return function(Ctx)
 		r.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
 		r.Parent = workspace
 		tw(r, t, { Size = Vector3.new(0.4, radius * 2, radius * 2), Transparency = 1 })
-		Debris:AddItem(r, t + 0.1)
+		Debris:AddItem(r, t * SLOW() + 0.1)
 	end
 	local function bolt(top, bottom, color)
 		local mid = (top + bottom) / 2
@@ -207,7 +219,7 @@ return function(Ctx)
 	DEATHS.Meadow = function(m, ground, cf, size)
 		shake(m, 1, 1.2)
 		sound("Crumble", cf.Position)
-		task.wait(1)
+		W(1)
 		scatter(m, ground, size * 0.35, 0, 1.2, 2.5)
 		burst(
 			Vector3.new(cf.Position.X, ground + 3, cf.Position.Z),
@@ -225,12 +237,12 @@ return function(Ctx)
 	DEATHS.Desert = function(m, ground, cf, size)
 		local p0 = m:GetPivot()
 		tweenPivot(m, 0.8, p0 * CFrame.new(0, size * 0.3, 0) * CFrame.Angles(0, 0, math.pi), Enum.EasingStyle.Back)
-		task.wait(0.9)
+		W(0.9)
 		shake(m, 0.8, 0.6)
-		task.wait(0.8)
+		W(0.8)
 		tweenPivot(m, 2, m:GetPivot() - Vector3.new(0, size * 0.9, 0), Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		for i = 0, 3 do
-			task.delay(i * 0.5, function()
+			D(i * 0.5, function()
 				burst(
 					Vector3.new(cf.Position.X, ground + 1, cf.Position.Z),
 					Color3.fromRGB(230, 200, 130),
@@ -249,7 +261,7 @@ return function(Ctx)
 	DEATHS.Frozen = function(m, ground, cf, size)
 		recolor(m, 1, Color3.fromRGB(170, 230, 255), Enum.Material.Ice)
 		shake(m, 1.2, 0.3)
-		task.wait(1.3)
+		W(1.3)
 		sound("Crumble", cf.Position, 1.4)
 		scatter(m, nil, size * 0.6, size * 0.15, 0.9, 0.6)
 		burst(cf.Position, Color3.fromRGB(220, 245, 255), 80, 2.5, 40)
@@ -260,7 +272,7 @@ return function(Ctx)
 	-- FIRE T-REX: roars, topples onto its side, then bursts into flames
 	DEATHS.Volcano = function(m, ground, cf, size)
 		shake(m, 0.8, 0.8)
-		task.wait(0.8)
+		W(0.8)
 		local p0 = m:GetPivot()
 		tweenPivot(
 			m,
@@ -269,7 +281,7 @@ return function(Ctx)
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.wait(1.2)
+		W(1.2)
 		shakeAll(cf.Position, 1, 0.6)
 		sound("Explosion", cf.Position)
 		recolor(m, 0.6, Color3.fromRGB(60, 20, 10))
@@ -297,10 +309,10 @@ return function(Ctx)
 			sound("Thunder", cf.Position, 0.9 + i * 0.1)
 			Ctx.FxEvent:FireAllClients("Flash", Color3.fromRGB(200, 230, 255))
 			shake(m, 0.3, 0.8)
-			task.wait(0.45)
+			W(0.45)
 		end
 		recolor(m, 0.4, Color3.fromRGB(230, 245, 255), Enum.Material.Neon)
-		task.wait(0.5)
+		W(0.5)
 		scatter(m, nil, size * 0.25, size * 0.9, 1.6, 0.6)
 		burst(cf.Position, Color3.fromRGB(160, 220, 255), 70, 2, 35)
 		return 2.4
@@ -319,18 +331,18 @@ return function(Ctx)
 		local t0 = os.clock()
 		local p0 = m:GetPivot()
 		task.spawn(function()
-			while os.clock() - t0 < 1.8 and m.Parent do
-				local k = (os.clock() - t0) / 1.8
+			while os.clock() - t0 < 1.8 * SLOW() and m.Parent do
+				local k = (os.clock() - t0) / (1.8 * SLOW())
 				m:PivotTo(
 					CFrame.new(cf.Position:Lerp(p0.Position, 1 - k))
 						* CFrame.Angles(0, k * k * 25, 0)
 						* (p0 - p0.Position)
 				)
-				task.wait()
+				W()
 			end
 		end)
 		tweenScale(m, 1.8, 0.02, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.wait(1.9)
+		W(1.9)
 		tw(hole, 0.25, { Size = Vector3.new(size * 0.9, size * 0.9, size * 0.9), Transparency = 1 })
 		Debris:AddItem(hole, 0.3)
 		ring(cf.Position, Color3.fromRGB(160, 80, 255), size * 1.5, 0.8)
@@ -344,7 +356,7 @@ return function(Ctx)
 		local p0 = m:GetPivot()
 		for i = 1, 3 do
 			tweenPivot(m, 0.3, p0 * CFrame.Angles(0, 0, (i % 2 == 0 and 1 or -1) * 0.25), Enum.EasingStyle.Sine)
-			task.wait(0.3)
+			W(0.3)
 		end
 		tweenPivot(
 			m,
@@ -353,11 +365,11 @@ return function(Ctx)
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
-		task.wait(1)
+		W(1)
 		shakeAll(cf.Position, 0.6, 0.4)
 		recolor(m, 1.2, Color3.fromRGB(60, 90, 40))
 		for i = 0, 2 do
-			task.delay(i * 0.4, function()
+			D(i * 0.4, function()
 				burst(
 					Vector3.new(cf.Position.X, ground + 3, cf.Position.Z),
 					Color3.fromRGB(120, 230, 60),
@@ -384,7 +396,7 @@ return function(Ctx)
 			Enum.EasingDirection.In
 		)
 		for i = 0, 5 do
-			task.delay(i * 0.4, function()
+			D(i * 0.4, function()
 				burst(
 					Vector3.new(
 						cf.Position.X + rng:NextNumber(-5, 5),
@@ -404,7 +416,7 @@ return function(Ctx)
 	-- GINGERBREAD TITAN: crumbles into cookie bits with a pop of candy confetti
 	DEATHS.Candy = function(m, ground, cf, size)
 		shake(m, 0.8, 0.8)
-		task.wait(0.8)
+		W(0.8)
 		sound("Crumble", cf.Position, 1.6)
 		scatter(m, ground, size * 0.45, size * 0.1, 1.1, 2.2)
 		for _, c in ipairs({
@@ -423,7 +435,7 @@ return function(Ctx)
 		recolor(m, 0.8, Color3.fromRGB(170, 240, 255), Enum.Material.Glass)
 		shake(m, 1, 0.5)
 		flashLight(cf.Position, Color3.fromRGB(150, 230, 255), 60, 1.2)
-		task.wait(1)
+		W(1)
 		sound("Crumble", cf.Position, 1.8)
 		for _, p in ipairs(partsOf(m)) do
 			p.Material = Enum.Material.Neon
@@ -437,11 +449,11 @@ return function(Ctx)
 	DEATHS.Wasteland = function(m, ground, cf, size)
 		recolor(m, 1, Color3.fromRGB(120, 230, 50))
 		shake(m, 1.4, 0.7)
-		task.wait(0.6)
+		W(0.6)
 		local p0 = m:GetPivot()
 		tweenPivot(m, 1.6, p0 - Vector3.new(0, size * 0.6, 0), Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		for i = 0, 3 do
-			task.delay(i * 0.35, function()
+			D(i * 0.35, function()
 				burst(
 					Vector3.new(cf.Position.X, ground + 3, cf.Position.Z),
 					Color3.fromRGB(140, 255, 60),
@@ -453,7 +465,7 @@ return function(Ctx)
 				)
 			end)
 		end
-		task.wait(1.4)
+		W(1.4)
 		sound("Explosion", cf.Position, 0.8)
 		ring(Vector3.new(cf.Position.X, ground + 0.5, cf.Position.Z), Color3.fromRGB(140, 255, 60), size * 1.4, 0.9)
 		Ctx.FxEvent:FireAllClients("Flash", Color3.fromRGB(160, 255, 80))
@@ -468,7 +480,7 @@ return function(Ctx)
 		tweenPivot(m, 2.5, p0 + Vector3.new(0, size * 0.15, 0), Enum.EasingStyle.Sine)
 		shakeAll(cf.Position, 0.6, 2.6)
 		for i = 1, 8 do -- purple light bursting out of it
-			task.delay(i * 0.3, function()
+			D(i * 0.3, function()
 				local at = cf.Position
 					+ Vector3.new(
 						rng:NextNumber(-0.3, 0.3) * size,
@@ -486,9 +498,9 @@ return function(Ctx)
 				flashLight(at, Color3.fromRGB(190, 90, 255), 80, 0.4)
 			end)
 		end
-		task.wait(1.2)
+		W(1.2)
 		recolor(m, 1.3, Color3.fromRGB(190, 110, 255), Enum.Material.Neon)
-		task.wait(1.4)
+		W(1.4)
 		sound("Explosion", cf.Position, 0.6)
 		sound("Thunder", cf.Position, 0.7)
 		Ctx.FxEvent:FireAllClients("Flash", Color3.fromRGB(200, 130, 255))
@@ -503,6 +515,21 @@ return function(Ctx)
 		return 2
 	end
 
+	-- how long each death takes (seconds), for the death cam
+	API.Length = {
+		Meadow = 5,
+		Desert = 4.1,
+		Frozen = 3.3,
+		Volcano = 4,
+		Storm = 4.3,
+		Cosmic = 2.9,
+		Jungle = 3.9,
+		Abyss = 2.8,
+		Candy = 4.1,
+		Crystal = 4,
+		Wasteland = 3.2,
+		Shadow = 4.6,
+	}
 	-- play the boss's death; it's destroyed when the animation is over
 	function API.play(stageKey, m, ground)
 		local fn = DEATHS[stageKey]
@@ -521,7 +548,7 @@ return function(Ctx)
 			if not ok then
 				warn("[RaidDeaths] " .. tostring(stageKey) .. ": " .. tostring(rest))
 			end
-			task.wait(ok and (rest or 1) + 0.5 or 1)
+			W(ok and (rest or 1) + 0.5 or 1)
 			if m.Parent then
 				m:Destroy()
 			end

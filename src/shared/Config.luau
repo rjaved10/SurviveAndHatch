@@ -232,21 +232,21 @@ do
 end
 -- pen levels: a cash multiplier, luck, offline hours and the price. Pet slots DON'T grow with the pen
 -- (owner: more slots only from "+1 EQUIP" in the pets window); Slots = the base every pen has
--- (balanced by a progression sim: a free player reaches Shadow in ~25 h, an upgrade every 30-90 min.
+-- (balanced by a progression sim: a free player reaches Shadow in ~35 h, an upgrade every 30-90 min.
 --  Treadmill steps grow ~5x a level so speed keeps up with the stage speeds - see tools/econ_sim notes)
 Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your pets earn while you're away
 	{ Slots = 3, Mult = 1, Cost = 0, Luck = 0, Offline = 2 },
 	{ Slots = 3, Mult = 1.15, Cost = 3000, Luck = 0, Offline = 2 },
 	{ Slots = 3, Mult = 1.3, Cost = 25000, Luck = 2, Offline = 3 },
-	{ Slots = 3, Mult = 1.5, Cost = 120000, Luck = 3, Offline = 3 },
-	{ Slots = 3, Mult = 1.7, Cost = 600000, Luck = 5, Offline = 4 },
-	{ Slots = 3, Mult = 2.0, Cost = 3e6, Luck = 6, Offline = 4 },
-	{ Slots = 3, Mult = 2.3, Cost = 12e6, Luck = 8, Offline = 5 },
-	{ Slots = 3, Mult = 2.6, Cost = 50e6, Luck = 10, Offline = 6 },
-	{ Slots = 3, Mult = 3.0, Cost = 150e6, Luck = 12, Offline = 7 },
-	{ Slots = 3, Mult = 3.5, Cost = 500e6, Luck = 15, Offline = 8 },
-	{ Slots = 3, Mult = 4.0, Cost = 1.5e9, Luck = 18, Offline = 10 },
-	{ Slots = 3, Mult = 5.0, Cost = 5e9, Luck = 25, Offline = 12 },
+	{ Slots = 3, Mult = 1.5, Cost = 150000, Luck = 3, Offline = 3 },
+	{ Slots = 3, Mult = 1.7, Cost = 800000, Luck = 5, Offline = 4 },
+	{ Slots = 3, Mult = 2.0, Cost = 4e6, Luck = 6, Offline = 4 },
+	{ Slots = 3, Mult = 2.3, Cost = 16e6, Luck = 8, Offline = 5 },
+	{ Slots = 3, Mult = 2.6, Cost = 60e6, Luck = 10, Offline = 6 },
+	{ Slots = 3, Mult = 3.0, Cost = 200e6, Luck = 12, Offline = 7 },
+	{ Slots = 3, Mult = 3.5, Cost = 700e6, Luck = 15, Offline = 8 },
+	{ Slots = 3, Mult = 4.0, Cost = 2e9, Luck = 18, Offline = 10 },
+	{ Slots = 3, Mult = 5.0, Cost = 6e9, Luck = 25, Offline = 12 },
 }
 -- money a pet makes per second in your pen (better + higher level pets earn more)
 
@@ -2565,19 +2565,19 @@ Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (t
 Config.TreadLevels = {
 	{ Step = 1, Cost = 0, Gems = 0 },
 	{ Step = 5, Cost = 2500, Gems = 8 },
-	{ Step = 25, Cost = 20000, Gems = 15 },
-	{ Step = 120, Cost = 100000, Gems = 25 },
-	{ Step = 500, Cost = 400000, Gems = 40 },
-	{ Step = 1800, Cost = 1e6, Gems = 60 },
-	{ Step = 6000, Cost = 2.5e6, Gems = 90 },
-	{ Step = 20000, Cost = 6e6, Gems = 130 },
-	{ Step = 70000, Cost = 12e6, Gems = 180 },
-	{ Step = 220000, Cost = 22e6, Gems = 250 },
-	{ Step = 650000, Cost = 38e6, Gems = 320 },
-	{ Step = 1600000, Cost = 60e6, Gems = 400 },
-	{ Step = 3500000, Cost = 90e6, Gems = 500 },
-	{ Step = 7000000, Cost = 130e6, Gems = 620 },
-	{ Step = 12000000, Cost = 180e6, Gems = 750 },
+	{ Step = 25, Cost = 25000, Gems = 15 },
+	{ Step = 120, Cost = 150000, Gems = 25 },
+	{ Step = 500, Cost = 700000, Gems = 40 },
+	{ Step = 1800, Cost = 2e6, Gems = 60 },
+	{ Step = 6000, Cost = 5.5e6, Gems = 90 },
+	{ Step = 20000, Cost = 14e6, Gems = 130 },
+	{ Step = 70000, Cost = 30e6, Gems = 180 },
+	{ Step = 220000, Cost = 60e6, Gems = 250 },
+	{ Step = 650000, Cost = 110e6, Gems = 320 },
+	{ Step = 1600000, Cost = 180e6, Gems = 400 },
+	{ Step = 3500000, Cost = 280e6, Gems = 500 },
+	{ Step = 7000000, Cost = 420e6, Gems = 620 },
+	{ Step = 12000000, Cost = 600e6, Gems = 750 },
 }
 
 Config.BeltSpeed = 16 -- how fast the belt pushes you back

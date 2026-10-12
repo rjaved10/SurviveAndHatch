@@ -913,6 +913,69 @@ FxEvent.OnClientEvent:Connect(function(kind)
 	cam.CFrame = CFrame.lookAt(eye, root.Position + Vector3.new(0, 1.5, 0))
 end)
 
+-- BAT SWING (GameServer > Bat): someone swung their bat - this screen draws it. The right arm winds back,
+-- sweeps flat across the front and follows through; the bat tilts flat in the hand for the hit.
+-- (the arm is turned on top of the animation every frame: the new avatar joints can't be posed by the server)
+do
+	local KEYS = { -- seconds, shoulder turn (degrees x, y, z), bat tilt in the hand (degrees)
+		{ 0, Vector3.zero, 0 },
+		{ 0.12, Vector3.new(25, -80, 0), 35 }, -- wind up: back over the shoulder
+		{ 0.23, Vector3.new(10, 65, 0), 85 }, -- SWING: flat across the front
+		{ 0.32, Vector3.new(0, 110, -10), 95 }, -- follow through
+		{ 0.52, Vector3.zero, 0 }, -- back to holding it
+	}
+	local live = {} -- [character] = stop()
+	local function poseAt(t)
+		for i = 1, #KEYS - 1 do
+			local k0, k1 = KEYS[i], KEYS[i + 1]
+			if t <= k1[1] then
+				local u = (t - k0[1]) / (k1[1] - k0[1])
+				u = u * u * (3 - 2 * u) -- (smooth in + out)
+				return k0[2]:Lerp(k1[2], u), k0[3] + (k1[3] - k0[3]) * u
+			end
+		end
+		return nil
+	end
+	FxEvent.OnClientEvent:Connect(function(kind, who)
+		if kind ~= "BatSwing" or typeof(who) ~= "Instance" then
+			return
+		end
+		local char = who.Character
+		local joint = char
+			and (char:FindFirstChild("RightShoulder", true) or char:FindFirstChild("Right Shoulder", true))
+		if not joint or not (joint:IsA("Motor6D") or joint:IsA("AnimationConstraint")) then
+			return
+		end
+		if live[char] then
+			live[char]()
+		end
+		local grip = char:FindFirstChild("RightGrip", true)
+		grip = grip and grip:IsA("JointInstance") and grip or nil
+		local baseC1 = grip and grip.C1
+		local t0 = os.clock()
+		local conn
+		local function stop()
+			conn:Disconnect()
+			if grip and grip.Parent then
+				grip.C1 = baseC1
+			end
+			live[char] = nil
+		end
+		conn = RunService.PreSimulation:Connect(function()
+			local arm, tilt = poseAt(os.clock() - t0)
+			if not arm or not joint.Parent then
+				stop()
+				return
+			end
+			joint.Transform = CFrame.Angles(math.rad(arm.X), math.rad(arm.Y), math.rad(arm.Z)) * joint.Transform
+			if grip and grip.Parent then
+				grip.C1 = baseC1 * CFrame.Angles(math.rad(tilt), 0, 0)
+			end
+		end)
+		live[char] = stop
+	end)
+end
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)

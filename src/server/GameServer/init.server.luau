@@ -1598,6 +1598,7 @@ Ctx.addXP = function(plr, amount)
 end
 local CarryApi = require(script:WaitForChild("Carry"))(Ctx)
 Ctx.Carry = CarryApi
+Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)
 local PenEggsApi = require(script:WaitForChild("PenEggs"))(Ctx)

@@ -6506,6 +6506,11 @@ task.spawn(function()
 	end
 end)
 local hotbarChanged = Instance.new("BindableEvent")
+-- the bat slot shows once the tutorial is done (it's the bat everyone gets: GameServer > Bat)
+local function batShown()
+	local t = player:GetAttribute("Tutorial")
+	return not (type(t) == "number" and t < 99)
+end
 -- an egg model centred on the origin, for ViewportFrames
 local function eggPreview(eggKey)
 	local m = EggVisual.Build(eggKey, "Small")
@@ -6537,6 +6542,12 @@ end
 	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...)
 	local function pick(k)
 		selectedEgg = (selectedEgg ~= k) and k or nil
+		if selectedEgg then -- (an egg in your hands: the bat goes away)
+			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum:UnequipTools()
+			end
+		end
 		hotbarChanged:Fire(selectedEgg)
 		for kk, ss in pairs(slots) do
 			ss.Btn.SetColor(kk == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
@@ -6673,10 +6684,112 @@ end
 			s.Count.Text = "x" .. inv[k]
 			s.Btn.SetColor(k == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
 		end
-		bar.Visible = #keys > 0
+		bar.Visible = #keys > 0 or batShown()
 	end
 	table.insert(syncHooks, function(d, old)
 		render(d)
+	end)
+	-- THE BAT: always the first slot (Q). Out in the stages, hit someone carrying an egg to steal it
+	-- (GameServer > Bat). Roblox's own backpack bar is off: this slot equips / puts away the bat.
+	pcall(function()
+		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+	local function batTool()
+		local char = player.Character
+		local bp = player:FindFirstChild("Backpack")
+		return (char and char:FindFirstChild("Bat")) or (bp and bp:FindFirstChild("Bat"))
+	end
+	local function toggleBat()
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local tool = batTool()
+		if not hum or not tool then
+			return
+		end
+		if tool.Parent == char then
+			hum:UnequipTools()
+		else
+			if selectedEgg then
+				pick(selectedEgg) -- (put the egg away first)
+			end
+			hum:EquipTool(tool)
+		end
+		SoundFX.Play("Click")
+	end
+	local batBtn = button3D({
+		Size = UDim2.fromOffset(76, 76),
+		Color = Color3.fromRGB(60, 64, 90),
+		Text = "",
+		Parent = bar,
+		Radius = 12,
+		OnClick = toggleBat,
+	})
+	batBtn.Base.LayoutOrder = 0
+	label({
+		Size = UDim2.fromOffset(70, 20),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -1),
+		Text = "BAT",
+		ZIndex = 3,
+		Parent = batBtn.Face,
+	})
+	local batBadge = new("Frame", {
+		Size = UDim2.fromOffset(22, 22),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 4, 0, -6),
+		BackgroundColor3 = INK,
+		ZIndex = 4,
+		Visible = not UserInputService.TouchEnabled,
+		Parent = batBtn.Base,
+	}, { round(), stroke(WHITE, 1.5) })
+	label({
+		Size = UDim2.fromScale(0.8, 0.8),
+		Position = UDim2.fromScale(0.1, 0.1),
+		Text = "Q",
+		NoStroke = true,
+		ZIndex = 5,
+		Parent = batBadge,
+	})
+	-- the bat itself in the slot (a copy of the real one, tilted)
+	task.spawn(function()
+		local tool = batTool()
+		while not (tool and tool:FindFirstChild("Handle")) do
+			task.wait(0.5)
+			tool = batTool()
+		end
+		local m = Instance.new("Model")
+		for _, c in ipairs(tool:GetChildren()) do
+			if c:IsA("BasePart") and c.Name ~= "Handle" then
+				local cp = c:Clone()
+				cp:ClearAllChildren()
+				cp.CFrame = tool.Handle.CFrame:ToObjectSpace(c.CFrame)
+				cp.Parent = m
+			end
+		end
+		m:PivotTo(CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(0, math.rad(90), 0) * m:GetPivot())
+		local cf = m:GetBoundingBox()
+		m:PivotTo(m:GetPivot() - cf.Position)
+		local _, cam = viewport(m, batBtn.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
+		local _, ext = m:GetBoundingBox()
+		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -math.max(ext.X, ext.Y) * 1.75), Vector3.zero) -- (close: fills the slot)
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.Q and not UserInputService:GetFocusedTextBox() then
+			if batBtn.Base.Visible then
+				toggleBat()
+			end
+		end
+	end)
+	RunService.Heartbeat:Connect(function()
+		local show = batShown()
+		batBtn.Base.Visible = show
+		if show and not bar.Visible then
+			bar.Visible = true
+		elseif not show and #shown == 0 then
+			bar.Visible = false
+		end
+		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
+		batBtn.SetColor(held and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
 	end)
 	-- lots of egg kinds: the bar shrinks to fit between the speed + cash block (left) and the
 	-- night / forecast / raid rows (right), so it never runs under them
@@ -6706,7 +6819,7 @@ end
 				end
 			end
 			local half = math.min(mid - left, right - mid) - 10
-			local n = #shown
+			local n = #shown + (batShown() and 1 or 0)
 			local need = (n * 84 - 8) * uiScale.Scale -- (76 px slots + 8 px gaps)
 			fit.Scale = n > 0 and math.clamp(2 * half / math.max(need, 1), 0.5, 1) or 1
 			task.wait(0.25)

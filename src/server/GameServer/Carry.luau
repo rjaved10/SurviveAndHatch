@@ -261,6 +261,7 @@ return function(Ctx)
 			end
 		end
 		clear(plr)
+		local made = {}
 		for i, e in ipairs(eggs) do
 			e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
 			e.Nest.Dropped = true -- (lying on the ground: the Meadow top-up mustn't refill this nest)
@@ -302,6 +303,7 @@ return function(Ctx)
 			m.Parent = dropFolder
 			local entry = { Egg = e, Model = m, Pos = spot, Gone = false }
 			entries[m] = entry
+			table.insert(made, entry)
 			pr.Triggered:Connect(function(who)
 				pickUp(who, entry)
 			end)
@@ -316,6 +318,7 @@ return function(Ctx)
 				end
 			end)
 		end
+		return made
 	end
 
 	-- the disaster got you: ragdoll right there and drop the egg
@@ -647,6 +650,29 @@ return function(Ctx)
 	-- night reset: carried eggs are KEPT (they go straight to your hotbar)
 	-- night: an egg you're still carrying is NOT yours - it flies back to its nest (you only keep
 	-- eggs you got home before dark). (It used to be kept: grab one right before night = a free egg.)
+	-- BAT HIT (GameServer > Bat): the victim's eggs get knocked loose and the hitter grabs the first one
+	-- (the stage's guardian comes after the hitter now); one the hitter can't hold stays on the ground
+	function API.batSteal(attacker, victim)
+		local c = Carrying[victim]
+		local root = rootOf(victim)
+		if not c or #c.Eggs == 0 or not root or flinging[victim] then
+			return false
+		end
+		local made = dropEggs(victim, root.Position) or {}
+		CarryEvent:FireClient(victim, "Dropped")
+		local got = 0
+		for _, entry in ipairs(made) do
+			local before = Carrying[attacker] and #Carrying[attacker].Eggs or 0
+			pickUp(attacker, entry)
+			if (Carrying[attacker] and #Carrying[attacker].Eggs or 0) > before then
+				got += 1
+			else
+				break
+			end
+		end
+		return true, got
+	end
+
 	function API.secureAll()
 		for plr in pairs(Carrying) do
 			if plr.Parent then

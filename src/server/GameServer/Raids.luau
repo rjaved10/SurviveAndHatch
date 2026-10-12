@@ -22,6 +22,7 @@ return function(Ctx)
 	local Data = Ctx.Data
 	local rng = Random.new()
 	local petDamageOf
+	local powerOf -- (below: one weapon hit)
 	local AttackFn = Ctx.remote("RemoteFunction", "RaidAttack")
 	local JoinEvent = Ctx.remote("RemoteEvent", "RaidJoin")
 	local function now()
@@ -319,7 +320,7 @@ return function(Ctx)
 		end
 		r.Reg[plr] = true
 		r.PHP[plr] = Config.RaidPlayerHP
-		plr:SetAttribute("RaidPower", math.floor(damageOf(plr) * 2.2)) -- (one bat hit: shown on your raid HP bar)
+		plr:SetAttribute("RaidPower", powerOf(plr)) -- (one weapon hit: shown on your raid HP bar)
 		plr:SetAttribute("RaidHPMax", Config.RaidPlayerHP)
 		plr:SetAttribute("RaidHP", Config.RaidPlayerHP)
 	end
@@ -347,6 +348,9 @@ return function(Ctx)
 		if not r or not r.Reg[plr] or r.Dead[plr] or plr:GetAttribute("God") then
 			return -- (admin God Mode: raids can't hurt you either)
 		end
+		-- your weapon's SHIELD takes part of the hit (Item Shop: Config.Weapons)
+		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
+		amount = math.max(1, math.floor(amount * (1 - (w and w.Shield or 0)) + 0.5))
 		local hp = math.max(0, (r.PHP[plr] or Config.RaidPlayerHP) - amount)
 		r.PHP[plr] = hp
 		plr:SetAttribute("RaidHP", hp)
@@ -806,8 +810,9 @@ return function(Ctx)
 	-- and swing. One bat hit = BAT_MULT x your power (a swing is slower than the old ATTACK taps).
 	local BAT_MULT = 2.2
 	local BAT_REACH = 8 -- studs from the boss's side
-	local function powerOf(plr)
-		return math.floor(damageOf(plr) * BAT_MULT)
+	powerOf = function(plr)
+		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
+		return math.floor(damageOf(plr) * BAT_MULT * (w and w.Damage or 1)) -- (x your weapon: Item Shop)
 	end
 	function API.batHit(plr)
 		local r = raid

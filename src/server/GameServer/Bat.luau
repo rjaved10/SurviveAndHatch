@@ -1,5 +1,5 @@
 -- =====================================================================
---  BAT: every player gets a wooden bat. Out in the stages, swing it at someone who's carrying an
+--  BAT: every player gets a weapon (the Bat by default; better ones in the Item Shop: Config.Weapons). Out in the stages, swing it at someone who's carrying an
 --  egg: they get knocked over and their egg is YOURS (the stage's guardian chases you now).
 --  * only egg carriers can be hit (no bonking people for fun), and only out in the stages
 --  * after a hit the victim is safe from bats for a few seconds (no hit-lock)
@@ -12,8 +12,6 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local COOLDOWN = 0.55 -- seconds between swings (the swing animation is ~0.5 s)
 local REACH = 8 -- studs from you to them
 local IMMUNE = 4 -- seconds a victim can't be hit again
-local SWING_SFX = "rbxassetid://114339845055217" -- a hard swing whoosh (pitch varies a little per swing)
-local HIT_SFX = "rbxassetid://9113502506" -- Body Hits 8 (ProSoundEffects): a wooden plank thumping a body
 
 return function(Ctx)
 	local API = {}
@@ -27,88 +25,176 @@ return function(Ctx)
 		return root.Position.Z < Config.SafeZoneZ
 	end
 
-	-- the bat: a wooden grip with red tape + a fat barrel, held like a sword (points along +Z)
-	local function part(props)
-		local p = Instance.new("Part")
+	-- the player's weapon (Item Shop: Config.Weapons; the Bat is free and the default)
+	local function weaponOf(plr)
+		local d = Ctx.Data[plr]
+		return (d and Config.WeaponByKey[d.Weapon or ""]) or Config.Weapons[1]
+	end
+	API.weaponOf = weaponOf
+
+	-- ONE TOOL TEMPLATE PER WEAPON: an invisible Handle along +Z (held like a sword, the hand at z = -1.5)
+	-- + the weapon's mesh (upright in its model: turned to run along +Z, its grip in the hand) + its live
+	-- effect. A display copy of each mesh goes to ReplicatedStorage.WeaponModels for the shop's pictures.
+	local display = Instance.new("Folder")
+	display.Name = "WeaponModels"
+	display.Parent = ReplicatedStorage
+	local templates = {} -- [key] = Tool
+	local FX = {
+		Snow = { Color3.fromRGB(220, 245, 255), "rbxasset://textures/particles/sparkles_main.dds", 0.35 },
+		Fire = { Color3.fromRGB(255, 140, 40), "rbxasset://textures/particles/fire_main.dds", 0.5 },
+		Sparks = { Color3.fromRGB(140, 210, 255), "rbxasset://textures/particles/sparkles_main.dds", 0.4 },
+		Stars = { Color3.fromRGB(255, 170, 240), "rbxasset://textures/particles/sparkles_main.dds", 0.4 },
+		Void = { Color3.fromRGB(150, 60, 255), "rbxasset://textures/particles/smoke_main.dds", 0.6 },
+	}
+	local function noPhys(p)
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
-		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-		for k, v in pairs(props) do
-			(p :: any)[k] = v
-		end
-		return p
+		p.Anchored = false
 	end
-	local template = Instance.new("Tool")
-	template.Name = "Bat"
-	template.ToolTip = "Hit an egg carrier to steal their egg!"
-	template.CanBeDropped = false
-	template.GripPos = Vector3.new(0, 0, -1.5)
-	template.GripForward = Vector3.new(-1, 0, 0)
-	template.GripRight = Vector3.new(0, 1, 0)
-	template.GripUp = Vector3.new(0, 0, 1)
-	local handle = part({
-		Name = "Handle",
-		Size = Vector3.new(0.5, 0.5, 4.8),
-		Transparency = 1,
-		Parent = template,
-	})
-	-- the bat MESH (tools/blender_bat.py: a lathe-turned cartoon bat, painted texture; 3,024 triangles).
-	-- Upright in the file (knob at -Y): turned to run along +Z, the grip tape lands in the hand at z = -1.5.
-	local BAT_MESH = "rbxassetid://136311314924613"
-	local BAT_TEX = "rbxassetid://106804881238016"
-	local okMesh, mesh = pcall(function()
-		return game:GetService("AssetService"):CreateMeshPartAsync(BAT_MESH)
+	local function build(w)
+		local okMesh, mesh
+		for try = 1, 4 do -- (asset downloads can fail now and then: try again)
+			okMesh, mesh = pcall(function()
+				return game:GetService("AssetService"):CreateMeshPartAsync(w.Mesh)
+			end)
+			if okMesh and mesh then
+				break
+			end
+			task.wait(try * 1.5)
+		end
+		if not okMesh or not mesh then
+			warn("[Bat] " .. w.Key .. " mesh didn't load:", mesh)
+			return nil
+		end
+		mesh.Name = "WeaponMesh"
+		mesh.TextureID = w.Tex
+		mesh.Size = w.Size
+		noPhys(mesh)
+		-- the display copy: upright, its model origin at (0, 0, 0)
+		local dm = Instance.new("Model")
+		dm.Name = w.Key
+		local dmesh = mesh:Clone()
+		dmesh.Anchored = true
+		dmesh.CFrame = CFrame.new(w.Center) * CFrame.Angles(0, math.pi, 0) -- (the FBX arrives turned 180)
+		dmesh.Parent = dm
+		dm.Parent = display
+		-- the tool
+		local tool = Instance.new("Tool")
+		tool.Name = "Bat" -- (every weapon is "Bat" to the scripts: the hotbar slot, Q, the swing)
+		tool.ToolTip = w.Name
+		tool.CanBeDropped = false
+		tool:SetAttribute("WeaponKey", w.Key)
+		tool.GripPos = Vector3.new(0, 0, -1.5)
+		tool.GripForward = Vector3.new(-1, 0, 0)
+		tool.GripRight = Vector3.new(0, 1, 0)
+		tool.GripUp = Vector3.new(0, 0, 1)
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Size = Vector3.new(0.5, 0.5, 4.8)
+		handle.Transparency = 1
+		noPhys(handle)
+		handle.Parent = tool
+		-- weapon space (upright, grip at y = Grip) -> handle space (along +Z, grip at z = -1.5)
+		local toHandle = CFrame.new(0, 0, -1.5) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.new(0, -w.Grip, 0)
+		mesh.CFrame = toHandle * CFrame.new(w.Center) * CFrame.Angles(0, math.pi, 0)
+		mesh.Parent = tool
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = handle, mesh
+		weld.Parent = mesh
+		-- a SWING TRAIL down the weapon's top (ClientFX switches it on just for the swing)
+		do
+			local top = w.Center.Y + w.Size.Y / 2
+			local a0 = Instance.new("Attachment")
+			a0.Name = "TrailTop"
+			a0.Position = (toHandle * CFrame.new(0, top - 0.3, 0)).Position
+			a0.Parent = handle
+			local a1 = Instance.new("Attachment")
+			a1.Name = "TrailLow"
+			a1.Position = (toHandle * CFrame.new(0, math.max(w.Grip + 1, top - 2.2), 0)).Position
+			a1.Parent = handle
+			local tr = Instance.new("Trail")
+			tr.Name = "SwingTrail"
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(w.C1, w.C2)
+			tr.Transparency = NumberSequence.new(0.25, 1)
+			tr.Lifetime = 0.2
+			tr.LightEmission = 0.6
+			tr.FaceCamera = true
+			tr.Enabled = false
+			tr.Parent = handle
+		end
+		-- the VOID SCYTHE glows: a neon edge all along its curved blade (the same curve as
+		-- tools/setpieces/Weapons.py) + a bright purple light
+		if w.Key == "VoidScythe" then
+			for k = 0, 15 do
+				local a = math.rad(5 + k * 10)
+				local x, y = math.sin(a) * 2.1, 6.0 + math.cos(a) * 2.1 * 0.55 - 0.3
+				local wd = 0.8 * (1 - k / 19)
+				local ang = -math.atan2(math.cos(a) * 2.1, -math.sin(a) * 2.1 * 0.55)
+				local e = Instance.new("Part")
+				e.Name = "GlowEdge"
+				e.Material = Enum.Material.Neon
+				e.Color = Color3.fromRGB(190, 110, 255)
+				e.Size = Vector3.new(0.8, 0.1, 0.32)
+				noPhys(e)
+				e.CFrame = toHandle * CFrame.new(x, y - wd * 0.42 - 0.04, 0) * CFrame.Angles(0, 0, ang)
+				e.Parent = tool
+				local ew = Instance.new("WeldConstraint")
+				ew.Part0, ew.Part1 = handle, e
+				ew.Parent = e
+			end
+			local gem = Instance.new("Part") -- the gem at the top glows too
+			gem.Name = "GlowGem"
+			gem.Shape = Enum.PartType.Ball
+			gem.Material = Enum.Material.Neon
+			gem.Color = Color3.fromRGB(200, 120, 255)
+			gem.Size = Vector3.new(0.46, 0.46, 0.46)
+			noPhys(gem)
+			gem.CFrame = toHandle * CFrame.new(0, 6.0, -0.32)
+			gem.Parent = tool
+			local gw = Instance.new("WeldConstraint")
+			gw.Part0, gw.Part1 = handle, gem
+			gw.Parent = gem
+		end
+		local fx = w.Fx and FX[w.Fx]
+		if fx then
+			local a = Instance.new("Attachment")
+			a.Name = "FxPoint"
+			a.Position = (toHandle * CFrame.new(0, w.FxY or 4, 0)).Position
+			a.Parent = handle
+			local pe = Instance.new("ParticleEmitter")
+			pe.Color = ColorSequence.new(fx[1])
+			pe.Texture = fx[2]
+			pe.LightEmission = w.Fx == "Void" and 0 or 1
+			pe.Rate = 14
+			pe.Lifetime = NumberRange.new(0.4, 0.8)
+			pe.Speed = NumberRange.new(0.5, 2)
+			pe.SpreadAngle = Vector2.new(180, 180)
+			pe.Size = NumberSequence.new(fx[3], 0)
+			pe.Transparency = NumberSequence.new(0.2, 1)
+			pe.Parent = a
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = fx[1], w.Fx == "Void" and 14 or 8, w.Fx == "Void" and 3 or 1.2
+			if w.Fx == "Void" then -- (more of the purple glow drifting off the blade)
+				pe.Rate = 24
+				pe.LightEmission = 0.6
+				local spark = pe:Clone()
+				spark.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				spark.Color = ColorSequence.new(Color3.fromRGB(210, 150, 255))
+				spark.LightEmission = 1
+				spark.Size = NumberSequence.new(0.3, 0)
+				spark.Parent = a
+			end
+			light.Parent = a
+		end
+		return tool
+	end
+	local ready = false
+	task.spawn(function()
+		for _, w in ipairs(Config.Weapons) do
+			templates[w.Key] = build(w)
+		end
+		ready = true
 	end)
-	if okMesh and mesh then
-		mesh.Name = "BatMesh"
-		mesh.TextureID = BAT_TEX
-		mesh.Size = Vector3.new(0.88, 4.8, 0.88)
-		mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = false, false, false, true
-		mesh.CFrame = CFrame.Angles(math.rad(90), 0, 0)
-		mesh.Parent = template
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1 = handle, mesh
-		w.Parent = mesh
-	else
-		warn("[Bat] the bat mesh didn't load - using the block bat:", mesh)
-		-- a real baseball bat: knob, taped grip, a long smooth taper, a fat barrel with a rounded end
-		-- (cylinders run along X: turned to run along Z; z = -1.5 is in your hand, the barrel is at +Z)
-		local along = CFrame.Angles(0, math.rad(90), 0)
-		local WOOD = Color3.fromRGB(214, 160, 98)
-		local DARK = Color3.fromRGB(150, 96, 52)
-		local TAPE = Color3.fromRGB(35, 35, 40)
-		local RED = Color3.fromRGB(200, 40, 40)
-		local function seg(name, z0, z1, dia, color, mat)
-			return { name, Enum.PartType.Cylinder, Vector3.new(z1 - z0, dia, dia), (z0 + z1) / 2, color, mat }
-		end
-		local bits = {
-			{ "Knob", Enum.PartType.Cylinder, Vector3.new(0.16, 0.62, 0.62), -2.32, DARK, Enum.Material.Wood },
-			seg("Handle1", -2.26, -0.55, 0.32, WOOD, Enum.Material.Wood),
-			seg("Tape", -2.2, -0.95, 0.37, TAPE, Enum.Material.Fabric),
-			seg("TapeEnd", -1.0, -0.9, 0.39, RED, Enum.Material.Fabric),
-		}
-		-- the taper: 8 short rings, each a bit fatter (handle 0.34 -> barrel 0.84)
-		for k = 0, 7 do
-			local z0 = -0.6 + k * 0.17
-			table.insert(bits, seg("Taper" .. k, z0, z0 + 0.19, 0.34 + (k + 1) * 0.0625, WOOD, Enum.Material.Wood))
-		end
-		table.insert(bits, seg("Barrel", 0.75, 2.05, 0.84, WOOD, Enum.Material.Wood))
-		table.insert(bits, seg("Stripe", 1.1, 1.22, 0.86, RED, Enum.Material.SmoothPlastic))
-		table.insert(bits, { "End", Enum.PartType.Ball, Vector3.new(0.84, 0.84, 0.84), 2.05, WOOD, Enum.Material.Wood })
-		for _, b in ipairs(bits) do
-			local p = part({
-				Name = b[1],
-				Shape = b[2],
-				Size = b[3],
-				Color = b[5],
-				Material = b[6],
-				CFrame = CFrame.new(0, 0, b[4]) * along,
-				Parent = template,
-			})
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = handle, p
-			w.Parent = p
-		end
-	end
 	local function sound(id, parent, speed, vol)
 		local s = Instance.new("Sound")
 		s.SoundId = id
@@ -120,6 +206,18 @@ return function(Ctx)
 		game:GetService("Debris"):AddItem(s, 3)
 	end
 
+	-- a weapon's sound set: every layer at once, the pitch nudged a little each time so it never repeats
+	local function playSet(set, parent, pitch)
+		for _, l in ipairs(set or {}) do
+			sound(
+				"rbxassetid://" .. l[1],
+				parent,
+				(l[2] or 1) * (pitch or 1) * (0.95 + math.random() * 0.1),
+				l[3] or 0.8
+			)
+		end
+	end
+
 	-- THE SWING is drawn by every client (ClientFX "BatSwing"): the new avatar joints can't be posed
 	-- from the server, so each screen turns the arm + tilts the bat for a moment itself
 	local function swing(plr, tool)
@@ -127,20 +225,26 @@ return function(Ctx)
 		if lastSwing[plr] and t - lastSwing[plr] < COOLDOWN then
 			return
 		end
+		local style = weaponOf(plr).Swing or "Bat"
+		local st = Config.SwingStyles[style] or Config.SwingStyles.Bat
+		if lastSwing[plr] and t - lastSwing[plr] < math.max(COOLDOWN, st.Dur) then
+			return
+		end
 		lastSwing[plr] = t
-		Ctx.FxEvent:FireAllClients("BatSwing", plr)
+		Ctx.FxEvent:FireAllClients("BatSwing", plr, style)
+		local w = weaponOf(plr)
 		local h = tool:FindFirstChild("Handle")
 		if h then
-			sound(SWING_SFX, h, 0.95 + math.random() * 0.15, 0.8)
+			playSet(w.SwingSfx, h)
 		end
-		task.wait(0.2) -- (the hit lands when the bat comes round)
+		task.wait(st.HitAt) -- (the hit lands when the weapon comes round)
 		local me = rootOf(plr)
 		if not me or not inStage(me) or workspace:GetAttribute("Resetting") then
 			return
 		end
 		-- a RAID boss next to you: the swing hits it (GameServer > Raids)
 		if Ctx.Raids and Ctx.Raids.batHit and Ctx.Raids.batHit(plr) then
-			sound(HIT_SFX, me, 0.8, 0.8)
+			playSet(w.HitSfx, me, 0.85)
 			return
 		end
 		-- the closest egg carrier in front of you
@@ -166,13 +270,17 @@ return function(Ctx)
 		if not ok then
 			return
 		end
-		sound(HIT_SFX, vr, 1, 1)
+		playSet(w.HitSfx, vr)
 		-- knocked over, away from the hitter
 		local away = ((vr.Position - me.Position) * Vector3.new(1, 0, 1))
 		away = away.Magnitude > 0.1 and away.Unit or me.CFrame.LookVector
 		best:SetAttribute("ACGrace", math.max(best:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 3))
 		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 18 + Vector3.new(0, 16, 0), 1.6, true) -- (~5-6 studs: ClientFX keeps it there)
-		Ctx.notify(best, "💥 " .. plr.DisplayName .. " hit you with a bat and stole your egg!", "warn")
+		Ctx.notify(
+			best,
+			"💥 " .. plr.DisplayName .. " hit you with a " .. weaponOf(plr).Name .. " and stole your egg!",
+			"warn"
+		)
 		if got > 0 then
 			Ctx.notify(plr, "🏏 BONK! You stole " .. best.DisplayName .. "'s egg - RUN HOME!", "good")
 		else
@@ -188,11 +296,43 @@ return function(Ctx)
 		if bp:FindFirstChild("Bat") or char:FindFirstChild("Bat") then
 			return
 		end
-		local tool = template:Clone()
+		local t0 = os.clock()
+		while not ready and os.clock() - t0 < 20 do
+			task.wait(0.2)
+		end
+		local w = weaponOf(plr)
+		if not templates[w.Key] then -- (it failed to load at startup: one more go)
+			templates[w.Key] = build(w)
+		end
+		local src = templates[w.Key] or templates.Bat
+		if not src or char ~= plr.Character then
+			return
+		end
+		local tool = src:Clone()
 		tool.Activated:Connect(function()
 			swing(plr, tool)
 		end)
 		tool.Parent = bp
+	end
+	-- a new weapon equipped (Item Shop): swap the tool, and keep it in your hand if it was
+	function API.refresh(plr)
+		local char = plr.Character
+		local bp = plr:FindFirstChild("Backpack")
+		local held = char and char:FindFirstChild("Bat")
+		for _, where in ipairs({ char, bp }) do
+			local old = where and where:FindFirstChild("Bat")
+			if old then
+				old:Destroy()
+			end
+		end
+		if char then
+			give(plr, char)
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			local tool = bp and bp:FindFirstChild("Bat")
+			if held and hum and tool then
+				hum:EquipTool(tool)
+			end
+		end
 	end
 	local function onPlayer(plr)
 		plr.CharacterAdded:Connect(function(char)

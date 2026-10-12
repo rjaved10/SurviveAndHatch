@@ -2517,6 +2517,215 @@ end)();
 end)();
 
 -- =====================================================================
+-- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons, made like the TRAIL SHOP - big
+-- cards side by side, each in its weapon's colours with light rays, the weapon turning slowly, its raid
+-- Damage + Shield and a buy / equip button. Cards pop in one after another; hovering lifts a card.
+-- =====================================================================
+(function()
+	local WeaponFn = Remotes:WaitForChild("Weapon", 20)
+	local ORANGE = Color3.fromRGB(240, 110, 40)
+	local w = makeWindow("Item Shop", "⚔️", ORANGE, UDim2.fromOffset(880, 480))
+	if w.Title then
+		w.Title.Text = "ITEM SHOP"
+	end
+	-- swords bobbing along the title bar
+	do
+		local head = w.Frame:FindFirstChild("HeadTop")
+		for i = 1, 3 do
+			local b = label({
+				Size = UDim2.fromOffset(34, 34),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5 + i * 0.1, 0, 0.5, 0),
+				Text = "⚔️",
+				NoStroke = true,
+				ZIndex = 6,
+				Parent = head,
+			})
+			UIKit.bob(b, 3, 12, i * 1.7)
+		end
+	end
+	local scroll = new("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = Color3.fromRGB(210, 210, 230),
+		Parent = w.Body,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 14),
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		pad(6, 8, 8, 14),
+	})
+	local models = ReplicatedStorage:WaitForChild("WeaponModels", 30)
+	local function owns(t)
+		return t.Cost == 0 or (data and data.Weapons and data.Weapons[t.Key]) and true or false
+	end
+	local cards = {}
+	local spinners = {}
+	for i, t in ipairs(Config.Weapons) do
+		local card = new("Frame", {
+			Name = t.Key,
+			Size = UDim2.fromOffset(244, 340),
+			BackgroundColor3 = WHITE,
+			LayoutOrder = i,
+			ClipsDescendants = true,
+			Parent = scroll,
+		}, {
+			corner(14),
+			new("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new(lighten(t.C1, 0.15), darken(t.C2, 0.45)),
+			}),
+		})
+		local edge = stroke(Color3.fromRGB(24, 20, 36), 3)
+		edge.Parent = card
+		local sc = new("UIScale", { Parent = card })
+		UIKit.rays(card, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
+		-- a dark sheen at the bottom so the pill + button read on any colour
+		new("Frame", {
+			Size = UDim2.fromScale(1, 0.45),
+			Position = UDim2.fromScale(0, 0.55),
+			BackgroundColor3 = BLACK,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+			Parent = card,
+		}, {
+			new("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new(1, 0.55),
+			}),
+		})
+		label({
+			Size = UDim2.new(1, -16, 0, 40),
+			Position = UDim2.fromOffset(8, 10),
+			Text = t.Name,
+			ZIndex = 3,
+			Parent = card,
+		})
+		local art = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 176),
+			Position = UDim2.fromOffset(0, 46),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+			Parent = card,
+		})
+		local src = models and models:WaitForChild(t.Key, 10)
+		if src then
+			-- the weapon, tilted like it's being shown off, turning slowly
+			local m = src:Clone()
+			local cf = m:GetBoundingBox()
+			m:PivotTo(CFrame.new(-cf.Position) * m:GetPivot())
+			local _, cam = viewport(m, art, { ZIndex = 2 })
+			local _, ext = m:GetBoundingBox()
+			local r = math.max(ext.X, ext.Y, ext.Z)
+			cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -r * 1.75), Vector3.zero)
+			local base = m:GetPivot()
+			table.insert(spinners, { M = m, Base = base, Card = card, Phase = i })
+		end
+		UIKit.bob(art, 4, 2, i)
+		local pill = new("Frame", {
+			Size = UDim2.new(1, -30, 0, 40),
+			Position = UDim2.new(0, 15, 1, -112),
+			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
+			BackgroundTransparency = 0.1,
+			ZIndex = 3,
+			Parent = card,
+		}, { corner(8), stroke(BLACK, 2) })
+		label({
+			Size = UDim2.new(1, -12, 1, -8),
+			Position = UDim2.fromOffset(6, 4),
+			RichText = true,
+			Text = '<font color="#FF8A5B">⚔️ x'
+				.. tostring(t.Damage)
+				.. '</font>   <font color="#6BD8FF">🛡️ '
+				.. math.floor((t.Shield or 0) * 100 + 0.5)
+				.. "%</font>",
+			ZIndex = 4,
+			Parent = pill,
+		})
+		local b = button3D({
+			Size = UDim2.new(1, -30, 0, 56),
+			Position = UDim2.new(0, 15, 1, -66),
+			Color = GREEN,
+			Text = "",
+			ZIndex = 4,
+			NoTilt = true,
+			Parent = card,
+			OnClick = function()
+				if not WeaponFn or not data or data.Weapon == t.Key then
+					return
+				end
+				local had = owns(t)
+				local ok, msg = WeaponFn:InvokeServer(t.Key)
+				if ok then
+					SoundFX.Play(had and "Click" or "Purchase")
+				end
+				if msg then
+					toast(msg, ok and "good" or "warn")
+				end
+			end,
+		})
+		card.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.04 }):Play()
+		end)
+		card.MouseLeave:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
+		end)
+		cards[t.Key] = { Card = card, Edge = edge, Btn = b, Def = t, Scale = sc }
+	end
+	-- the weapons turn slowly while the shop is open
+	RunService.RenderStepped:Connect(function()
+		if not w.Frame.Visible then
+			return
+		end
+		local tt = os.clock()
+		for _, sp in ipairs(spinners) do
+			sp.M:PivotTo(CFrame.Angles(0, tt * 0.8 + sp.Phase, 0) * CFrame.Angles(0, 0, math.rad(-25)) * sp.Base)
+		end
+	end)
+	local function refresh()
+		for key, c in pairs(cards) do
+			local t = c.Def
+			local equipped = data and (data.Weapon or "Bat") == key
+			c.Edge.Color = equipped and WHITE or Color3.fromRGB(24, 20, 36)
+			c.Edge.Thickness = equipped and 4 or 3
+			if equipped then
+				c.Btn.SetText("EQUIPPED")
+				c.Btn.SetColor(GREEN)
+			elseif owns(t) then
+				c.Btn.SetText("Equip")
+				c.Btn.SetColor(BLUE)
+			else
+				c.Btn.SetText("$" .. F(t.Cost or 0))
+				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))
+			end
+		end
+	end
+	refresh()
+	refreshers["Item Shop"] = refresh
+	-- cards pop in one after another each time the shop opens
+	w.Frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not w.Frame.Visible then
+			return
+		end
+		for i, t in ipairs(Config.Weapons) do
+			local entry = cards[t.Key]
+			entry.Scale.Scale = 0.6
+			task.delay(0.05 * i, function()
+				TweenService:Create(entry.Scale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			end)
+		end
+	end)
+end)();
+
+-- =====================================================================
 -- RANKS window (tap the level bar): every rank, XP needed, rewards
 -- =====================================================================
 (function()
@@ -6725,11 +6934,12 @@ end
 		OnClick = toggleBat,
 	})
 	batBtn.Base.LayoutOrder = 0
-	label({
+	local batName = label({
 		Size = UDim2.fromOffset(70, 20),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -1),
 		Text = "BAT",
+		TextScaled = true,
 		ZIndex = 3,
 		Parent = batBtn.Face,
 	})
@@ -6750,28 +6960,40 @@ end
 		ZIndex = 5,
 		Parent = batBadge,
 	})
-	-- the bat itself in the slot (a copy of the real one, tilted)
+	-- your weapon itself in the slot (a copy of the real one, tilted) + its name; redrawn when you
+	-- equip another one in the Item Shop
 	task.spawn(function()
-		local tool = batTool()
-		while not (tool and tool:FindFirstChild("Handle")) do
-			task.wait(0.5)
-			tool = batTool()
-		end
-		local m = Instance.new("Model")
-		for _, c in ipairs(tool:GetChildren()) do
-			if c:IsA("BasePart") and c.Name ~= "Handle" then
-				local cp = c:Clone()
-				cp:ClearAllChildren()
-				cp.CFrame = tool.Handle.CFrame:ToObjectSpace(c.CFrame)
-				cp.Parent = m
+		local shownKey, vp
+		while batBtn.Base.Parent do
+			local tool = batTool()
+			local key = tool and (tool:GetAttribute("WeaponKey") or "Bat")
+			if tool and tool:FindFirstChild("Handle") and key ~= shownKey then
+				shownKey = key
+				if vp then
+					vp:Destroy()
+				end
+				local m = Instance.new("Model")
+				for _, c in ipairs(tool:GetChildren()) do
+					if c:IsA("BasePart") and c.Name ~= "Handle" then
+						local cp = c:Clone()
+						cp:ClearAllChildren()
+						cp.CFrame = tool.Handle.CFrame:ToObjectSpace(c.CFrame)
+						cp.Parent = m
+					end
+				end
+				m:PivotTo(CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(0, math.rad(90), 0) * m:GetPivot())
+				local cf = m:GetBoundingBox()
+				m:PivotTo(m:GetPivot() - cf.Position)
+				local cam
+				vp, cam =
+					viewport(m, batBtn.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
+				local _, ext = m:GetBoundingBox()
+				cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -math.max(ext.X, ext.Y) * 1.75), Vector3.zero) -- (close: fills the slot)
+				local def = Config.WeaponByKey[key]
+				batName.Text = string.upper(def and def.Name or "Bat")
 			end
+			task.wait(0.5)
 		end
-		m:PivotTo(CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(0, math.rad(90), 0) * m:GetPivot())
-		local cf = m:GetBoundingBox()
-		m:PivotTo(m:GetPivot() - cf.Position)
-		local _, cam = viewport(m, batBtn.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
-		local _, ext = m:GetBoundingBox()
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -math.max(ext.X, ext.Y) * 1.75), Vector3.zero) -- (close: fills the slot)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.Q and not UserInputService:GetFocusedTextBox() then

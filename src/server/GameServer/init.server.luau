@@ -182,6 +182,8 @@ local function defaultData()
 		Potions = {},
 		Trails = {},
 		Trail = "",
+		Weapons = { Bat = true }, -- Item Shop: weapons you own (Config.Weapons)
+		Weapon = "Bat", -- the one in your hand
 		LastSeen = 0,
 		LastIncome = 0,
 		Tutorial = 99, -- tutorial step (0..7); 99 = done. Old saves count as done; brand-new players start at 0
@@ -798,6 +800,8 @@ local function sync(plr)
 		XP = d.XP,
 		Potions = d.Potions,
 		Trails = d.Trails,
+		Weapons = d.Weapons,
+		Weapon = d.Weapon,
 		Trail = d.Trail,
 		MaxPets = maxPets(plr),
 		Tutorial = d.Tutorial,
@@ -1742,6 +1746,33 @@ TrailFn.OnServerInvoke = function(plr, key, buy)
 	return true, "✨ " .. t.Name .. " trail equipped!"
 end
 
+-- ---------------- ITEM SHOP (weapons) ----------------
+-- WeaponFn(key): buy it (cash) if you don't own it yet, then equip it. Raid damage + shield only.
+local WeaponFn = remote("RemoteFunction", "Weapon")
+WeaponFn.OnServerInvoke = function(plr, key)
+	local d = Data[plr]
+	local w = type(key) == "string" and Config.WeaponByKey[key]
+	if not d or not w then
+		return false, "Unknown item"
+	end
+	d.Weapons = type(d.Weapons) == "table" and d.Weapons or { Bat = true }
+	local bought = false
+	if not d.Weapons[w.Key] and (w.Cost or 0) > 0 then
+		if (d.Coins or 0) < w.Cost then
+			return false, "You need $" .. Format(w.Cost) .. "!"
+		end
+		d.Coins -= w.Cost
+		bought = true
+	end
+	d.Weapons[w.Key] = true
+	d.Weapon = w.Key
+	sync(plr)
+	if Ctx.Bat and Ctx.Bat.refresh then
+		pcall(Ctx.Bat.refresh, plr)
+	end
+	return true, (bought and "🛒 Bought the " or "⚔️ Equipped the ") .. w.Name .. "!", bought
+end
+
 -- ---------------- REBIRTH ----------------
 -- reach the Shadow stage's speed, then start over stronger: pets, eggs, trails, passes, diamonds and the
 -- index stay; cash, speed, treadmill + pen levels reset; +50% cash and +25% treadmill speed per rebirth
@@ -1953,6 +1984,9 @@ do
 	shopPrompt(trails:FindFirstChild("TrailCounter"), "Shop Trails", "Trails Shop", "Trail Boutique")
 	shopPrompt(potion:FindFirstChild("PotionCounter"), "Shop Potions", "Potion Shop", "Potion Shop")
 	shopPrompt(fuse:FindFirstChild("Collider"), "Fuse Pets", "Fuse Machine", "Fuse")
+	-- the ITEM SHOP booth (weapons; between the Fuse Machine and SELL, built in the place)
+	local items = shops:FindFirstChild("ItemShop")
+	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Items", "Item Shop", "Item Shop")
 	local sign = potion:FindFirstChild("PotionSign")
 	if sign then
 		local sg = Instance.new("SurfaceGui")
@@ -2032,6 +2066,9 @@ do
 	fuseLabel.Sub.Text = "0/3"
 	floatLabel(seen(sell), "SELL", Color3.fromRGB(235, 30, 30), 2)
 	floatLabel(seen(trails), "TRAILS SHOP", Color3.fromRGB(250, 210, 20), 2)
+	if items then
+		floatLabel(seen(items), "ITEM SHOP", Color3.fromRGB(255, 130, 40), 2)
+	end
 	floatLabel(potion, "POTION SHOP", Color3.fromRGB(190, 120, 255), 1)
 	-- FREE GIFT chest (Hub.ShopModels.FreeChest, built in the place): prompt + big green "FREE!"
 	local chest = visuals and visuals:FindFirstChild("FreeChest")

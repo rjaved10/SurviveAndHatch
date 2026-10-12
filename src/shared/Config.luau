@@ -1995,6 +1995,174 @@ function Config.PotionCost(key, incomePerSec)
 end
 
 -- trails: buy with cash, or unlock with a win streak
+-- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons. The Bat is free; each one up hits a
+-- RAID boss harder (Damage x) and takes less of its damage (Shield %). In PvP every weapon is the same
+-- (knock the egg carrier ~5 studs, steal their egg), so rich players can't bully new ones.
+-- Models: tools/blender_bat.py (Bat) + tools/setpieces/Weapons.py (baked + uploaded). Upright, Grip = the
+-- hand's height on the model, Center = the mesh's centre (model space), FxY = where the live effect sits.
+-- SwingSfx / HitSfx: the sounds layered on a swing / a hit (wood thump, metal clang, ice, zap, magic...).
+Config.Weapons = {
+	{
+		Key = "Bat",
+		SwingSfx = { { 114339845055217, 1, 0.8 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 9113502506, 1, 1 } },
+		Swing = "Bat",
+		Name = "Bat",
+		Cost = 0,
+		Damage = 1,
+		Shield = 0,
+		Mesh = "rbxassetid://136311314924613",
+		Tex = "rbxassetid://106804881238016",
+		Size = Vector3.new(0.88, 4.8, 0.88),
+		Center = Vector3.new(0, 2.4, 0),
+		Grip = 0.95,
+		C1 = Color3.fromRGB(214, 160, 98),
+		C2 = Color3.fromRGB(120, 70, 30),
+	},
+	{
+		Key = "NailBat",
+		SwingSfx = { { 114339845055217, 0.95, 0.8 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 9113502506, 0.9, 1 }, { 9119072660, 1.4, 0.35 } },
+		Swing = "Bat",
+		Name = "Nail Bat",
+		Cost = 25e3,
+		Damage = 1.5,
+		Shield = 0.05,
+		Mesh = "rbxassetid://91951228496481",
+		Tex = "rbxassetid://117918609931363",
+		Size = Vector3.new(1.483, 5.308, 1.478),
+		Center = Vector3.new(0, 2.604, 0.004),
+		Grip = 1,
+		C1 = Color3.fromRGB(190, 140, 90),
+		C2 = Color3.fromRGB(90, 60, 40),
+	},
+	{
+		Key = "SteelBat",
+		SwingSfx = { { 114339845055217, 1.1, 0.8 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 9119072660, 1, 0.9 } },
+		Swing = "Bat",
+		Name = "Steel Bat",
+		Cost = 500e3,
+		Damage = 2.2,
+		Shield = 0.1,
+		Mesh = "rbxassetid://121457808335402",
+		Tex = "rbxassetid://102424285123467",
+		Size = Vector3.new(0.87, 5.302, 0.885),
+		Center = Vector3.new(0, 2.601, -0.008),
+		Grip = 1,
+		C1 = Color3.fromRGB(200, 210, 225),
+		C2 = Color3.fromRGB(40, 90, 200),
+	},
+	{
+		Key = "IceHammer",
+		SwingSfx = { { 81824065440157, 0.75, 1 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 9125672726, 1, 0.6 }, { 122218831341898, 1, 0.9 } },
+		Swing = "Chop",
+		Name = "Ice Hammer",
+		Cost = 8e6,
+		Damage = 3.2,
+		Shield = 0.15,
+		Mesh = "rbxassetid://99547526316471",
+		Tex = "rbxassetid://89571439585595",
+		Size = Vector3.new(4.836, 7.217, 1.65),
+		Center = Vector3.new(0, 3.159, 0),
+		Grip = 1,
+		FxY = 4.75,
+		Fx = "Snow",
+		C1 = Color3.fromRGB(150, 225, 255),
+		C2 = Color3.fromRGB(40, 110, 220),
+	},
+	{
+		Key = "LavaSword",
+		SwingSfx = { { 137628815514180, 1, 0.8 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 85312427064187, 1, 0.9 }, { 9113502506, 0.8, 0.5 } },
+		Swing = "Slash",
+		Name = "Lava Sword",
+		Cost = 100e6,
+		Damage = 4.5,
+		Shield = 0.2,
+		Mesh = "rbxassetid://104258174942349",
+		Tex = "rbxassetid://109715047823217",
+		Size = Vector3.new(2.6, 6.251, 0.76),
+		Center = Vector3.new(0, 2.826, 0),
+		Grip = 1,
+		FxY = 3.8,
+		Fx = "Fire",
+		C1 = Color3.fromRGB(255, 160, 40),
+		C2 = Color3.fromRGB(170, 30, 20),
+	},
+	{
+		Key = "StormAxe",
+		SwingSfx = { { 81824065440157, 0.85, 1 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 9114277757, 1, 0.9 }, { 9125672726, 1.1, 0.5 } },
+		Swing = "Chop",
+		Name = "Storm Axe",
+		Cost = 1.2e9,
+		Damage = 6.5,
+		Shield = 0.25,
+		Mesh = "rbxassetid://72574741835792",
+		Tex = "rbxassetid://133148554040331",
+		Size = Vector3.new(3.395, 6.598, 0.7),
+		Center = Vector3.new(0.581, 2.689, 0),
+		Grip = 1,
+		FxY = 4.55,
+		Fx = "Sparks",
+		C1 = Color3.fromRGB(120, 190, 255),
+		C2 = Color3.fromRGB(80, 40, 150),
+	},
+	{
+		Key = "CosmicBlade",
+		SwingSfx = { { 128079790745111, 1.1, 0.8 }, { 139366885078517, 1.2, 0.4 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 140209514807090, 1, 0.9 } },
+		Swing = "Slash",
+		Name = "Cosmic Blade",
+		Cost = 15e9,
+		Damage = 9,
+		Shield = 0.3,
+		Mesh = "rbxassetid://82344558000767",
+		Tex = "rbxassetid://139647901548986",
+		Size = Vector3.new(3.696, 6.927, 0.985),
+		Center = Vector3.new(0, 3.114, 0.018),
+		Grip = 1,
+		FxY = 4.1,
+		Fx = "Stars",
+		C1 = Color3.fromRGB(255, 130, 230),
+		C2 = Color3.fromRGB(90, 50, 200),
+	},
+	{
+		Key = "VoidScythe",
+		SwingSfx = { { 108598690388763, 0.65, 1 }, { 140602821561280, 0.8, 0.5 } }, -- (sound id, pitch, volume)
+		HitSfx = { { 140602821561280, 0.7, 0.9 }, { 9113502506, 0.7, 0.6 } },
+		Swing = "Reap",
+		Name = "Void Scythe",
+		Cost = 150e9,
+		Damage = 12,
+		Shield = 0.35,
+		Mesh = "rbxassetid://138625958507482",
+		Tex = "rbxassetid://94215027258138",
+		Size = Vector3.new(2.961, 7.986, 0.89),
+		Center = Vector3.new(1.01, 3.368, -0.085),
+		Grip = 1,
+		FxY = 6.2,
+		Fx = "Void",
+		C1 = Color3.fromRGB(170, 90, 255),
+		C2 = Color3.fromRGB(20, 10, 40),
+		Rainbow = false,
+	},
+}
+-- how each kind of weapon swings (ClientFX draws them; Bat.luau lands the hit at HitAt and waits Dur)
+Config.SwingStyles = {
+	Bat = { Dur = 0.52, HitAt = 0.2 }, -- a flat sweep across the front
+	Chop = { Dur = 0.62, HitAt = 0.3 }, -- overhead, slammed down (hammer, axe)
+	Slash = { Dur = 0.46, HitAt = 0.18 }, -- a quick diagonal cut (swords)
+	Reap = { Dur = 0.74, HitAt = 0.38 }, -- a huge wide sweep from far behind (scythe)
+}
+Config.WeaponByKey = {}
+for i, w in ipairs(Config.Weapons) do
+	w.Index = i
+	Config.WeaponByKey[w.Key] = w
+end
+
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
 	-- listed in order of strength; each priced for the stage you'd buy it at (~30-60 min of that stage's income)

@@ -6678,6 +6678,40 @@ end
 	table.insert(syncHooks, function(d, old)
 		render(d)
 	end)
+	-- lots of egg kinds: the bar shrinks to fit between the speed + cash block (left) and the
+	-- night / forecast / raid rows (right), so it never runs under them
+	local fit = new("UIScale", { Parent = bar })
+	task.spawn(function()
+		local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD4", 30)
+		local canvas = hud and hud:WaitForChild("Canvas", 10)
+		while bar.Parent do
+			local W = gui.AbsoluteSize.X
+			local mid = W / 2
+			local left, right = 0, W
+			if canvas and hud.Enabled and canvas.Visible then
+				local st = canvas:FindFirstChild("Stats")
+				if st and st:IsA("GuiObject") and st.Visible then
+					left = st.AbsolutePosition.X + st.AbsoluteSize.X
+				end
+				for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
+					local row = canvas:FindFirstChild(n)
+					if
+						row
+						and row:IsA("GuiObject")
+						and row.Visible
+						and row.AbsolutePosition.Y > gui.AbsoluteSize.Y * 0.5
+					then -- (phones: the rows sit at the top, out of the way)
+						right = math.min(right, row.AbsolutePosition.X)
+					end
+				end
+			end
+			local half = math.min(mid - left, right - mid) - 10
+			local n = #shown
+			local need = (n * 84 - 8) * uiScale.Scale -- (76 px slots + 8 px gaps)
+			fit.Scale = n > 0 and math.clamp(2 * half / math.max(need, 1), 0.5, 1) or 1
+			task.wait(0.25)
+		end
+	end)
 end)();
 
 -- =====================================================================

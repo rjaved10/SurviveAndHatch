@@ -644,7 +644,7 @@ end)
 -- ---------------------------------------------------------------- bottom-right: night timer
 local band = new("Frame", {
 	Name = "NightTimer",
-	Size = UDim2.fromOffset(240, 52),
+	Size = UDim2.fromOffset(190, 40), -- (smaller: the egg hotbar needs the room)
 	AnchorPoint = Vector2.new(1, 1),
 	Position = UDim2.new(1, -6, 1, -10),
 	BackgroundColor3 = Color3.fromRGB(10, 10, 16),
@@ -661,13 +661,13 @@ local band = new("Frame", {
 	}),
 })
 HUDArt.new("hud_moon", {
-	Size = UDim2.fromOffset(40, 40),
+	Size = UDim2.fromOffset(30, 30),
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 10, 0.5, -2),
+	Position = UDim2.new(0, 10, 0.5, -1),
 	Parent = band,
 })
 local nightText = text(
-	{ Size = UDim2.fromOffset(180, 46), Position = UDim2.fromOffset(64, 4), Text = "", TextSize = 40, Parent = band },
+	{ Size = UDim2.fromOffset(140, 36), Position = UDim2.fromOffset(48, 3), Text = "", TextSize = 30, Parent = band },
 	NUMBER_FONT,
 	3
 )
@@ -692,9 +692,9 @@ end)
 -- (GameServer > Forecast) "⚡ Thunderstorm in 3m 12s" / red + pulsing "LIVE in Storm 4m 10s"
 local fband = new("Frame", {
 	Name = "Forecast",
-	Size = UDim2.fromOffset(330, 44),
+	Size = UDim2.fromOffset(270, 34),
 	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -6, 1, -66),
+	Position = UDim2.new(1, -6, 1, -54),
 	BackgroundColor3 = Color3.fromRGB(10, 10, 16),
 	BackgroundTransparency = 0.45,
 	BorderSizePixel = 0,
@@ -712,7 +712,7 @@ local fText = text({
 	Size = UDim2.new(1, -14, 1, -6),
 	Position = UDim2.fromOffset(0, 3),
 	Text = "",
-	TextSize = 26,
+	TextSize = 21,
 	TextXAlignment = Enum.TextXAlignment.Right,
 	Parent = fband,
 }, LABEL_FONT, 2.5)
@@ -753,7 +753,7 @@ do
 	local JoinEvent = Remotes:WaitForChild("RaidJoin", 30) :: RemoteEvent?
 	local rband = fband:Clone()
 	rband.Name = "RaidTimer"
-	rband.Position = UDim2.new(1, -6, 1, -114)
+	rband.Position = UDim2.new(1, -6, 1, -92)
 	rband.Parent = root
 	local rText = rband:FindFirstChildWhichIsA("TextLabel")
 	-- the boss bar

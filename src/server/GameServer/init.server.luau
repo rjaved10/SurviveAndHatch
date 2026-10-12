@@ -1066,10 +1066,18 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 				local pt, r = Config.Potions.Luck, rng:NextNumber()
 				if r < (pt.HugeChance or 0) then
 					big = 4
-					notify(plr, "🐘 HUGE PET! The Big Pet Potion made it x4 bigger!", "legendary")
+					task.delay(source == "pen" and 2.2 or 0, function() -- (after the egg bursts open)
+						if plr.Parent then
+							notify(plr, "🐘 HUGE PET! The Big Pet Potion made it x4 bigger!", "legendary")
+						end
+					end)
 				elseif r < (pt.HugeChance or 0) + (pt.BigChance or 0) then
 					big = 2
-					notify(plr, "🐘 BIG PET! The Big Pet Potion made it x2 bigger!", "good")
+					task.delay(source == "pen" and 2.2 or 0, function() -- (after the egg bursts open)
+						if plr.Parent then
+							notify(plr, "🐘 BIG PET! The Big Pet Potion made it x2 bigger!", "good")
+						end
+					end)
 				end
 			end
 			local pet = {
@@ -1138,13 +1146,16 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 		end
 		table.insert(names, def.Name)
 		if Config.RarityOrder[def.Rarity] >= 4 then
-			for _, other in ipairs(Players:GetPlayers()) do
-				notify(
-					other,
-					plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!",
-					def.Rarity == "Mythic" and "mythic" or "legendary"
-				)
-			end
+			-- (a pen hatch: told once the egg has burst open in the hatch animation, not before - it spoiled it)
+			task.delay(source == "pen" and 2.2 or 0, function()
+				for _, other in ipairs(Players:GetPlayers()) do
+					notify(
+						other,
+						plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!",
+						def.Rarity == "Mythic" and "mythic" or "legendary"
+					)
+				end
+			end)
 		end
 	end
 	sync(plr)

@@ -2707,7 +2707,7 @@ Config.EggSizeOrder = { "Small", "Medium", "Giant" }
 -- seconds to grow on your pen floor (x the size's Hatch multiplier)
 Config.HatchTime = {
 	Meadow = 60, -- 1 min
-	Desert = 5 * 60,
+	Desert = 3 * 60, -- (smooth step up from Meadow's 1 min)
 	Frozen = 10 * 60,
 	Volcano = 15 * 60,
 	Storm = 20 * 60,
@@ -2718,7 +2718,7 @@ Config.HatchTime = {
 	Crystal = 2 * 3600,
 	Wasteland = 3 * 3600,
 	Shadow = 4 * 3600,
-	Thunderstorm = 30 * 60,
+	Thunderstorm = 5 * 60, -- (the Robux egg: you paid, no long wait)
 	Secret = 45 * 60,
 }
 -- EGGS KEEP GROWING while they sit in your pen (before AND after they're ready to hatch): their KG
@@ -2727,6 +2727,10 @@ Config.HatchTime = {
 Config.EggDoubleTime = 60 * 60
 Config.EggForecastBoost = 5
 Config.EggOfflineGrowth = 0.5 -- while you're away eggs grow at half speed (playing beats idling)
+-- eggs that can grow on your pen floor at once: 7 at pen level 1 .. 18 at level 12
+function Config.PenFloorSlots(penLevel)
+	return 6 + math.max(1, math.floor(tonumber(penLevel) or 1))
+end
 Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new player wait
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
 Config.RarityKG =

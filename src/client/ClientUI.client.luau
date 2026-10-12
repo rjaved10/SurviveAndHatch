@@ -7936,7 +7936,7 @@ local panelApi = {}
 				growRows[id] = nil
 			end
 		end
-		local n, maxN = #(data.PenEggs or {}), 4 + math.floor((data.PenLevel or 1) / 2)
+		local n, maxN = #(data.PenEggs or {}), Config.PenFloorSlots(data.PenLevel)
 		local waiting = 0
 		for _, c in pairs(data.EggInv or {}) do
 			waiting += c

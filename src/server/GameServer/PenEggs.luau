@@ -25,7 +25,7 @@ return function(Ctx)
 		return egg or key, size or "Small"
 	end
 	function API.maxFloor(d)
-		return 4 + math.floor((d and d.PenLevel or 1) / 2)
+		return Config.PenFloorSlots(d and d.PenLevel or 1)
 	end
 	local function growTime(plr, eggKey, sizeKey)
 		local t = plr:GetAttribute("Tutorial")

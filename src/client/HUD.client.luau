@@ -1018,8 +1018,10 @@ do
 				atkHolder.Visible = false
 				local holding = char ~= nil and char:FindFirstChild("Bat") ~= nil
 				batHint.Visible = close and band.Visible and not windowOpen
-				batHint.Text = holding and ("🏏 Walk up to it and " .. TAP .. " to swing!")
-					or "🏏 Take out your BAT and hit it!"
+				local pad = string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+				batHint.Text = holding
+						and (pad and "🏏 Walk up to it and press RT to swing!" or ("🏏 Walk up to it and " .. TAP .. " to swing!"))
+					or (pad and "🏏 Press Y for your weapon and hit it!" or "🏏 Take out your BAT and hit it!")
 				goHolder.Visible = not close
 			else
 				atkHolder.Visible = false

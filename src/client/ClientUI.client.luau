@@ -10,6 +10,11 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+-- CONTROLLER: the last thing the player touched was a gamepad (hints switch to controller buttons)
+local function usingPad()
+	return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+end
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -1040,6 +1045,9 @@ local function toggleWindow(name)
 	if w.Frame.Visible then
 		w.Frame.Visible = false
 		openWindow = nil
+		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(w.Frame) then
+			GuiService.SelectedObject = nil
+		end
 	else
 		w.Frame.Visible = true
 		openWindow = name
@@ -1057,8 +1065,42 @@ local function toggleWindow(name)
 		if refreshers[name] then
 			refreshers[name]()
 		end
+		-- (controller: the first button lights up so the stick / D-pad can move around the window)
+		if usingPad() then
+			task.delay(0.35, function()
+				if not w.Frame.Visible then
+					return
+				end
+				local best, by
+				for _, d in ipairs(w.Frame:GetDescendants()) do
+					if d:IsA("GuiButton") and d.Selectable and d.Visible and d.AbsoluteSize.X > 20 then
+						local y = d.AbsolutePosition.Y + d.AbsolutePosition.X * 0.001
+						if (not by or y < by) and d.Name ~= "Close" and not d:FindFirstAncestor("Close") then -- (not the X)
+							best, by = d, y
+						end
+					end
+				end
+				GuiService.SelectedObject = best
+			end)
+		end
 	end
 end
+-- CONTROLLER: B closes the open window; the D-pad opens Shop (up), Index (left), Rebirth (right)
+-- (only while nothing in a window is selected: then the D-pad moves the selection instead)
+UserInputService.InputBegan:Connect(function(input)
+	local k = input.KeyCode
+	if k == Enum.KeyCode.ButtonB and openWindow then
+		toggleWindow(openWindow)
+	elseif not GuiService.SelectedObject and not UserInputService:GetFocusedTextBox() then
+		if k == Enum.KeyCode.DPadUp then
+			gui:SetAttribute("OpenStoreAt", "Featured")
+		elseif k == Enum.KeyCode.DPadLeft and windows["Index"] then
+			toggleWindow("Index")
+		elseif k == Enum.KeyCode.DPadRight and windows["Rebirth"] then
+			toggleWindow("Rebirth")
+		end
+	end
+end)
 -- HUD v4 (HUD.client.luau) opens windows through an attribute on this gui
 gui:GetAttributeChangedSignal("ToggleWindow"):Connect(function()
 	local n = gui:GetAttribute("ToggleWindow")
@@ -6887,7 +6929,7 @@ end
 			end
 			s.Base.LayoutOrder = i
 			s.Num.Text = tostring(i)
-			s.Badge.Visible = i <= 9 -- (the same on phones as on PC)
+			s.Badge.Visible = i <= 9 and not usingPad() -- (the same on phones as on PC; a controller uses LB / RB)
 			s.Count.Text = "x" .. inv[k]
 			s.Btn.SetColor(k == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
 		end
@@ -6949,7 +6991,7 @@ end
 		ZIndex = 4,
 		Parent = batBtn.Base,
 	}, { round(), stroke(WHITE, 1.5) })
-	label({
+	local batKey = label({
 		Size = UDim2.fromScale(0.8, 0.8),
 		Position = UDim2.fromScale(0.1, 0.1),
 		Text = "Q",
@@ -6991,6 +7033,55 @@ end
 			end
 			task.wait(0.5)
 		end
+	end)
+	-- CONTROLLER: LB / RB move through the hotbar (weapon, egg 1, egg 2 ...), Y takes the weapon out / away
+	local function cycle(dir)
+		local list = {}
+		if batBtn.Base.Visible then
+			table.insert(list, "#weapon")
+		end
+		for _, k in ipairs(shown) do
+			table.insert(list, k)
+		end
+		if #list == 0 then
+			return
+		end
+		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
+		local cur = held and table.find(list, "#weapon") or (selectedEgg and table.find(list, selectedEgg)) or 0
+		local nxt = cur == 0 and (dir > 0 and 1 or #list) or ((cur - 1 + dir) % #list) + 1
+		local k = list[nxt]
+		if k == "#weapon" then
+			if not held then
+				toggleBat()
+			end
+		elseif selectedEgg ~= k then
+			pick(k)
+			SoundFX.Play("Click")
+		end
+	end
+	UserInputService.InputBegan:Connect(function(input)
+		if openWindow and openWindow ~= "How It Works" then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonR1 then
+			cycle(1)
+		elseif input.KeyCode == Enum.KeyCode.ButtonL1 then
+			cycle(-1)
+		elseif input.KeyCode == Enum.KeyCode.ButtonY and batBtn.Base.Visible then
+			toggleBat()
+		end
+	end)
+	-- the key tags on the slots follow what you're playing with (Q / 1-9 on a keyboard, Y on a controller)
+	local function keyTags()
+		local pad = usingPad()
+		batKey.Text = pad and "Y" or "Q"
+		for _, sl in pairs(slots) do
+			sl.Badge.Visible = not pad and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
+		end
+	end
+	UserInputService.LastInputTypeChanged:Connect(keyTags)
+	hotbarChanged.Event:Connect(function()
+		task.defer(keyTags)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.Q and not UserInputService:GetFocusedTextBox() then
@@ -7368,7 +7459,8 @@ end)();
 		local atk = player.PlayerGui:FindFirstChild("RaidAttack", true)
 		local up = atk and atk:IsA("GuiObject") and atk.Visible
 		hint.Position = UDim2.new(0.5, 0, 1, up and -276 or -178) -- (above the round ATTACK button)
-		hint.Text = here and ("👆 " .. TAP_WORD .. " your pen floor to place the egg")
+		hint.Text = here
+				and (usingPad() and "🎮 Press RT to place the egg where you stand" or ("👆 " .. TAP_WORD .. " your pen floor to place the egg"))
 			or "🏠 Go to your pen to place this egg"
 	end)
 	-- click (computer) or tap (phone) anywhere on YOUR pen floor: the egg goes right there.
@@ -7413,6 +7505,33 @@ end)();
 	UserInputService.TouchTap:Connect(function(points, gp)
 		if not gp and points[1] then
 			tryPlaceAt(points[1], true)
+		end
+	end)
+	-- CONTROLLER: RT while holding an egg in your pen = place it right where you're standing
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode ~= Enum.KeyCode.ButtonR2 or not selectedEgg then
+			return
+		end
+		if player:GetAttribute("Chased") == true or (openWindow ~= nil and openWindow ~= "How It Works") then
+			return
+		end
+		local pen = myPen()
+		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not (c and s and root) or not inMyPen() then
+			return
+		end
+		ray.FilterDescendantsInstances = { player.Character :: Instance }
+		local at = root.Position + root.CFrame.LookVector * 3 -- (just in front of you)
+		local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), ray)
+		if not hit then
+			return
+		end
+		local pos = hit.Position
+		local rel = pos - c
+		local sz = pen:GetAttribute("SizeZ") or s
+		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
+			place(pos)
 		end
 	end)
 end)()
@@ -7955,11 +8074,18 @@ end)();
 		Size = UDim2.fromOffset(360, 30),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -150),
-		Text = UserInputService.TouchEnabled and "⬆️ Tap Jump to hop off" or "⬆️ Press Space to hop off",
+		Text = "",
 		Font = BODY,
 		Visible = false,
 		Parent = gui,
 	})
+	local function hopText()
+		offHint.Text = usingPad() and "⬆️ Press A to hop off"
+			or UserInputService.TouchEnabled and "⬆️ Tap Jump to hop off"
+			or "⬆️ Press Space to hop off"
+	end
+	UserInputService.LastInputTypeChanged:Connect(hopText)
+	hopText()
 	RunService.Heartbeat:Connect(function()
 		offHint.Visible = running
 	end)

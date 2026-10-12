@@ -945,6 +945,18 @@ return function(Ctx)
 		if rng:NextNumber() < 0.1 then
 			dmg *= 2 -- critical hit!
 		end
+		-- a boss BELOW your stage: each hit is capped at 2% of its health, so a strong player can't
+		-- one-shot it before the newer players there get their hits in (it still dies in ~50 of your hits)
+		local d = Data[plr]
+		local mine = 1
+		for i, st in ipairs(Config.Stages) do
+			if (d and d.Speed or 0) >= (st.Speed or 0) then
+				mine = i
+			end
+		end
+		if mine > r.Stage.Index then
+			dmg = math.min(dmg, math.max(1, math.ceil(r.Max * 0.02)))
+		end
 		r.HP -= dmg
 		r.Dmg[plr] = (r.Dmg[plr] or 0) + dmg
 		setHP()

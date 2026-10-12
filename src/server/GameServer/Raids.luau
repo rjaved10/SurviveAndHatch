@@ -511,6 +511,7 @@ return function(Ctx)
 			Pos = pos,
 			Lift = -feet,
 			SlamR = math.max(18, math.max(bext.X, bext.Z) * 0.65), -- the slam ring grows with the boss
+			Radius = math.max(bext.X, bext.Z) / 2, -- (how far its body reaches from its middle)
 			HP = hp,
 			Max = full,
 			Dmg = {},
@@ -821,8 +822,11 @@ return function(Ctx)
 			local root = rootOf(plr)
 			if root then
 				local d = (root.Position - r.Pos).Magnitude
-				-- a raider = out in the stage near the boss (never someone standing in the safe zone)
-				if d < Config.RaidRange * 1.6 and inRaidStage(root, r.Stage) and not r.Dead[plr] then
+				-- a raider = out in the stage near the boss (never someone standing in the safe zone). Measured
+				-- from its EDGE: the Shadow King is ~125 studs wide, so a fixed range from its middle left
+				-- people standing right in front of it (or just knocked back) out of the fight
+				local flat = ((root.Position - r.Pos) * Vector3.new(1, 0, 1)).Magnitude - (r.Radius or 0)
+				if flat < Config.RaidRange * 1.6 and inRaidStage(root, r.Stage) and not r.Dead[plr] then
 					table.insert(raiders, plr)
 					register(plr)
 				end

@@ -15,6 +15,15 @@ local GuiService = game:GetService("GuiService")
 local function usingPad()
 	return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
 end
+-- the button's name on THIS controller: Xbox (Y, RT, A, LB) or PlayStation (△, R2, ✕, L1).
+-- (Roblox reads both the same way - Triangle IS ButtonY - only the names on the hints differ)
+local PS = { Y = "△", A = "✕", B = "○", X = "□", RT = "R2", LT = "L2", RB = "R1", LB = "L1" }
+local function padKey(xbox)
+	local ok, name = pcall(function()
+		return UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA)
+	end)
+	return (ok and name == "ButtonCross") and (PS[xbox] or xbox) or xbox
+end
 
 local player = Players.LocalPlayer
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -7074,7 +7083,7 @@ end
 	-- the key tags on the slots follow what you're playing with (Q / 1-9 on a keyboard, Y on a controller)
 	local function keyTags()
 		local pad = usingPad()
-		batKey.Text = pad and "Y" or "Q"
+		batKey.Text = pad and padKey("Y") or "Q"
 		for _, sl in pairs(slots) do
 			sl.Badge.Visible = not pad and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
 		end
@@ -7460,7 +7469,7 @@ end)();
 		local up = atk and atk:IsA("GuiObject") and atk.Visible
 		hint.Position = UDim2.new(0.5, 0, 1, up and -276 or -178) -- (above the round ATTACK button)
 		hint.Text = here
-				and (usingPad() and "🎮 Press RT to place the egg where you stand" or ("👆 " .. TAP_WORD .. " your pen floor to place the egg"))
+				and (usingPad() and ("🎮 Press " .. padKey("RT") .. " to place the egg where you stand") or ("👆 " .. TAP_WORD .. " your pen floor to place the egg"))
 			or "🏠 Go to your pen to place this egg"
 	end)
 	-- click (computer) or tap (phone) anywhere on YOUR pen floor: the egg goes right there.
@@ -8080,7 +8089,7 @@ end)();
 		Parent = gui,
 	})
 	local function hopText()
-		offHint.Text = usingPad() and "⬆️ Press A to hop off"
+		offHint.Text = usingPad() and ("⬆️ Press " .. padKey("A") .. " to hop off")
 			or UserInputService.TouchEnabled and "⬆️ Tap Jump to hop off"
 			or "⬆️ Press Space to hop off"
 	end

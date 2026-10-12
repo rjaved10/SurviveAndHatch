@@ -1019,9 +1019,17 @@ do
 				local holding = char ~= nil and char:FindFirstChild("Bat") ~= nil
 				batHint.Visible = close and band.Visible and not windowOpen
 				local pad = string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
+				-- (PlayStation pads name the same buttons R2 / Triangle)
+				local ok, nm = pcall(function()
+					return UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA)
+				end)
+				local ps = ok and nm == "ButtonCross"
 				batHint.Text = holding
-						and (pad and "🏏 Walk up to it and press RT to swing!" or ("🏏 Walk up to it and " .. TAP .. " to swing!"))
-					or (pad and "🏏 Press Y for your weapon and hit it!" or "🏏 Take out your BAT and hit it!")
+						and (pad and ("🏏 Walk up to it and press " .. (ps and "R2" or "RT") .. " to swing!") or ("🏏 Walk up to it and " .. TAP .. " to swing!"))
+					or (
+						pad and ("🏏 Press " .. (ps and "△" or "Y") .. " for your weapon and hit it!")
+						or "🏏 Take out your BAT and hit it!"
+					)
 				goHolder.Visible = not close
 			else
 				atkHolder.Visible = false

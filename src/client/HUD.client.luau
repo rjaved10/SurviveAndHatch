@@ -987,9 +987,20 @@ do
 				local char = player.Character
 				local r = char and char:FindFirstChild("HumanoidRootPart")
 				local pos = GameState:GetAttribute("RaidPos")
+				-- near the boss's BODY (not where it spawned): huge bosses like the Shadow King move around
+				-- and are ~125 studs wide, so measure to its edge, like the bat's hit check does
+				local boss = workspace:FindFirstChild("RaidBoss")
+				local near = false
+				if r and boss then
+					local bcf, bext = boss:GetBoundingBox()
+					local gap = ((r.Position - bcf.Position) * Vector3.new(1, 0, 1)).Magnitude
+						- math.max(bext.X, bext.Z) / 2
+					near = gap < math.max(45, bext.Y * 0.6) -- (a giant boss fills your screen from further away)
+				elseif r and pos then
+					near = (r.Position - pos).Magnitude < Config.RaidRange
+				end
 				local close = r ~= nil
-					and pos ~= nil
-					and (r.Position - pos).Magnitude < Config.RaidRange
+					and near
 					and r.Position.Z < Config.SafeZoneZ -- (in the raid's own stage: not the safe zone / next stage)
 					and (function()
 						local st = Config.StageAt(r.Position.Z)

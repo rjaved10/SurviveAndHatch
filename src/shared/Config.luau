@@ -2009,7 +2009,9 @@ function Config.PotionCost(key, incomePerSec)
 end
 
 -- trails: buy with cash, or unlock with a win streak
--- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons. The Bat is free; each one up hits a
+-- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons, priced for the stage you'd buy them at
+-- (econ sim: a whole run to Shadow earns ~$580M; the Void Scythe is the after-your-first-rebirth goal and
+-- weapons are kept through rebirth). The Bat is free; each one up hits a
 -- RAID boss harder (Damage x) and takes less of its damage (Shield %). In PvP every weapon is the same
 -- (knock the egg carrier ~5 studs, steal their egg), so rich players can't bully new ones.
 -- Models: tools/blender_bat.py (Bat) + tools/setpieces/Weapons.py (baked + uploaded). Upright, Grip = the
@@ -2039,7 +2041,7 @@ Config.Weapons = {
 		HitSfx = { { 9113502506, 0.9, 1 }, { 9119072660, 1.4, 0.35 } },
 		Swing = "Bat",
 		Name = "Nail Bat",
-		Cost = 25e3,
+		Cost = 5e3,
 		Damage = 1.5,
 		Shield = 0.05,
 		Mesh = "rbxassetid://91951228496481",
@@ -2056,7 +2058,7 @@ Config.Weapons = {
 		HitSfx = { { 9119072660, 1, 0.9 } },
 		Swing = "Bat",
 		Name = "Steel Bat",
-		Cost = 500e3,
+		Cost = 60e3,
 		Damage = 2.2,
 		Shield = 0.1,
 		Mesh = "rbxassetid://121457808335402",
@@ -2073,7 +2075,7 @@ Config.Weapons = {
 		HitSfx = { { 9125672726, 1, 0.6 }, { 122218831341898, 1, 0.9 } },
 		Swing = "Chop",
 		Name = "Ice Hammer",
-		Cost = 8e6,
+		Cost = 600e3,
 		Damage = 3.2,
 		Shield = 0.15,
 		Mesh = "rbxassetid://99547526316471",
@@ -2092,7 +2094,7 @@ Config.Weapons = {
 		HitSfx = { { 85312427064187, 1, 0.28 }, { 9113502506, 0.8, 0.4 } },
 		Swing = "Slash",
 		Name = "Lava Sword",
-		Cost = 100e6,
+		Cost = 6e6,
 		Damage = 4.5,
 		Shield = 0.2,
 		Mesh = "rbxassetid://104258174942349",
@@ -2111,7 +2113,7 @@ Config.Weapons = {
 		HitSfx = { { 9114277757, 1, 0.9 }, { 9125672726, 1.1, 0.5 } },
 		Swing = "Chop",
 		Name = "Storm Axe",
-		Cost = 1.2e9,
+		Cost = 40e6,
 		Damage = 6.5,
 		Shield = 0.25,
 		Mesh = "rbxassetid://72574741835792",
@@ -2130,7 +2132,7 @@ Config.Weapons = {
 		HitSfx = { { 140209514807090, 1, 0.3 } },
 		Swing = "Slash",
 		Name = "Cosmic Blade",
-		Cost = 15e9,
+		Cost = 250e6,
 		Damage = 9,
 		Shield = 0.3,
 		Mesh = "rbxassetid://82344558000767",
@@ -2149,7 +2151,7 @@ Config.Weapons = {
 		HitSfx = { { 140602821561280, 0.7, 0.9 }, { 9113502506, 0.7, 0.6 } },
 		Swing = "Reap",
 		Name = "Void Scythe",
-		Cost = 150e9,
+		Cost = 2e9,
 		Damage = 16, -- (its big sweep is slow: x16 keeps it above the Cosmic Blade per second)
 		Shield = 0.35,
 		Mesh = "rbxassetid://138625958507482",

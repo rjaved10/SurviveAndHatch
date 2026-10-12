@@ -297,8 +297,12 @@ return function(Ctx)
 					local share = dmg / math.max(total, 1)
 					-- (a weaker player next to a strong one can't reach the share, but 25+ hits is a real fight)
 					local fought = share >= minShare or (r.Hits[plr] or 0) >= 25
-					-- solo kill = 3x the egg price; a few taps only earn your exact share (no free base pay)
-					local cash = math.floor(base * (fought and (0.5 + share * 2.5) or share * 3))
+					-- cash = minutes of YOUR OWN pets' income (it was the stage egg's price: the Shadow egg made a
+					-- solo kill worth $75B). Real fighters: 5 + 15 x share minutes (solo kill = 20 min); a few
+					-- taps: just their share of 20 min. The Shadow King pays x3.
+					local inc = Ctx.PensApi and Ctx.PensApi.incomeOf and Ctx.PensApi.incomeOf(plr) or 0
+					local minutes = fought and (5 + share * 15) or share * 20
+					local cash = math.max(500, math.floor(inc * 60 * minutes * (r.Stage.Key == "Shadow" and 3 or 1)))
 					d.Coins += cash
 					local key = r.Stage.Egg .. "|Storm"
 					-- the egg is for real fighters: a few taps on someone else's kill only earns your cash share

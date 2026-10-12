@@ -124,7 +124,7 @@ Config.Prices = {
 }
 -- which treadmill product upgrades you TO this level
 function Config.TreadProductFor(level)
-	return level <= 4 and "TreadUp1" or level <= 7 and "TreadUp2" or "TreadUp3"
+	return level <= 5 and "TreadUp1" or level <= 10 and "TreadUp2" or "TreadUp3"
 end
 Config.ProductInfo = {
 	-- cash per Robux pack GROWS WITH YOU: Base at the least, or Minutes of your pets' cash
@@ -2567,13 +2567,19 @@ Config.TreadLevels = {
 	{ Step = 5, Cost = 2500, Gems = 8 },
 	{ Step = 25, Cost = 20000, Gems = 15 },
 	{ Step = 120, Cost = 100000, Gems = 25 },
-	{ Step = 600, Cost = 500000, Gems = 40 },
-	{ Step = 3500, Cost = 2e6, Gems = 60 },
-	{ Step = 20000, Cost = 8e6, Gems = 90 },
-	{ Step = 150000, Cost = 25e6, Gems = 130 },
-	{ Step = 1200000, Cost = 60e6, Gems = 180 },
-	{ Step = 8000000, Cost = 180e6, Gems = 250 },
+	{ Step = 500, Cost = 400000, Gems = 40 },
+	{ Step = 1800, Cost = 1e6, Gems = 60 },
+	{ Step = 6000, Cost = 2.5e6, Gems = 90 },
+	{ Step = 20000, Cost = 6e6, Gems = 130 },
+	{ Step = 70000, Cost = 12e6, Gems = 180 },
+	{ Step = 220000, Cost = 22e6, Gems = 250 },
+	{ Step = 650000, Cost = 38e6, Gems = 320 },
+	{ Step = 1600000, Cost = 60e6, Gems = 400 },
+	{ Step = 3500000, Cost = 90e6, Gems = 500 },
+	{ Step = 7000000, Cost = 130e6, Gems = 620 },
+	{ Step = 12000000, Cost = 180e6, Gems = 750 },
 }
+
 Config.BeltSpeed = 16 -- how fast the belt pushes you back
 Config.SpeedPotionRun = 1.3 -- speed potion: +30% RUN speed (on the walk speed itself, not the Speed number)
 Config.PerkSpeedPoints = 20 -- each +1 pet Speed perk = +20 speed

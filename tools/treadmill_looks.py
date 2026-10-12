@@ -12,6 +12,7 @@ D = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models"
 MESH_IDS = {
     1: 124472856722985, 2: 96050271826998, 3: 134620491388250, 4: 92446961669717, 5: 122020506025877,
     6: 121359608966928, 7: 103578998785718, 8: 103954338115854, 9: 91395343427858, 10: 130630026625462,
+    11: 138731573200485, 12: 114147888827114, 13: 91376426715164, 14: 88178657513551, 15: 90643970625976,
 }
 tex = {}
 for line in open(os.path.join(D, "ids.txt")):
@@ -42,7 +43,7 @@ out = [
     "-- One look per treadmill level: the baked mesh + live Neon glow parts + effect spots (treadmill-pivot space).",
     "return {",
 ]
-for lv in range(1, 11):
+for lv in range(1, 16):
     key = f"Lv{lv}"
     info = json.load(open(os.path.join(D, "Treadmill", f"pr_Treadmill_{key}.json")))
     out.append(f"\t[{lv}] = {{")
@@ -67,4 +68,4 @@ for lv in range(1, 11):
 out.append("}")
 path = os.path.join(ROOT, "src", "shared", "TreadmillLooks.luau")
 open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
-print("wrote", path, {lv: (len([1 for p in dump[f"Lv{lv}"]["parts"] if p["mat"] == "Neon"])) for lv in range(1, 11)})
+print("wrote", path, {lv: (len([1 for p in dump[f"Lv{lv}"]["parts"] if p["mat"] == "Neon"])) for lv in range(1, 16)})

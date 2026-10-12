@@ -466,7 +466,7 @@ return function(Ctx)
 		local d = pen.Owner and Data[pen.Owner]
 		local lv = level(d)
 		local nx = Config.TreadLevels[lv + 1]
-		m.StepLabel.Text = "👟 +" .. (pen.Owner and API.perStep(pen.Owner) or 1) .. "/step"
+		m.StepLabel.Text = "👟 +" .. Format(pen.Owner and API.perStep(pen.Owner) or 1) .. "/step"
 		m.LevelL.Text = nx and ("Lv " .. lv .. "  →  Lv " .. (lv + 1)) or ("Lv " .. lv .. "  (MAX)")
 		local mult = pen.Owner and Ctx.speedMult(pen.Owner) or 1
 		m.StepL.Text = nx
@@ -519,7 +519,7 @@ return function(Ctx)
 		Ctx.sync(plr)
 		notify(
 			plr,
-			"👟 Treadmill LEVEL " .. d.TreadLevel .. "! Now +" .. API.perStep(plr) .. " speed per step!",
+			"👟 Treadmill LEVEL " .. d.TreadLevel .. "! Now +" .. Format(API.perStep(plr)) .. " speed per step!",
 			"legendary"
 		)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")

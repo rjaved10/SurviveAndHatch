@@ -210,3 +210,105 @@ def build(box, spike, c, rng):
         spike(n, (-0.7 + k * 0.7, 8.15, -5.35), 0.9 + (k == 1) * 0.5, 0.5, [GOLD], tiers=2)
     gem(n, (0, 7.9, -6.1), 0.6, DIA)
     fx(n, "Sparkle", (0, 9.0, 5.3), c(255, 240, 160))
+
+    # ================================================================ beyond Legend: levels 11-15
+    # ---------------------------------------------------------------- Lv11 INFERNO: obsidian + lava, horns, flame jets
+    n = "Lv11"
+    OBS, OBS2, LAVA, LAVA2, EMB = c(28, 22, 26), c(52, 40, 44), c(255, 110, 20), c(255, 190, 40), c(255, 70, 20)
+    chassis(n, OBS, OBS2, c(90, 70, 70), LAVA, pod_h=2.0)
+    for s in (-1, 1):
+        for k in range(4):  # glowing lava cracks down the pods
+            neon(n, (s * 4.03, 0.4 + (k % 2) * 0.5, -4 + k * 2.6), (0.1, 0.9, 1.6), LAVA if k % 2 else LAVA2, tilt=s * 30)
+        spike(n, (s * 3.1, 7.4, -5.35), 3.2, 1.0, [OBS2, c(220, 210, 190)], tilt=s * 35, tiers=3)  # curved horns
+        spike(n, (s * 1.3, 9.9, -5.35), 1.6, 0.6, [c(220, 210, 190)], tilt=s * 70, tiers=2)
+        box(n, (s * 3.2, 1.3, 6.9), (1.8, 1.3, 1.3), OBS2, False, shape="Cylinder", yaw=90)  # flame jets
+        neon(n, (s * 3.2, 1.3, 7.85), (0.08, 1.0, 1.0), EMB, "Cylinder", yaw=90)
+        fx(n, "Fire", (s * 3.2, 1.3, 8.4), LAVA)
+    arch(n, 5.3, 3.8, 3.2, [OBS, OBS2], 15, 1.05, LAVA)
+    for k in range(5):  # a crown of obsidian spikes on the arch
+        spike(n, (-1.6 + k * 0.8, 3.2 + 3.8 + 0.4, 5.3), 1.2 + (k == 2) * 1.0, 0.7, [OBS2, LAVA2], tiers=2)
+    gem(n, (0, 7.8, -5.35), 0.9, LAVA2)
+    fx(n, "Smoke", (0, 8.6, -5.35), c(90, 70, 60))
+
+    # ---------------------------------------------------------------- Lv12 OCEAN KING: coral, pearls, a trident
+    n = "Lv12"
+    SEA, SEA2, CORAL, PEARL, AQ = c(20, 90, 140), c(30, 150, 170), c(255, 110, 140), c(250, 245, 235), c(80, 240, 255)
+    chassis(n, SEA, SEA2, PEARL, AQ, pod_h=2.0)
+    for s in (-1, 1):
+        for j in range(3):  # branching coral on the pods
+            spike(n, (s * 3.3, 1.5, -3 + j * 2.6), 2.2 + j * 0.4, 0.6, [CORAL, c(255, 160, 120)], tilt=-s * (10 + j * 12), tiers=3)
+        gem(n, (s * 4.1, 0.7, 0), 0.7, PEARL)
+        wing(n, s, (s * 3.4, 6.0, -5.4), ((4.4, 60, 0.8), (4.0, 42, 0.8), (3.5, 25, 0.75), (2.8, 8, 0.7)), [SEA2, AQ])  # fins
+    arch(n, 5.3, 3.8, 3.2, [SEA, SEA2], 15, 1.05, AQ)
+    box(n, (0, 9.8, 5.3), (0.5, 4.0, 0.5), c(255, 210, 60), False)  # a trident over the arch
+    for x in (-0.9, 0, 0.9):
+        spike(n, (x, 11.6, 5.3), 1.4 + (x == 0) * 0.5, 0.45, [c(255, 210, 60)], tiers=2)
+    box(n, (0, 11.6, 5.3), (2.2, 0.35, 0.4), c(255, 210, 60), False)
+    gem(n, (0, 7.8, -5.35), 1.0, PEARL)
+    fx(n, "Stars", (0, 7.0, 5.3), AQ)
+
+    # ---------------------------------------------------------------- Lv13 CELESTIAL: white marble, gold, clouds, halo
+    n = "Lv13"
+    MAR, MAR2, GOLD, SKY, HALO = c(245, 245, 250), c(215, 220, 235), c(255, 205, 60), c(150, 210, 255), c(255, 245, 170)
+    chassis(n, MAR, GOLD, MAR2, HALO, pod_h=2.0)
+    for s in (-1, 1):
+        for k in range(3):  # fluffy clouds round the pods
+            box(n, (s * 3.6, 0.9 + (k % 2) * 0.4, -3.6 + k * 3.4), (2.6, 1.8, 2.6), c(250, 252, 255), False, shape="Ellipsoid")
+        wing(n, s, (s * 3.4, 6.3, -5.4), ((5.8, 66, 0.9), (5.6, 50, 0.9), (5.2, 34, 0.85), (4.6, 18, 0.8), (3.8, 4, 0.75)), [MAR, c(235, 240, 252)])
+    # a floating halo ring over the back (gold), angled to the runner
+    for k in range(16):
+        a = k / 16 * math.tau
+        neon(n, (math.cos(a) * 3.4, 10.2, 5.0 + math.sin(a) * 1.4), (0.9, 0.5, 0.9), HALO)
+    arch(n, 5.3, 3.8, 3.2, [MAR, GOLD], 17, 1.05, SKY)
+    gem(n, (0, 7.9, -5.35), 1.0, SKY)
+    fx(n, "Sparkle", (0, 10.2, 5.0), HALO)
+
+    # ---------------------------------------------------------------- Lv14 VOID: black + violet, a portal ring, floating shards
+    n = "Lv14"
+    VD, VD2, VIO, VIO2, STAR = c(14, 10, 22), c(38, 24, 60), c(170, 70, 255), c(255, 80, 220), c(220, 200, 255)
+    chassis(n, VD, VD2, c(70, 50, 100), VIO, pod_h=2.0)
+    for s in (-1, 1):
+        neon(n, (s * 4.04, 0.55, 0), (0.1, 0.14, 11.4), VIO2)
+        for j in range(3):  # floating shards off the sides
+            spike(n, (s * (4.6 + j * 0.5), 3.0 + j * 1.6, -2 + j * 2.4), 1.8, 0.7, [VD2, VIO], tilt=-s * 25, tiers=2)
+    # the portal: a big ring of dark blocks round a violet swirl, standing over the back of the belt
+    for k in range(20):
+        a = k / 20 * math.tau
+        box(n, (math.cos(a) * 4.0, 6.8 + math.sin(a) * 4.0, 5.6), (1.1, 1.1, 1.1), VD2 if k % 2 else VD, False, tilt=math.degrees(a))
+    for k, (r, col) in enumerate(((3.4, VIO), (2.4, VIO2), (1.4, STAR))):
+        for j in range(12):
+            a = j / 12 * math.tau + k * 0.3
+            neon(n, (math.cos(a) * r, 6.8 + math.sin(a) * r, 5.7 + k * 0.05), (0.5, 0.5, 0.15), col)
+    for s in (-1, 1):
+        box(n, (s * 4.0, 1.4, 5.6), (1.2, 2.2, 1.2), VD2)
+    gem(n, (0, 7.9, -5.35), 1.0, VIO2)
+    fx(n, "Stars", (0, 6.8, 5.6), VIO)
+
+    # ---------------------------------------------------------------- Lv15 MYTHIC: prism crystal, rainbow trim, crown + wings + boosters
+    n = "Lv15"
+    PR, PR2, GOLD, WHITE = c(235, 240, 255), c(200, 215, 255), c(255, 215, 70), c(255, 255, 255)
+    RB = [c(255, 70, 90), c(255, 170, 40), c(255, 240, 70), c(80, 230, 120), c(70, 170, 255), c(170, 90, 255)]
+    chassis(n, PR, GOLD, PR2, None, pod_h=2.1)
+    for s in (-1, 1):
+        for k, col in enumerate(RB):  # a rainbow down each pod
+            neon(n, (s * 4.05, 0.3 + k * 0.28, 0), (0.1, 0.24, 11.4), col)
+        for j in range(4):  # prism crystals on the pods
+            spike(n, (s * (3.3 + j * 0.1), 2.0, -4 + j * 2.6), 2.4 + (j % 2) * 1.2, 0.8, [PR2, WHITE], tilt=-s * (8 + j * 9), tiers=3)
+        wing(n, s, (s * 3.4, 6.4, -5.4), ((6.2, 68, 0.95), (6.0, 52, 0.95), (5.6, 36, 0.9), (5.0, 20, 0.85), (4.2, 5, 0.8)), [WHITE, PR2])
+        box(n, (s * 3.2, 1.0, 7.0), (2.6, 1.4, 1.4), c(230, 232, 245), False, shape="Cylinder", yaw=90)  # boosters
+        neon(n, (s * 3.2, 1.0, 8.35), (0.08, 1.1, 1.1), RB[(s + 1) // 2 * 4], "Cylinder", yaw=90)
+        fx(n, "Fire", (s * 3.2, 1.0, 8.9), RB[1])
+    for k in range(19):  # the rainbow arch: every block a colour of the rainbow
+        a = k / 18 * math.pi
+        p = (math.cos(a) * 4.0, 3.2 + math.sin(a) * 4.0, 5.3)
+        neon(n, p, (1.1, 1.1, 1.1), RB[k % 6], tilt=math.degrees(a))
+    for s in (-1, 1):
+        box(n, (s * 4.0, 1.4, 5.3), (1.2, 2.2, 1.2), GOLD)
+    box(n, (0, 3.2 + 4.0 + 1.0, 5.3), (3.2, 0.9, 1.6), GOLD)  # the crown on top
+    for k in range(5):
+        spike(n, (-1.3 + k * 0.65, 8.6, 5.3), 1.3 + (k == 2) * 1.0 - abs(k - 2) * 0.1, 0.55, [GOLD], tiers=2)
+        gem(n, (-1.3 + k * 0.65, 9.9 + (k == 2) * 1.0 - abs(k - 2) * 0.1, 5.3), 0.4, RB[k])
+    gem(n, (0, 8.2, 4.4), 0.9, WHITE)
+    gem(n, (0, 7.9, -5.35), 1.0, RB[4])
+    fx(n, "Sparkle", (0, 9.5, 5.3), WHITE)
+    fx(n, "Stars", (0, 6.0, 5.3), RB[5])

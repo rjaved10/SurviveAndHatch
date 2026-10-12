@@ -18,11 +18,13 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 return function(Ctx)
 	local API = {}
+	local Deaths = require(script.Parent:WaitForChild("RaidDeaths"))(Ctx) -- (each boss dies its own way)
 	local GameState = Ctx.GameState
 	local Data = Ctx.Data
 	local rng = Random.new()
 	local petDamageOf
 	local powerOf -- (below: one weapon hit)
+	local pickStage -- (below: which stage the next raid is in)
 	local AttackFn = Ctx.remote("RemoteFunction", "RaidAttack")
 	local JoinEvent = Ctx.remote("RemoteEvent", "RaidJoin")
 	local function now()
@@ -187,6 +189,62 @@ return function(Ctx)
 		end
 	end
 
+	local function kingslayer(plr, d)
+		local first = not d.Kingslayer
+		d.Kingslayer = true
+		local def = Config.GetPetDef(Config.KingslayerPet)
+		local owns = false
+		for _, p in ipairs(d.Pets or {}) do
+			if p.Name == Config.KingslayerPet then
+				owns = true
+				break
+			end
+		end
+		if def and not owns then
+			table.insert(d.Pets, {
+				Id = d.NextPetId,
+				Name = def.Name,
+				Level = 1,
+				XP = 0,
+				KG = math.floor(rng:NextNumber(500, 1500) * 10) / 10,
+				Gender = rng:NextNumber() < 0.5 and "M" or "F",
+			})
+			d.NextPetId += 1
+			d.Index[def.Name] = true
+		end
+		if (Config.KingslayerBadgeId or 0) ~= 0 then
+			task.spawn(pcall, function()
+				game:GetService("BadgeService"):AwardBadge(plr.UserId, Config.KingslayerBadgeId)
+			end)
+		end
+		if Ctx.updateTag then
+			Ctx.updateTag(plr)
+		end
+		if first then
+			tellAll("⚔️ " .. plr.DisplayName .. " is now a KINGSLAYER!", "legendary")
+		end
+		Ctx.notify(
+			plr,
+			"👑 KINGSLAYER! " .. (owns and "" or "The exclusive Shadow King pet is yours! ") .. "(name tag unlocked)",
+			"legendary"
+		)
+	end
+
+	-- JOINING PAYS: everyone who hit the boss gets RaidJoinSeconds of their own pets' income, win or not
+	-- (fair at every level - a newbie next to an endgame player still gets something worth having)
+	local function joinPay(r)
+		for plr, n in pairs(r.Hits or {}) do
+			local d = Data[plr]
+			if d and plr.Parent and n > 0 then
+				local inc = Ctx.PensApi and Ctx.PensApi.incomeOf and Ctx.PensApi.incomeOf(plr) or 0
+				local cash = math.max(100, math.floor(inc * (Config.RaidJoinSeconds or 300)))
+				d.Coins += cash
+				Ctx.sync(plr)
+				Ctx.notify(plr, "⚔️ Thanks for fighting! +$" .. Ctx.Format(cash), "good")
+			end
+		end
+	end
+
 	local function finish(won, wiped)
 		if not raid then
 			return
@@ -208,6 +266,7 @@ return function(Ctx)
 		GameState:SetAttribute("RaidEnds", nil)
 		GameState:SetAttribute("RaidPos", nil)
 		local name = Config.RaidNames[r.Stage.Key] or "The guardian"
+		joinPay(r)
 		local keeps = (Config.RaidKeepWounds or {})[r.Stage.Key] == true
 		if won then
 			carried[r.Stage.Key] = nil
@@ -264,6 +323,11 @@ return function(Ctx)
 						table.insert(d.Pets, pet)
 						tellAll("👑 " .. plr.DisplayName .. " got the raid-only " .. def.Name .. "!", "legendary")
 					end
+					-- KINGSLAYER (the 1B Shadow King fell): every real fighter gets the title, the badge and,
+					-- the first time, the exclusive Shadow King pet
+					if r.Stage.Key == "Shadow" and fought then
+						kingslayer(plr, d)
+					end
 					Ctx.sync(plr)
 					if eggs > 0 then
 						Ctx.notify(
@@ -319,9 +383,11 @@ return function(Ctx)
 		else
 			tellAll("💨 " .. name .. " escaped! Hit it harder next time.", "warn")
 		end
-		-- the boss bursts apart / flies off
+		-- beaten: its own death (GameServer > RaidDeaths); escaped: it fades away
 		local boss = r.Boss
-		if boss then
+		if boss and won then
+			Deaths.play(r.Stage.Key, boss, r.Pos.Y)
+		elseif boss then
 			for _, p in ipairs(boss:GetDescendants()) do
 				if p:IsA("BasePart") then
 					TweenService:Create(p, TweenInfo.new(0.8), { Transparency = 1 }):Play()
@@ -953,11 +1019,60 @@ return function(Ctx)
 	function API.stop()
 		finish(false) -- (the schedule carries on to the next one)
 	end
+	-- Studio only: ServerStorage.SH_TestDeath:Invoke(stageKey) = build that boss in its arena and kill it
+	if RunService:IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_TestDeath"
+		hook.OnInvoke = function(key)
+			local stage = Config.StageIndex[key]
+			if not stage then
+				return false
+			end
+			local boss = buildBoss(stage)
+			local pos = arenaPos(stage)
+			boss:PivotTo(CFrame.new(pos))
+			local bcf, bext = boss:GetBoundingBox()
+			boss:PivotTo(CFrame.new(pos - Vector3.new(0, (bcf.Position.Y - bext.Y / 2) - pos.Y, 0)))
+			boss.Parent = workspace
+			task.wait(0.5)
+			Deaths.play(key, boss, pos.Y)
+			return true
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
 	function API.isLive()
 		return raid ~= nil
 	end
 	-- a raid never overlaps a night: if it would still be on when the eggs reset, it starts right
 	-- after that night instead (nights come every DayLength + ResetLength seconds)
+	-- WHICH STAGE: the one most players in this server have reached (by speed), so raids are winnable
+	-- for the people actually here; 30% of the time one random player's own stage, for variety.
+	-- (the Shadow King only comes when the players here have reached the Shadow stage)
+	local function stageOfPlayer(plr)
+		local d = Data[plr]
+		local sp = d and d.Speed or 0
+		local best = 1
+		for i, st in ipairs(Config.Stages) do
+			if sp >= (st.Speed or 0) then
+				best = i
+			end
+		end
+		return best
+	end
+	function pickStage()
+		local list = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if Data[plr] then
+				table.insert(list, stageOfPlayer(plr))
+			end
+		end
+		if #list == 0 then
+			return Config.Stages[rng:NextInteger(1, #Config.Stages)].Key
+		end
+		table.sort(list)
+		local i = rng:NextNumber() < 0.3 and list[rng:NextInteger(1, #list)] or list[math.ceil(#list / 2)]
+		return Config.Stages[i].Key
+	end
 	local function lengthOf(key)
 		return (Config.RaidLengthFor or {})[key] or Config.RaidLength
 	end
@@ -980,7 +1095,7 @@ return function(Ctx)
 	task.spawn(function()
 		task.wait(5)
 		while true do
-			local key = Config.Stages[rng:NextInteger(1, #Config.Stages)].Key
+			local key = pickStage()
 			local at = clearOfNight(now() + Config.RaidEvery, key)
 			GameState:SetAttribute("RaidNext", key)
 			GameState:SetAttribute("RaidAt", at)

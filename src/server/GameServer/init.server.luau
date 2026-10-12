@@ -183,6 +183,7 @@ local function defaultData()
 		Trails = {},
 		Trail = "",
 		Weapons = { Bat = true }, -- Item Shop: weapons you own (Config.Weapons)
+		Kingslayer = false, -- helped bring down the 1B Shadow King (name tag + exclusive pet)
 		Weapon = "Bat", -- the one in your hand
 		LastSeen = 0,
 		LastIncome = 0,
@@ -544,6 +545,11 @@ local function updateTag(plr)
 	rankL.Text = "[" .. rank.Name .. "]"
 	rankL.TextColor3 = rank.Color
 	rankL.Visible = false -- owner: no rank line over heads (ranks still work in the menu)
+	if d.Kingslayer then -- (beat the 1B Shadow King: a glowing purple title)
+		rankL.Visible = true
+		rankL.Text = "⚔️ KINGSLAYER"
+		rankL.TextColor3 = Color3.fromRGB(200, 120, 255)
+	end
 	local bits = {}
 	if hasPass(plr, "VIP") then
 		table.insert(bits, "💎 VIP")
@@ -1496,6 +1502,9 @@ local Ctx = {
 	Format = Format,
 	FxEvent = FxEvent,
 	OpenWindowEvent = OpenWindowEvent,
+	updateTag = function(plr)
+		pcall(updateTag, plr)
+	end,
 	remote = remote,
 	HUB_SPAWN = HUB_SPAWN,
 }

@@ -1241,6 +1241,20 @@ Config.Eggs = {
 				Resist = "All",
 				ResistValue = 30,
 			},
+			{
+				-- KINGSLAYER: only for the fighters who bring down the 1B Shadow King (never rolled)
+				Name = "Shadow King",
+				Rarity = "Mythic",
+				Chance = 0,
+				Boost = 150000,
+				Kind = "Bear", -- (walks like the Raid Titan; its model is Pets3D.Pet_ShadowKing, a mini Shadow King)
+				C1 = Color3.fromRGB(30, 16, 50),
+				C2 = Color3.fromRGB(190, 90, 255),
+				Perk = "Speed",
+				PerkValue = 8,
+				Resist = "All",
+				ResistValue = 35,
+			},
 		},
 	},
 	Shadow = {
@@ -2631,6 +2645,13 @@ Config.RaidMinHP = {
 	Shadow = 1e9,
 }
 Config.RaidKeepWounds = { Shadow = true }
+-- KINGSLAYER: everyone who really fought when the Shadow King falls gets the exclusive Shadow King pet
+-- (once), the "KINGSLAYER" name tag and the badge (make the badge on the Creator Dashboard and put
+-- its id here - 0 = no badge yet)
+Config.KingslayerPet = "Shadow King"
+Config.KingslayerBadgeId = 0
+-- joining a raid always pays a little (win or not): this many seconds of your own pets' income
+Config.RaidJoinSeconds = 300
 -- the Shadow King gets longer: 4 players at 50B speed with Void Scythes beat it in ~2.5 min of hitting
 -- (no pets needed; good pets make it ~1 min)
 Config.RaidLengthFor = { Shadow = 4 * 60 }

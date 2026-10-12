@@ -49,43 +49,63 @@ return function(Ctx)
 		Transparency = 1,
 		Parent = template,
 	})
-	-- a real baseball bat: knob, taped grip, a long smooth taper, a fat barrel with a rounded end
-	-- (cylinders run along X: turned to run along Z; z = -1.5 is in your hand, the barrel is at +Z)
-	local along = CFrame.Angles(0, math.rad(90), 0)
-	local WOOD = Color3.fromRGB(214, 160, 98)
-	local DARK = Color3.fromRGB(150, 96, 52)
-	local TAPE = Color3.fromRGB(35, 35, 40)
-	local RED = Color3.fromRGB(200, 40, 40)
-	local function seg(name, z0, z1, dia, color, mat)
-		return { name, Enum.PartType.Cylinder, Vector3.new(z1 - z0, dia, dia), (z0 + z1) / 2, color, mat }
-	end
-	local bits = {
-		{ "Knob", Enum.PartType.Cylinder, Vector3.new(0.16, 0.62, 0.62), -2.32, DARK, Enum.Material.Wood },
-		seg("Handle1", -2.26, -0.55, 0.32, WOOD, Enum.Material.Wood),
-		seg("Tape", -2.2, -0.95, 0.37, TAPE, Enum.Material.Fabric),
-		seg("TapeEnd", -1.0, -0.9, 0.39, RED, Enum.Material.Fabric),
-	}
-	-- the taper: 8 short rings, each a bit fatter (handle 0.34 -> barrel 0.84)
-	for k = 0, 7 do
-		local z0 = -0.6 + k * 0.17
-		table.insert(bits, seg("Taper" .. k, z0, z0 + 0.19, 0.34 + (k + 1) * 0.0625, WOOD, Enum.Material.Wood))
-	end
-	table.insert(bits, seg("Barrel", 0.75, 2.05, 0.84, WOOD, Enum.Material.Wood))
-	table.insert(bits, seg("Stripe", 1.1, 1.22, 0.86, RED, Enum.Material.SmoothPlastic))
-	table.insert(bits, { "End", Enum.PartType.Ball, Vector3.new(0.84, 0.84, 0.84), 2.05, WOOD, Enum.Material.Wood })
-	for _, b in ipairs(bits) do
-		local p = part({
-			Name = b[1],
-			Shape = b[2],
-			Size = b[3],
-			Color = b[5],
-			Material = b[6],
-			CFrame = CFrame.new(0, 0, b[4]) * along,
-			Parent = template,
-		})
+	-- the bat MESH (tools/blender_bat.py: a lathe-turned cartoon bat, painted texture; 3,024 triangles).
+	-- Upright in the file (knob at -Y): turned to run along +Z, the grip tape lands in the hand at z = -1.5.
+	local BAT_MESH = "rbxassetid://136311314924613"
+	local BAT_TEX = "rbxassetid://106804881238016"
+	local okMesh, mesh = pcall(function()
+		return game:GetService("AssetService"):CreateMeshPartAsync(BAT_MESH)
+	end)
+	if okMesh and mesh then
+		mesh.Name = "BatMesh"
+		mesh.TextureID = BAT_TEX
+		mesh.Size = Vector3.new(0.88, 4.8, 0.88)
+		mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.Massless = false, false, false, true
+		mesh.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+		mesh.Parent = template
 		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1 = handle, p
-		w.Parent = p
+		w.Part0, w.Part1 = handle, mesh
+		w.Parent = mesh
+	else
+		warn("[Bat] the bat mesh didn't load - using the block bat:", mesh)
+		-- a real baseball bat: knob, taped grip, a long smooth taper, a fat barrel with a rounded end
+		-- (cylinders run along X: turned to run along Z; z = -1.5 is in your hand, the barrel is at +Z)
+		local along = CFrame.Angles(0, math.rad(90), 0)
+		local WOOD = Color3.fromRGB(214, 160, 98)
+		local DARK = Color3.fromRGB(150, 96, 52)
+		local TAPE = Color3.fromRGB(35, 35, 40)
+		local RED = Color3.fromRGB(200, 40, 40)
+		local function seg(name, z0, z1, dia, color, mat)
+			return { name, Enum.PartType.Cylinder, Vector3.new(z1 - z0, dia, dia), (z0 + z1) / 2, color, mat }
+		end
+		local bits = {
+			{ "Knob", Enum.PartType.Cylinder, Vector3.new(0.16, 0.62, 0.62), -2.32, DARK, Enum.Material.Wood },
+			seg("Handle1", -2.26, -0.55, 0.32, WOOD, Enum.Material.Wood),
+			seg("Tape", -2.2, -0.95, 0.37, TAPE, Enum.Material.Fabric),
+			seg("TapeEnd", -1.0, -0.9, 0.39, RED, Enum.Material.Fabric),
+		}
+		-- the taper: 8 short rings, each a bit fatter (handle 0.34 -> barrel 0.84)
+		for k = 0, 7 do
+			local z0 = -0.6 + k * 0.17
+			table.insert(bits, seg("Taper" .. k, z0, z0 + 0.19, 0.34 + (k + 1) * 0.0625, WOOD, Enum.Material.Wood))
+		end
+		table.insert(bits, seg("Barrel", 0.75, 2.05, 0.84, WOOD, Enum.Material.Wood))
+		table.insert(bits, seg("Stripe", 1.1, 1.22, 0.86, RED, Enum.Material.SmoothPlastic))
+		table.insert(bits, { "End", Enum.PartType.Ball, Vector3.new(0.84, 0.84, 0.84), 2.05, WOOD, Enum.Material.Wood })
+		for _, b in ipairs(bits) do
+			local p = part({
+				Name = b[1],
+				Shape = b[2],
+				Size = b[3],
+				Color = b[5],
+				Material = b[6],
+				CFrame = CFrame.new(0, 0, b[4]) * along,
+				Parent = template,
+			})
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = handle, p
+			w.Parent = p
+		end
 	end
 	local function sound(id, parent, speed, vol)
 		local s = Instance.new("Sound")

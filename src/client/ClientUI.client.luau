@@ -9054,17 +9054,19 @@ end
 		TextColor3 = GOLD,
 		Parent = w.Body,
 	})
+	-- the body starts under the title and fills the rest of the card: long text shrinks to fit
+	-- (it used to be centred, so long text grew UP over the title)
 	local body = label({
-		Size = UDim2.new(1, -20, 0, 120),
-		Position = UDim2.fromOffset(10, 102),
+		Size = UDim2.new(1, -24, 1, -110),
+		Position = UDim2.fromOffset(12, 104),
 		Text = "",
 		Font = BODY,
-		TextScaled = false,
-		TextSize = 22,
+		TextScaled = true,
 		TextWrapped = true,
 		RichText = true,
+		TextYAlignment = Enum.TextYAlignment.Top,
 		Parent = w.Body,
-	})
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 13 }) })
 	local TIPS = {
 		Night = {
 			"🌙",
@@ -9087,6 +9089,11 @@ end
 		local tut = player:GetAttribute("Tutorial")
 		if type(tut) == "number" and tut < 99 then
 			return false -- (not on top of the tutorial; next time)
+		end
+		-- (once per player, saved in Data.Tips. Studio tests never save, so there it would show every
+		-- time: skip it there unless the tutorial is being tested - workspace attribute StudioTutorial)
+		if RunService:IsStudio() and workspace:GetAttribute("StudioTutorial") ~= true then
+			return false
 		end
 		shown[key] = true
 		TipEvent:FireServer(key)

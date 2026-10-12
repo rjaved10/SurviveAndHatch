@@ -2612,6 +2612,8 @@ Config.RaidSlamDamage = 35 -- its ground slam
 -- no free eggs for tagging along: you need at least this share of the damage to earn the raid egg
 -- (lower in big groups: 0.5 / number of fighters, so an even team split still pays everyone)
 Config.RaidMinShare = 0.10
+-- a boss's health is never below this (the Shadow raid: the final boss - a whole server's fight)
+Config.RaidMinHP = { Shadow = 1e9 }
 Config.RaidBossScale = 1 -- the same size as the guardian at its nest
 Config.RaidPet = "Raid Titan" -- the raid-only pet (Config.Eggs.Raid, never sold)
 Config.RaidPetChance = 0.15 -- the top damage dealer's chance of getting it

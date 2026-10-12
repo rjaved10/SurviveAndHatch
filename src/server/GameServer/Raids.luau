@@ -409,7 +409,7 @@ return function(Ctx)
 			local dps = w and (w.Damage or 1) * 0.55 / math.max(0.55, st and st.Dur or 0.55) or 1 -- (vs the Bat)
 			hp += damageOf(plr) * 4 * 45 * 0.7 * math.sqrt(math.max(dps, 1))
 		end
-		hp = math.max(hp, 600 * stage.Index)
+		hp = math.max(hp, 600 * stage.Index, (Config.RaidMinHP or {})[stage.Key] or 0)
 		raid = {
 			Stage = stage,
 			Boss = boss,

@@ -26,7 +26,7 @@ local function line(s, ...)
 	table.insert(out, string.format(s, ...))
 end
 local function scaleFor(w, h)
-	return math.clamp(math.min(w / 1280, h / 760), 0.5, 1.15)
+	return math.clamp(math.min(w / 1280, h / 760), 0.3, 1.15)
 end -- ClientUI.rescale
 
 local function visibleIn(o, root)
@@ -259,10 +259,7 @@ for _, w in ipairs(wins) do
 	for _, sz in ipairs({ SIZES[1], SIZES[4] }) do
 		if own then -- (the window grows to fill a phone screen, exactly like ClientUI does)
 			own.Scale = UIKit.windowFit(sz.w, sz.h, scaleFor(sz.w, sz.h), cl.Size.X.Offset, cl.Size.Y.Offset)
-			if sz.touch then -- (and on touch screens the same minimum text size ClientUI applies)
-				UIKit.phoneText(cl, scaleFor(sz.w, sz.h) * own.Scale)
-				UIKit.phoneButtons(cl, scaleFor(sz.w, sz.h) * own.Scale)
-			end
+			-- (phones get the exact PC window, smaller: ClientUI no longer enlarges phone text / buttons)
 		end
 		report(sz, checkTree(sz, tmp), w.Name)
 	end

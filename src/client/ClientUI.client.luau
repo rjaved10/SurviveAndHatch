@@ -498,7 +498,8 @@ end
 
 local function rescale()
 	local vp = workspace.CurrentCamera.ViewportSize
-	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.5, 1.15)
+	-- phones: the PC layout, just smaller (no floor that would push things off a small screen)
+	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.3, 1.15)
 	uiScale.Scale = s
 	overlayScale.Scale = s
 end
@@ -1045,10 +1046,7 @@ local function toggleWindow(name)
 		gui:SetAttribute("WindowOpen", name)
 		-- pop in (UI v3)
 		local fit = w.Fit()
-		if UserInputService.TouchEnabled then -- (phones: nothing smaller than 12px)
-			UIKit.phoneText(w.Frame, uiScale.Scale * fit)
-			UIKit.phoneButtons(w.Frame, uiScale.Scale * fit)
-		end
+		-- (phones get the exact PC window, just smaller: no bigger phone text / buttons - owner's call)
 		w.Scale.Scale = 0.55 * fit
 		TweenService:Create(w.Scale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = fit }):Play()
 		w.Frame.Position = UDim2.fromScale(0.5, 0.56)
@@ -6889,7 +6887,7 @@ end
 			end
 			s.Base.LayoutOrder = i
 			s.Num.Text = tostring(i)
-			s.Badge.Visible = i <= 9 and not UserInputService.TouchEnabled -- phones tap instead
+			s.Badge.Visible = i <= 9 -- (the same on phones as on PC)
 			s.Count.Text = "x" .. inv[k]
 			s.Btn.SetColor(k == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
 		end
@@ -6949,7 +6947,6 @@ end
 		Position = UDim2.new(1, 4, 0, -6),
 		BackgroundColor3 = INK,
 		ZIndex = 4,
-		Visible = not UserInputService.TouchEnabled,
 		Parent = batBtn.Base,
 	}, { round(), stroke(WHITE, 1.5) })
 	label({

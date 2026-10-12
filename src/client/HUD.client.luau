@@ -45,7 +45,8 @@ local function rescale()
 	local vp = workspace.CurrentCamera.ViewportSize
 	-- the layout is 1280 x 720: it always fits the screen (phones are only ~390 tall, so they go down
 	-- to ~0.55 - a 0.75 floor squeezed it into 533 and the right buttons / timers / slow mode overlapped)
-	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.45, 1.5)
+	-- phones: the PC layout, just smaller (owner: mirror PC) - no floor that would push it off small screens
+	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.3, 1.5)
 	scale.Scale = s
 	root.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
 end

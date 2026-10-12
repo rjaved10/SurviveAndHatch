@@ -2793,7 +2793,9 @@ function Config.PetIncomeKG(def, level, mut, kg, power)
 	)
 end
 -- SECRET EGGS: every one spawns with a guaranteed mutation, and its pet is as strong as the stage it
--- spawned in (its Mythic Secret Unicorn earns ~1.5x the best pet of that stage's egg; never below x1)
+-- spawned in (its pet earns ~1.5x the best pet of that stage's egg, before its mutation + weight bonus).
+-- (it used to be "never below x1" - x1 is an endgame-strength pet, so a Meadow/Frozen secret egg gave a new
+-- player a pet worth 100-800x everything else they had)
 Config.SecretMuts = { { "Golden", 55 }, { "Rainbow", 33 }, { "Void", 12 } }
 function Config.SecretPower(stage)
 	local egg = stage and Config.Eggs[stage.Egg or stage.Key]
@@ -2801,7 +2803,7 @@ function Config.SecretPower(stage)
 	for _, p in ipairs(egg and egg.Pets or {}) do
 		top = math.max(top, p.Boost or 0)
 	end
-	return math.max(1, math.floor(1.5 * top / 3500 * 10 + 0.5) / 10)
+	return math.max(0.01, math.floor(1.5 * top / 3500 * 100 + 0.5) / 100)
 end
 -- +1 EQUIP: price of the next extra pen slot
 function Config.ExtraSlotCost(n)

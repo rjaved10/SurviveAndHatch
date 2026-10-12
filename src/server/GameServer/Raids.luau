@@ -39,7 +39,7 @@ return function(Ctx)
 
 	-- a player's hit: your pets x your speed x your rebirths, so strong players hit MUCH harder
 	--   pets: 10 + 2 x the square root of what your equipped pets earn per second
-	--   speed: x log10(speed) (20 speed = x1.3, 1M = x6, 50B = x10.7)
+	--   speed: x speed^0.15 (20 speed = x1.6, 1M = x8, 5B = x28, 50B = x40): fast players hit MUCH harder
 	--   rebirths: x the rebirth cash boost (+50% each)
 	-- (a fresh player hits ~25, a Shadow-stage player ~10K+)
 	local function damageOf(plr)
@@ -48,7 +48,7 @@ return function(Ctx)
 		if not d then
 			return pets
 		end
-		local speedMult = math.log10(math.max(d.Speed or 0, 10))
+		local speedMult = math.max(d.Speed or 0, 10) ^ 0.15 -- (20 speed x1.6, 1M x8, 5B x28, 50B x40)
 		return math.floor(pets * speedMult * Config.RebirthCashMult(d.Rebirths))
 	end
 	petDamageOf = function(plr)
@@ -448,7 +448,7 @@ return function(Ctx)
 			Reg = {}, -- [plr] = true: joined this raid (has raid HP)
 			PHP = {}, -- [plr] = raid HP left
 			Dead = {}, -- [plr] = true: defeated, out of this raid
-			Ends = now() + Config.RaidLength,
+			Ends = now() + ((Config.RaidLengthFor or {})[key] or Config.RaidLength), -- (never runs into a night: clearOfNight)
 			Last = {},
 			Hits = {}, -- [plr] = how many times they hit it
 			NextStrike = os.clock() + 3,
@@ -959,7 +959,10 @@ return function(Ctx)
 	end
 	-- a raid never overlaps a night: if it would still be on when the eggs reset, it starts right
 	-- after that night instead (nights come every DayLength + ResetLength seconds)
-	local function clearOfNight(at)
+	local function lengthOf(key)
+		return (Config.RaidLengthFor or {})[key] or Config.RaidLength
+	end
+	local function clearOfNight(at, key)
 		local nightAt = GameState:GetAttribute("DayEnds")
 		if type(nightAt) ~= "number" then
 			return at
@@ -968,7 +971,7 @@ return function(Ctx)
 		while nightAt + Config.ResetLength < at do
 			nightAt += cycle
 		end
-		if at < nightAt + Config.ResetLength and at + Config.RaidLength + 5 > nightAt then
+		if at < nightAt + Config.ResetLength and at + lengthOf(key) + 5 > nightAt then -- (its own length: the Shadow King's is longer)
 			return nightAt + Config.ResetLength + 3
 		end
 		return at
@@ -979,7 +982,7 @@ return function(Ctx)
 		task.wait(5)
 		while true do
 			local key = Config.Stages[rng:NextInteger(1, #Config.Stages)].Key
-			local at = clearOfNight(now() + Config.RaidEvery)
+			local at = clearOfNight(now() + Config.RaidEvery, key)
 			GameState:SetAttribute("RaidNext", key)
 			GameState:SetAttribute("RaidAt", at)
 			local woke = waitUntil(at - Config.RaidWarn)
@@ -998,7 +1001,7 @@ return function(Ctx)
 				key, pending = pending, nil
 			elseif not woke then
 				-- last check (nights pause the countdown, so the start can drift): still clear of the night?
-				local later = clearOfNight(now())
+				local later = clearOfNight(now(), key)
 				if later > now() + 1 then
 					GameState:SetAttribute("RaidAt", later)
 					waitUntil(later)

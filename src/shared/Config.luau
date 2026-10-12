@@ -2612,8 +2612,25 @@ Config.RaidSlamDamage = 35 -- its ground slam
 -- no free eggs for tagging along: you need at least this share of the damage to earn the raid egg
 -- (lower in big groups: 0.5 / number of fighters, so an even team split still pays everyone)
 Config.RaidMinShare = 0.10
--- a boss's health is never below this (the Shadow raid: the final boss - a whole server's fight)
-Config.RaidMinHP = { Shadow = 1e9 }
+-- a boss's health is never below this: about a minute for a typical player of that stage (pets, speed and
+-- the weapon you'd have by then), so a raid there is a real fight - stronger players / groups win faster.
+-- (above it, it still grows with everyone in the server.) The SHADOW KING is the final boss: 1 billion,
+-- a whole server's fight - and its wounds stay (RaidKeepWounds): every escape leaves it weaker next time.
+Config.RaidMinHP = {
+	Meadow = 5e3,
+	Desert = 13e3,
+	Frozen = 35e3,
+	Volcano = 50e3,
+	Storm = 100e3,
+	Cosmic = 120e3,
+	Jungle = 200e3,
+	Abyss = 260e3,
+	Candy = 560e3,
+	Crystal = 1.1e6,
+	Wasteland = 2.4e6,
+	Shadow = 1e9,
+}
+Config.RaidKeepWounds = { Shadow = true }
 Config.RaidBossScale = 1 -- the same size as the guardian at its nest
 Config.RaidPet = "Raid Titan" -- the raid-only pet (Config.Eggs.Raid, never sold)
 Config.RaidPetChance = 0.15 -- the top damage dealer's chance of getting it

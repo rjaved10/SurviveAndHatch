@@ -71,6 +71,9 @@ return function(Ctx)
 		return math.floor(10 + math.sqrt(income) * 2)
 	end
 
+	-- WOUNDS THAT STAY (Config.RaidKeepWounds: the Shadow King): if it escapes, the damage it
+	-- took stays - the next raid on it in this server starts with only the health it had left
+	local carried = {} -- [stageKey] = health left
 	local raid = nil -- the live raid: { Stage, Boss, Root, Pos, HP, Max, Dmg = {[plr]=n}, Ends, LastHit = {} }
 
 	local function setHP()
@@ -205,6 +208,12 @@ return function(Ctx)
 		GameState:SetAttribute("RaidEnds", nil)
 		GameState:SetAttribute("RaidPos", nil)
 		local name = Config.RaidNames[r.Stage.Key] or "The guardian"
+		local keeps = (Config.RaidKeepWounds or {})[r.Stage.Key] == true
+		if won then
+			carried[r.Stage.Key] = nil
+		elseif keeps and r.HP > 0 and r.HP < r.Max then
+			carried[r.Stage.Key] = r.HP
+		end
 		if won then
 			-- rewards by share of the damage
 			local total, top, topD = 0, nil, 0
@@ -294,6 +303,17 @@ return function(Ctx)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				Ctx.FxEvent:FireClient(plr, "Sound", "Victory")
 			end
+		elseif keeps and carried[r.Stage.Key] then
+			tellAll(
+				(wiped and "☠️ Every raider was defeated! " or "💨 ")
+					.. name
+					.. " got away with "
+					.. Ctx.Format(carried[r.Stage.Key])
+					.. " / "
+					.. Ctx.Format(r.Max)
+					.. " HP - but its wounds stay! Finish it next raid.",
+				"warn"
+			)
 		elseif wiped then
 			tellAll("☠️ Every raider was defeated! " .. name .. " wins - no rewards this time.", "warn")
 		else
@@ -410,6 +430,11 @@ return function(Ctx)
 			hp += damageOf(plr) * 4 * 45 * 0.7 * math.sqrt(math.max(dps, 1))
 		end
 		hp = math.max(hp, 600 * stage.Index, (Config.RaidMinHP or {})[stage.Key] or 0)
+		local full = hp
+		local wounded = carried[stage.Key]
+		if wounded then -- (it comes back still hurt from last time)
+			hp = math.min(wounded, full)
+		end
 		raid = {
 			Stage = stage,
 			Boss = boss,
@@ -417,7 +442,7 @@ return function(Ctx)
 			Lift = -feet,
 			SlamR = math.max(18, math.max(bext.X, bext.Z) * 0.65), -- the slam ring grows with the boss
 			HP = hp,
-			Max = hp,
+			Max = full,
 			Dmg = {},
 			Reg = {}, -- [plr] = true: joined this raid (has raid HP)
 			PHP = {}, -- [plr] = raid HP left
@@ -433,7 +458,7 @@ return function(Ctx)
 		}
 		GameState:SetAttribute("Raid", key)
 		GameState:SetAttribute("RaidName", Config.RaidNames[key] or "Guardian")
-		GameState:SetAttribute("RaidMax", math.floor(hp))
+		GameState:SetAttribute("RaidMax", math.floor(full))
 		GameState:SetAttribute("RaidEnds", raid.Ends)
 		GameState:SetAttribute("RaidPos", pos)
 		setHP()
@@ -442,7 +467,11 @@ return function(Ctx)
 				.. (Config.RaidNames[key] or "A guardian")
 				.. " is rampaging in "
 				.. stage.Name
-				.. "! Tap GO!",
+				.. "! Tap GO!"
+				.. (
+					wounded and ("  It's still wounded: " .. Ctx.Format(hp) .. " / " .. Ctx.Format(full) .. " HP!")
+					or ""
+				),
 			"warn"
 		)
 		for _, plr in ipairs(Players:GetPlayers()) do

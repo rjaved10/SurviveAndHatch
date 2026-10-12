@@ -200,6 +200,7 @@ local function defaultData()
 		Locked = {},
 		IndexClaims = {},
 		ExtraSlots = 0,
+		Rebirths = 0,
 		SecretMeta = {}, -- brought-home Secret eggs waiting to hatch: their {Mut, Power}, oldest first
 		PenSlotsMoved = false, -- (see loadData: old pen slots -> +1 EQUIP slots, once)
 		V17 = 0,
@@ -273,7 +274,7 @@ local function speedMult(plr)
 	if mult < 2 and hasPass(plr, "Speed2x") then
 		mult = 2
 	end
-	return mult
+	return mult * Config.RebirthSpeedMult(d and d.Rebirths) -- (every rebirth: faster treadmill)
 end
 
 local function potionOn(d, key)
@@ -410,6 +411,7 @@ local function coinMult(plr)
 	if potionOn(d, "Cash") then
 		m *= 2
 	end
+	m *= Config.RebirthCashMult(d.Rebirths) -- (every rebirth: more cash)
 	if hasPass(plr, "VIP") then
 		m *= 2
 	end
@@ -547,9 +549,16 @@ local function updateTag(plr)
 	if d.Streak >= 2 then
 		table.insert(bits, "🔥 " .. d.Streak)
 	end
+	local rb = d.Rebirths or 0
+	if rb > 0 then
+		table.insert(bits, 1, "♻️ " .. rb)
+	end
 	extra.Visible = #bits > 0
 	extra.Text = table.concat(bits, "   ")
-	extra.TextColor3 = hasPass(plr, "VIP") and Color3.fromRGB(110, 210, 255) or Color3.fromRGB(255, 150, 60)
+	extra.TextColor3 = rb >= 10 and Color3.fromHSV((os.clock() * 0.2) % 1, 0.7, 1) -- (10 rebirths: rainbow)
+		or rb >= 3 and Color3.fromRGB(255, 205, 60) -- (3: gold)
+		or hasPass(plr, "VIP") and Color3.fromRGB(110, 210, 255)
+		or Color3.fromRGB(255, 150, 60)
 	plr:SetAttribute("Rank", rank.Name)
 end
 
@@ -740,6 +749,10 @@ local function sync(plr)
 	local ls = plr:FindFirstChild("leaderstats")
 	if ls then
 		(ls:FindFirstChild("Cash") :: NumberValue).Value = math.floor(d.Coins)
+		local rbv = ls:FindFirstChild("Rebirths")
+		if rbv then
+			rbv.Value = d.Rebirths or 0
+		end
 		local sp = ls:FindFirstChild("Speed")
 		if sp then
 			sp.Value = math.floor(effSpeed(plr) or d.Speed or 0)
@@ -791,6 +804,7 @@ local function sync(plr)
 		DiffUnlocked = d.DiffUnlocked,
 		Speed = d.Speed,
 		TreadLevel = d.TreadLevel,
+		Rebirths = d.Rebirths or 0,
 		PackAmount = (function() -- what each cash / speed pack gives YOU right now (grows with you)
 			local ips, t = potionIncomeOf(plr), {}
 			for _, p in ipairs(Config.ProductInfo) do
@@ -1638,6 +1652,9 @@ for _, t in ipairs(Config.Trails) do
 	trailById[t.Key] = t
 end
 local function trailUnlocked(d, t)
+	if t.Rebirth then -- (rebirth trails: only by rebirthing, never for sale)
+		return (d.Rebirths or 0) >= t.Rebirth
+	end
 	-- old streak trails stay unlocked for players who earned them; everyone can buy them with cash
 	if t.Streak and (d.BestStreak or 0) >= t.Streak then
 		return true
@@ -1703,6 +1720,10 @@ TrailFn.OnServerInvoke = function(plr, key, buy)
 		return false, "Unknown trail"
 	end
 	if not trailUnlocked(d, t) then
+		if t.Rebirth then
+			return false,
+				"♻️ Rebirth " .. t.Rebirth .. " time" .. (t.Rebirth == 1 and "" or "s") .. " to unlock it!"
+		end
 		if not buy then
 			return false, "Buy it first!"
 		end
@@ -1717,6 +1738,66 @@ TrailFn.OnServerInvoke = function(plr, key, buy)
 	applyTrail(plr)
 	sync(plr)
 	return true, "✨ " .. t.Name .. " trail equipped!"
+end
+
+-- ---------------- REBIRTH ----------------
+-- reach the Shadow stage's speed, then start over stronger: pets, eggs, trails, passes, diamonds and the
+-- index stay; cash, speed, treadmill + pen levels reset; +50% cash and +25% treadmill speed per rebirth
+local RebirthFn = remote("RemoteFunction", "Rebirth")
+RebirthFn.OnServerInvoke = function(plr)
+	local d = Data[plr]
+	if not d then
+		return false
+	end
+	if (d.Speed or 0) < Config.Rebirth.Speed then
+		return false, "You need " .. Format(Config.Rebirth.Speed) .. " Speed to rebirth!"
+	end
+	if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then
+		return false, "Bring your egg home first!"
+	end
+	d.Rebirths = (d.Rebirths or 0) + 1
+	d.Coins = 0
+	d.Speed = 0
+	d.TreadLevel = 1
+	d.PenLevel = 1
+	d.PenBank = 0
+	sync(plr)
+	pcall(refreshPen, plr)
+	if Ctx.Treadmill and Ctx.Treadmill.refreshFor then
+		pcall(Ctx.Treadmill.refreshFor, plr)
+	end
+	pcall(applyStats, plr, false)
+	pcall(updateTag, plr)
+	if plr.Character then
+		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
+		plr.Character:PivotTo(lobbySpawn(plr)) -- (back home for the new run)
+	end
+	local r = d.Rebirths
+	local unlocked
+	for _, rw in ipairs(Config.Rebirth.Rewards) do
+		if rw.At == r then
+			unlocked = rw.Text
+		end
+	end
+	notify(
+		plr,
+		"♻️ REBIRTH "
+			.. r
+			.. "! Now +"
+			.. math.floor((Config.RebirthCashMult(r) - 1) * 100)
+			.. "% cash and +"
+			.. math.floor((Config.RebirthSpeedMult(r) - 1) * 100)
+			.. "% speed forever!"
+			.. (unlocked and ("  Unlocked: " .. unlocked .. "!") or ""),
+		"legendary"
+	)
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= plr then
+			notify(other, "♻️ " .. plr.DisplayName .. " just rebirthed! (x" .. r .. ")", "good")
+		end
+	end
+	FxEvent:FireClient(plr, "Sound", "RevealRare")
+	return true
 end
 
 -- ---------------- POTIONS ----------------
@@ -2837,6 +2918,9 @@ local function onPlayerAdded(plr)
 	local speed = Instance.new("NumberValue")
 	speed.Name = "Speed"
 	speed.Parent = ls
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Parent = ls
 	ls.Parent = plr
 
 	-- spawn right away (game pass checks are web calls and can take a moment)

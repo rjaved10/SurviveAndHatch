@@ -16,6 +16,7 @@ HUDArt.CELLS = {
 -- icons made later get their own 256 px image instead of a cell in the sheet
 HUDArt.SINGLE = {
 	hud_admin = "rbxassetid://105006062741611", -- crossed hammer + wrench on a gold shield
+	hud_rebirth = "rbxassetid://120424810904200", -- a phoenix rising out of a purple egg (FLUX, tools/flux_icons.py)
 }
 
 function HUDArt.apply(img: ImageLabel, name: string)

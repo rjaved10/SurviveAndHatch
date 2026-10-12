@@ -377,6 +377,7 @@ return function(Ctx)
 			end
 		end
 		income *= Config.PenLevels[penLevel(d)].Mult
+		income *= Config.RebirthCashMult(d.Rebirths) -- (every rebirth: more cash)
 		if hasPass(plr, "VIP") then
 			income *= 2
 		end

@@ -198,6 +198,25 @@ local indexPill = pill(3, "hud_index", "Index", Color3.fromRGB(20, 215, 255), Co
 	main:SetAttribute("ToggleWindow", "Index")
 end)
 local setIndexBadge = numberBadge(indexPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
+-- Rebirth: right under Index (purple, like the window); a red "!" when you can rebirth
+local rebirthPill = pill(
+	3.5,
+	"hud_rebirth",
+	"Rebirth",
+	Color3.fromRGB(170, 80, 255),
+	Color3.fromRGB(45, 15, 80),
+	function()
+		main:SetAttribute("ToggleWindow", "Rebirth")
+	end
+)
+local setRebirthBadge = numberBadge(rebirthPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
+task.spawn(function()
+	while rebirthPill.Parent do
+		local ready = (tonumber(player:GetAttribute("Speed")) or 0) >= Config.Rebirth.Speed
+		setRebirthBadge(ready and 1 or 0)
+		task.wait(1)
+	end
+end)
 main:GetAttributeChangedSignal("BadgeIndex"):Connect(function()
 	setIndexBadge(main:GetAttribute("BadgeIndex"))
 end)

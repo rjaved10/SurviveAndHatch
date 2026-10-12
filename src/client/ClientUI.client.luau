@@ -1071,6 +1071,167 @@ gui:GetAttributeChangedSignal("ToggleWindow"):Connect(function()
 		end
 	end
 end)
+-- ---------------------------------------------------------------
+-- REBIRTH window (HUD: the purple Rebirth pill under Index)
+-- ---------------------------------------------------------------
+do
+	local RebirthFn = Remotes:WaitForChild("Rebirth", 20)
+	local w = makeWindow("Rebirth", "♻️", PURPLE, UDim2.fromOffset(720, 520))
+	local B = w.Body
+	local title = label({
+		Size = UDim2.new(1, -20, 0, 40),
+		Position = UDim2.fromOffset(10, 4),
+		Text = "",
+		TextSize = 34,
+		Parent = B,
+	})
+	-- your boosts now -> after the next rebirth
+	local boosts = label({
+		Size = UDim2.new(1, -20, 0, 30),
+		Position = UDim2.fromOffset(10, 46),
+		Text = "",
+		TextSize = 22,
+		RichText = true,
+		Parent = B,
+	})
+	-- speed progress bar
+	local barBack = new("Frame", {
+		Size = UDim2.new(1, -40, 0, 34),
+		Position = UDim2.fromOffset(20, 86),
+		BackgroundColor3 = PANEL2,
+		Parent = B,
+	}, { corner(12), stroke(INK, 3) })
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = WHITE,
+		Parent = barBack,
+	}, { corner(12), grad(Color3.fromRGB(200, 140, 255), Color3.fromRGB(130, 60, 230), 0) })
+	local barText = label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 20, ZIndex = 3, Parent = barBack })
+	-- what you keep / what resets
+	local function list(x, head, color, lines)
+		local box = new("Frame", {
+			Size = UDim2.new(0.5, -30, 0, 150),
+			Position = UDim2.new(x, x == 0 and 20 or 10, 0, 132),
+			BackgroundColor3 = PANEL2,
+			Parent = B,
+		}, { corner(12), stroke(INK, 3) })
+		label({
+			Size = UDim2.new(1, 0, 0, 30),
+			Position = UDim2.fromOffset(0, 6),
+			Text = head,
+			TextColor3 = color,
+			TextSize = 22,
+			Parent = box,
+		})
+		label({
+			Size = UDim2.new(1, -16, 1, -42),
+			Position = UDim2.fromOffset(8, 38),
+			Text = table.concat(lines, "\n"),
+			TextSize = 17,
+			Font = BODY,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			NoStroke = true,
+			TextColor3 = Color3.fromRGB(225, 225, 240),
+			Parent = box,
+		})
+	end
+	list(0, "✅ You keep", GREEN, { "Your pets + eggs", "Trails + game passes", "Diamonds + the Index" })
+	list(0.5, "♻️ Resets", RED, { "Cash", "Speed", "Treadmill + pen level" })
+	-- rewards
+	local rewards = label({
+		Size = UDim2.new(1, -40, 0, 56),
+		Position = UDim2.fromOffset(20, 292),
+		Text = "",
+		TextSize = 18,
+		RichText = true,
+		TextWrapped = false,
+		Parent = B,
+	})
+	local confirmUntil = 0
+	local btn
+	btn = button3D({
+		Size = UDim2.fromOffset(300, 64),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 360),
+		Color = PURPLE,
+		Text = "REBIRTH!",
+		Parent = B,
+		OnClick = function()
+			local ready = data and (data.Speed or 0) >= Config.Rebirth.Speed
+			if not ready then
+				toast("You need " .. F(Config.Rebirth.Speed) .. " Speed to rebirth!", "warn")
+				return
+			end
+			if os.clock() > confirmUntil then -- (a second tap to be sure: it resets your cash + speed)
+				confirmUntil = os.clock() + 3
+				btn.SetText("TAP AGAIN TO CONFIRM")
+				task.delay(3, function()
+					if os.clock() >= confirmUntil then
+						btn.SetText("REBIRTH!")
+					end
+				end)
+				return
+			end
+			confirmUntil = 0
+			btn.SetText("REBIRTH!")
+			local ok, msg = RebirthFn:InvokeServer()
+			if msg then
+				toast(msg, ok and "good" or "warn")
+			end
+			if ok then
+				w.Frame.Visible = false
+			end
+		end,
+	})
+	refreshers["Rebirth"] = function()
+		if not data then
+			return
+		end
+		local r = data.Rebirths or 0
+		title.Text = r > 0 and ("♻️ Rebirths: " .. r) or "♻️ Rebirth"
+		local function pct(x)
+			return math.floor((x - 1) * 100 + 0.5)
+		end
+		boosts.Text = string.format(
+			'Cash <font color="#7CFF6B">+%d%%</font> → <font color="#7CFF6B">+%d%%</font>     Speed <font color="#6BD8FF">+%d%%</font> → <font color="#6BD8FF">+%d%%</font>',
+			pct(Config.RebirthCashMult(r)),
+			pct(Config.RebirthCashMult(r + 1)),
+			pct(Config.RebirthSpeedMult(r)),
+			pct(Config.RebirthSpeedMult(r + 1))
+		)
+		local sp = data.Speed or 0
+		local frac = math.clamp(sp / Config.Rebirth.Speed, 0, 1)
+		fill.Size = UDim2.fromScale(math.max(frac, 0.02), 1)
+		barText.Text = "👟 " .. F(sp) .. " / " .. F(Config.Rebirth.Speed) .. " Speed"
+		local bits = {}
+		for _, rw in ipairs(Config.Rebirth.Rewards) do
+			local done = r >= rw.At
+			table.insert(
+				bits,
+				(done and '<font color="#7CFF6B">✅ ' or '<font color="#FFD54A">🔒 ')
+					.. "Rebirth "
+					.. rw.At
+					.. ": "
+					.. rw.Text
+					.. "</font>"
+			)
+		end
+		local rows = {}
+		for i = 1, #bits, 2 do -- (two per row)
+			table.insert(rows, bits[i] .. (bits[i + 1] and ("     " .. bits[i + 1]) or ""))
+		end
+		rewards.Text = table.concat(rows, string.char(10))
+		btn.SetColor(frac >= 1 and GREEN or Color3.fromRGB(110, 115, 135))
+	end
+	task.spawn(function()
+		while true do
+			if w.Frame.Visible then
+				refreshers["Rebirth"]()
+			end
+			task.wait(0.5)
+		end
+	end)
+end
 
 -- ---------------------------------------------------------------
 -- DAILY window
@@ -2202,6 +2363,9 @@ end)();
 		if not data then
 			return false
 		end
+		if t.Rebirth then
+			return (data.Rebirths or 0) >= t.Rebirth
+		end
 		return (t.Streak and (data.BestStreak or 0) >= t.Streak)
 			or (data.Trails and data.Trails[t.Key]) and true
 			or false
@@ -2324,6 +2488,9 @@ end)();
 			elseif owns(t) then
 				c.Btn.SetText("Equip")
 				c.Btn.SetColor(BLUE)
+			elseif t.Rebirth then -- (rebirth trails: only by rebirthing)
+				c.Btn.SetText("♻️ Rebirth " .. t.Rebirth)
+				c.Btn.SetColor(PURPLE)
 			else -- (streak trails too: a best streak unlocks them free, otherwise they cost cash like the rest)
 				c.Btn.SetText("$" .. F(t.Cost or 0))
 				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))

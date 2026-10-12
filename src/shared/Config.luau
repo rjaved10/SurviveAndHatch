@@ -2075,6 +2075,25 @@ Config.Trails = {
 		C2 = Color3.fromRGB(255, 160, 0),
 		Rainbow = true,
 	},
+	{
+		Key = "Reborn",
+		Name = "Reborn",
+		Rebirth = 1, -- unlocked by your first rebirth (not for sale)
+		Cost = 0,
+		Speed = 0.4,
+		C1 = Color3.fromRGB(190, 120, 255),
+		C2 = Color3.fromRGB(255, 200, 80),
+	},
+	{
+		Key = "Phoenix",
+		Name = "Phoenix",
+		Rebirth = 5, -- unlocked by 5 rebirths
+		Cost = 0,
+		Speed = 0.5,
+		C1 = Color3.fromRGB(255, 220, 90),
+		C2 = Color3.fromRGB(255, 60, 30),
+		Rainbow = true,
+	},
 }
 
 -- 💎 DIAMONDS: won for surviving a disaster round (more on harder difficulties),
@@ -2562,6 +2581,26 @@ end
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.
 -- Upgrade with cash (Cost) or 💎 diamonds (Gems).
 Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (tutorial step)
+-- REBIRTH: reach the Shadow stage's speed, then start over - you KEEP your pets, eggs, trails, passes,
+-- diamonds and index; your cash, speed, treadmill and pen levels reset. Every rebirth is a permanent boost.
+Config.Rebirth = {
+	Speed = 50e9, -- the speed you need (= the Shadow stage)
+	CashPer = 0.5, -- +50% pet cash per rebirth
+	SpeedPer = 0.25, -- +25% treadmill speed per rebirth
+	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
+		{ At = 1, Text = "Reborn trail" },
+		{ At = 3, Text = "Gold ♻️ name tag" },
+		{ At = 5, Text = "Phoenix trail" },
+		{ At = 10, Text = "Rainbow ♻️ name tag" },
+	},
+}
+function Config.RebirthCashMult(r)
+	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer
+end
+function Config.RebirthSpeedMult(r)
+	return 1 + (tonumber(r) or 0) * Config.Rebirth.SpeedPer
+end
+
 Config.TreadLevels = {
 	{ Step = 1, Cost = 0, Gems = 0 },
 	{ Step = 5, Cost = 2500, Gems = 8 },

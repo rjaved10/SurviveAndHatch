@@ -8179,7 +8179,8 @@ end)();
 -- (Take, Hatch!, Steal, Upgrade...) right above the hotbar
 -- =====================================================================
 (function()
-	if not UserInputService.TouchEnabled then
+	-- (owner: off - phones use the same prompts as PC; Roblox makes them tappable)
+	if true or not UserInputService.TouchEnabled then
 		return
 	end
 	local PPS = game:GetService("ProximityPromptService")

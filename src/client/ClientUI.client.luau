@@ -4896,6 +4896,36 @@ end)();
 		Parent = fp,
 	}, { UIKit.corner(4) })
 	local edge = new("UIStroke", { Color = UIKit.WHITE, Thickness = 3, Parent = card })
+	-- PAID RANDOM ITEMS restricted in this player's region (server: Windows.luau, PolicyService): the Robux
+	-- egg card is covered with a notice and can't be clicked
+	do
+		local cover = new("TextButton", {
+			Name = "RegionLock",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(10, 8, 18),
+			BackgroundTransparency = 0.15,
+			AutoButtonColor = false,
+			Text = "",
+			ZIndex = 50,
+			Visible = false,
+			Parent = card,
+		})
+		label({
+			Size = UDim2.new(1, -120, 1, -120),
+			Position = UDim2.fromOffset(60, 60),
+			Text = "🔒 Random eggs can't be bought with Robux in your region. You can still hatch every egg you steal!",
+			TextWrapped = true,
+			TextScaled = false,
+			TextSize = 26,
+			ZIndex = 51,
+			Parent = cover,
+		})
+		local function upd()
+			cover.Visible = player:GetAttribute("NoPaidRandom") == true
+		end
+		player:GetAttributeChangedSignal("NoPaidRandom"):Connect(upd)
+		upd()
+	end
 	new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(230, 30, 40)),

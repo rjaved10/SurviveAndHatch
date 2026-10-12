@@ -233,10 +233,37 @@ return function(Ctx)
 	local function active()
 		return os.time() < (Config.Featured.Ends or 0)
 	end
+	-- PAID RANDOM ITEMS (Roblox PolicyService.ArePaidRandomItemsRestricted): in regions where buying random
+	-- items with Robux isn't allowed, the Robux egg can't be bought (the client hides it too: NoPaidRandom)
+	local restricted = {} -- [plr] = true / false (looked up once per player)
+	local function paidRandomRestricted(plr)
+		if restricted[plr] == nil then
+			local ok, info = pcall(function()
+				return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(plr)
+			end)
+			-- (if the lookup fails, play it safe: treat it as restricted)
+			restricted[plr] = not ok or (info and info.ArePaidRandomItemsRestricted == true)
+			plr:SetAttribute("NoPaidRandom", restricted[plr])
+		end
+		return restricted[plr]
+	end
+	Players.PlayerAdded:Connect(function(plr)
+		task.spawn(paidRandomRestricted, plr)
+	end)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		task.spawn(paidRandomRestricted, plr)
+	end
+	Players.PlayerRemoving:Connect(function(plr)
+		restricted[plr] = nil
+	end)
+
 	FeaturedFn.OnServerInvoke = function(plr, bundleIndex, giftTo)
 		local b = Config.Featured.Bundles[tonumber(bundleIndex) or 0]
 		if not b then
 			return false
+		end
+		if paidRandomRestricted(plr) then
+			return false, "Random eggs can't be bought with Robux in your region."
 		end
 		if not active() then
 			return false, "This egg is gone! A new one comes soon."

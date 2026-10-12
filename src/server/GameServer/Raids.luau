@@ -402,7 +402,12 @@ return function(Ctx)
 		-- health: about a minute of everyone hitting it (at least a solid fight for one player)
 		local hp = 0
 		for _, plr in ipairs(Players:GetPlayers()) do
-			hp += damageOf(plr) * 4 * 45 * 0.7
+			-- your weapon counts too, but only its square root: a better weapon still kills faster
+			-- (solo: the Bat ~30 s, the best weapons ~10 s) without making the boss a 3-second pushover
+			local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
+			local st = w and Config.SwingStyles[w.Swing or "Bat"]
+			local dps = w and (w.Damage or 1) * 0.55 / math.max(0.55, st and st.Dur or 0.55) or 1 -- (vs the Bat)
+			hp += damageOf(plr) * 4 * 45 * 0.7 * math.sqrt(math.max(dps, 1))
 		end
 		hp = math.max(hp, 600 * stage.Index)
 		raid = {

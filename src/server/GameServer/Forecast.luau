@@ -262,18 +262,29 @@ return function(Ctx)
 		if pending then
 			key, pending = pending, nil
 		end
-		-- live
+		-- live (never through a night: if night falls, the disaster ends there and then)
+		while workspace:GetAttribute("Resetting") do
+			task.wait(1)
+		end
 		start(key)
 		GameState:SetAttribute("ForecastNext", nil)
 		GameState:SetAttribute("ForecastAt", nil)
-		waitUntil(now() + Config.ForecastLength)
+		do
+			local ends = now() + Config.ForecastLength
+			while live and now() < ends and not workspace:GetAttribute("Resetting") and not pending do
+				task.wait(0.5)
+			end
+		end
 		skip = false
 		if pending then
 			-- an admin started another one mid-way: go straight to it
 			local k = pending
 			pending = nil
 			start(k)
-			waitUntil(now() + Config.ForecastLength)
+			local ends = now() + Config.ForecastLength
+			while live and now() < ends and not workspace:GetAttribute("Resetting") do
+				task.wait(0.5)
+			end
 		end
 		stop()
 	end

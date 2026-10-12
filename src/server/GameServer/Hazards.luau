@@ -1538,9 +1538,25 @@ return function(Ctx)
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
 							task.spawn(H[kind], stage, Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, z))
 						else
-							-- (a forecast with nobody carrying: the whole stage)
-							nextAmb = now + cfg.Gap / mult * rng:NextNumber(0.7, 1.3)
-							task.spawn(H[kind], stage)
+							-- (a forecast with nobody carrying: the whole stage, ~3x as busy as a chase, and half
+							-- the strikes land near someone who's out there so a LIVE disaster is actually felt)
+							nextAmb = now + cfg.Gap * 0.35 / mult * rng:NextNumber(0.7, 1.3)
+							local here = API.playersInStage(stage, 0)
+							local who = #here > 0 and rng:NextNumber() < 0.5 and rootOf(here[rng:NextInteger(1, #here)])
+							if who then
+								local near = Vector3.new(
+									math.clamp(who.Position.X + rng:NextNumber(-30, 30), -HW + 6, HW - 6),
+									0,
+									math.clamp(
+										who.Position.Z + rng:NextNumber(-40, 10),
+										stage.Z1 + 6,
+										Config.SafeZoneZ - 6
+									)
+								)
+								task.spawn(H[kind], stage, near)
+							else
+								task.spawn(H[kind], stage)
+							end
 						end
 					end
 					if cfg.Extra and now >= nextExtra then

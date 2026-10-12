@@ -1073,6 +1073,40 @@ do
 	end)
 end
 
+-- A LIVE DISASTER (Forecast) in the stage you're standing in: the ground trembles, the sky darkens and the
+-- stage's disaster rumbles, so it feels like a disaster and not just a label on the HUD
+do
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "ForecastLive"
+	cc.Parent = game:GetService("Lighting")
+	local loopS
+	local mix = 0
+	RunService.RenderStepped:Connect(function(dt)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local live = GameState:GetAttribute("Forecast")
+		local st = root and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+		local inIt = live ~= nil and st and st.Key == live and not GameState:GetAttribute("Night")
+		mix = math.clamp(mix + (inIt and dt or -dt) / 1.2, 0, 1)
+		cc.Brightness = -0.06 * mix
+		cc.Contrast = 0.12 * mix
+		cc.Saturation = -0.1 * mix
+		cc.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 225, 205), mix)
+		if inIt then
+			-- a low constant tremble (stronger hits still come from the strikes themselves)
+			if os.clock() >= shakeUntil or shakePower < 0.25 then
+				shakePower = math.max(shakePower, 0.25)
+				shakeUntil = os.clock() + 0.3
+			end
+			if not loopS then
+				loopS = SoundFX.Loop("Rumble")
+			end
+		elseif loopS then
+			SoundFX.StopLoop(loopS)
+			loopS = nil
+		end
+	end)
+end
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)

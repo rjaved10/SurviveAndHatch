@@ -15,14 +15,26 @@ local GuiService = game:GetService("GuiService")
 local function usingPad()
 	return string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
 end
--- the button's name on THIS controller: Xbox (Y, RT, A, LB) or PlayStation (△, R2, ✕, L1).
+-- the button's name on THIS controller: Xbox (Y, RT, A, LB) or PlayStation (Triangle, R2, Cross, L1).
 -- (Roblox reads both the same way - Triangle IS ButtonY - only the names on the hints differ)
-local PS = { Y = "△", A = "✕", B = "○", X = "□", RT = "R2", LT = "L2", RB = "R1", LB = "L1" }
-local function padKey(xbox)
+-- (words, not symbols: the game's fonts have no triangle / cross glyphs)
+local PS = { Y = "Triangle", A = "Cross", B = "Circle", X = "Square", RT = "R2", LT = "L2", RB = "R1", LB = "L1" }
+local function isPlayStation()
 	local ok, name = pcall(function()
 		return UserInputService:GetStringForKeyCode(Enum.KeyCode.ButtonA)
 	end)
-	return (ok and name == "ButtonCross") and (PS[xbox] or xbox) or xbox
+	if ok and name == "ButtonCross" then
+		return true
+	end
+	local ok2, img = pcall(function()
+		return UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonA)
+	end)
+	return ok2
+		and type(img) == "string"
+		and (string.find(img, "PlayStation") or string.find(img, "PS4") or string.find(img, "PS5")) ~= nil
+end
+local function padKey(xbox)
+	return isPlayStation() and (PS[xbox] or xbox) or xbox
 end
 
 local player = Players.LocalPlayer
@@ -7000,12 +7012,23 @@ end
 		ZIndex = 4,
 		Parent = batBtn.Base,
 	}, { round(), stroke(WHITE, 1.5) })
+	local batIcon -- (set below: Roblox's own picture of the controller's weapon button)
 	local batKey = label({
 		Size = UDim2.fromScale(0.8, 0.8),
 		Position = UDim2.fromScale(0.1, 0.1),
 		Text = "Q",
 		NoStroke = true,
 		ZIndex = 5,
+		Parent = batBadge,
+	})
+	batIcon = new("ImageLabel", {
+		Name = "PadIcon",
+		Size = UDim2.fromScale(1.25, 1.25),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		Visible = false,
 		Parent = batBadge,
 	})
 	-- your weapon itself in the slot (a copy of the real one, tilted) + its name; redrawn when you
@@ -7083,7 +7106,13 @@ end
 	-- the key tags on the slots follow what you're playing with (Q / 1-9 on a keyboard, Y on a controller)
 	local function keyTags()
 		local pad = usingPad()
-		batKey.Text = pad and padKey("Y") or "Q"
+		batKey.Text = pad and "" or "Q"
+		local icon = pad and UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonY) or ""
+		batIcon.Image = icon
+		batIcon.Visible = pad and icon ~= ""
+		if pad and icon == "" then
+			batKey.Text = padKey("Y") -- (no picture for this pad: its name instead)
+		end
 		for _, sl in pairs(slots) do
 			sl.Badge.Visible = not pad and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
 		end

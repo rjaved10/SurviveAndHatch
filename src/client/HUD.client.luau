@@ -1027,7 +1027,7 @@ do
 				batHint.Text = holding
 						and (pad and ("🏏 Walk up to it and press " .. (ps and "R2" or "RT") .. " to swing!") or ("🏏 Walk up to it and " .. TAP .. " to swing!"))
 					or (
-						pad and ("🏏 Press " .. (ps and "△" or "Y") .. " for your weapon and hit it!")
+						pad and ("🏏 Press " .. (ps and "Triangle" or "Y") .. " for your weapon and hit it!")
 						or "🏏 Take out your BAT and hit it!"
 					)
 				goHolder.Visible = not close

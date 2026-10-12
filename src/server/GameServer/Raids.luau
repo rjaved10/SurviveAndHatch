@@ -263,6 +263,9 @@ return function(Ctx)
 			home.Model.Parent = home.Folder
 		end
 		GameState:SetAttribute("Raid", nil)
+		if Ctx.Nests and Ctx.Nests.setRaid then -- (the eggs come back)
+			Ctx.Nests.setRaid(r.Stage.Key, false)
+		end
 		GameState:SetAttribute("RaidEnds", nil)
 		GameState:SetAttribute("RaidPos", nil)
 		local name = Config.RaidNames[r.Stage.Key] or "The guardian"
@@ -538,6 +541,9 @@ return function(Ctx)
 			Yaw = 0,
 		}
 		GameState:SetAttribute("Raid", key)
+		if Ctx.Nests and Ctx.Nests.setRaid then -- (its stage's eggs vanish until the raid is over)
+			Ctx.Nests.setRaid(key, true)
+		end
 		GameState:SetAttribute("RaidName", Config.RaidNames[key] or "Guardian")
 		GameState:SetAttribute("RaidMax", math.floor(full))
 		GameState:SetAttribute("RaidEnds", raid.Ends)

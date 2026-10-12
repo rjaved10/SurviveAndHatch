@@ -9,6 +9,7 @@
 -- =====================================================================
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
@@ -46,28 +47,48 @@ return function(Ctx)
 		return x
 	end
 	-- move / turn the whole model smoothly (models can't be tweened directly)
-	local function tweenPivot(m, t, goal, style, dir)
-		local v = Instance.new("CFrameValue")
-		v.Value = m:GetPivot()
-		v.Changed:Connect(function(cf)
-			if m.Parent then
-				m:PivotTo(cf)
+	-- move / turn / scale the whole model smoothly, frame by frame (models can't be tweened directly, and a
+	-- tween on a loose value object can be thrown away mid-way - the T-Rex never fell over)
+	local function ease(u, style, dir)
+		if style == Enum.EasingStyle.Sine then
+			return 0.5 - math.cos(u * math.pi) / 2
+		end
+		if style == Enum.EasingStyle.Back and dir ~= Enum.EasingDirection.In then
+			local c = 1.70158
+			return 1 + (c + 1) * (u - 1) ^ 3 + c * (u - 1) ^ 2
+		end
+		if dir == Enum.EasingDirection.In then
+			return u * u
+		end
+		return 1 - (1 - u) * (1 - u)
+	end
+	local function animate(t, step, style, dir)
+		local dur = t * SLOW()
+		local t0 = os.clock()
+		local conn
+		conn = RunService.Heartbeat:Connect(function()
+			local u = math.clamp((os.clock() - t0) / dur, 0, 1)
+			local ok = pcall(step, ease(u, style, dir))
+			if u >= 1 or not ok then
+				conn:Disconnect()
 			end
 		end)
-		tw(v, t, { Value = goal }, style, dir)
-		Debris:AddItem(v, t * SLOW() + 0.1)
+	end
+	local function tweenPivot(m, t, goal, style, dir)
+		local from = m:GetPivot()
+		animate(t, function(k)
+			if m.Parent then
+				m:PivotTo(from:Lerp(goal, k))
+			end
+		end, style, dir)
 	end
 	local function tweenScale(m, t, to, style, dir)
-		local v = Instance.new("NumberValue")
 		local base = m:GetScale()
-		v.Value = 1
-		v.Changed:Connect(function(k)
+		animate(t, function(k)
 			if m.Parent then
-				m:ScaleTo(math.max(0.01, base * k))
+				m:ScaleTo(math.max(0.01, base * (1 + (to - 1) * k)))
 			end
-		end)
-		tw(v, t, { Value = to }, style, dir)
-		Debris:AddItem(v, t * SLOW() + 0.1)
+		end, style, dir)
 	end
 	local function shake(m, t, amp)
 		local base = m:GetPivot()

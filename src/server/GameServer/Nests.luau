@@ -170,12 +170,13 @@ return function(Ctx)
 				sp.Parent = core
 			end
 		end
-		m.Parent = nest.Model
 		nest.Visual = m
 		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey]
 		nest.Prompt.ObjectText = egg and egg.DisplayName or "Egg"
-		nest.Prompt.Enabled = true
 		nest.Model:SetAttribute("HasEgg", true)
+		-- (a raid is on in this stage: the egg waits out of sight until it's over - API.setRaid)
+		m.Parent = not nest.RaidHidden and nest.Model or nil
+		nest.Prompt.Enabled = not nest.RaidHidden
 	end
 
 	function API.fill(nest)
@@ -278,9 +279,22 @@ return function(Ctx)
 		end
 	end
 
+	-- RAID in a stage: its nest eggs vanish while the boss fights there, and come back when it's over
+	function API.setRaid(stageKey, on)
+		for _, nest in ipairs(Nests) do
+			if nest.Stage.Key == stageKey then
+				nest.RaidHidden = on or nil
+				if nest.Visual and not nest.Taken then
+					nest.Visual.Parent = (not on) and nest.Model or nil
+					nest.Prompt.Enabled = not on
+				end
+			end
+		end
+	end
+
 	-- someone takes the egg: returns {EggKey, SizeKey, Nest} or nil
 	function API.take(nest, plr)
-		if nest.Taken or not nest.EggKey then
+		if nest.Taken or not nest.EggKey or nest.RaidHidden then
 			return nil
 		end
 		nest.Taken = true

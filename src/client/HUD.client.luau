@@ -176,14 +176,15 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 		ZIndex = 3,
 		Parent = face,
 	})
-	text({
-		Size = UDim2.new(1, -46, 1, 0),
-		Position = UDim2.fromOffset(46, 0),
+	local t = text({
+		Size = UDim2.new(1, -50, 1, -8),
+		Position = UDim2.fromOffset(46, 4),
 		Text = label,
-		TextSize = 25,
+		TextSize = #label > 5 and 20 or 25, -- (a long word like "Rebirth" is a bit smaller so it fits)
 		ZIndex = 3,
 		Parent = face,
 	}, LABEL_FONT, 2.5)
+	_ = t
 	UIKit.press(face, holder, onClick)
 	return holder
 end

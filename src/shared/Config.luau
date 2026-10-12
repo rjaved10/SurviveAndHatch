@@ -1723,6 +1723,19 @@ Config.Codes = { -- code = reward (case-insensitive)
 -- Sounds (Roblox-owned / free library audio, or files built into Roblox)
 -- ---------------------------------------------------------------
 Config.Sounds = {
+	-- raid boss deaths (GameServer > RaidDeaths)
+	BossRoar = { Id = "rbxassetid://9113980319", Volume = 0.9 }, -- giant creature roar / groan (ProSoundEffects)
+	BeastGroan = { Id = "rbxassetid://9125467848", Volume = 1 }, -- deep guttural lion rumble
+	SpiderHiss = { Id = "rbxassetid://9125475729", Volume = 0.9 }, -- creature hiss / snarl
+	DinoRoar = { Id = "rbxassetid://86547343520576", Volume = 0.8 },
+	SnakeHiss = { Id = "rbxassetid://9066046165", Volume = 0.9 },
+	GlassShatter = { Id = "rbxassetid://139826391278483", Volume = 0.7 },
+	IceShatter = { Id = "rbxassetid://122218831341898", Volume = 0.9 },
+	Bubbles = { Id = "rbxassetid://9125409853", Volume = 0.9 },
+	Sizzle = { Id = "rbxassetid://116385812959086", Volume = 0.8 },
+	SandSlide = { Id = "rbxassetid://9118771226", Volume = 0.9 },
+	ConfettiPop = { Id = "rbxassetid://76586276648178", Volume = 0.7 },
+	Zap = { Id = "rbxassetid://9114277757", Volume = 0.8 },
 	Click = { Id = "rbxassetid://72264591133889", Volume = 0.55 }, -- ui pop (UI v3)
 	ClickOld = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.6 },
 	WindowOpen = { Id = "rbxassetid://135869563808171", Volume = 0.5 }, -- UI Popup (UI v3)

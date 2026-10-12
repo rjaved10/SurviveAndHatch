@@ -536,6 +536,33 @@ return function(Ctx)
 		return 2
 	end
 
+	-- THE SOUNDS of each death, on top of the ones inside it: { seconds in, Config.Sounds name, pitch }
+	-- (every boss lets out a dying roar first, then what matches how it goes down)
+	local SOUNDS = {
+		Meadow = { { 0, "BeastGroan", 0.7 } },
+		Desert = { { 0, "SpiderHiss", 0.8 }, { 1.7, "SandSlide", 0.8 }, { 2.4, "SandSlide", 0.7 } },
+		Frozen = { { 0, "BeastGroan", 1.1 }, { 1.3, "IceShatter", 0.9 }, { 1.35, "GlassShatter", 1.2 } },
+		Volcano = { { 0, "DinoRoar", 0.9 }, { 2, "Fire", 1 } },
+		Storm = {
+			{ 0, "BossRoar", 0.85 },
+			{ 0, "Zap", 1 },
+			{ 0.45, "Zap", 0.9 },
+			{ 0.9, "Zap", 1.1 },
+			{ 1.85, "Crumble", 1.2 },
+		},
+		Cosmic = { { 0, "BossRoar", 1.4 }, { 1.9, "Explosion", 1.5 }, { 1.9, "GlassShatter", 0.6 } },
+		Jungle = { { 0, "SnakeHiss", 0.9 }, { 1.9, "Sizzle", 0.8 }, { 2.3, "Sizzle", 0.7 } },
+		Abyss = { { 0, "BossRoar", 0.6 }, { 0.3, "Bubbles", 0.9 }, { 1.5, "Bubbles", 0.75 } },
+		Candy = { { 0, "BeastGroan", 1.35 }, { 0.8, "ConfettiPop", 1 }, { 0.85, "ConfettiPop", 0.8 } },
+		Crystal = { { 0, "BossRoar", 1.15 }, { 1, "GlassShatter", 1 }, { 1.05, "IceShatter", 1.3 } },
+		Wasteland = { { 0, "BossRoar", 0.9 }, { 0.6, "Sizzle", 0.8 }, { 1.3, "Sizzle", 0.6 } },
+		Shadow = { { 0, "BossRoar", 0.5 }, { 2.6, "GlassShatter", 0.5 } },
+	}
+	local function playSounds(stageKey, pos)
+		for _, sd in ipairs(SOUNDS[stageKey] or {}) do
+			D(sd[1], sound, sd[2], pos, sd[3])
+		end
+	end
 	-- how long each death takes (seconds), for the death cam
 	API.Length = {
 		Meadow = 5,
@@ -561,6 +588,7 @@ return function(Ctx)
 		end
 		local cf, ext = m:GetBoundingBox()
 		local size = math.max(ext.X, ext.Y, ext.Z)
+		playSounds(stageKey, cf.Position)
 		task.spawn(function()
 			local ok, rest = pcall(fn or function()
 				fade(m, 0.8)

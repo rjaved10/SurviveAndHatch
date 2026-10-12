@@ -2074,8 +2074,8 @@ Config.Weapons = {
 	},
 	{
 		Key = "LavaSword",
-		SwingSfx = { { 137628815514180, 1, 0.8 } }, -- (sound id, pitch, volume)
-		HitSfx = { { 85312427064187, 1, 0.9 }, { 9113502506, 0.8, 0.5 } },
+		SwingSfx = { { 137628815514180, 1, 0.22 } }, -- (these sword files are mastered loud) -- (sound id, pitch, volume)
+		HitSfx = { { 85312427064187, 1, 0.28 }, { 9113502506, 0.8, 0.4 } },
 		Swing = "Slash",
 		Name = "Lava Sword",
 		Cost = 100e6,
@@ -2112,8 +2112,8 @@ Config.Weapons = {
 	},
 	{
 		Key = "CosmicBlade",
-		SwingSfx = { { 128079790745111, 1.1, 0.8 }, { 139366885078517, 1.2, 0.4 } }, -- (sound id, pitch, volume)
-		HitSfx = { { 140209514807090, 1, 0.9 } },
+		SwingSfx = { { 128079790745111, 1.1, 0.22 }, { 139366885078517, 1.2, 0.18 } }, -- (loud files) -- (sound id, pitch, volume)
+		HitSfx = { { 140209514807090, 1, 0.3 } },
 		Swing = "Slash",
 		Name = "Cosmic Blade",
 		Cost = 15e9,

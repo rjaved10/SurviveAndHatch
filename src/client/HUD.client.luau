@@ -811,7 +811,7 @@ do
 	-- YOUR raid HP (once you've joined the raid): under the GO button
 	local myHp = new("Frame", {
 		Name = "RaidMyHP",
-		Size = UDim2.fromOffset(260, 28),
+		Size = UDim2.fromOffset(300, 28),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -112), -- (just above the hotbar)
 		BackgroundColor3 = Color3.fromRGB(30, 14, 18),
@@ -843,10 +843,14 @@ do
 		if hp then
 			local k = math.clamp(hp / math.max(max or 100, 1), 0, 1)
 			TweenService:Create(myFill, TweenInfo.new(0.2), { Size = UDim2.fromScale(k, 1) }):Play()
-			myText.Text = hp > 0 and ("❤️ " .. hp .. " / " .. (max or 100)) or "☠️ DEFEATED"
+			local pw = player:GetAttribute("RaidPower")
+			myText.Text = hp > 0
+					and ("❤️ " .. hp .. " / " .. (max or 100) .. (pw and ("   ⚔️ " .. F(pw)) or ""))
+				or "☠️ DEFEATED"
 		end
 	end
 	player:GetAttributeChangedSignal("RaidHP"):Connect(drawMyHp)
+	player:GetAttributeChangedSignal("RaidPower"):Connect(drawMyHp)
 	drawMyHp()
 	local goHolder, goFace =
 		flatButton("RaidGo", UDim2.fromOffset(130, 40), Color3.fromRGB(60, 200, 60), Color3.fromRGB(10, 60, 10), bar)
@@ -908,91 +912,56 @@ do
 	}, LABEL_FONT, 3)
 	local atkScale = new("UIScale", { Parent = atkHolder })
 
-	-- your pets' shot: a glowing bolt flies from you to the boss, then the damage pops up there
-	local function shot(dmg)
-		local char = player.Character
-		local r = char and char:FindFirstChild("HumanoidRootPart")
-		local bossPos = GameState:GetAttribute("RaidPos")
+	-- your BAT hit the boss (GameServer > Raids.batHit): the damage pops up on it
+	local function popup(dmg)
 		local boss = workspace:FindFirstChild("RaidBoss")
-		if not r or not bossPos then
+		if not boss then
 			return
 		end
-		local target = boss and boss:GetBoundingBox().Position or (bossPos + Vector3.new(0, 10, 0))
-		local from = r.Position + Vector3.new(math.random(-3, 3), 3, math.random(-3, 3))
-		local b = new("Part", {
-			Name = "PetShot",
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(1.4, 1.4, 1.4),
-			Color = Color3.fromHSV(math.random(), 0.6, 1),
-			Material = Enum.Material.Neon,
-			Anchored = true,
-			CanCollide = false,
-			CanQuery = false,
-			CanTouch = false,
-			CFrame = CFrame.new(from),
-			Parent = workspace,
+		local bb = new("BillboardGui", {
+			Size = UDim2.fromOffset(200, 60),
+			StudsOffsetWorldSpace = Vector3.new(math.random(-4, 4), math.random(4, 9), 0),
+			AlwaysOnTop = true,
+			Adornee = boss.PrimaryPart or boss:FindFirstChildWhichIsA("BasePart", true),
+			Parent = playerGui,
 		})
-		local tw = TweenService:Create(b, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			CFrame = CFrame.new(target + Vector3.new(math.random(-3, 3), math.random(-2, 3), math.random(-3, 3))),
-		})
-		tw:Play()
-		tw.Completed:Connect(function()
-			b:Destroy()
-			if not dmg then
-				return
-			end
-			local bb = new("BillboardGui", {
-				Size = UDim2.fromOffset(160, 60),
-				StudsOffsetWorldSpace = Vector3.new(math.random(-4, 4), math.random(4, 9), 0),
-				AlwaysOnTop = true,
-				Adornee = boss and boss.PrimaryPart or nil,
-				Parent = playerGui,
-			})
-			local l = text({
-				Size = UDim2.fromScale(1, 1),
-				Text = "-" .. tostring(dmg),
-				TextSize = 34,
-				TextColor3 = Color3.fromRGB(255, 230, 70),
-				Parent = bb,
-			}, NUMBER_FONT, 3)
-			TweenService
-				:Create(
-					bb,
-					TweenInfo.new(0.7),
-					{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 5, 0) }
-				)
-				:Play()
-			TweenService:Create(l, TweenInfo.new(0.7), { TextTransparency = 1 }):Play()
-			task.delay(0.75, function()
-				bb:Destroy()
-			end)
+		local l = text({
+			Size = UDim2.fromScale(1, 1),
+			Text = "-" .. F(dmg),
+			TextSize = 38,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = Color3.fromRGB(255, 230, 70),
+			Parent = bb,
+		}, NUMBER_FONT, 3)
+		TweenService
+			:Create(bb, TweenInfo.new(0.7), { StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 5, 0) })
+			:Play()
+		TweenService:Create(l, TweenInfo.new(0.7), { TextTransparency = 1 }):Play()
+		task.delay(0.75, function()
+			bb:Destroy()
 		end)
 	end
-	local busy = false
-	local function attack()
-		if busy or not AttackFn or not atkHolder.Visible then
-			return
-		end
-		busy = true
-		SoundFX.Play("Click")
-		atkScale.Scale = 0.9
-		TweenService:Create(atkScale, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		task.spawn(function()
-			local ok, dmg = pcall(function()
-				return AttackFn:InvokeServer()
-			end)
-			busy = false
-			if ok and dmg then
-				shot(dmg)
+	local FxEvent = Remotes:WaitForChild("Fx", 30)
+	if FxEvent then
+		FxEvent.OnClientEvent:Connect(function(kind, dmg)
+			if kind == "RaidHit" and type(dmg) == "number" then
+				popup(dmg)
 			end
 		end)
 	end
-	atkFace.Activated:Connect(attack)
-	UserInputService.InputBegan:Connect(function(input, gp)
-		if not gp and input.KeyCode == Enum.KeyCode.F then
-			attack()
-		end
-	end)
+	-- (the old round ATTACK button: never shown now - the bat does the hitting; a hint says so instead)
+	local batHint = text({
+		Name = "RaidBatHint",
+		Size = UDim2.fromOffset(520, 40),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -150),
+		Text = "",
+		TextSize = 30,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		Parent = root,
+	}, LABEL_FONT, 3)
+	local TAP = UserInputService.TouchEnabled and "Tap" or "Click"
 	task.spawn(function()
 		while rband.Parent do
 			local now = workspace:GetServerTimeNow()
@@ -1034,10 +1003,15 @@ do
 						break
 					end
 				end
-				atkHolder.Visible = close and band.Visible and not windowOpen
+				atkHolder.Visible = false
+				local holding = char ~= nil and char:FindFirstChild("Bat") ~= nil
+				batHint.Visible = close and band.Visible and not windowOpen
+				batHint.Text = holding and ("🏏 Walk up to it and " .. TAP .. " to swing!")
+					or "🏏 Take out your BAT and hit it!"
 				goHolder.Visible = not close
 			else
 				atkHolder.Visible = false
+				batHint.Visible = false
 			end
 			task.wait(0.1)
 		end

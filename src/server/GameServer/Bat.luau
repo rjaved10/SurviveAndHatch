@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
-local COOLDOWN = 1.2 -- seconds between swings
+local COOLDOWN = 0.55 -- seconds between swings (the swing animation is ~0.5 s)
 local REACH = 8 -- studs from you to them
 local IMMUNE = 4 -- seconds a victim can't be hit again
 local SWING_SFX = "rbxassetid://114339845055217" -- a hard swing whoosh (pitch varies a little per swing)
@@ -138,6 +138,11 @@ return function(Ctx)
 		if not me or not inStage(me) or workspace:GetAttribute("Resetting") then
 			return
 		end
+		-- a RAID boss next to you: the swing hits it (GameServer > Raids)
+		if Ctx.Raids and Ctx.Raids.batHit and Ctx.Raids.batHit(plr) then
+			sound(HIT_SFX, me, 0.8, 0.8)
+			return
+		end
 		-- the closest egg carrier in front of you
 		local best, bd = nil, REACH
 		for _, other in ipairs(Players:GetPlayers()) do
@@ -166,7 +171,7 @@ return function(Ctx)
 		local away = ((vr.Position - me.Position) * Vector3.new(1, 0, 1))
 		away = away.Magnitude > 0.1 and away.Unit or me.CFrame.LookVector
 		best:SetAttribute("ACGrace", math.max(best:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 3))
-		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 45 + Vector3.new(0, 28, 0), 1.6, true)
+		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 18 + Vector3.new(0, 16, 0), 1.6, true) -- (~5-6 studs: ClientFX keeps it there)
 		Ctx.notify(best, "💥 " .. plr.DisplayName .. " hit you with a bat and stole your egg!", "warn")
 		if got > 0 then
 			Ctx.notify(plr, "🏏 BONK! You stole " .. best.DisplayName .. "'s egg - RUN HOME!", "good")

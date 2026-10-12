@@ -8682,7 +8682,7 @@ end
 		Raid = {
 			"⚔️",
 			"A Raid Has Started!",
-			"A giant guardian woke up in its stage! Press <b>GO</b> (or walk in) and hit <b>ATTACK</b>. You have <b>100 HP</b>: dodge its attacks! If everyone falls, nobody wins.\n"
+			"A giant guardian woke up in its stage! Press <b>GO</b> (or walk in) and smack it with your <b>BAT</b> - stronger players hit harder! You have <b>150 HP</b>: dodge its attacks! If everyone falls, nobody wins.\n"
 				.. "The best fighters win big rewards, and a rare <b>Raid Titan</b> pet.",
 		},
 	}

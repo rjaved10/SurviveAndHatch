@@ -1191,7 +1191,35 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			hum.PlatformStand = true
 			hum:ChangeState(Enum.HumanoidStateType.Physics)
 			root.AssemblyLinearVelocity = a
+			local spin = c and 0.3 or 1 -- (a bat hit: a small tumble, so the knockback is always ~5-6 studs)
 			root.AssemblyAngularVelocity = Vector3.new(math.random(-9, 9), math.random(-5, 5), math.random(-9, 9))
+				* spin
+			if c then -- (a bat hit: pushed along until 5.5 studs from where you were hit, then stopped: always ~5-6)
+				local start = root.Position
+				local flat = a * Vector3.new(1, 0, 1)
+				local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.zero
+				local push = math.max(flat.Magnitude, 12)
+				local stopAt = os.clock() + (b or 2)
+				local hb
+				hb = RunService.Heartbeat:Connect(function()
+					if os.clock() > stopAt or not root.Parent then
+						hb:Disconnect()
+						return
+					end
+					if ((root.Position - start) * Vector3.new(1, 0, 1)).Magnitude < 5 then
+						local v = root.AssemblyLinearVelocity
+						root.AssemblyLinearVelocity = dir * push + Vector3.new(0, v.Y, 0)
+					else
+						for _, bp in ipairs(char:GetDescendants()) do
+							if bp:IsA("BasePart") then
+								local v = bp.AssemblyLinearVelocity
+								bp.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+							end
+						end
+						hb:Disconnect()
+					end
+				end)
+			end
 			shakePower = 1.5
 			shakeUntil = os.clock() + 0.45
 			if not c then -- (c = quiet: a bat hit has its own thump instead of the "oof")

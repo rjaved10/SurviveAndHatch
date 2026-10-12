@@ -2438,7 +2438,7 @@ Config.RaidRange = 70
 -- RAID HP: everyone who joins a raid (goes into its stage near the boss / presses GO / attacks) gets
 -- this much HP. The boss's strikes and slam take it away; at 0 you're defeated and out of that raid.
 -- If EVERY raider is defeated, the boss wins and nobody gets anything.
-Config.RaidPlayerHP = 100
+Config.RaidPlayerHP = 150 -- (you fight it up close with your bat now)
 Config.RaidStrikeDamage = 20 -- one of its disaster strikes
 Config.RaidSlamDamage = 35 -- its ground slam
 -- no free eggs for tagging along: you need at least this share of the damage to earn the raid egg

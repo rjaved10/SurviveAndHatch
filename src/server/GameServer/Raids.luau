@@ -21,6 +21,7 @@ return function(Ctx)
 	local GameState = Ctx.GameState
 	local Data = Ctx.Data
 	local rng = Random.new()
+	local petDamageOf
 	local AttackFn = Ctx.remote("RemoteFunction", "RaidAttack")
 	local JoinEvent = Ctx.remote("RemoteEvent", "RaidJoin")
 	local function now()
@@ -35,8 +36,21 @@ return function(Ctx)
 		end
 	end
 
-	-- a player's hit: 10 + the square root of what their pen pets earn per second (x2)
+	-- a player's hit: your pets x your speed x your rebirths, so strong players hit MUCH harder
+	--   pets: 10 + 2 x the square root of what your equipped pets earn per second
+	--   speed: x log10(speed) (20 speed = x1.3, 1M = x6, 50B = x10.7)
+	--   rebirths: x the rebirth cash boost (+50% each)
+	-- (a fresh player hits ~25, a Shadow-stage player ~10K+)
 	local function damageOf(plr)
+		local d = Data[plr]
+		local pets = petDamageOf(plr)
+		if not d then
+			return pets
+		end
+		local speedMult = math.log10(math.max(d.Speed or 0, 10))
+		return math.floor(pets * speedMult * Config.RebirthCashMult(d.Rebirths))
+	end
+	petDamageOf = function(plr)
 		local d = Data[plr]
 		if not d then
 			return 10
@@ -179,6 +193,7 @@ return function(Ctx)
 			if plr.Parent then
 				plr:SetAttribute("RaidHP", nil)
 				plr:SetAttribute("RaidHPMax", nil)
+				plr:SetAttribute("RaidPower", nil)
 			end
 		end
 		local home = Ctx.Guardians and Ctx.Guardians.Guardians and Ctx.Guardians.Guardians[r.Stage.Key]
@@ -211,13 +226,14 @@ return function(Ctx)
 				local d = Data[plr]
 				if d and plr.Parent and dmg > 0 then
 					local share = dmg / math.max(total, 1)
-					local fought = share >= minShare
+					-- (a weaker player next to a strong one can't reach the share, but 25+ hits is a real fight)
+					local fought = share >= minShare or (r.Hits[plr] or 0) >= 25
 					-- solo kill = 3x the egg price; a few taps only earn your exact share (no free base pay)
 					local cash = math.floor(base * (fought and (0.5 + share * 2.5) or share * 3))
 					d.Coins += cash
 					local key = r.Stage.Egg .. "|Storm"
 					-- the egg is for real fighters: a few taps on someone else's kill only earns your cash share
-					local earned = plr == top or share >= minShare
+					local earned = plr == top or fought
 					local eggs = plr == top and 2 or earned and 1 or 0
 					if eggs > 0 then
 						d.EggInv[key] = (d.EggInv[key] or 0) + eggs
@@ -303,6 +319,7 @@ return function(Ctx)
 		end
 		r.Reg[plr] = true
 		r.PHP[plr] = Config.RaidPlayerHP
+		plr:SetAttribute("RaidPower", math.floor(damageOf(plr) * 2.2)) -- (one bat hit: shown on your raid HP bar)
 		plr:SetAttribute("RaidHPMax", Config.RaidPlayerHP)
 		plr:SetAttribute("RaidHP", Config.RaidPlayerHP)
 	end
@@ -398,6 +415,7 @@ return function(Ctx)
 			Dead = {}, -- [plr] = true: defeated, out of this raid
 			Ends = now() + Config.RaidLength,
 			Last = {},
+			Hits = {}, -- [plr] = how many times they hit it
 			NextStrike = os.clock() + 3,
 			NextSlam = os.clock() + 7,
 			NextRoar = os.clock() + 1.5,
@@ -784,26 +802,33 @@ return function(Ctx)
 	end)
 
 	-- tap ATTACK: returns the damage you did (or nil)
-	AttackFn.OnServerInvoke = function(plr)
+	-- HIT IT WITH YOUR BAT (GameServer > Bat calls API.batHit on every swing): stand next to the boss
+	-- and swing. One bat hit = BAT_MULT x your power (a swing is slower than the old ATTACK taps).
+	local BAT_MULT = 2.2
+	local BAT_REACH = 8 -- studs from the boss's side
+	local function powerOf(plr)
+		return math.floor(damageOf(plr) * BAT_MULT)
+	end
+	function API.batHit(plr)
 		local r = raid
 		local root = rootOf(plr)
 		-- (the raid is paused during the night reset: the boss can't fight back, so no hits either)
 		if not r or not root or r.HP <= 0 or workspace:GetAttribute("Resetting") then
 			return nil
 		end
-		if (root.Position - r.Pos).Magnitude > Config.RaidRange or not inRaidStage(root, r.Stage) then
-			return nil -- (you fight it from inside its stage)
+		if not inRaidStage(root, r.Stage) or r.Dead[plr] then
+			return nil -- (you fight it from inside its stage; defeated = out of this raid)
 		end
-		if r.Dead[plr] then
-			return nil -- (defeated: out of this raid)
+		local bcf, ext = r.Boss:GetBoundingBox()
+		local gap = ((root.Position - bcf.Position) * Vector3.new(1, 0, 1)).Magnitude - math.max(ext.X, ext.Z) / 2
+		if gap > BAT_REACH then
+			return nil -- (too far: walk up to it)
 		end
 		register(plr)
 		local t = os.clock()
-		if r.Last[plr] and t - r.Last[plr] < 0.22 then
-			return nil
-		end
-		r.Last[plr] = t
-		local dmg = damageOf(plr)
+		local dmg = powerOf(plr)
+		plr:SetAttribute("RaidPower", dmg)
+		r.Hits[plr] = (r.Hits[plr] or 0) + 1
 		if rng:NextNumber() < 0.1 then
 			dmg *= 2 -- critical hit!
 		end
@@ -823,7 +848,12 @@ return function(Ctx)
 				end
 			end)
 		end
+		Ctx.FxEvent:FireClient(plr, "RaidHit", dmg)
 		return dmg
+	end
+	-- (the old ATTACK button: gone - the bat does it now)
+	AttackFn.OnServerInvoke = function()
+		return nil
 	end
 
 	-- GO!: hop to the arena (not while carrying an egg)

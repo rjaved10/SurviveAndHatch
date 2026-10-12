@@ -119,7 +119,7 @@ return function(Ctx)
 		local bb = Instance.new("BillboardGui")
 		bb.Size = UDim2.fromOffset(120, 60)
 		bb.StudsOffsetWorldSpace = Vector3.new(0, ext.Y / 2 + 1.6, 0)
-		bb.MaxDistance = 70
+		bb.MaxDistance = 32 -- (only up close: every pen's labels piled up on screen)
 		bb.LightInfluence = 0
 		bb.Parent = anchor
 		local eggDef = Config.Eggs[e.Egg] or EggVisual.Extra[e.Egg]

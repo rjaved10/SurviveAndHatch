@@ -56,7 +56,7 @@ return function(Ctx)
 			local bb = Instance.new("BillboardGui")
 			bb.Size = UDim2.fromOffset(150, 40)
 			bb.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
-			bb.MaxDistance = 120
+			bb.MaxDistance = 45 -- (the "+N/step" over each treadmill: only near it)
 			bb.LightInfluence = 0
 			bb.Parent = belt
 			m.StepLabel = label(bb, "+1/step", UDim2.fromScale(1, 1), UDim2.new(), Color3.fromRGB(90, 180, 255))

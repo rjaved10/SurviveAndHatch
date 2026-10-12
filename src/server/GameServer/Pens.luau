@@ -270,7 +270,7 @@ return function(Ctx)
 		local bb = Instance.new("BillboardGui")
 		bb.Size = UDim2.new(6, 0, 2.2, 0)
 		bb.StudsOffset = Vector3.new(0, 2.6, 0)
-		bb.MaxDistance = 70
+		bb.MaxDistance = 36 -- (only up close: every pen's labels piled up on screen)
 		bb.LightInfluence = 0
 		bb.Parent = pad
 		label(bb, "💰 COLLECT", UDim2.fromScale(1, 0.45), UDim2.fromScale(0, 0), Color3.fromRGB(255, 220, 90))

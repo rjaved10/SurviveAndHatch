@@ -112,7 +112,8 @@ return function(Ctx)
 		end
 		m.PrimaryPart = m.PrimaryPart or m:FindFirstChild("Root") or m:FindFirstChildWhichIsA("BasePart", true)
 		m:PivotTo(CFrame.new())
-		m:ScaleTo(Config.RaidBossScale)
+		-- (some guardians are scaled up in the place - the Shadow King x5.3: keep that, don't reset it to 1)
+		m:ScaleTo(m:GetScale() * Config.RaidBossScale)
 		local hl = Instance.new("Highlight")
 		hl.Name = "HitFlash"
 		hl.FillColor = Color3.new(1, 1, 1)

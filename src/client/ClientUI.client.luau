@@ -564,7 +564,7 @@ local toastN = 0
 local TOAST_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
 local TOAST_TOP = 140
 -- (an announcement line sits at the top too: toasts slide down under it while it shows)
-local ANN_TOP = 12 -- (all the way at the top of the screen)
+local ANN_TOP = 95 -- (the height of the raid GO! button; during a raid it drops below the raid bar)
 RunService.Heartbeat:Connect(function()
 	-- the big messages at the top share one stack, so they never cover each other:
 	-- "ALL EGGS RESET!" banner -> the announcement line -> toasts
@@ -588,6 +588,12 @@ RunService.Heartbeat:Connect(function()
 			end
 		end
 		below = math.max(below, (bottom - top) / px + 10)
+	end
+	-- the tutorial's banner uses the announcement's spot: an announcement goes under it
+	local tutGui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("Tutorial")
+	local tutBand = tutGui and tutGui.Enabled and tutGui:FindFirstChild("Banner")
+	if tutBand and tutBand.Visible then
+		below = math.max(below, (tutBand.AbsolutePosition.Y + tutBand.AbsoluteSize.Y - top) / px + 8)
 	end
 	local ann = gui:FindFirstChild("Announcement")
 	if ann then
@@ -8679,7 +8685,7 @@ end)();
 		Name = "Banner",
 		Size = UDim2.new(0.62, 0, 0, 58),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.3, 0), -- (lower: the forecast board sits at the top of the view from the pen)
+		Position = UDim2.new(0.5, 0, 0, 90), -- (set every frame below: the same line as the announcements)
 		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
 		BackgroundTransparency = 0.45,
 		BorderSizePixel = 0,
@@ -8695,6 +8701,15 @@ end)();
 		}),
 	})
 	local bandScale = new("UIScale", { Parent = band })
+	-- the same spot as the announcement line at the top (centred on it, at this screen's UI scale)
+	RunService.Heartbeat:Connect(function()
+		if tg.Enabled then
+			local y = math.floor((ANN_TOP + 21) * uiScale.Scale - 29 + 0.5)
+			if band.Position.Y.Offset ~= y then
+				band.Position = UDim2.new(0.5, 0, 0, y)
+			end
+		end
+	end)
 	local function words(props, size)
 		local l = new("TextLabel", {
 			BackgroundTransparency = 1,

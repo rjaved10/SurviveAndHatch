@@ -18,7 +18,6 @@ Config.GameName = "Survive & Hatch!"
 Config.GamePasses = {
 	VIP = 2032670257,
 	AutoCollect = 2033714261,
-	Carry2 = 2032736267,
 	FastHatch = 2034290257,
 }
 
@@ -66,14 +65,6 @@ Config.PassInfo = {
 		Desc = "Pen cash goes straight to you",
 		Price = 149,
 		Color = Color3.fromRGB(90, 220, 120),
-	},
-	{
-		Key = "Carry2",
-		Icon = "🥚",
-		Title = "Carry 2 Eggs",
-		Desc = "Hold two eggs at once",
-		Price = 149,
-		Color = Color3.fromRGB(255, 200, 60),
 	},
 	{
 		Key = "FastHatch",
@@ -1945,6 +1936,15 @@ Config.Potions = {
 		IncomeMinutes = 2,
 		Color = Color3.fromRGB(255, 205, 60),
 	},
+	Hatch = {
+		Icon = "⏩",
+		Name = "Quick Hatch Potion",
+		Desc = "Pen eggs hatch 2x faster",
+		Minutes = 10,
+		Cost = 20000,
+		IncomeMinutes = 1.5,
+		Color = Color3.fromRGB(255, 110, 200),
+	},
 	Speed = {
 		Icon = "👟",
 		Name = "Speed Potion",
@@ -1955,7 +1955,7 @@ Config.Potions = {
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }
-Config.PotionOrder = { "Speed", "Luck", "Cash" }
+Config.PotionOrder = { "Speed", "Hatch", "Luck", "Cash" }
 -- a potion's price grows with you: Cost at the least, or IncomeMinutes of your pets' cash
 -- (so a Cash Potion = 2 minutes of income for 15 minutes of double cash), rounded to a tidy number
 function Config.PotionCost(key, incomePerSec)

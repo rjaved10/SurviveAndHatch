@@ -1996,7 +1996,12 @@ end)();
 -- =====================================================================
 (function()
 	local PotionFn = Remotes:WaitForChild("BuyPotion", 20)
-	local w = makeWindow("Potion Shop", "🧪", Color3.fromRGB(155, 92, 255), UDim2.fromOffset(760, 470))
+	local w = makeWindow(
+		"Potion Shop",
+		"🧪",
+		Color3.fromRGB(155, 92, 255),
+		UDim2.fromOffset(math.max(760, 235 * #Config.PotionOrder), 470)
+	)
 	local row = new("Frame", { Size = UDim2.new(1, 0, 1, -30), BackgroundTransparency = 1, Parent = w.Body }, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -2020,11 +2025,12 @@ end)();
 	for i, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
 		local c = pt.Color
-		local card = new(
-			"Frame",
-			{ Size = UDim2.new(1 / 3, -10, 1, -6), BackgroundColor3 = WHITE, LayoutOrder = i, Parent = row },
-			{ corner(16), stroke(BLACK, 3), grad(lighten(c, 0.1), darken(c, 0.25), 90) }
-		)
+		local card = new("Frame", {
+			Size = UDim2.new(1 / #Config.PotionOrder, -10, 1, -6),
+			BackgroundColor3 = WHITE,
+			LayoutOrder = i,
+			Parent = row,
+		}, { corner(16), stroke(BLACK, 3), grad(lighten(c, 0.1), darken(c, 0.25), 90) })
 		-- glossy top half
 		new("Frame", {
 			Size = UDim2.new(1, -8, 0.45, 0),
@@ -5731,7 +5737,6 @@ end)();
 			"pass_autocollect",
 			"bg_money",
 		},
-		Carry2 = { "Carry 2 Eggs", "Hold <font color='#68FF46'>2</font> eggs at once!", "pass_carry2", "bg_speed" },
 		FastHatch = { "x2 Growth", "Eggs grow <font color='#68FF46'>x2</font> faster!", "pass_fasthatch", "bg_passes" },
 	}
 	local pGrid = grid(pp, 1, 2, 190)

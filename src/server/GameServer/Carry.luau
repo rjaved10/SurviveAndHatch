@@ -24,13 +24,8 @@ return function(Ctx)
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
-	local function capacity(plr)
-		-- (the tutorial is one egg, start to finish: no second egg even with the Carry 2 Eggs pass)
-		local t = plr:GetAttribute("Tutorial")
-		if type(t) == "number" and t < 99 then
-			return 1
-		end
-		return Ctx.hasPass(plr, "Carry2") and 2 or 1
+	local function capacity(_plr)
+		return 1 -- one egg at a time (the Carry 2 Eggs pass was removed: the disaster caught you anyway)
 	end
 
 	API.capacity = capacity -- (Studio perk test reads it)
@@ -406,12 +401,7 @@ return function(Ctx)
 		end
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
-			notify(
-				plr,
-				capacity(plr) == 1 and "Your hands are full! Run back to the SAFE ZONE (or get Carry 2 Eggs!)"
-					or "You can only carry 2 eggs!",
-				"hint"
-			)
+			notify(plr, "Your hands are full! Run back to the SAFE ZONE!", "hint")
 			return
 		end
 		local info = Nests.take(nest, plr)

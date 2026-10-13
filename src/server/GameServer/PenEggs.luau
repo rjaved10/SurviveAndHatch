@@ -204,10 +204,22 @@ return function(Ctx)
 	end
 	API.grow = grow
 
+	local lastTick = {}
 	function API.tick(plr)
 		local now = os.time()
 		local d = Data[plr]
 		local redraw = false
+		-- Quick Hatch Potion: while it's on, every second off the countdown counts twice
+		local dt = now - (lastTick[plr] or now)
+		lastTick[plr] = now
+		local quick = d and type(d.Potions) == "table" and (d.Potions.Hatch or 0) > now
+		if quick and dt > 0 then
+			for _, e in ipairs(d.PenEggs or {}) do
+				if e.Ready and e.Ready > now then
+					e.Ready = math.max(now, e.Ready - dt)
+				end
+			end
+		end
 		for _, e in ipairs(d and d.PenEggs or {}) do
 			local before = e.Growth or 1
 			grow(e, now)
@@ -501,6 +513,7 @@ return function(Ctx)
 		clearVisuals(plr)
 		Visuals[plr] = nil
 		busy[plr] = nil
+		lastTick[plr] = nil
 	end)
 
 	task.spawn(function()

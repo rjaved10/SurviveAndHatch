@@ -605,6 +605,18 @@ RunService.Heartbeat:Connect(function()
 			below = math.max(below, want + ann.AbsoluteSize.Y / px + 10)
 		end
 	end
+	-- the "Meadow" stage card (20% down the screen): under anything above it, and the toasts under it
+	local card = gui:FindFirstChild("EnteringCard")
+	if card then
+		local half = card.Size.Y.Offset / 2
+		local want = math.max(gui.AbsoluteSize.Y / px * 0.2, below + half + 6)
+		if math.abs(card.Position.Y.Offset - want) > 0.5 or card.Position.Y.Scale ~= 0 then
+			card.Position = UDim2.new(0.5, 0, 0, want)
+		end
+		if card.Visible then
+			below = math.max(below, want + half + 8)
+		end
+	end
 	local y = math.max(TOAST_TOP, below)
 	local cur = toastHolder.Position.Y.Offset
 	if math.abs(cur - y) > 0.5 then

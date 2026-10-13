@@ -564,7 +564,7 @@ local toastN = 0
 local TOAST_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
 local TOAST_TOP = 140
 -- (an announcement line sits at the top too: toasts slide down under it while it shows)
-local ANN_TOP = 150
+local ANN_TOP = 12 -- (all the way at the top of the screen)
 RunService.Heartbeat:Connect(function()
 	-- the big messages at the top share one stack, so they never cover each other:
 	-- "ALL EGGS RESET!" banner -> the announcement line -> toasts

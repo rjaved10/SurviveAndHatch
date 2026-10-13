@@ -10,13 +10,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local COOLDOWN = 0.55 -- seconds between swings (the swing animation is ~0.5 s)
-local REACH = 8 -- studs from you to them
+local REACH = 10 -- studs from you to them (checked when you click AND when the hit lands: lag + running)
 local IMMUNE = 4 -- seconds a victim can't be hit again
 
 return function(Ctx)
 	local API = {}
 	local lastSwing = {}
 	local immuneUntil = {}
+	local missHint = {}
 
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -231,6 +232,26 @@ return function(Ctx)
 			return
 		end
 		lastSwing[plr] = t
+		-- the closest egg carrier in front of you (asked when you click and again when the hit lands, so a
+		-- carrier running away / a bit of lag doesn't make a clean hit miss)
+		local function target(me, now)
+			local best, bd = nil, REACH
+			for _, other in ipairs(Players:GetPlayers()) do
+				local r = other ~= plr and rootOf(other)
+				if r and inStage(r) and (immuneUntil[other] or 0) < now and Ctx.Carry.isCarrying(other) then
+					local off = (r.Position - me.Position) * Vector3.new(1, 0, 1)
+					local d = off.Magnitude
+					local hum = other.Character:FindFirstChildOfClass("Humanoid")
+					local facing = d < 3 or me.CFrame.LookVector:Dot(off.Unit) > 0
+					if d < bd and facing and math.abs(r.Position.Y - me.Position.Y) < 8 and hum and hum.Health > 0 then
+						best, bd = other, d
+					end
+				end
+			end
+			return best
+		end
+		local me0 = rootOf(plr)
+		local early = me0 and inStage(me0) and target(me0, t) or nil
 		Ctx.FxEvent:FireAllClients("BatSwing", plr, style)
 		local w = weaponOf(plr)
 		local h = tool:FindFirstChild("Handle")
@@ -247,21 +268,26 @@ return function(Ctx)
 			playSet(w.HitSfx, me, 0.85)
 			return
 		end
-		-- the closest egg carrier in front of you
-		local best, bd = nil, REACH
-		for _, other in ipairs(Players:GetPlayers()) do
-			local r = other ~= plr and rootOf(other)
-			if r and inStage(r) and (immuneUntil[other] or 0) < t and Ctx.Carry.isCarrying(other) then
-				local off = (r.Position - me.Position) * Vector3.new(1, 0, 1)
-				local d = off.Magnitude
-				local hum = other.Character:FindFirstChildOfClass("Humanoid")
-				local facing = d < 2.5 or me.CFrame.LookVector:Dot(off.Unit) > 0.2
-				if d < bd and facing and math.abs(r.Position.Y - me.Position.Y) < 8 and hum and hum.Health > 0 then
-					best, bd = other, d
-				end
-			end
+		local best = target(me, t) or early
+		if best and not Ctx.Carry.isCarrying(best) then
+			best = nil -- (they got home / dropped it in the meantime)
 		end
 		if not best then
+			-- a miss: say why if someone was right there (once in a while, not every swing)
+			for _, other in ipairs(Players:GetPlayers()) do
+				local r = other ~= plr and rootOf(other)
+				if r and (r.Position - me.Position).Magnitude < REACH and os.clock() > (missHint[plr] or 0) then
+					missHint[plr] = os.clock() + 6
+					Ctx.notify(
+						plr,
+						not Ctx.Carry.isCarrying(other) and "Only players carrying an egg can be hit!"
+							or (immuneUntil[other] or 0) >= t and "They were just hit - give it a second!"
+							or "Out in the stages only!",
+						"hint"
+					)
+					break
+				end
+			end
 			return
 		end
 		local vr = rootOf(best)
@@ -349,6 +375,7 @@ return function(Ctx)
 	Players.PlayerRemoving:Connect(function(plr)
 		lastSwing[plr] = nil
 		immuneUntil[plr] = nil
+		missHint[plr] = nil
 	end)
 
 	-- Studio only: ServerStorage.SH_TestBat:Invoke(attacker) = swing the attacker's bat

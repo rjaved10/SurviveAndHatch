@@ -2880,7 +2880,7 @@ local function receiptSaved(plr)
 	end
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
-MarketplaceService.ProcessReceipt = function(info)
+local function processReceipt(info)
 	local plr = Players:GetPlayerByUserId(info.PlayerId)
 	local d = plr and Data[plr]
 	if not plr or not d then
@@ -2938,6 +2938,23 @@ MarketplaceService.ProcessReceipt = function(info)
 	end
 	sync(plr)
 	return receiptSaved(plr)
+end
+MarketplaceService.ProcessReceipt = processReceipt
+-- Studio only: ServerStorage.SH_TestReceipt:Invoke(player, productId) = run a fake purchase through the
+-- real receipt code (proves each product gives what it says). Never created in live servers.
+if game:GetService("RunService"):IsStudio() then
+	local hook = Instance.new("BindableFunction")
+	hook.Name = "SH_TestReceipt"
+	hook.OnInvoke = function(plr, productId)
+		return processReceipt({
+			PlayerId = plr.UserId,
+			ProductId = productId,
+			PurchaseId = "studio-test-" .. game:GetService("HttpService"):GenerateGUID(false),
+			CurrencySpent = 0,
+			PlaceIdWherePurchased = game.PlaceId,
+		})
+	end
+	hook.Parent = game:GetService("ServerStorage")
 end
 
 -- =====================================================================
@@ -3149,6 +3166,22 @@ if game:GetService("RunService"):IsStudio() then
 				end
 			end
 			return false
+		elseif cmd == "perks" then -- ("perks", playerName): what each game pass changes, read from the real code
+			local plr = Players:FindFirstChild(args[1])
+			if not plr or not Data[plr] then
+				return nil
+			end
+			local owned = {}
+			for key in pairs(Config.GamePasses) do
+				owned[key] = hasPass(plr, key)
+			end
+			return {
+				Owned = owned,
+				CashMult = coinMult(plr),
+				RunMult = runMult(plr),
+				Carry = CarryApi.capacity(plr),
+				HatchSecs = PenEggsApi.growTime(plr, Config.EggOrder[1], "Small"),
+			}
 		elseif cmd == "data" then -- ("data", playerName, field): read one save field
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]

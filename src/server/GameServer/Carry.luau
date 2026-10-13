@@ -33,6 +33,8 @@ return function(Ctx)
 		return Ctx.hasPass(plr, "Carry2") and 2 or 1
 	end
 
+	API.capacity = capacity -- (Studio perk test reads it)
+
 	-- the "!" over a nest while its egg is being carried
 	local function setAlert(nest, on)
 		on = false -- (no "!" over nests any more: the only "!" is on the guardian's head)

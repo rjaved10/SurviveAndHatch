@@ -39,6 +39,8 @@ return function(Ctx)
 		return math.floor(base * size.Hatch * (Ctx.hasPass(plr, "FastHatch") and 0.5 or 1) + 0.5)
 	end
 
+	API.growTime = growTime -- (Studio perk test reads it)
+
 	-- free floor spots in a pen (grid), not too close to other eggs or the gate
 	local function spots(pen)
 		local list = {}

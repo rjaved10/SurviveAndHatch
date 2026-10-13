@@ -358,6 +358,24 @@ do
 	}, LABEL_FONT, 2.5)
 	ShopArt.new("robux", { Size = UDim2.fromOffset(17, 17), LayoutOrder = 2, ZIndex = 5, Parent = row })
 	local nextBoost = Config.SpeedBoosts[1]
+	-- the real Robux price from Roblox (managed pricing can change it); Config's price until it loads
+	local livePrice = {}
+	local function priceOf(b)
+		local id = Config.Products[b.Key] or 0
+		if id ~= 0 and livePrice[id] == nil then
+			livePrice[id] = false
+			task.spawn(function()
+				local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Product)
+				if ok and info and info.PriceInRobux then
+					livePrice[id] = info.PriceInRobux
+					if nextBoost == b then
+						price.Text = "ONLY " .. F(info.PriceInRobux)
+					end
+				end
+			end)
+		end
+		return livePrice[id] or b.Price
+	end
 	local function upd()
 		local tier = tonumber(player:GetAttribute("SpeedTier")) or 0
 		if tier < 1 and (player:GetAttribute("SpeedMult") or 1) >= 2 then
@@ -366,7 +384,7 @@ do
 		nextBoost = Config.SpeedBoosts[tier + 1]
 		if nextBoost then
 			title.Text = "x" .. nextBoost.Mult .. " Speed"
-			price.Text = "ONLY " .. F(nextBoost.Price)
+			price.Text = "ONLY " .. F(priceOf(nextBoost))
 		end
 	end
 	player:GetAttributeChangedSignal("SpeedTier"):Connect(upd)

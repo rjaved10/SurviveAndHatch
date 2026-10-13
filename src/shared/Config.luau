@@ -25,27 +25,27 @@ Config.GamePasses = {
 -- DEVELOPER PRODUCTS (can be bought again and again)
 Config.Products = {
 	-- cash packs (Shop > Money)
-	Cash1 = 0,
-	Cash2 = 0,
-	Cash3 = 0,
-	Cash4 = 0,
-	Cash5 = 0,
-	Cash6 = 0,
+	Cash1 = 3718274519,
+	Cash2 = 3718274555,
+	Cash3 = 3718274589,
+	Cash4 = 3718274631,
+	Cash5 = 3718274660,
+	Cash6 = 3718274731,
 	-- speed packs (Shop > Speed)
-	SpeedPack1 = 0,
-	SpeedPack2 = 0,
-	SpeedPack3 = 0,
-	SpeedPack4 = 0,
-	SpeedPack5 = 0,
-	SpeedPack6 = 0,
+	SpeedPack1 = 3718274785,
+	SpeedPack2 = 3718274809,
+	SpeedPack3 = 3718274856,
+	SpeedPack4 = 3718274927,
+	SpeedPack5 = 3718275063,
+	SpeedPack6 = 3718275156,
 	-- speed boosts (HUD pill: x2, then x4, x8 ...)
-	SpeedX2 = 0,
-	SpeedX4 = 0,
-	SpeedX8 = 0,
-	SpeedX16 = 0,
-	SpeedX32 = 0,
-	SpeedX64 = 0,
-	SpeedX128 = 0,
+	SpeedX2 = 3718275482,
+	SpeedX4 = 3718275579,
+	SpeedX8 = 3718275620,
+	SpeedX16 = 3718275683,
+	SpeedX32 = 3718275775,
+	SpeedX64 = 3718275908,
+	SpeedX128 = 3718275948,
 	-- (the weekly Featured egg bundles + gifts have their ids in Config.Featured.Bundles)
 }
 
@@ -2817,10 +2817,10 @@ Config.Featured = {
 	Title = "⚡ THUNDERSTORM EGG",
 	Ends = 1791849600,
 	Bundles = { -- Price is only shown on the button; the real price is the product's
-		{ Eggs = 1, Price = 99, Product = 0, GiftProduct = 0 },
-		{ Eggs = 3, Price = 249, Product = 0, GiftProduct = 0 },
-		{ Eggs = 10, Price = 799, Product = 0, GiftProduct = 0 },
-		{ Eggs = 50, Price = 3499, Was = 4950, Product = 0, GiftProduct = 0 },
+		{ Eggs = 1, Price = 99, Product = 3718276077, GiftProduct = 3718276123 },
+		{ Eggs = 3, Price = 249, Product = 3718276166, GiftProduct = 3718276219 },
+		{ Eggs = 10, Price = 799, Product = 3718276288, GiftProduct = 3718276378 },
+		{ Eggs = 50, Price = 3499, Was = 4950, Product = 3718276445, GiftProduct = 3718276485 },
 	},
 }
 

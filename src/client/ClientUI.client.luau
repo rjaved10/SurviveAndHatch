@@ -5276,6 +5276,12 @@ end)();
 				end
 			end,
 		})
+		task.spawn(function() -- the real Robux price from Roblox (managed pricing can change it)
+			local p = WIN.price(b.Product, false)
+			if p then
+				buy.SetPrice(p)
+			end
+		end)
 		if big then
 			-- red that runs into a rainbow (reference)
 			local old = buy.Face:FindFirstChildOfClass("UIGradient")

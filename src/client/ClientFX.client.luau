@@ -1027,6 +1027,75 @@ do
 	end)
 end
 
+-- LOW GRAPHICS (Settings > ⚡ Low Graphics, or the box under the menu): for weak phones / laptops.
+-- Shadows + post effects + clouds off, every particle effect at a quarter (new ones too), no light shadows.
+-- Turning it off puts everything back exactly as it was.
+do
+	local Lighting = game:GetService("Lighting")
+	local saved = {} -- [instance] = { prop = original value }
+	local function set(inst, prop, value)
+		saved[inst] = saved[inst] or {}
+		if saved[inst][prop] == nil then
+			saved[inst][prop] = inst[prop]
+		end
+		inst[prop] = value
+	end
+	local function lowOne(d)
+		if d:IsA("ParticleEmitter") then
+			set(d, "Rate", (saved[d] and saved[d].Rate or d.Rate) * 0.25)
+		elseif d:IsA("Light") then
+			set(d, "Shadows", false)
+		end
+	end
+	local addConn
+	local function apply(on)
+		if on then
+			set(Lighting, "GlobalShadows", false)
+			for _, e in ipairs(Lighting:GetChildren()) do
+				if e:IsA("PostEffect") then
+					set(e, "Enabled", false)
+				end
+			end
+			local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds")
+			if clouds then
+				set(clouds, "Enabled", false)
+			end
+			for _, d in ipairs(workspace:GetDescendants()) do
+				lowOne(d)
+			end
+			addConn = addConn
+				or workspace.DescendantAdded:Connect(function(d)
+					task.defer(lowOne, d) -- (after its own script has set it up)
+				end)
+		else
+			if addConn then
+				addConn:Disconnect()
+				addConn = nil
+			end
+			for inst, props in pairs(saved) do
+				if inst.Parent then
+					for prop, v in pairs(props) do
+						pcall(function()
+							inst[prop] = v
+						end)
+					end
+				end
+			end
+			saved = {}
+		end
+	end
+	local was = false
+	local function check()
+		local on = player:GetAttribute("LowGraphics") == true
+		if on ~= was then
+			was = on
+			apply(on)
+		end
+	end
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(check)
+	check()
+end
+
 -- TAP YOUR EGG (GameServer > PenEggs): the egg wiggles and "-2s" pops out, so you can see each tap worked
 FxEvent.OnClientEvent:Connect(function(kind, model, cut)
 	if kind ~= "EggTapFx" or typeof(model) ~= "Instance" or not model.Parent then

@@ -120,7 +120,7 @@ return function(Ctx)
 				return label(f, "", UDim2.fromScale(0.9, 0.8), UDim2.fromScale(0.05, 0.1), Color3.new(1, 1, 1))
 			end
 			m.CashL = pill(0.28, Color3.fromRGB(60, 200, 80), "E")
-			local function prompt(text, key, offset, withRobux)
+			local function prompt(text, key, offset)
 				local pp = Instance.new("ProximityPrompt")
 				pp.ActionText = text
 				pp.KeyboardKeyCode = key
@@ -133,11 +133,11 @@ return function(Ctx)
 				cd.MaxActivationDistance = 40
 				cd.Parent = sign
 				cd.MouseClick:Connect(function(plr)
-					API.upgrade(plr, pen, withRobux)
+					API.upgrade(plr, pen)
 				end)
 				return pp
 			end
-			m.CashPrompt = prompt("Upgrade ($)", Enum.KeyCode.E, Vector2.new(0, 0), false)
+			m.CashPrompt = prompt("Upgrade ($)", Enum.KeyCode.E, Vector2.new(0, 0))
 			-- LOCKED / EMPTY: remember how every piece looks so the treadmill can vanish and come back
 			m.Looks = {}
 			local pieces = tm:GetDescendants()
@@ -489,25 +489,6 @@ return function(Ctx)
 		front.Parent = m.Sign
 	end
 
-	local MarketplaceService = game:GetService("MarketplaceService")
-	local priceCache = {}
-	-- the real Robux price once the product exists, otherwise the planned price from Config
-	function API.robuxPrice(key)
-		local id = Config.Products[key] or 0
-		if id ~= 0 then
-			if priceCache[id] == nil then
-				local ok, info = pcall(function()
-					return MarketplaceService:GetProductInfo(id, Enum.InfoType.Product)
-				end)
-				priceCache[id] = ok and info and info.PriceInRobux or false
-			end
-			if priceCache[id] then
-				return priceCache[id]
-			end
-		end
-		return Config.Prices and Config.Prices[key]
-	end
-
 	local function levelUp(plr, pen)
 		local d = Data[plr]
 		d.TreadLevel = level(d) + 1
@@ -525,7 +506,7 @@ return function(Ctx)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")
 	end
 
-	function API.upgrade(plr, pen, withRobux)
+	function API.upgrade(plr, pen)
 		if pen.Owner ~= plr then
 			notify(plr, "That's not your treadmill!", "warn")
 			return
@@ -538,15 +519,6 @@ return function(Ctx)
 		local nx = Config.TreadLevels[lv + 1]
 		if not nx then
 			return
-		end
-		if withRobux then
-			local id = Config.Products[Config.TreadProductFor(lv + 1)] or 0
-			if id == 0 then
-				notify(plr, "Robux upgrades are coming soon!", "info")
-				return
-			end
-			MarketplaceService:PromptProductPurchase(plr, id)
-			return -- the level is given when the purchase goes through (grantUpgrade)
 		end
 		if d.Coins < nx.Cost then
 			notify(plr, "You need $" .. Format(nx.Cost) .. "!", "warn")
@@ -579,29 +551,16 @@ return function(Ctx)
 	UpgradeEvent.OnServerEvent:Connect(function(plr)
 		local pen = PenOf[plr]
 		if pen and API.isOpen(pen) then -- (same rule as the sign: unlock the treadmill first)
-			API.upgrade(plr, pen, false)
+			API.upgrade(plr, pen)
 		end
 	end)
 
-	-- a bought Robux upgrade: one free level on your own treadmill
 	-- after a speed boost: redraw your treadmill's "+N/step" sign
 	function API.refreshFor(plr)
 		local pen = PenOf[plr]
 		if pen then
 			API.refresh(pen)
 		end
-	end
-
-	function API.grantUpgrade(plr)
-		local d = Data[plr]
-		local pen = PenOf[plr]
-		if not d or not pen then
-			return
-		end
-		if not Config.TreadLevels[level(d) + 1] then
-			return
-		end
-		levelUp(plr, pen)
 	end
 
 	-- a step: the client tells us, we check you're really on YOUR belt

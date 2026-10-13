@@ -8,36 +8,38 @@ local Config = {}
 Config.GameName = "Survive & Hatch!"
 
 -- ---------------------------------------------------------------
--- Robux (create these at create.roblox.com > your game > Monetization)
+-- ROBUX STORE
+-- Create each one at create.roblox.com > your game > Monetization, paste its id here.
+-- Set the SAME Robux price there as below (once an id is in, the shop shows Roblox's real price).
+-- Store icons: UI/icon/MONETIZATION
 -- ---------------------------------------------------------------
+
+-- GAME PASSES (bought once, kept forever)
 Config.GamePasses = {
-	VIP = 2005785063, -- 2x Coins, +2 speed, gold VIP tag
-	ExtraPets = 2006985093, -- equip 2 more pets
-	LuckyEggs = 2006277058, -- much better odds for rare pets
-	ExtraStorage = 0, -- +100 pet storage (create the pass and paste its id here)
-	AutoCollect = 0, -- pen cash goes straight to you (create the pass and paste its id here)
-	-- v17 passes (create them and paste the ids here)
-	Speed2x = 0, -- 2x speed from the treadmill
-	Carry2 = 0, -- carry 2 eggs at once
-	FastHatch = 0, -- eggs grow 2x faster in your pen
-	EggLuck = 0, -- more Medium/Giant eggs and better pets
+	VIP = 0,
+	AutoCollect = 0,
+	Carry2 = 0,
+	FastHatch = 0,
+	EggLuck = 0,
 }
+
+-- DEVELOPER PRODUCTS (can be bought again and again)
 Config.Products = {
-	-- cash packs (create a developer product for each and paste its id)
-	Coins1 = 0, -- $10K
-	CoinsSmall = 0, -- $50K
-	CoinsMedium = 0, -- $150K
-	Coins4 = 0, -- $500K
-	CoinsLarge = 0, -- $1M
-	Coins6 = 0, -- $5M
-	-- instant treadmill upgrade with Robux (one product per price tier)
-	TreadUp1 = 0, -- upgrade to level 2-4
-	TreadUp2 = 0, -- upgrade to level 5-7
-	TreadUp3 = 0, -- upgrade to level 8-10
-	Revive = 3716392074, -- come back to life during a round
-	CrystalEgg = 0, -- a Crystal Egg (0.5% Crystal Dragon) for Robux - create the product and paste its id
-	-- speed packs (Shop > Speed tiles): create a developer product for each and paste its id
-	-- speed boosts (HUD "x2 Speed ONLY 3"): x2, then x4, x8 ... one developer product per step
+	-- cash packs (Shop > Money)
+	Cash1 = 0,
+	Cash2 = 0,
+	Cash3 = 0,
+	Cash4 = 0,
+	Cash5 = 0,
+	Cash6 = 0,
+	-- speed packs (Shop > Speed)
+	SpeedPack1 = 0,
+	SpeedPack2 = 0,
+	SpeedPack3 = 0,
+	SpeedPack4 = 0,
+	SpeedPack5 = 0,
+	SpeedPack6 = 0,
+	-- speed boosts (HUD pill: x2, then x4, x8 ...)
 	SpeedX2 = 0,
 	SpeedX4 = 0,
 	SpeedX8 = 0,
@@ -45,22 +47,17 @@ Config.Products = {
 	SpeedX32 = 0,
 	SpeedX64 = 0,
 	SpeedX128 = 0,
-	SpeedPack1 = 0,
-	SpeedPack2 = 0,
-	SpeedPack3 = 0,
-	SpeedPack4 = 0,
-	SpeedPack5 = 0,
-	SpeedPack6 = 0,
+	-- (the weekly Featured egg bundles + gifts have their ids in Config.Featured.Bundles)
 }
 
--- (taken off the shop: +2 Pen Slots, +100 Storage, Lucky Eggs. Anyone who already owns one
--- keeps its perk - the server still checks hasPass for them.)
+-- what each pass does + its price (Shop > Passes)
 Config.PassInfo = {
 	{
 		Key = "VIP",
 		Icon = "💎",
 		Title = "VIP",
 		Desc = "2x Cash forever, +2 speed and a VIP tag",
+		Price = 399,
 		Color = Color3.fromRGB(80, 200, 255),
 	},
 	{
@@ -68,20 +65,15 @@ Config.PassInfo = {
 		Icon = "🧲",
 		Title = "Auto Collect",
 		Desc = "Pen cash goes straight to you",
+		Price = 149,
 		Color = Color3.fromRGB(90, 220, 120),
-	},
-	{
-		Key = "Speed2x",
-		Icon = "👟",
-		Title = "2x Speed Training",
-		Desc = "Every treadmill step gives double speed",
-		Color = Color3.fromRGB(80, 170, 255),
 	},
 	{
 		Key = "Carry2",
 		Icon = "🥚",
 		Title = "Carry 2 Eggs",
 		Desc = "Hold two eggs at once",
+		Price = 149,
 		Color = Color3.fromRGB(255, 200, 60),
 	},
 	{
@@ -89,6 +81,7 @@ Config.PassInfo = {
 		Icon = "⏩",
 		Title = "Faster Hatching",
 		Desc = "Eggs in your pen grow 2x faster",
+		Price = 249,
 		Color = Color3.fromRGB(255, 120, 200),
 	},
 	{
@@ -96,45 +89,20 @@ Config.PassInfo = {
 		Icon = "🌟",
 		Title = "Egg Luck",
 		Desc = "Luckier hatches",
+		Price = 299,
 		Color = Color3.fromRGB(170, 120, 255),
 	},
 }
--- Robux prices shown in the shop (set the SAME prices on the Creator Dashboard).
--- Once a pass/product id is filled in, the real price from Roblox is shown instead.
-Config.Prices = {
-	-- gamepasses
-	Speed2x = 3, -- the HUD says "x2 Speed ONLY 3": set the pass to 3 Robux on the Creator Dashboard
-	Carry2 = 149,
-	FastHatch = 249,
-	EggLuck = 299,
-	VIP = 399,
-	ExtraPets = 249,
-	AutoCollect = 149,
-	-- cash packs (bigger packs = more cash per Robux)
-	Coins1 = 25,
-	CoinsSmall = 99,
-	CoinsMedium = 249,
-	Coins4 = 599,
-	CoinsLarge = 999,
-	Coins6 = 3999,
-	-- instant treadmill upgrade
-	TreadUp1 = 29,
-	TreadUp2 = 79,
-	TreadUp3 = 149,
-}
--- which treadmill product upgrades you TO this level
-function Config.TreadProductFor(level)
-	return level <= 5 and "TreadUp1" or level <= 10 and "TreadUp2" or "TreadUp3"
-end
+
+-- CASH PACKS grow with you: Base cash at the least, or Minutes of your pets' cash
+-- (Config.CashPackAmount) - so a pack is always worth buying, early or late
 Config.ProductInfo = {
-	-- cash per Robux pack GROWS WITH YOU: Base at the least, or Minutes of your pets' cash
-	-- (Config.CashPackAmount) - so a pack is always worth buying, early or late
-	{ Key = "Coins1", Icon = "💵", Title = "Pocket Cash", Base = 10000, Minutes = 10 },
-	{ Key = "CoinsSmall", Icon = "💵", Title = "Small Cash", Base = 50000, Minutes = 45 },
-	{ Key = "CoinsMedium", Icon = "💵", Title = "Big Cash", Base = 150000, Minutes = 120 },
-	{ Key = "Coins4", Icon = "💵", Title = "Mega Cash", Base = 500000, Minutes = 300 },
-	{ Key = "CoinsLarge", Icon = "💵", Title = "Huge Cash", Base = 1000000, Minutes = 600 },
-	{ Key = "Coins6", Icon = "💵", Title = "Insane Cash", Base = 5000000, Minutes = 2400 },
+	{ Key = "Cash1", Icon = "💵", Title = "Pocket Cash", Base = 10000, Minutes = 10, Price = 25 },
+	{ Key = "Cash2", Icon = "💵", Title = "Small Cash", Base = 50000, Minutes = 45, Price = 99 },
+	{ Key = "Cash3", Icon = "💵", Title = "Big Cash", Base = 150000, Minutes = 120, Price = 249 },
+	{ Key = "Cash4", Icon = "💵", Title = "Mega Cash", Base = 500000, Minutes = 300, Price = 599 },
+	{ Key = "Cash5", Icon = "💵", Title = "Huge Cash", Base = 1000000, Minutes = 600, Price = 999 },
+	{ Key = "Cash6", Icon = "💵", Title = "Insane Cash", Base = 5000000, Minutes = 2400, Price = 3999 },
 }
 -- tidy amounts: 2 significant digits, rounded up
 local function tidy(n)
@@ -1611,9 +1579,7 @@ Config.Eggs = {
 		},
 	},
 }
-Config.LuckyBoost = { Rare = 1.5, Legendary = 3, Mythic = 4 }
 Config.MaxEquipped = 3
-Config.ExtraEquip = 2
 Config.MaxPets = 60
 Config.MaxSpeedPerk = 6
 Config.MaxResist = 45 -- resistances add up, but never past this %

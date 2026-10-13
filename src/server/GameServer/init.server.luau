@@ -269,14 +269,11 @@ local function hasPass(plr, key)
 	return d ~= nil and type(d.AdminPasses) == "table" and d.AdminPasses[key] == true
 end
 
--- treadmill speed multiplier from the HUD speed boosts (x2, x4, x8 ...); the old 2x pass counts as x2
+-- treadmill speed multiplier from the HUD speed boosts (x2, x4, x8 ...)
 local function speedMult(plr)
 	local d = Data[plr]
 	local tier = d and math.clamp(math.floor(tonumber(d.SpeedTier) or 0), 0, #Config.SpeedBoosts) or 0
 	local mult = tier > 0 and Config.SpeedBoosts[tier].Mult or 1
-	if mult < 2 and hasPass(plr, "Speed2x") then
-		mult = 2
-	end
 	return mult * Config.RebirthSpeedMult(d and d.Rebirths) -- (every rebirth: faster treadmill)
 end
 
@@ -285,7 +282,7 @@ local function potionOn(d, key)
 end
 
 local function maxPets(plr)
-	return Config.MaxPets + (hasPass(plr, "ExtraStorage") and 100 or 0)
+	return Config.MaxPets
 end
 
 local function findPet(d, id)
@@ -297,13 +294,11 @@ local function findPet(d, id)
 	return nil, nil
 end
 
--- active pets = the pen level's slots + the ExtraPets pass + slots you bought (+1 EQUIP)
+-- active pets = the pen level's slots + slots you bought (+1 EQUIP)
 local function maxEquip(plr)
 	local d = Data[plr]
 	local lv = math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
-	return Config.PenLevels[lv].Slots
-		+ (hasPass(plr, "ExtraPets") and Config.ExtraEquip or 0)
-		+ (d and d.ExtraSlots or 0)
+	return Config.PenLevels[lv].Slots + (d and d.ExtraSlots or 0)
 end
 -- drop equipped ids that no longer exist / are over the limit
 local function cleanEquipped(plr)
@@ -1009,15 +1004,11 @@ local function rollMutation(plr, sizeKey)
 end
 
 local function rollPet(plr, egg, sizeKey)
-	local lucky = hasPass(plr, "LuckyEggs")
 	local size = Config.EggSizes[sizeKey or "Small"]
 	local extraLuck = (1 + luckPct(plr) / 100 + (hasPass(plr, "EggLuck") and 0.25 or 0)) * (size and size.Luck or 1)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
 		local w = p.Chance
-		if lucky and Config.LuckyBoost[p.Rarity] then
-			w *= Config.LuckyBoost[p.Rarity]
-		end
 		if Config.RarityOrder[p.Rarity] >= 3 then
 			w *= extraLuck
 		end
@@ -2916,14 +2907,7 @@ MarketplaceService.ProcessReceipt = function(info)
 	if not key then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if key == "Revive" then
-		d.ReviveTokens += 1
-		notify(plr, "Thanks! 💖", "good")
-	elseif string.sub(key, 1, 7) == "TreadUp" then
-		if TreadApi and TreadApi.grantUpgrade then
-			TreadApi.grantUpgrade(plr)
-		end
-	elseif string.sub(key, 1, 6) == "SpeedX" then
+	if string.sub(key, 1, 6) == "SpeedX" then
 		-- a speed boost: you keep the best one you've bought (x2 -> x4 -> x8 ...)
 		for i, b in ipairs(Config.SpeedBoosts) do
 			if b.Key == key then
@@ -2944,9 +2928,6 @@ MarketplaceService.ProcessReceipt = function(info)
 		plr:SetAttribute("Speed", effSpeed(plr))
 		applyStats(plr)
 		notify(plr, "👟 +" .. Format(amount) .. " Speed! Thank you! 💖", "legendary")
-	elseif key == "CrystalEgg" then
-		giveEgg(plr, "Crystal")
-		notify(plr, "💎 Crystal Egg added! Place it in your pen to hatch it. Thank you! 💖", "legendary")
 	else
 		local amount = ProductBase[key] and Config.CashPackAmount(key, potionIncomeOf(plr)) or 0 -- (grows with you)
 		d.Coins += amount

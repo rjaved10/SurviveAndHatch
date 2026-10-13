@@ -5743,7 +5743,7 @@ end)();
 				Tint = Color3.fromRGB(150, 80, 230),
 				Title = c[1],
 				Desc = c[2],
-				Price = Config.Prices[info.Key],
+				Price = info.Price,
 				LayoutOrder = nPass,
 				Parent = pGrid,
 				OnBuy = function()
@@ -5769,7 +5769,7 @@ end)();
 			Icon = V5["cash_" .. math.min(i, 6)],
 			Tint = UIKit.TILE_GREEN,
 			Title = "$" .. F(info.Base),
-			Price = Config.Prices[info.Key],
+			Price = info.Price,
 			LayoutOrder = i,
 			Parent = mGrid,
 			OnBuy = function()

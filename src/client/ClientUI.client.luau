@@ -6934,7 +6934,9 @@ end
 		if pk then
 			local pt = Config.Potions[pk]
 			local nm = pt and pt.Name or pk
-			return full and ((pt and pt.Icon or "🧪") .. " " .. nm) or (string.gsub(nm, " Potion$", ""))
+			return full and ((pt and pt.Icon or "🧪") .. " " .. nm)
+				or (pt and pt.Short)
+				or (string.gsub(nm, " Potion$", ""))
 		end
 		local egg, size = splitEggKey(k)
 		local def = Config.Eggs[egg] or EggVisual.Extra[egg]

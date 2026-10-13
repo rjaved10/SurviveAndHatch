@@ -162,6 +162,95 @@ local function stormDress(m, shell, ext)
 	sparkles(shell, Color3.fromRGB(255, 235, 110), 10, math.clamp(h * 0.14, 0.3, 1))
 end
 
+-- BIOME EGGS (Golden / Rainbow / Void version of a stage's egg): the SHELL itself changes, so each one
+-- looks nothing like the normal egg - gold foil / a shell that cycles every colour / a pitch-black void egg
+local function biomeDress(m, shell, ext, mutKey)
+	local h = ext.Y
+	local base = m:GetPivot().Position
+	local R = ext.X * 0.62
+	local function repaint(color, material)
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency < 0.5 then
+				if p:IsA("MeshPart") then
+					p.TextureID = "" -- (the stage egg's painted texture would hide the new colour)
+				end
+				p.Color = color
+				p.Material = material
+			end
+		end
+	end
+	local function deco(name, size, cf, color, mat, tr, shape)
+		local q = Instance.new("Part")
+		q.Name = name
+		if shape then
+			q.Shape = shape
+		end
+		q.Size, q.CFrame, q.Color = size, cf, color
+		q.Material = mat or Enum.Material.Neon
+		q.Transparency = tr or 0
+		q.Anchored = shell.Anchored
+		q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = false, false, false, false
+		q.Parent = m
+		return q
+	end
+	local l = Instance.new("PointLight")
+	l.Range, l.Shadows = math.clamp(h * 3.5, 8, 22), false
+	l.Parent = shell
+	if mutKey == "Golden" then
+		repaint(Color3.fromRGB(255, 185, 30), Enum.Material.Metal) -- (polished gold: Foil + a bright light blew out)
+		l.Color, l.Brightness, l.Range = Color3.fromRGB(255, 200, 80), 0.8, math.clamp(h * 2, 6, 12)
+		local g = sparkles(shell, Color3.fromRGB(255, 225, 100), 14, math.clamp(h * 0.18, 0.35, 1.3))
+		g.Acceleration = Vector3.new(0, -2, 0)
+		g.Lifetime = NumberRange.new(1.2, 2)
+	elseif mutKey == "Rainbow" then
+		repaint(Color3.fromRGB(255, 120, 220), Enum.Material.SmoothPlastic)
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				CollectionService:AddTag(p, "RainbowCycle") -- (ClientFX spins the hue)
+			end
+		end
+		auraShell(m, Color3.fromRGB(255, 255, 255), "RainbowAura")
+		for _, p in ipairs(m:GetDescendants()) do
+			if p.Name == "RainbowAura" then
+				p:SetAttribute("HueOffset", 0.5) -- (the shimmer is the opposite colour to the shell)
+				CollectionService:AddTag(p, "RainbowCycle")
+			end
+		end
+		l.Color, l.Brightness = Color3.fromRGB(255, 255, 255), 2
+		sparkles(shell, Color3.new(1, 1, 1), 18, math.clamp(h * 0.16, 0.35, 1.2), true)
+	elseif mutKey == "Void" then
+		repaint(Color3.fromRGB(16, 6, 30), Enum.Material.SmoothPlastic)
+		auraShell(m, Color3.fromRGB(150, 70, 255), "VoidAura")
+		l.Color, l.Brightness = Color3.fromRGB(150, 70, 255), 2.5
+		local field = deco(
+			"VoidField",
+			Vector3.new(R * 2.8, R * 2.8, R * 2.8),
+			CFrame.new(base + Vector3.new(0, h * 0.5, 0)),
+			Color3.fromRGB(150, 70, 255),
+			Enum.Material.SmoothPlastic,
+			1,
+			Enum.PartType.Ball
+		)
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "VoidPull"
+		e.Texture = SPARK
+		e.Color = ColorSequence.new(Color3.fromRGB(200, 120, 255), Color3.fromRGB(60, 10, 120))
+		e.LightEmission = 0.8
+		e.Shape = Enum.ParticleEmitterShape.Sphere
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+		e.Speed = NumberRange.new(R * 2, R * 2.6)
+		e.Lifetime = NumberRange.new(0.5, 0.6)
+		e.Rate = 26
+		e.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(0.7, math.clamp(h * 0.12, 0.3, 1)),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		e.Parent = field
+	end
+end
+
 -- mutKey: the Secret egg's mutation (Golden / Rainbow / Void) - colours its aura
 function EggVisual.Dress(m, eggKey, mutKey)
 	local shell = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
@@ -172,6 +261,10 @@ function EggVisual.Dress(m, eggKey, mutKey)
 	local h = ext.Y
 	if m:GetAttribute("Size") == "Storm" and eggKey ~= "Secret" then
 		stormDress(m, shell, ext)
+		return
+	end
+	if eggKey ~= "Secret" and mutKey and Config.Mutations[mutKey] then
+		biomeDress(m, shell, ext, mutKey)
 		return
 	end
 	if eggKey == "Secret" then
@@ -198,20 +291,7 @@ function EggVisual.Dress(m, eggKey, mutKey)
 		l.Color, l.Range, l.Brightness, l.Shadows = col, math.clamp(h * 4, 10, 28), 2.5, false
 		l.Parent = shell
 		if mutKey == "Rainbow" then
-			-- RAINBOW: the shell + a six-colour ring cycle through every colour (ClientFX spins the hue)
-			local hues = { 0, 0.08, 0.16, 0.33, 0.58, 0.78 }
-			for k = 0, 5 do
-				local a = k / 6 * math.pi * 2
-				local seg = deco(
-					"SecretRing",
-					Vector3.new(R * 1.05, 0.14, R * 0.32),
-					CFrame.new(base + Vector3.new(math.cos(a) * R, 0.1, math.sin(a) * R))
-						* CFrame.Angles(0, -a + math.pi / 2, 0),
-					Color3.fromHSV(hues[k + 1], 0.85, 1)
-				)
-				seg:SetAttribute("HueOffset", hues[k + 1])
-				CollectionService:AddTag(seg, "RainbowCycle")
-			end
+			-- RAINBOW: the aura cycles through every colour (ClientFX spins the hue)
 			for _, a in ipairs(m:GetDescendants()) do
 				if a.Name == "SecretAura" then
 					CollectionService:AddTag(a, "RainbowCycle")
@@ -219,25 +299,7 @@ function EggVisual.Dress(m, eggKey, mutKey)
 			end
 			sparkles(shell, col, 18, math.clamp(h * 0.18, 0.4, 1.4), true)
 		elseif mutKey == "Void" then
-			-- VOID: a dark swirl underneath and purple specks sucked INTO the egg, like a black hole
-			deco(
-				"VoidDisc",
-				Vector3.new(0.12, R * 2.6, R * 2.6),
-				CFrame.new(base + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-				Color3.fromRGB(20, 8, 36),
-				Enum.Material.Glass,
-				0.15,
-				Enum.PartType.Cylinder
-			)
-			deco(
-				"SecretRing",
-				Vector3.new(0.14, R * 2.75, R * 2.75),
-				CFrame.new(base + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-				col,
-				Enum.Material.Neon,
-				0.25,
-				Enum.PartType.Cylinder
-			)
+			-- VOID: purple specks sucked INTO the egg, like a black hole
 			local field = deco(
 				"VoidField",
 				Vector3.new(R * 3.2, R * 3.2, R * 3.2),
@@ -266,29 +328,7 @@ function EggVisual.Dress(m, eggKey, mutKey)
 			e.Parent = field
 			sparkles(shell, col, 6, math.clamp(h * 0.14, 0.3, 1.1))
 		else
-			-- GOLDEN: a sunburst of light rays on the ground round it, gold glitter drifting down
-			deco(
-				"SecretRing",
-				Vector3.new(0.14, R * 2.2, R * 2.2),
-				CFrame.new(base + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-				col,
-				Enum.Material.Neon,
-				0.2,
-				Enum.PartType.Cylinder
-			)
-			for k = 0, 11 do
-				local a = k / 12 * math.pi * 2
-				local L = (k % 2 == 0) and R * 1.6 or R * 1.0
-				deco(
-					"GoldRay",
-					Vector3.new(L, 0.08, R * 0.16),
-					CFrame.new(base + Vector3.new(math.cos(a) * (R + L / 2), 0.05, math.sin(a) * (R + L / 2)))
-						* CFrame.Angles(0, -a, 0),
-					Color3.fromRGB(255, 220, 90),
-					Enum.Material.Neon,
-					0.35
-				)
-			end
+			-- GOLDEN: gold glitter drifting down
 			local g = sparkles(shell, Color3.fromRGB(255, 215, 80), 16, math.clamp(h * 0.2, 0.4, 1.5))
 			g.Acceleration = Vector3.new(0, -2, 0)
 			g.Lifetime = NumberRange.new(1.2, 2)

@@ -569,10 +569,13 @@ RunService.Heartbeat:Connect(function()
 	-- the big messages at the top share one stack, so they never cover each other:
 	-- "ALL EGGS RESET!" banner -> the announcement line -> toasts
 	local top = gui.AbsolutePosition.Y
+	-- (Absolute sizes are screen pixels, but the offsets here are before the UIScale: convert back,
+	-- or on any screen smaller than 1280x760 the toasts slide up into the line above them)
+	local px = math.max(uiScale.Scale, 0.01)
 	local below = 0 -- (offset just under whatever is showing above)
 	local banner = gui:FindFirstChild("ResetBanner")
 	if banner and banner.Visible then
-		below = banner.AbsolutePosition.Y - top + banner.AbsoluteSize.Y + 8
+		below = (banner.AbsolutePosition.Y - top + banner.AbsoluteSize.Y) / px + 8
 	end
 	-- the HUD's raid bar (boss HP, GO!, your HP) sits at the top during a raid: stack under it
 	local hud = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("HUD4")
@@ -584,7 +587,7 @@ RunService.Heartbeat:Connect(function()
 				bottom = math.max(bottom, c.AbsolutePosition.Y + c.AbsoluteSize.Y)
 			end
 		end
-		below = math.max(below, (bottom - top) / math.max(uiScale.Scale, 0.01) + 10)
+		below = math.max(below, (bottom - top) / px + 10)
 	end
 	local ann = gui:FindFirstChild("Announcement")
 	if ann then
@@ -593,7 +596,7 @@ RunService.Heartbeat:Connect(function()
 			ann.Position = UDim2.new(0.5, 0, 0, want)
 		end
 		if ann.Visible then
-			below = math.max(below, want + ann.AbsoluteSize.Y + 10)
+			below = math.max(below, want + ann.AbsoluteSize.Y / px + 10)
 		end
 	end
 	local y = math.max(TOAST_TOP, below)

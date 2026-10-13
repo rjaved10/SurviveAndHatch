@@ -122,6 +122,15 @@ return function(Ctx)
 		if plr:GetAttribute("SummonFrozen") or os.clock() - (plr:GetAttribute("FreedAt") or -99) < 1.2 then
 			return -- frozen watching a guardian summon (or just let go): you couldn't dodge, so nothing hits you
 		end
+		-- a stage's disaster (and a raid boss's attacks) only hits people IN that stage: rolling / flying
+		-- across the border into the next zone, it can't hurt anyone there
+		local r = rootOf(plr)
+		if stage and stage.Z0 and stage.Z1 and r then
+			local z = r.Position.Z
+			if z > stage.Z0 + 4 or z < stage.Z1 - 4 then
+				return
+			end
+		end
 		if not lastHit[plr] or os.clock() - lastHit[plr] > 0.6 then
 			lastHit[plr] = os.clock()
 			if Ctx.onAnyHit then

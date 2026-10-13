@@ -1048,7 +1048,7 @@ do
 						pad and ("🏏 Press " .. (ps and "Triangle" or "Y") .. " for your weapon and hit it!")
 						or "🏏 Take out your BAT and hit it!"
 					)
-				goHolder.Visible = not close
+				goHolder.Visible = not close and not workspace:GetAttribute("Resetting") -- (paused at night)
 			else
 				atkHolder.Visible = false
 				batHint.Visible = false

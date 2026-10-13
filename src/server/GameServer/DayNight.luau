@@ -116,7 +116,10 @@ return function(Ctx)
 						local was = lastPos[plr]
 						if r and hum and was then
 							local canRun = math.max(hum.WalkSpeed, 16) * CHECK * 2 + 30 -- (generous)
-							local snapped = was.Z >= Config.SafeZoneZ
+							-- (a move the GAME made - the raid GO! button, a fling - isn't a snap: it sets ACGrace)
+							local gameMoved = (plr:GetAttribute("ACGrace") or 0) > workspace:GetServerTimeNow()
+							local snapped = not gameMoved
+								and was.Z >= Config.SafeZoneZ
 								and r.Position.Z < Config.SafeZoneZ - 60
 								and (r.Position - was).Magnitude > canRun
 							if snapped then

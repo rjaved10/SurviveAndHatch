@@ -2732,14 +2732,15 @@ end
 Config.RarityLook =
 	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
 -- ONE smooth curve for every pet, anchored on the titans: a 1 kg pet is ~4 studs tall,
--- a 1,000,000 kg pet ~100 studs. Everything in between grows steadily (no tiny pets).
+-- a 1,000,000 kg pet ~50 studs (a 20,000 kg pet ~25). Everything in between grows steadily (no tiny pets).
+-- (it was 100 studs at 1M kg: a 20k kg pet stood ~40 studs, ten players tall)
 Config.PetHeight1kg = 4
-Config.PetHeight1M = 100
+Config.PetHeight1M = 50
 function Config.PetDisplayScale(kg, rarity)
 	kg = math.max(0.1, kg or 1)
 	local p = math.log(Config.PetHeight1M / Config.PetHeight1kg) / math.log(1e6)
 	local h = Config.PetHeight1kg * kg ^ p * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
-	-- record pets keep growing past a million kg (a bit slower): 15M kg ~ 190 studs tall
+	-- record pets keep growing past a million kg (a bit slower): 15M kg ~ 86 studs tall
 	if kg > 1e6 then
 		h = Config.PetHeight1kg * 1e6 ^ p * (kg / 1e6) ^ 0.2 * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
 	end

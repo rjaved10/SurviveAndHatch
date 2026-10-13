@@ -1004,6 +1004,7 @@ return function(Ctx)
 			return
 		end
 		if workspace:GetAttribute("Resetting") then
+			Ctx.notify(plr, "🌙 The raid is paused for the night - GO! comes back when the eggs reset.", "hint")
 			return -- (not through the night wall)
 		end
 		if r.Dead[plr] then

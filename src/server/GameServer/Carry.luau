@@ -653,19 +653,11 @@ return function(Ctx)
 		if not c or #c.Eggs == 0 or not root or flinging[victim] then
 			return false
 		end
+		-- the egg falls on the ground where they were hit: anyone can grab it (the hitter is right there,
+		-- the victim is knocked a few studs away)
 		local made = dropEggs(victim, root.Position) or {}
 		CarryEvent:FireClient(victim, "Dropped")
-		local got = 0
-		for _, entry in ipairs(made) do
-			local before = Carrying[attacker] and #Carrying[attacker].Eggs or 0
-			pickUp(attacker, entry)
-			if (Carrying[attacker] and #Carrying[attacker].Eggs or 0) > before then
-				got += 1
-			else
-				break
-			end
-		end
-		return true, got
+		return true, #made
 	end
 
 	function API.secureAll()

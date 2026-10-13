@@ -1,6 +1,6 @@
 -- =====================================================================
 --  BAT: every player gets a weapon (the Bat by default; better ones in the Item Shop: Config.Weapons). Out in the stages, swing it at someone who's carrying an
---  egg: they get knocked over and their egg is YOURS (the stage's guardian chases you now).
+--  egg: they get knocked over and drop it - grab it before they do!
 --  * only egg carriers can be hit (no bonking people for fun), and only out in the stages
 --  * after a hit the victim is safe from bats for a few seconds (no hit-lock)
 --  * the client (ClientUI) has the Bat button + Q key; Roblox's own backpack bar is off
@@ -304,13 +304,11 @@ return function(Ctx)
 		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 18 + Vector3.new(0, 16, 0), 1.6, true) -- (~5-6 studs: ClientFX keeps it there)
 		Ctx.notify(
 			best,
-			"💥 " .. plr.DisplayName .. " hit you with a " .. weaponOf(plr).Name .. " and stole your egg!",
+			"💥 " .. plr.DisplayName .. " hit you with a " .. weaponOf(plr).Name .. " - your egg fell! Grab it back!",
 			"warn"
 		)
 		if got > 0 then
-			Ctx.notify(plr, "🏏 BONK! You stole " .. best.DisplayName .. "'s egg - RUN HOME!", "good")
-		else
-			Ctx.notify(plr, "🏏 BONK! Their egg fell - your hands are full!", "hint")
+			Ctx.notify(plr, "🏏 BONK! " .. best.DisplayName .. " dropped their egg - GRAB IT!", "good")
 		end
 	end
 

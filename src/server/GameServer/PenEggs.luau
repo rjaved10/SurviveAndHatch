@@ -333,7 +333,7 @@ return function(Ctx)
 			return
 		end
 		for _, v in pairs(Visuals[plr] or {}) do
-			local left = v.Entry.Ready - now
+			local left = math.ceil(v.Entry.Ready - now) -- (whole seconds: "5.5s" looked broken)
 			if left <= 0 then
 				if v.Quick then
 					v.Quick.Enabled = false

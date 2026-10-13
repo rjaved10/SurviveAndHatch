@@ -8652,41 +8652,21 @@ end)();
 		return '<font color="#FFC832">' .. t .. "</font>"
 	end
 	local TAP = UserInputService.TouchEnabled and "Tap" or "Click"
+	-- (short words a little kid can follow: one thing to do per step, the big arrow shows where)
 	local STEPS = {
-		{
-			"Welcome To " .. gold("Survive & Hatch") .. "!",
-			"Head into the " .. gold("Meadow") .. " and steal an egg!",
-		},
-		{
-			"Bring It Back To Your " .. gold("Pen") .. "!",
-			"Nice! Now run back to your " .. gold("pen") .. " before the guardian catches you!",
-		},
-		{
-			"Place It Inside Your " .. gold("Pen") .. "!",
-			TAP .. " inside your " .. gold("pen") .. " to set the egg down!",
-		},
-		{
-			"Wait For Your " .. gold("Egg") .. " To Grow!",
-			"Your egg is growing... it will be " .. gold("ready") .. " soon!",
-		},
-		{ "Hatch Your " .. gold("Egg") .. "!", "It's ready! Walk up to it and " .. gold("hatch") .. " it!" },
-		{
-			"Collect Your " .. gold("Cash") .. "!",
-			"Your pet makes money! Step on the " .. gold("collect pad") .. " to grab it!",
-		},
-		{
-			"Unlock Your " .. gold("Treadmill") .. "!",
-			"Now " .. string.lower(TAP) .. " the sign to " .. gold("unlock") .. " your treadmill!",
-		},
-		{
-			"Run On Your " .. gold("Treadmill") .. "!",
-			"Awesome! Run on your " .. gold("treadmill") .. " to get faster!",
-		},
-		{ "Tutorial " .. gold("Complete") .. "!", "Faster = deeper stages = " .. gold("rarer pets") .. ". Good luck!" },
+		{ "🥚 Grab An " .. gold("Egg") .. "!", "Follow the " .. gold("arrow") .. " to the egg!" },
+		{ "🏃 Run " .. gold("Home") .. "!", "Run back to your " .. gold("pen") .. "! Don't get caught!" },
+		{ "🏠 Put It " .. gold("Down") .. "!", TAP .. " the floor of your " .. gold("pen") .. "!" },
+		{ "⏳ Wait For It...", "Your egg is " .. gold("hatching") .. "! " .. TAP .. " it to go faster!" },
+		{ "🐣 Hatch It!", "Walk to your egg and " .. gold("hatch") .. " it!" },
+		{ "💰 Get Your " .. gold("Cash") .. "!", "Step on the " .. gold("green pad") .. "!" },
+		{ "👟 Get A " .. gold("Treadmill") .. "!", TAP .. " the " .. gold("sign") .. " to buy it!" },
+		{ "💨 Run On It!", "Run on the " .. gold("treadmill") .. " to get " .. gold("faster") .. "!" },
+		{ "🎉 You Did It!", "Get " .. gold("faster") .. " to steal " .. gold("better eggs") .. "!" },
 	}
 	local HOTBAR = {
-		"Tap The " .. gold("Egg") .. " In Your Hotbar!",
-		"Now " .. string.lower(TAP) .. " the " .. gold("egg") .. " in your hotbar!",
+		"👇 Pick Your " .. gold("Egg") .. "!",
+		TAP .. " the " .. gold("egg") .. " at the bottom!",
 	}
 
 	-- ---------------------------------------------------------------- the UI
@@ -8719,6 +8699,20 @@ end)();
 		}),
 	})
 	local bandScale = new("UIScale", { Parent = band })
+	-- "STEP 2/8" on the banner's left: kids see they're getting somewhere
+	local counter = Instance.new("TextLabel")
+	counter.Name = "StepCount"
+	counter.Size = UDim2.new(0, 70, 1, 0)
+	counter.Position = UDim2.fromScale(0, 0)
+	counter.BackgroundTransparency = 1
+	counter.FontFace =
+		Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	counter.TextColor3 = Color3.fromRGB(255, 200, 50)
+	counter.TextScaled = true
+	counter.Text = ""
+	counter.Parent = band
+	new("UITextSizeConstraint", { MaxTextSize = 22, Parent = counter })
+	new("UIStroke", { Thickness = 2, Color = Color3.fromRGB(20, 20, 30), Parent = counter })
 	-- the same spot as the announcement line at the top (centred on it, at this screen's UI scale)
 	RunService.Heartbeat:Connect(function()
 		if tg.Enabled then
@@ -8789,10 +8783,38 @@ end)();
 		local r = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -40, 0), rp)
 		return (r and r.Position.Y or 0) + 0.06
 	end
+	-- a BIG bouncing arrow over the thing to go to (seen through walls, from anywhere)
+	local arrowAt = new("Part", {
+		Name = "TutorialArrow",
+		Size = Vector3.new(1, 1, 1),
+		Transparency = 1,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Parent = pathFolder,
+	})
+	local arrowGui = new("BillboardGui", {
+		Size = UDim2.fromOffset(90, 90),
+		AlwaysOnTop = true,
+		LightInfluence = 0,
+		Enabled = false,
+		Parent = arrowAt,
+	})
+	local arrowText = Instance.new("TextLabel")
+	arrowText.Size = UDim2.fromScale(1, 1)
+	arrowText.BackgroundTransparency = 1
+	arrowText.Text = "⬇"
+	arrowText.Font = Enum.Font.FredokaOne
+	arrowText.TextScaled = true
+	arrowText.TextColor3 = Color3.fromRGB(255, 210, 40)
+	arrowText.Parent = arrowGui
+	new("UIStroke", { Thickness = 5, Color = Color3.fromRGB(20, 20, 30), Parent = arrowText })
 	local function hideTiles()
 		for _, t in ipairs(tiles) do
 			t.Decal.Transparency = 1
 		end
+		arrowGui.Enabled = false
 	end
 	local function pointTo(target)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -8800,6 +8822,8 @@ end)();
 			hideTiles()
 			return
 		end
+		arrowGui.Enabled = true
+		arrowAt.Position = target + Vector3.new(0, 9 + math.abs(math.sin(os.clock() * 4)) * 2.5, 0)
 		local from = root.Position * Vector3.new(1, 0, 1)
 		local flat = target * Vector3.new(1, 0, 1) - from
 		local dist = flat.Magnitude
@@ -8908,6 +8932,7 @@ end)();
 		StepEvent:FireServer(n)
 	end
 	local function show(t, l)
+		counter.Text = step >= 1 and step <= 8 and ("STEP " .. step .. "/8") or ""
 		if shown == t then
 			return
 		end

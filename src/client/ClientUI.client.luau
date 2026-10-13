@@ -8926,7 +8926,10 @@ end)();
 		step, stepStart = n, os.clock()
 		petsAt = data and #data.Pets or 0
 		speedAt = player:GetAttribute("Speed") or 0
-		if n > 1 then
+		if n == 9 then
+			SoundFX.Play("Victory") -- "YOU DID IT!": the tutorial is finished
+			SoundFX.Play("ConfettiPop")
+		elseif n > 1 then
 			SoundFX.Play("Step")
 		end
 		StepEvent:FireServer(n)

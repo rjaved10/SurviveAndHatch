@@ -8927,8 +8927,7 @@ end)();
 		petsAt = data and #data.Pets or 0
 		speedAt = player:GetAttribute("Speed") or 0
 		if n == 9 then
-			SoundFX.Play("Victory") -- "YOU DID IT!": the tutorial is finished
-			SoundFX.Play("ConfettiPop")
+			SoundFX.Play("Victory") -- "YOU DID IT!": the tutorial is finished (one sound only)
 		elseif n > 1 then
 			SoundFX.Play("Step")
 		end

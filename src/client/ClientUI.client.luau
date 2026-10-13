@@ -5727,7 +5727,6 @@ end)();
 		},
 		Carry2 = { "Carry 2 Eggs", "Hold <font color='#68FF46'>2</font> eggs at once!", "pass_carry2", "bg_speed" },
 		FastHatch = { "x2 Growth", "Eggs grow <font color='#68FF46'>x2</font> faster!", "pass_fasthatch", "bg_passes" },
-		EggLuck = { "Egg Luck", "<font color='#68FF46'>Luckier</font> hatches!", "pass_eggluck", "bg_gold" },
 	}
 	local pGrid = grid(pp, 1, 2, 190)
 	local nPass = 0

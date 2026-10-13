@@ -1004,7 +1004,7 @@ end
 
 local function rollPet(plr, egg, sizeKey)
 	local size = Config.EggSizes[sizeKey or "Small"]
-	local extraLuck = (1 + luckPct(plr) / 100 + (hasPass(plr, "EggLuck") and 0.25 or 0)) * (size and size.Luck or 1)
+	local extraLuck = (1 + luckPct(plr) / 100) * (size and size.Luck or 1)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
 		local w = p.Chance

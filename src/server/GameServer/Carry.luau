@@ -416,8 +416,6 @@ return function(Ctx)
 		if not info then
 			return
 		end
-		-- Egg Luck pass: 25% chance the egg grows one size when you pick it up
-		local d0 = Data[plr]
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
 		table.insert(c.Eggs, {

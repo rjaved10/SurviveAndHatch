@@ -20,7 +20,6 @@ Config.GamePasses = {
 	AutoCollect = 0,
 	Carry2 = 0,
 	FastHatch = 0,
-	EggLuck = 0,
 }
 
 -- DEVELOPER PRODUCTS (can be bought again and again)
@@ -83,14 +82,6 @@ Config.PassInfo = {
 		Desc = "Eggs in your pen grow 2x faster",
 		Price = 249,
 		Color = Color3.fromRGB(255, 120, 200),
-	},
-	{
-		Key = "EggLuck",
-		Icon = "🌟",
-		Title = "Egg Luck",
-		Desc = "Luckier hatches",
-		Price = 299,
-		Color = Color3.fromRGB(170, 120, 255),
 	},
 }
 

@@ -189,18 +189,19 @@ end
 -- (balanced by a progression sim: a free player reaches Shadow in ~35 h, an upgrade every 30-90 min.
 --  Treadmill steps grow ~5x a level so speed keeps up with the stage speeds - see tools/econ_sim notes)
 Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your pets earn while you're away
+	-- (the first upgrades are cheap and big so a new player FEELS them: it was +15% cash for $3,000)
 	{ Slots = 3, Mult = 1, Cost = 0, Luck = 0, Offline = 2 },
-	{ Slots = 3, Mult = 1.15, Cost = 3000, Luck = 0, Offline = 2 },
-	{ Slots = 3, Mult = 1.3, Cost = 25000, Luck = 2, Offline = 3 },
-	{ Slots = 3, Mult = 1.5, Cost = 150000, Luck = 3, Offline = 3 },
-	{ Slots = 3, Mult = 1.7, Cost = 800000, Luck = 5, Offline = 4 },
-	{ Slots = 3, Mult = 2.0, Cost = 4e6, Luck = 6, Offline = 4 },
-	{ Slots = 3, Mult = 2.3, Cost = 16e6, Luck = 8, Offline = 5 },
-	{ Slots = 3, Mult = 2.6, Cost = 60e6, Luck = 10, Offline = 6 },
-	{ Slots = 3, Mult = 3.0, Cost = 200e6, Luck = 12, Offline = 7 },
-	{ Slots = 3, Mult = 3.5, Cost = 700e6, Luck = 15, Offline = 8 },
-	{ Slots = 3, Mult = 4.0, Cost = 2e9, Luck = 18, Offline = 10 },
-	{ Slots = 3, Mult = 5.0, Cost = 6e9, Luck = 25, Offline = 12 },
+	{ Slots = 3, Mult = 1.25, Cost = 800, Luck = 0, Offline = 2 },
+	{ Slots = 3, Mult = 1.4, Cost = 5000, Luck = 2, Offline = 3 },
+	{ Slots = 3, Mult = 1.6, Cost = 30000, Luck = 3, Offline = 3 },
+	{ Slots = 3, Mult = 1.75, Cost = 150000, Luck = 5, Offline = 4 },
+	{ Slots = 3, Mult = 2.0, Cost = 800000, Luck = 6, Offline = 4 },
+	{ Slots = 3, Mult = 2.3, Cost = 4e6, Luck = 8, Offline = 5 },
+	{ Slots = 3, Mult = 2.6, Cost = 16e6, Luck = 10, Offline = 6 },
+	{ Slots = 3, Mult = 3.0, Cost = 60e6, Luck = 12, Offline = 7 },
+	{ Slots = 3, Mult = 3.5, Cost = 200e6, Luck = 15, Offline = 8 },
+	{ Slots = 3, Mult = 4.0, Cost = 700e6, Luck = 18, Offline = 10 },
+	{ Slots = 3, Mult = 5.0, Cost = 2e9, Luck = 25, Offline = 12 },
 }
 -- money a pet makes per second in your pen (better + higher level pets earn more)
 

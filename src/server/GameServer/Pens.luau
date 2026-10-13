@@ -203,7 +203,9 @@ return function(Ctx)
 		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.05), Color3.new(1, 1, 1))
 		pen.UpInfo = label(
 			sg,
-			nextLv and ("Level " .. lv .. " > Level " .. (lv + 1)) or ("Level " .. lv .. " (MAX)"),
+			-- what you GET, not just a number: "+40% cash · +1 egg spot" (the pen's total cash bonus there)
+			nextLv and ("+" .. math.floor((nextLv.Mult - 1) * 100 + 0.5) .. "% cash · +1 egg spot")
+				or ("Level " .. lv .. " (MAX)"),
 			UDim2.fromScale(0.9, 0.24),
 			UDim2.fromScale(0.05, 0.36),
 			Color3.new(1, 1, 1)

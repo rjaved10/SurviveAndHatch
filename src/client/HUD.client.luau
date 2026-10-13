@@ -512,6 +512,10 @@ do
 	local popScale = new("UIScale", { Parent = holder })
 	local hideAt = 0
 	local function show()
+		local tut = player:GetAttribute("Tutorial")
+		if type(tut) == "number" and tut < 99 then
+			return -- (not during the tutorial: a new player getting caught learns to run, not to buy)
+		end
 		title.Text = "+" .. F(Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0)) .. " Speed"
 		hideAt = os.clock() + SHOW_FOR
 		if not holder.Visible then

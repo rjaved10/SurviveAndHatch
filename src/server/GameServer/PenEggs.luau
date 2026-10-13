@@ -40,6 +40,7 @@ return function(Ctx)
 	end
 
 	API.growTime = growTime -- (Studio perk test reads it)
+	local quickFor = {} -- [player] = the egg id their "Hatch Now" purchase is for
 
 	-- free floor spots in a pen (grid), not too close to other eggs or the gate
 	local function spots(pen)
@@ -162,8 +163,30 @@ return function(Ctx)
 				end
 			end
 		end)
+		-- QUICK HATCH (Robux): while it's still hatching, "Hatch Now" instead of waiting
+		local qp = Instance.new("ProximityPrompt")
+		qp.Name = "QuickHatchPrompt"
+		qp.ActionText = "Hatch Now (" .. Config.QuickHatchPrice .. " R$)"
+		qp.ObjectText = eggDef and eggDef.DisplayName or "Egg"
+		qp.HoldDuration = 0.3
+		qp.MaxActivationDistance = 9
+		qp.RequiresLineOfSight = false
+		qp.Enabled = os.time() < (e.Ready or 0)
+		qp.Parent = anchor
+		qp.Triggered:Connect(function(who)
+			if who ~= plr or os.time() >= (e.Ready or 0) then
+				return
+			end
+			local id = Config.Products.QuickHatch or 0
+			if id == 0 then
+				notify(plr, "Hatch Now is coming soon!", "info")
+				return
+			end
+			quickFor[plr] = e.Id -- (the receipt hatches THIS egg)
+			game:GetService("MarketplaceService"):PromptProductPurchase(plr, id)
+		end)
 		m.Parent = pen.Model
-		return { Model = m, Timer = timer, Prompt = pp, Entry = e, Egg = egg, Growth = growL }
+		return { Model = m, Timer = timer, Prompt = pp, Quick = qp, Entry = e, Egg = egg, Growth = growL }
 	end
 
 	-- (re)draw every egg on a player's pen floor
@@ -210,6 +233,37 @@ return function(Ctx)
 	end
 	API.grow = grow
 
+	-- QUICK HATCH bought (GameServer receipt): the egg you picked (or the one with the longest wait left)
+	-- is ready right now. No egg waiting? It's saved and your next egg hatches straight away.
+	function API.quickHatch(plr)
+		local d = Data[plr]
+		if not d then
+			return false
+		end
+		local now = os.time()
+		local pick, best = nil, 0
+		for _, e in ipairs(d.PenEggs or {}) do
+			if e.Id == quickFor[plr] and (e.Ready or 0) > now then
+				pick = e
+				break
+			end
+			if (e.Ready or 0) - now > best then
+				pick, best = e, e.Ready - now
+			end
+		end
+		quickFor[plr] = nil
+		if pick then
+			pick.Ready = now
+			pick.GrownAt = now
+			API.refresh(plr)
+			notify(plr, "⚡ Your egg is ready - hatch it! Thank you! 💖", "legendary")
+		else
+			d.QuickHatchCredit = (d.QuickHatchCredit or 0) + 1
+			notify(plr, "⚡ Saved! Your next egg hatches straight away. Thank you! 💖", "legendary")
+		end
+		return true
+	end
+
 	local lastTick = {}
 	function API.tick(plr)
 		local now = os.time()
@@ -247,6 +301,9 @@ return function(Ctx)
 		for _, v in pairs(Visuals[plr] or {}) do
 			local left = v.Entry.Ready - now
 			if left <= 0 then
+				if v.Quick then
+					v.Quick.Enabled = false
+				end
 				if not v.Prompt.Enabled then
 					v.Prompt.Enabled = true
 					v.Timer.Text = "Ready!"
@@ -291,11 +348,15 @@ return function(Ctx)
 			Size = sizeKey,
 			SecretMut = meta and meta.Mut or nil,
 			SecretPower = meta and meta.Power or nil,
-			Ready = plr:GetAttribute("InstantEggs") and os.time() or (os.time() + growTime(plr, eggKey, sizeKey)), -- (admin toggle)
+			Ready = (plr:GetAttribute("InstantEggs") or (d.QuickHatchCredit or 0) > 0) and os.time() -- (admin toggle / a saved Hatch Now)
+				or (os.time() + growTime(plr, eggKey, sizeKey)),
 			GrownAt = os.time(),
 			X = spot.X,
 			Z = spot.Z,
 		}
+		if (d.QuickHatchCredit or 0) > 0 and not plr:GetAttribute("InstantEggs") then
+			d.QuickHatchCredit -= 1 -- (a "Hatch Now" bought with no egg waiting: used on this one)
+		end
 		table.insert(d.PenEggs, e)
 		Visuals[plr] = Visuals[plr] or {}
 		local v = makeVisual(plr, pen, e)

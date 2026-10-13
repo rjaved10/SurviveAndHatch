@@ -45,8 +45,12 @@ Config.Products = {
 	SpeedX32 = 3718275775,
 	SpeedX64 = 3718275908,
 	SpeedX128 = 3718275948,
+	-- quick hatch (an egg still hatching on your pen floor: "Hatch Now" instead of waiting)
+	QuickHatch = 0,
 	-- (the weekly Featured egg bundles + gifts have their ids in Config.Featured.Bundles)
 }
+
+Config.QuickHatchPrice = 50 -- Robux (shown on the egg's "Hatch Now" prompt; set the SAME price on the product)
 
 -- what each pass does + its price (Shop > Passes)
 Config.PassInfo = {

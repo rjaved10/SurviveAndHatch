@@ -2919,6 +2919,10 @@ local function processReceipt(info)
 		if TreadApi and TreadApi.refreshFor then
 			TreadApi.refreshFor(plr)
 		end
+	elseif key == "QuickHatch" then
+		if Ctx.PenEggs and Ctx.PenEggs.quickHatch then
+			Ctx.PenEggs.quickHatch(plr) -- (the egg you picked hatches now, or your next one will)
+		end
 	elseif string.sub(key, 1, 9) == "SpeedPack" then
 		local amount = Config.SpeedPackAmount(key, d.Speed or 0) -- (grows with your Speed)
 		d.Speed = (d.Speed or 0) + amount
@@ -2944,6 +2948,10 @@ if game:GetService("RunService"):IsStudio() then
 	local hook = Instance.new("BindableFunction")
 	hook.Name = "SH_TestReceipt"
 	hook.OnInvoke = function(plr, productId)
+		if type(productId) == "string" then -- (a product key with no id yet, e.g. "QuickHatch")
+			ProductById[-1] = productId
+			productId = -1
+		end
 		return processReceipt({
 			PlayerId = plr.UserId,
 			ProductId = productId,

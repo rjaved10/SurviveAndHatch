@@ -194,6 +194,8 @@ return function(Ctx)
 		qp.HoldDuration = 0.3
 		qp.MaxActivationDistance = 9
 		qp.RequiresLineOfSight = false
+		-- (below the egg, not on it: on top it covered the egg, so taps hit the prompt instead of the egg)
+		qp.UIOffset = Vector2.new(0, 110)
 		qp.Enabled = os.time() < (e.Ready or 0)
 		qp.Parent = anchor
 		qp.Triggered:Connect(function(who)

@@ -2615,6 +2615,9 @@ Config.RaidEvery = 30 * 60
 Config.RaidLength = 3 * 60
 Config.RaidWarn = 60
 Config.RaidRange = 70
+-- how far into its stage a raid boss stands (default 0.3 = a third of the way in); the Shadow King is huge
+-- and the Shadow stage is long, so it stands further back (it left ~400 empty studs behind it)
+Config.RaidArenaDepth = { Shadow = 0.55 }
 -- RAID HP: everyone who joins a raid (goes into its stage near the boss / presses GO / attacks) gets
 -- this much HP. The boss's strikes and slam take it away; at 0 you're defeated and out of that raid.
 -- If EVERY raider is defeated, the boss wins and nobody gets anything.

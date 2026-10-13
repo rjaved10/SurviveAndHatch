@@ -126,8 +126,9 @@ return function(Ctx)
 	end
 
 	local function arenaPos(stage)
-		-- a third of the way into the stage, in the middle of the lane
-		return Vector3.new(0, 0, stage.Z0 - (stage.Z0 - stage.Z1) * 0.3)
+		-- a third of the way into the stage (or Config.RaidArenaDepth), in the middle of the lane
+		local depth = (Config.RaidArenaDepth or {})[stage.Key] or 0.3
+		return Vector3.new(0, 0, stage.Z0 - (stage.Z0 - stage.Z1) * depth)
 	end
 
 	-- the ground SLAM: a red ring fills in, then a shockwave throws everyone near it back
@@ -1013,7 +1014,11 @@ return function(Ctx)
 		end
 		register(plr)
 		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
-		plr.Character:PivotTo(CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, 40)) * CFrame.Angles(0, 0, 0))
+		-- (in front of the boss's EDGE: a fixed 40 from its middle put you inside the 87-stud-deep Shadow King)
+		local front = math.max(40, (r.Radius or 0) + 25)
+		plr.Character:PivotTo(
+			CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, front)) * CFrame.Angles(0, 0, 0)
+		)
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
 		if raid then

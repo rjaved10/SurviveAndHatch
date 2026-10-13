@@ -124,8 +124,10 @@ return function(Ctx)
 		end
 		-- a stage's disaster (and a raid boss's attacks) only hits people IN that stage: rolling / flying
 		-- across the border into the next zone, it can't hurt anyone there
+		-- (except YOUR chase: it follows you through the other stages all the way home)
 		local r = rootOf(plr)
-		if stage and stage.Z0 and stage.Z1 and r then
+		local myChase = mine and stage and mine.Stage == stage.Key
+		if stage and stage.Z0 and stage.Z1 and r and not myChase then
 			local z = r.Position.Z
 			if z > stage.Z0 + 4 or z < stage.Z1 - 4 then
 				return
@@ -1424,6 +1426,7 @@ return function(Ctx)
 	-- pull away; slower = it swallows you. [plr] = { Z = the wave's front, T0, Stage }
 	frontOf = {}
 	local WAVE_HEAD_START = 16 -- studs behind you when the summon lets you go
+	local WAVE_LEASH = 40 -- studs: the wave is never further behind a runner than this (fast players must dodge)
 	local WAVE_REACT = 0.35 -- seconds before it starts rolling (time to react)
 	function API.frontOf(plr)
 		local f = frontOf[plr]
@@ -1518,9 +1521,17 @@ return function(Ctx)
 							else
 								local carry = (Ctx.carrySlow and Ctx.carrySlow[plr]) or 1
 								-- 92% of the chase pace: room to sidestep strikes at the recommended speed
-								local speed = Config.ChaseWalk(stage, carry)
-									* 0.92
-									* math.clamp((now - f.T0) / 0.6, 0, 1)
+								local speed = Config.ChaseWalk(stage, carry) * 0.92
+								-- ...and it never falls far behind a FAST runner: it runs just under YOUR speed, and
+								-- if it's more than WAVE_LEASH studs back it surges to close the gap. Too slow for the
+								-- stage = caught; faster = it stays on your heels and you dodge its strikes.
+								local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+								local mine = hum and hum.WalkSpeed or 0
+								speed = math.max(speed, mine * 0.95)
+								if r.Position.Z - f.Z > WAVE_LEASH then
+									speed = math.max(speed, mine * 1.3)
+								end
+								speed *= math.clamp((now - f.T0) / 0.6, 0, 1)
 								-- the wave never rolls PAST you: it stops at you (and catches you once it can)
 								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
 								if f.Z >= r.Position.Z - 2 then

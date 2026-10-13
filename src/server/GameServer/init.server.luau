@@ -3164,6 +3164,11 @@ if game:GetService("RunService"):IsStudio() then
 				end
 			end
 			return false
+		elseif cmd == "front" then -- ("front", playerName): how far behind them their chase wave is (studs)
+			local plr = Players:FindFirstChild(args[1])
+			local r = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local fz = plr and Ctx.Hazards and Ctx.Hazards.frontOf and Ctx.Hazards.frontOf(plr)
+			return (r and fz) and (r.Position.Z - fz) or nil
 		elseif cmd == "perks" then -- ("perks", playerName): what each game pass changes, read from the real code
 			local plr = Players:FindFirstChild(args[1])
 			if not plr or not Data[plr] then

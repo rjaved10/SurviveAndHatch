@@ -472,8 +472,7 @@ Config.NoPairs = { -- these two can't happen together
 -- Boost  = % more coins
 -- Perk   = Speed (+walk speed) / Jump (+jump power) / Health (+max HP)
 --          Regen (HP healed per second in rounds) / Shield (blocks this
---          much damage every round) / Lucky (% chance your survival egg
---          is upgraded one tier)
+--          much damage every round)
 -- Resist = takes less damage from one kind of disaster (see Elements)
 -- ---------------------------------------------------------------
 -- v17: one egg per stage (in stage order), then the limited eggs
@@ -537,8 +536,6 @@ Config.Eggs = {
 				Kind = "Cat",
 				C1 = Color3.fromRGB(255, 165, 80),
 				C2 = Color3.fromRGB(255, 240, 220),
-				Perk = "Lucky",
-				PerkValue = 2,
 				Resist = "Acid",
 				ResistValue = 5,
 			},
@@ -576,8 +573,6 @@ Config.Eggs = {
 				Kind = "Slime",
 				C1 = Color3.fromRGB(255, 90, 200),
 				C2 = Color3.fromRGB(90, 220, 255),
-				Perk = "Lucky",
-				PerkValue = 5,
 				Resist = "All",
 				ResistValue = 3,
 			},
@@ -1354,8 +1349,6 @@ Config.Eggs = {
 				Kind = "Unicorn",
 				C1 = Color3.fromRGB(255, 240, 250),
 				C2 = Color3.fromRGB(255, 120, 200),
-				Perk = "Lucky",
-				PerkValue = 8,
 				Resist = "Electric",
 				ResistValue = 35,
 			},
@@ -1466,8 +1459,6 @@ Config.Eggs = {
 				Kind = "Cat",
 				C1 = Color3.fromRGB(20, 20, 30),
 				C2 = Color3.fromRGB(0, 255, 140),
-				Perk = "Lucky",
-				PerkValue = 10,
 				Resist = "Electric",
 				ResistValue = 35,
 			},
@@ -1634,7 +1625,6 @@ Config.PerkInfo = {
 	Health = { Icon = "❤️", Text = "+%s Max HP" },
 	Regen = { Icon = "💚", Text = "Heals %s HP/sec in rounds" },
 	Shield = { Icon = "🛡️", Text = "Blocks %s damage each round" },
-	Lucky = { Icon = "🍀", Text = "%s%% chance of a better survival egg" },
 }
 
 Config.RarityOrder = { Common = 1, Uncommon = 2, Rare = 3, Legendary = 4, Mythic = 5 }

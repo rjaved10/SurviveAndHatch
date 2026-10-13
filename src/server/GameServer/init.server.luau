@@ -347,7 +347,7 @@ end
 
 -- everything your equipped pets give you (levels make every stat stronger)
 local function petStats(d)
-	local s = { Boost = 0, Speed = 0, Jump = 0, Health = 0, Regen = 0, Shield = 0, Lucky = 0, Resist = {} }
+	local s = { Boost = 0, Speed = 0, Jump = 0, Health = 0, Regen = 0, Shield = 0, Resist = {} }
 	for _, id in ipairs(d.Equipped) do
 		local p = findPet(d, id)
 		local def = p and Config.GetPetDef(p.Name)
@@ -363,7 +363,6 @@ local function petStats(d)
 		end
 	end
 	s.Speed = math.min(s.Speed, Config.MaxSpeedPerk)
-	s.Lucky = math.min(s.Lucky, 60)
 	for k, v in pairs(s.Resist) do
 		s.Resist[k] = math.min(v, Config.MaxResist)
 	end

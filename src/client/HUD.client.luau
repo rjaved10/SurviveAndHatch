@@ -475,6 +475,81 @@ do
 	end)
 end
 
+-- "+25K Speed": got caught and flung? Speed Pack 3 pops up at the top for a few seconds,
+-- the same pill as the x2 Speed one, showing how much Speed it gives YOU (packs grow with your Speed)
+do
+	local MarketplaceService = game:GetService("MarketplaceService")
+	local PACK = "SpeedPack3"
+	local SHOW_FOR = 10 -- seconds after you land
+	local holder, face = flatButton(
+		"CaughtSpeedPack",
+		UDim2.fromOffset(190, 54),
+		Color3.fromRGB(20, 215, 255),
+		Color3.fromRGB(8, 34, 70),
+		root
+	)
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, 14)
+	holder.Visible = false
+	local bolt = ShopArt.new("bolt", {
+		Size = UDim2.fromOffset(96, 68),
+		ScaleType = Enum.ScaleType.Stretch,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, -4, 0, 20),
+		Rotation = 8,
+		ZIndex = 3,
+		Parent = holder,
+	})
+	local title = text({ -- (just how much Speed you get: no price on it)
+		Size = UDim2.new(1, -8, 1, -8),
+		Position = UDim2.fromOffset(4, 4),
+		Text = "+25K Speed",
+		TextSize = 29,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+		Parent = holder,
+	}, LABEL_FONT, 3)
+	local popScale = new("UIScale", { Parent = holder })
+	local hideAt = 0
+	local function show()
+		title.Text = "+" .. F(Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0)) .. " Speed"
+		hideAt = os.clock() + SHOW_FOR
+		if not holder.Visible then
+			holder.Visible = true
+			popScale.Scale = 0.4
+			TweenService:Create(popScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	end
+	local CarryEvent = Remotes:WaitForChild("CarryEvent", 30)
+	if CarryEvent then
+		CarryEvent.OnClientEvent:Connect(function(kind)
+			if kind == "Caught" then
+				task.delay(2.5, show) -- (after the fling: when you can see it)
+			end
+		end)
+	end
+	RunService.RenderStepped:Connect(function()
+		if not holder.Visible then
+			return
+		end
+		local t = os.clock()
+		if t > hideAt then
+			holder.Visible = false
+			return
+		end
+		popScale.Scale = 1 + 0.07 * (0.5 + 0.5 * math.sin(t * 6))
+		bolt.Rotation = 8 + 7 * math.sin(t * 9)
+	end)
+	UIKit.press(face, holder, function()
+		local id = Config.Products[PACK] or 0
+		if id == 0 then
+			main:SetAttribute("OpenStoreAt", "Speed")
+			return
+		end
+		MarketplaceService:PromptProductPurchase(player, id)
+	end)
+end
+
 -- ---------------------------------------------------------------- bottom-left: speed + cash
 local stats = new("Frame", {
 	Name = "Stats",

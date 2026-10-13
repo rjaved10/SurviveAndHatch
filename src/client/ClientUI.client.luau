@@ -2013,7 +2013,8 @@ end)();
 	label({
 		Size = UDim2.new(1, 0, 0, 22),
 		Position = UDim2.new(0, 0, 1, -22),
-		Text = "Buy with cash!  Buying again adds more time.",
+		Name = "Footer",
+		Text = "Potions go to your hotbar - drink one when you want it!",
 		Font = BODY,
 		TextScaled = false,
 		TextSize = 14,
@@ -2101,9 +2102,9 @@ end)();
 			Parent = card,
 		}, { new("UIStroke", { Thickness = 1.5 }) })
 		local chip = new("Frame", {
-			Size = UDim2.fromOffset(120, 28),
+			Size = UDim2.fromOffset(100, 28),
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 222),
+			Position = UDim2.new(0.5, -53, 0, 222), -- (left half: how long it lasts; right half: the stock)
 			BackgroundColor3 = BLACK,
 			BackgroundTransparency = 0.55,
 			Parent = card,
@@ -2131,8 +2132,26 @@ end)();
 				end
 			end,
 		})
-		states[key] = { Chip = chipText, Def = pt, Buy = buy }
+		-- server-wide stock (GameServer > Potions): "3 LEFT" / "SOLD OUT"
+		local stockTag = new("Frame", {
+			Size = UDim2.fromOffset(100, 28),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 53, 0, 222), -- (beside the time chip)
+			BackgroundColor3 = Color3.fromRGB(40, 200, 90),
+			ZIndex = 3,
+			Parent = card,
+		}, { corner(8), stroke(BLACK, 2.5) })
+		local stockText = label({
+			Size = UDim2.new(1, -8, 1, -6),
+			Position = UDim2.fromOffset(4, 3),
+			Text = "",
+			ZIndex = 4,
+			Parent = stockTag,
+		})
+		states[key] = { Chip = chipText, Def = pt, Buy = buy, Tag = stockTag, Stock = stockText }
 	end
+	local stockFolder = ReplicatedStorage:WaitForChild("PotionStock", 20)
+	local footer = w.Body:FindFirstChild("Footer", true)
 	-- the chip shows time left while the potion is active
 	task.spawn(function()
 		while true do
@@ -2144,7 +2163,19 @@ end)();
 						or ("⏱ " .. st.Def.Minutes .. " min")
 					-- (the price grows with your income: the server sends what it costs YOU)
 					local cost = data and data.PotionCost and data.PotionCost[key] or st.Def.Cost or 0
-					st.Buy.SetText("$" .. F(cost))
+					local left = stockFolder and stockFolder:GetAttribute(key) or 0
+					st.Stock.Text = left > 0 and (left .. " LEFT") or "SOLD OUT"
+					st.Tag.BackgroundColor3 = left > 0 and Color3.fromRGB(40, 200, 90) or Color3.fromRGB(220, 50, 60)
+					st.Buy.SetText(left > 0 and ("$" .. F(cost)) or "SOLD OUT")
+					st.Buy.SetColor(left > 0 and BLUE or Color3.fromRGB(110, 115, 135))
+				end
+				if footer and stockFolder then
+					local secs = math.max(0, (stockFolder:GetAttribute("Next") or now) - now)
+					footer.Text = string.format(
+						"🧪 Restock in %d:%02d  ·  Potions go to your hotbar - drink one when you want it!",
+						secs // 60,
+						secs % 60
+					)
 				end
 			end
 			task.wait(0.5)
@@ -6859,8 +6890,29 @@ end
 		}),
 	})
 	local slots = {}
-	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...)
+	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...); potions are "#p:<key>"
+	-- POTION bottles (GameServer > Potions): pick one to hold it, click / tap to drink it
+	local PotionBottle = require(ReplicatedStorage:WaitForChild("PotionBottle"))
+	local function heldPotion()
+		local t = player.Character and player.Character:FindFirstChild("Potion")
+		return t and t:GetAttribute("PotionKey")
+	end
+	local function potionKey(k)
+		return string.match(k, "^#p:(.+)$")
+	end
 	local function pick(k)
+		local pk = potionKey(k)
+		if pk then
+			if selectedEgg then -- (the egg goes away)
+				selectedEgg = nil
+				hotbarChanged:Fire(nil)
+			end
+			local ev = Remotes:FindFirstChild("HoldPotion")
+			if ev then
+				ev:FireServer(heldPotion() ~= pk and pk or nil)
+			end
+			return
+		end
 		selectedEgg = (selectedEgg ~= k) and k or nil
 		if selectedEgg then -- (an egg in your hands: the bat goes away)
 			local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -6919,6 +6971,7 @@ end
 	end
 	local function render(d)
 		local inv = d and d.EggInv or {}
+		local pinv = d and d.PotionInv or {}
 		local keys = {}
 		for k, n in pairs(inv) do
 			if n > 0 then
@@ -6928,12 +6981,21 @@ end
 		table.sort(keys, function(a, b)
 			return order(a) < order(b)
 		end)
+		for _, pk in ipairs(Config.PotionOrder) do -- (potions after the eggs)
+			if (pinv[pk] or 0) > 0 then
+				table.insert(keys, "#p:" .. pk)
+			end
+		end
+		local function countOf(k)
+			local pk = potionKey(k)
+			return pk and (pinv[pk] or 0) or (inv[k] or 0)
+		end
 		shown = keys
 		if selectedEgg and not table.find(keys, selectedEgg) then
 			selectedEgg = nil
 		end
 		for k, s in pairs(slots) do
-			if not inv[k] or inv[k] <= 0 then
+			if countOf(k) <= 0 then
 				s.Base:Destroy()
 				slots[k] = nil
 			end
@@ -6941,6 +7003,7 @@ end
 		for i, k in ipairs(keys) do
 			local s = slots[k]
 			if not s then
+				local pk = potionKey(k)
 				local egg, size = splitEggKey(k)
 				local b = button3D({
 					Size = UDim2.fromOffset(76, 76),
@@ -6952,11 +7015,18 @@ end
 						pick(k)
 					end,
 				})
-				local vp = viewport(
-					eggPreview(egg),
-					b.Face,
-					{ Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 1) }
-				)
+				local preview
+				if pk then
+					preview = PotionBottle.Build(pk)
+					preview:PivotTo(CFrame.Angles(0, 0, math.rad(-12)))
+					local cf = preview:GetBoundingBox()
+					preview:PivotTo(preview:GetPivot() - cf.Position)
+					size = "Small"
+				else
+					preview = eggPreview(egg)
+				end
+				local vp =
+					viewport(preview, b.Face, { Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 1) })
 				local count = label({
 					Size = UDim2.fromOffset(40, 22),
 					AnchorPoint = Vector2.new(1, 1),
@@ -7001,8 +7071,12 @@ end
 			s.Base.LayoutOrder = i
 			s.Num.Text = tostring(i)
 			s.Badge.Visible = i <= 9 and not usingPad() -- (the same on phones as on PC; a controller uses LB / RB)
-			s.Count.Text = "x" .. inv[k]
-			s.Btn.SetColor(k == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+			s.Count.Text = "x" .. countOf(k)
+			s.Btn.SetColor(
+				(k == selectedEgg or (potionKey(k) ~= nil and potionKey(k) == heldPotion()))
+						and Color3.fromRGB(255, 190, 40)
+					or Color3.fromRGB(60, 64, 90)
+			)
 		end
 		bar.Visible = #keys > 0 or batShown()
 	end
@@ -7188,6 +7262,13 @@ end
 		end
 		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
 		batBtn.SetColor(held and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+		local hp = heldPotion() -- (the bottle in your hand lights up its slot)
+		for k, sl in pairs(slots) do
+			local pk = potionKey(k)
+			if pk then
+				sl.Btn.SetColor(pk == hp and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+			end
+		end
 	end)
 	-- lots of egg kinds: the bar shrinks to fit between the speed + cash block (left) and the
 	-- night / forecast / raid rows (right), so it never runs under them

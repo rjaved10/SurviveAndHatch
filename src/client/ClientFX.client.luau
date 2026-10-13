@@ -948,6 +948,13 @@ do
 			{ 0.52, Vector3.new(0, 135, 0), 105, 55 }, -- carried on round
 			{ 0.74, Vector3.zero, 0, 0 },
 		},
+		Drink = { -- potion (GameServer > Potions): bottle up to the mouth, tipped back, glug, back down
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.3, Vector3.new(105, 35, 0), 0, 0 }, -- bottle up to the mouth
+			{ 0.5, Vector3.new(120, 40, 0), -70, 0 }, -- tip it back
+			{ 0.95, Vector3.new(125, 40, 0), -80, 0 }, -- (glug)
+			{ 1.25, Vector3.zero, 0, 0 },
+		},
 	}
 	local live = {} -- [character] = stop()
 	local function poseAt(keys, t)

@@ -37,6 +37,9 @@
       },
       "TreadmillLooks": {
         "$path": "src/shared/TreadmillLooks.luau"
+      },
+      "PotionBottle": {
+        "$path": "src/shared/PotionBottle.luau"
       }
     },
     "ServerScriptService": {

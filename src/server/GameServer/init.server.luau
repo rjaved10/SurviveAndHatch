@@ -180,6 +180,7 @@ local function defaultData()
 		EggInv = {},
 		XP = 0,
 		Potions = {},
+		PotionInv = {}, -- potion bottles in your hotbar (drink one to start it)
 		Trails = {},
 		Trail = "",
 		Weapons = { Bat = true }, -- Item Shop: weapons you own (Config.Weapons)
@@ -820,14 +821,15 @@ local function sync(plr)
 			end
 			return t
 		end)(),
-		PotionCost = (function() -- what each potion costs YOU right now (it grows with your income)
-			local ips = potionIncomeOf(plr)
+		PotionCost = (function() -- what each potion costs YOU right now (it grows with your Speed + income)
+			local ips, spd = potionIncomeOf(plr), effSpeed(plr)
 			local t = {}
 			for key in pairs(Config.Potions) do
-				t[key] = Config.PotionCost(key, ips)
+				t[key] = Config.PotionCost(key, ips, spd)
 			end
 			return t
 		end)(),
+		PotionInv = d.PotionInv,
 		TreadUnlocked = d.TreadUnlocked,
 		PenEggs = d.PenEggs,
 		Locked = d.Locked,
@@ -1364,7 +1366,8 @@ QuestFn.OnServerInvoke = function(plr, which)
 	end
 	if reward.Potion and Config.Potions[reward.Potion] then
 		local pt = Config.Potions[reward.Potion]
-		d.Potions[reward.Potion] = math.max(os.time(), d.Potions[reward.Potion] or 0) + pt.Minutes * 60
+		d.PotionInv = d.PotionInv or {}
+		d.PotionInv[reward.Potion] = math.min(Config.MaxPotionsHeld, (d.PotionInv[reward.Potion] or 0) + 1) -- (a bottle for your hotbar)
 		msg ..= " " .. pt.Icon .. " " .. pt.Name .. "!"
 	end
 	sync(plr)
@@ -1845,26 +1848,13 @@ RebirthFn.OnServerInvoke = function(plr)
 end
 
 -- ---------------- POTIONS ----------------
-local PotionFn = remote("RemoteFunction", "BuyPotion")
-PotionFn.OnServerInvoke = function(plr, key)
-	local d = Data[plr]
-	local pt = Config.Potions[key]
-	if not d or not pt then
-		return false
-	end
-	local cost = Config.PotionCost(key, potionIncomeOf(plr))
-	if (d.Coins or 0) < cost then
-		return false, "You need $" .. Format(cost) .. "!"
-	end
-	d.Coins -= cost
-	d.Potions[key] = math.max(os.time(), d.Potions[key] or 0) + pt.Minutes * 60
-	sync(plr)
-	refreshPen(plr)
-	applyStats(plr, false)
-	-- (buying again adds time: say how long it lasts now)
-	local left = math.ceil((d.Potions[key] - os.time()) / 60)
-	return true, pt.Icon .. " " .. pt.Name .. " active for " .. left .. " minutes!"
+-- (the shop's server-wide stock, potion bottles in your hotbar and drinking them: GameServer > Potions)
+Ctx.effSpeed = effSpeed
+Ctx.potionIncomeOf = function(plr)
+	return potionIncomeOf(plr)
 end
+local PotionsApi = require(script:WaitForChild("Potions"))(Ctx)
+Ctx.Potions = PotionsApi
 -- potions turning on/off (bought, stacked, quest rewards, still running when you rejoin):
 -- refresh the player's stats the moment any potion's state changes
 do
@@ -2594,10 +2584,7 @@ do
 		for _, plr in ipairs(targets(admin, who)) do
 			local d = Data[plr]
 			if d then
-				d.Potions[key] = math.max(os.time(), d.Potions[key] or 0) + pt.Minutes * 60
-				sync(plr)
-				refreshPen(plr)
-				applyStats(plr, false)
+				Ctx.Potions.give(plr, key, 1) -- (a bottle in their hotbar)
 			end
 		end
 		return true, pt.Name .. " given"

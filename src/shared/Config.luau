@@ -1956,17 +1956,42 @@ Config.Potions = {
 	},
 }
 Config.PotionOrder = { "Speed", "Hatch", "Luck", "Cash" }
--- a potion's price grows with you: Cost at the least, or IncomeMinutes of your pets' cash
--- (so a Cash Potion = 2 minutes of income for 15 minutes of double cash), rounded to a tidy number
-function Config.PotionCost(key, incomePerSec)
+-- a potion's price grows with you - the BIGGER of:
+--   * your Speed: Cost x PotionStageMult for every stage past Meadow that your Speed lets you into
+--   * your income: IncomeMinutes of your pets' cash (a Cash Potion = 2 minutes of income for 15 min of 2x)
+-- (Speed counts too, so spending all your cash first doesn't make potions cheap) - rounded to a tidy number
+Config.PotionStageMult = 6
+function Config.PotionStage(speed)
+	local n = 1
+	for i, st in ipairs(Config.Stages) do
+		if (tonumber(speed) or 0) >= (st.Speed or 0) then
+			n = i
+		end
+	end
+	return n
+end
+function Config.PotionCost(key, incomePerSec, speed)
 	local pt = Config.Potions[key]
 	if not pt then
 		return 0
 	end
-	local c = math.max(pt.Cost or 0, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
+	local bySpeed = (pt.Cost or 0) * Config.PotionStageMult ^ (Config.PotionStage(speed) - 1)
+	local c = math.max(bySpeed, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
 	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
 	return math.ceil(c / mag) * mag
 end
+-- POTION STOCK (the Potion Shop): one stock for the WHOLE server. Every Restock seconds each potion is
+-- refilled with a random amount (Min..Max); when it's gone it's SOLD OUT for everyone until the restock.
+-- Bought potions go to your hotbar as bottles - you drink one to start it (DrinkTime seconds).
+Config.PotionStock = {
+	Restock = 300,
+	Speed = { Min = 2, Max = 6 },
+	Hatch = { Min = 1, Max = 5 },
+	Luck = { Min = 0, Max = 3 },
+	Cash = { Min = 0, Max = 3 },
+}
+Config.PotionDrinkTime = 1.2
+Config.MaxPotionsHeld = 20 -- of each kind, in your hotbar
 
 -- trails: buy with cash, or unlock with a win streak
 -- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons, priced for the stage you'd buy them at

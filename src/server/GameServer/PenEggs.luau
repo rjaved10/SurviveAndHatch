@@ -137,6 +137,7 @@ return function(Ctx)
 			eggDef and eggDef.Spots:Lerp(Color3.new(1, 1, 1), 0.3) or Color3.new(1, 1, 1)
 		)
 		local timer = label(bb, "", UDim2.new(1, 0, 0.64, 0), UDim2.fromScale(0, 0.36), Color3.new(1, 1, 1))
+		local tapHint -- ("Tap to hatch faster!": made with the other labels below)
 		-- TAP YOUR EGG while it's hatching: each tap takes a couple of seconds off (up to a quarter of its time)
 		local cd = Instance.new("ClickDetector")
 		cd.MaxActivationDistance = 40
@@ -157,18 +158,32 @@ return function(Ctx)
 			e.TapCut = (e.TapCut or 0) + cut
 			e.Ready = math.max(now, e.Ready - cut)
 			Ctx.FxEvent:FireClient(plr, "Sound", "EggTap")
+			Ctx.FxEvent:FireClient(plr, "EggTapFx", m, cut) -- (the egg wiggles + "-2s" pops out: it worked!)
+			if e.Total * Config.EggTapMax - e.TapCut <= 0 then
+				tapHint.Visible = false -- (taps are used up for this egg)
+			end
 		end)
 		e.DrawnAt = e.Growth or 1
-		bb.Size = UDim2.fromOffset(120, 84)
+		bb.Size = UDim2.fromOffset(130, 104)
 		nameL.Size, timer.Size, timer.Position =
-			UDim2.new(1, 0, 0.27, 0), UDim2.new(1, 0, 0.45, 0), UDim2.fromScale(0, 0.27)
+			UDim2.new(1, 0, 0.22, 0), UDim2.new(1, 0, 0.36, 0), UDim2.fromScale(0, 0.22)
 		local growL = label(
 			bb,
 			"📈 x" .. string.format("%.1f", e.Growth or 1) .. " KG",
-			UDim2.new(1, 0, 0.28, 0),
-			UDim2.fromScale(0, 0.72),
+			UDim2.new(1, 0, 0.22, 0),
+			UDim2.fromScale(0, 0.58),
 			Color3.fromRGB(190, 160, 255)
 		)
+		-- so kids KNOW they can tap it: shown while it's hatching and taps still help
+		tapHint = label(
+			bb,
+			"👆 Tap to hatch faster!",
+			UDim2.new(1, 0, 0.2, 0),
+			UDim2.fromScale(0, 0.8),
+			Color3.fromRGB(255, 220, 60)
+		)
+		tapHint.Name = "TapHint"
+		tapHint.Visible = os.time() < (e.Ready or 0)
 		local pp = Instance.new("ProximityPrompt")
 		pp.Name = "HatchPrompt"
 		pp.ActionText = "Hatch!"
@@ -211,7 +226,16 @@ return function(Ctx)
 			game:GetService("MarketplaceService"):PromptProductPurchase(plr, id)
 		end)
 		m.Parent = pen.Model
-		return { Model = m, Timer = timer, Prompt = pp, Quick = qp, Entry = e, Egg = egg, Growth = growL }
+		return {
+			Model = m,
+			Timer = timer,
+			Prompt = pp,
+			Quick = qp,
+			Entry = e,
+			Egg = egg,
+			Growth = growL,
+			TapHint = tapHint,
+		}
 	end
 
 	-- (re)draw every egg on a player's pen floor
@@ -339,6 +363,9 @@ return function(Ctx)
 			if left <= 0 then
 				if v.Quick then
 					v.Quick.Enabled = false
+				end
+				if v.TapHint then
+					v.TapHint.Visible = false
 				end
 				if not v.Prompt.Enabled then
 					v.Prompt.Enabled = true

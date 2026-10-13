@@ -1027,6 +1027,56 @@ do
 	end)
 end
 
+-- TAP YOUR EGG (GameServer > PenEggs): the egg wiggles and "-2s" pops out, so you can see each tap worked
+FxEvent.OnClientEvent:Connect(function(kind, model, cut)
+	if kind ~= "EggTapFx" or typeof(model) ~= "Instance" or not model.Parent then
+		return
+	end
+	local egg = model:FindFirstChild("Egg")
+	local anchor = model:FindFirstChild("EggAnchor")
+	if egg and egg:IsA("Model") then
+		local base = egg:GetPivot()
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local k = (os.clock() - t0) / 0.25
+			if k >= 1 or not egg.Parent then
+				conn:Disconnect()
+				if egg.Parent then
+					egg:PivotTo(base)
+				end
+				return
+			end
+			egg:PivotTo(base * CFrame.Angles(0, 0, math.sin(k * math.pi * 4) * 0.18 * (1 - k)))
+		end)
+	end
+	if anchor and anchor:IsA("BasePart") then
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(110, 46)
+		bb.AlwaysOnTop = true
+		bb.LightInfluence = 0
+		bb.StudsOffsetWorldSpace = Vector3.new(math.random(-10, 10) / 10, anchor.Size.Y / 2, 0)
+		bb.Adornee = anchor
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.FredokaOne
+		l.TextScaled = true
+		l.Text = "-" .. tostring(cut or 2) .. "s ⚡"
+		l.TextColor3 = Color3.fromRGB(255, 225, 70)
+		local st = Instance.new("UIStroke")
+		st.Thickness = 3
+		st.Parent = l
+		l.Parent = bb
+		bb.Parent = anchor
+		local ti = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(bb, ti, { StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 3, 0) }):Play()
+		TweenService:Create(l, ti, { TextTransparency = 1 }):Play()
+		TweenService:Create(st, ti, { Transparency = 1 }):Play()
+		game:GetService("Debris"):AddItem(bb, 0.85)
+	end
+end)
+
 -- DEATH CAM (GameServer > Raids): a raid boss was beaten - the camera swoops in close, slowly circles it
 -- while it dies, then glides back behind you and hands control back
 do

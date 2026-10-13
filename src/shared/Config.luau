@@ -1944,6 +1944,7 @@ Config.Potions = {
 	Hatch = {
 		Icon = "⏩",
 		Name = "Quick Hatch Potion",
+		Short = "HATCH", -- (the hotbar slot's name: "QUICK HATCH" was too long to read)
 		Desc = "Pen eggs hatch 2x faster",
 		Minutes = 10,
 		Cost = 20000,

@@ -6917,6 +6917,7 @@ end
 		}),
 	})
 	local slots = {}
+	local slotName, showHeld -- (below)
 	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...); potions are "#p:<key>"
 	-- POTION bottles (GameServer > Potions): pick one to hold it, click / tap to drink it
 	local PotionBottle = require(ReplicatedStorage:WaitForChild("PotionBottle"))
@@ -6927,8 +6928,52 @@ end
 	local function potionKey(k)
 		return string.match(k, "^#p:(.+)$")
 	end
+	-- a slot's short name ("FROZEN", "SPEED") and full name ("🥚 Frozen Egg", "👟 Speed Potion")
+	function slotName(k, full)
+		local pk = potionKey(k)
+		if pk then
+			local pt = Config.Potions[pk]
+			local nm = pt and pt.Name or pk
+			return full and ((pt and pt.Icon or "🧪") .. " " .. nm) or (string.gsub(nm, " Potion$", ""))
+		end
+		local egg, size = splitEggKey(k)
+		local def = Config.Eggs[egg] or EggVisual.Extra[egg]
+		local nm = def and def.DisplayName or egg
+		if full then
+			local sz = Config.EggSizes[size]
+			return "🥚 " .. ((size ~= "Small" and sz) and (sz.Name .. " ") or "") .. nm
+		end
+		return (string.gsub(nm, " Egg$", ""))
+	end
+	-- what you just picked, in big letters above the hotbar for a moment
+	local heldTag = label({
+		Name = "HeldName",
+		Size = UDim2.fromOffset(360, 30),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -104),
+		Text = "",
+		Visible = false,
+		ZIndex = 5,
+		Parent = gui,
+	})
+	local heldToken = 0
+	function showHeld(text)
+		heldToken += 1
+		local my = heldToken
+		heldTag.Text = text
+		heldTag.Visible = true
+		task.delay(1.6, function()
+			if my == heldToken then
+				heldTag.Visible = false
+			end
+		end)
+	end
 	local function pick(k)
 		local pk = potionKey(k)
+		local willHold = (pk and true) or selectedEgg ~= k
+		if willHold and not (pk and heldPotion() == pk) then
+			showHeld(slotName(k, true))
+		end
 		if pk then
 			if selectedEgg then -- (the egg goes away)
 				selectedEgg = nil
@@ -7052,26 +7097,42 @@ end
 				else
 					preview = eggPreview(egg)
 				end
-				local vp =
-					viewport(preview, b.Face, { Size = UDim2.new(1, -6, 1, -6), Position = UDim2.fromOffset(3, 1) })
+				local vp = viewport(
+					preview,
+					b.Face,
+					{ Size = UDim2.new(1, -6, 1, -22), Position = UDim2.fromOffset(3, 1) } -- (room for the name)
+				)
+				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
+				local sz = Config.EggSizes[size]
+				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
+				label({
+					Name = "SlotName",
+					Size = UDim2.new(1, -6, 0, 18),
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -1),
+					Text = string.upper(slotName(k)),
+					TextScaled = true,
+					ZIndex = 3,
+					TextColor3 = mut and mut.Color or WHITE,
+					Parent = b.Face,
+				})
 				local count = label({
-					Size = UDim2.fromOffset(40, 22),
-					AnchorPoint = Vector2.new(1, 1),
-					Position = UDim2.new(1, -2, 1, -1),
+					Size = UDim2.fromOffset(36, 18),
+					Position = UDim2.fromOffset(3, 2),
 					Text = "x1",
-					TextXAlignment = Enum.TextXAlignment.Right,
+					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 3,
 					Parent = b.Face,
 				})
-				if size ~= "Small" then
-					local sz = Config.EggSizes[size]
+				if size ~= "Small" and sz and not pk then
 					label({
-						Size = UDim2.fromOffset(56, 16),
-						Position = UDim2.fromOffset(2, 2),
+						Size = UDim2.fromOffset(56, 14),
+						Position = UDim2.fromOffset(3, 19),
 						Text = string.upper(sz.Name),
 						TextXAlignment = Enum.TextXAlignment.Left,
 						ZIndex = 3,
-						TextColor3 = size == "Giant" and Color3.fromRGB(255, 130, 70) or Color3.fromRGB(120, 220, 255),
+						TextColor3 = mut and mut.Color
+							or (size == "Giant" and Color3.fromRGB(255, 130, 70) or Color3.fromRGB(120, 220, 255)),
 						Parent = b.Face,
 					})
 				end
@@ -7134,6 +7195,8 @@ end
 				pick(selectedEgg) -- (put the egg away first)
 			end
 			hum:EquipTool(tool)
+			local def = Config.WeaponByKey[tool:GetAttribute("WeaponKey") or "Bat"]
+			showHeld("🏏 " .. (def and def.Name or "Bat"))
 		end
 		SoundFX.Play("Click")
 	end

@@ -41,6 +41,7 @@ return function(Ctx)
 
 	API.growTime = growTime -- (Studio perk test reads it)
 	local quickFor = {} -- [player] = the egg id their "Hatch Now" purchase is for
+	local tapNext = {} -- [player] = when they can tap an egg again
 
 	-- free floor spots in a pen (grid), not too close to other eggs or the gate
 	local function spots(pen)
@@ -116,7 +117,8 @@ return function(Ctx)
 		anchor.Name = "EggAnchor"
 		anchor.Size = Vector3.new(3, ext.Y, 3)
 		anchor.Transparency = 1
-		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+		-- (CanQuery on: the mouse has to "see" it for the tap-to-speed-up ClickDetector)
+		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, true, false
 		anchor.CFrame = CFrame.new(pos + Vector3.new(0, ext.Y / 2, 0))
 		anchor.Parent = m
 		local bb = Instance.new("BillboardGui")
@@ -135,6 +137,27 @@ return function(Ctx)
 			eggDef and eggDef.Spots:Lerp(Color3.new(1, 1, 1), 0.3) or Color3.new(1, 1, 1)
 		)
 		local timer = label(bb, "", UDim2.new(1, 0, 0.64, 0), UDim2.fromScale(0, 0.36), Color3.new(1, 1, 1))
+		-- TAP YOUR EGG while it's hatching: each tap takes a couple of seconds off (up to a quarter of its time)
+		local cd = Instance.new("ClickDetector")
+		cd.MaxActivationDistance = 40
+		cd.Parent = anchor
+		cd.MouseClick:Connect(function(who)
+			local now = os.time()
+			if who ~= plr or not e.Ready or e.Ready <= now or os.clock() < (tapNext[plr] or 0) then
+				return
+			end
+			tapNext[plr] = os.clock() + 0.15
+			e.Total = e.Total or growTime(plr, e.Egg, e.Size)
+			local room = e.Total * Config.EggTapMax - (e.TapCut or 0)
+			if room <= 0 then
+				notify(plr, "That's as fast as tapping goes - it's almost ready!", "hint")
+				return
+			end
+			local cut = math.min(Config.EggTapSeconds, room)
+			e.TapCut = (e.TapCut or 0) + cut
+			e.Ready = math.max(now, e.Ready - cut)
+			Ctx.FxEvent:FireClient(plr, "Sound", "EggTap")
+		end)
 		e.DrawnAt = e.Growth or 1
 		bb.Size = UDim2.fromOffset(120, 84)
 		nameL.Size, timer.Size, timer.Position =
@@ -269,15 +292,26 @@ return function(Ctx)
 		local now = os.time()
 		local d = Data[plr]
 		local redraw = false
-		-- Quick Hatch Potion: while it's on, every second off the countdown counts twice
-		local dt = now - (lastTick[plr] or now)
+		-- while you PLAY your eggs hatch OnlineHatchSpeed x faster, and the Quick Hatch Potion doubles that:
+		-- each second here takes (rate) seconds off the countdown
+		local dt = math.min(now - (lastTick[plr] or now), 5) -- (a long gap = you weren't here)
 		lastTick[plr] = now
 		local quick = d and type(d.Potions) == "table" and (d.Potions.Hatch or 0) > now
-		if quick and dt > 0 then
+		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1)
+		if dt > 0 and rate > 1 then
 			for _, e in ipairs(d.PenEggs or {}) do
 				if e.Ready and e.Ready > now then
-					e.Ready = math.max(now, e.Ready - dt)
+					e.Ready = math.max(now, e.Ready - dt * (rate - 1))
 				end
+			end
+		end
+		-- "your egg is ready!" once, wherever you are (so you come back and hatch it)
+		for _, e in ipairs(d and d.PenEggs or {}) do
+			if e.Ready and e.Ready <= now and not e.ReadyTold then
+				e.ReadyTold = true
+				local def = Config.Eggs[e.Egg] or EggVisual.Extra[e.Egg]
+				notify(plr, "🥚 Your " .. (def and def.DisplayName or "egg") .. " is ready to hatch!", "good")
+				Ctx.FxEvent:FireClient(plr, "Sound", "Reward")
 			end
 		end
 		for _, e in ipairs(d and d.PenEggs or {}) do
@@ -310,7 +344,8 @@ return function(Ctx)
 					v.Timer.TextColor3 = Color3.fromRGB(110, 255, 110)
 				end
 			else
-				v.Timer.Text = left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s")
+				v.Timer.Text = (left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s"))
+					.. (rate > 1 and (" ⚡x" .. rate) or "") -- (hatching faster while you play)
 			end
 		end
 	end
@@ -351,6 +386,7 @@ return function(Ctx)
 			Ready = (plr:GetAttribute("InstantEggs") or (d.QuickHatchCredit or 0) > 0) and os.time() -- (admin toggle / a saved Hatch Now)
 				or (os.time() + growTime(plr, eggKey, sizeKey)),
 			GrownAt = os.time(),
+			Total = growTime(plr, eggKey, sizeKey), -- (taps can take up to EggTapMax of this off)
 			X = spot.X,
 			Z = spot.Z,
 		}

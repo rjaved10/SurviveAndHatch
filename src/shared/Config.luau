@@ -2719,6 +2719,11 @@ function Config.PenFloorSlots(penLevel)
 	return 6 + math.max(1, math.floor(tonumber(penLevel) or 1))
 end
 Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new player wait
+-- WAITING FOR EGGS (so a long timer never makes a kid quit): eggs hatch OnlineHatchSpeed x faster while
+-- you're in the game, and tapping your egg takes EggTapSeconds off (up to EggTapMax of its hatch time)
+Config.OnlineHatchSpeed = 2
+Config.EggTapSeconds = 2
+Config.EggTapMax = 0.25
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
 Config.RarityKG =
 	{ Common = { 1, 6 }, Uncommon = { 3, 12 }, Rare = { 8, 30 }, Legendary = { 25, 90 }, Mythic = { 80, 300 } }

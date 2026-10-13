@@ -1527,6 +1527,12 @@ return function(Ctx)
 								-- stage = caught; faster = it stays on your heels and you dodge its strikes.
 								local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
 								local mine = hum and hum.WalkSpeed or 0
+								-- BELOW the stage's recommended Speed: no holding back - full pace +15%, so an
+								-- under-speed thief is caught in a couple of seconds (not just short of home)
+								local need = Config.WalkSpeedFor(stage.Speed) * carry
+								if mine < need * 0.97 then
+									speed = Config.ChaseWalk(stage, carry) * 1.15
+								end
 								speed = math.max(speed, mine * 0.95)
 								if r.Position.Z - f.Z > WAVE_LEASH then
 									speed = math.max(speed, mine * 1.3)

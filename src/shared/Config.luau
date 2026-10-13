@@ -16,10 +16,10 @@ Config.GameName = "Survive & Hatch!"
 
 -- GAME PASSES (bought once, kept forever)
 Config.GamePasses = {
-	VIP = 0,
-	AutoCollect = 0,
-	Carry2 = 0,
-	FastHatch = 0,
+	VIP = 2032670257,
+	AutoCollect = 2033714261,
+	Carry2 = 2032736267,
+	FastHatch = 2034290257,
 }
 
 -- DEVELOPER PRODUCTS (can be bought again and again)

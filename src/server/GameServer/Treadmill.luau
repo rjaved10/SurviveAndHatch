@@ -309,7 +309,8 @@ return function(Ctx)
 		return list
 	end
 	local function applyLook(m, lv)
-		lv = math.clamp(lv, 1, #Looks)
+		local def = Config.TreadLevels[lv]
+		lv = math.clamp(def and def.Look or lv, 1, #Looks) -- (several cheap early levels share a look)
 		if m.LookLv == lv or m.LookWant == lv then
 			return
 		end

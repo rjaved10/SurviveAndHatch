@@ -2825,23 +2825,33 @@ function Config.RebirthSpeedMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.SpeedPer
 end
 
+-- Look = which machine it looks like (TreadmillLooks). The first levels are small + cheap on purpose:
+-- a new player gets an upgrade about every minute (it used to be +1 -> +5 for $2,500: ~7 minutes)
 Config.TreadLevels = {
-	{ Step = 1, Cost = 0, Gems = 0 },
-	{ Step = 5, Cost = 2500, Gems = 8 },
-	{ Step = 25, Cost = 25000, Gems = 15 },
-	{ Step = 120, Cost = 150000, Gems = 25 },
-	{ Step = 500, Cost = 700000, Gems = 40 },
-	{ Step = 1800, Cost = 2e6, Gems = 60 },
-	{ Step = 6000, Cost = 5.5e6, Gems = 90 },
-	{ Step = 20000, Cost = 14e6, Gems = 130 },
-	{ Step = 70000, Cost = 30e6, Gems = 180 },
-	{ Step = 220000, Cost = 60e6, Gems = 250 },
-	{ Step = 650000, Cost = 110e6, Gems = 320 },
-	{ Step = 1600000, Cost = 180e6, Gems = 400 },
-	{ Step = 3500000, Cost = 280e6, Gems = 500 },
-	{ Step = 7000000, Cost = 420e6, Gems = 620 },
-	{ Step = 12000000, Cost = 600e6, Gems = 750 },
+	{ Step = 1, Cost = 0, Gems = 0, Look = 1 },
+	{ Step = 2, Cost = 150, Gems = 0, Look = 1 },
+	{ Step = 3, Cost = 400, Gems = 0, Look = 1 },
+	{ Step = 5, Cost = 1000, Gems = 8, Look = 2 },
+	{ Step = 8, Cost = 2200, Gems = 8, Look = 2 },
+	{ Step = 12, Cost = 4500, Gems = 10, Look = 2 },
+	{ Step = 18, Cost = 9000, Gems = 12, Look = 3 },
+	{ Step = 25, Cost = 16000, Gems = 15, Look = 3 },
+	{ Step = 50, Cost = 45000, Gems = 20, Look = 3 },
+	{ Step = 120, Cost = 150000, Gems = 25, Look = 4 },
+	{ Step = 500, Cost = 700000, Gems = 40, Look = 5 },
+	{ Step = 1800, Cost = 2e6, Gems = 60, Look = 6 },
+	{ Step = 6000, Cost = 5.5e6, Gems = 90, Look = 7 },
+	{ Step = 20000, Cost = 14e6, Gems = 130, Look = 8 },
+	{ Step = 70000, Cost = 30e6, Gems = 180, Look = 9 },
+	{ Step = 220000, Cost = 60e6, Gems = 250, Look = 10 },
+	{ Step = 650000, Cost = 110e6, Gems = 320, Look = 11 },
+	{ Step = 1600000, Cost = 180e6, Gems = 400, Look = 12 },
+	{ Step = 3500000, Cost = 280e6, Gems = 500, Look = 13 },
+	{ Step = 7000000, Cost = 420e6, Gems = 620, Look = 14 },
+	{ Step = 12000000, Cost = 600e6, Gems = 750, Look = 15 },
 }
+-- saves from before the cheap early levels: old level -> the new level with the same speed per step
+Config.TreadLevelFromOld = { 1, 4, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }
 
 Config.BeltSpeed = 16 -- how fast the belt pushes you back
 Config.SpeedPotionRun = 1.3 -- speed potion: +30% RUN speed (on the walk speed itself, not the Speed number)

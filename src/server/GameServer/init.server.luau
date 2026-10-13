@@ -196,6 +196,7 @@ local function defaultData()
 		-- v17
 		Speed = Config.StartSpeed or 20,
 		TreadLevel = 1,
+		TreadV2 = true, -- (TreadLevel counts the new cheap early levels: Config.TreadLevelFromOld)
 		TreadUnlocked = true, -- old saves have it; brand-new players start with it locked (false)
 		FreeGiftClaimed = false, -- the free 10K speed chest (claimed once)
 		SpeedTier = 0, -- speed boosts bought: 1 = x2, 2 = x4, 3 = x8 ... (Config.SpeedBoosts)
@@ -230,6 +231,12 @@ local function reconcile(saved)
 		p.XP = tonumber(p.XP) or 0
 		d.Index[p.Name] = true
 	end
+	-- saves from before the cheap early treadmill levels: keep the SAME speed per step
+	if type(saved) == "table" and saved.TreadV2 == nil then
+		local old = math.floor(tonumber(saved.TreadLevel) or 1)
+		d.TreadLevel = Config.TreadLevelFromOld[math.clamp(old, 1, #Config.TreadLevelFromOld)]
+	end
+	d.TreadV2 = true
 	d.DiffUnlocked.Easy = true
 	if type(d.Quests.List) ~= "table" then
 		d.Quests = { Day = 0, List = {}, Bonus = false }

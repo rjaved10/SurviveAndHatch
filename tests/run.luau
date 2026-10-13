@@ -181,6 +181,20 @@ test("pet display size: 1 kg ~4 studs, 1M kg ~50 studs, never shrinks", function
 	end
 end)
 
+test("treadmill levels: always better + pricier, old saves keep their speed per step", function()
+	for i = 2, #Config.TreadLevels do
+		local a, b = Config.TreadLevels[i - 1], Config.TreadLevels[i]
+		ok(b.Step > a.Step, "level " .. i .. " gives more per step")
+		ok(b.Cost > a.Cost, "level " .. i .. " costs more")
+	end
+	local oldSteps =
+		{ 1, 5, 25, 120, 500, 1800, 6000, 20000, 70000, 220000, 650000, 1600000, 3500000, 7000000, 12000000 }
+	for i, step in ipairs(oldSteps) do
+		local nl = Config.TreadLevels[Config.TreadLevelFromOld[i]]
+		ok(nl and nl.Step == step, "old level " .. i .. " keeps +" .. step .. " per step")
+	end
+end)
+
 test("every pet definition is valid", function()
 	local n = 0
 	for eggKey, egg in Config.Eggs do

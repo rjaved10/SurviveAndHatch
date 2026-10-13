@@ -153,6 +153,8 @@ return function(Ctx)
 		if math.random() < (Config.SecretEggNightChance or 0) then
 			task.delay(1.5, API.secretEgg)
 		end
+		-- BIOME EGGS: a Golden / Rainbow / Void version of a stage's own egg (Config.BiomeEggs)
+		task.delay(1, API.biomeEggs)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "NightReset")
 		end
@@ -190,6 +192,25 @@ return function(Ctx)
 			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, text)
 		end
 		return true
+	end
+
+	function API.biomeEggs(forceStageKey, forceMut)
+		local made = Ctx.Nests.spawnBiomeEggs and Ctx.Nests.spawnBiomeEggs(forceStageKey, forceMut) or {}
+		for _, b in ipairs(made) do
+			local mi = Config.Mutations[b.Mut]
+			local text = mi.Icon
+				.. " A "
+				.. string.upper(mi.Name)
+				.. " "
+				.. string.upper(b.Stage.Name)
+				.. " EGG appeared in the "
+				.. b.Stage.Name
+				.. "!"
+			for _, plr in ipairs(Players:GetPlayers()) do
+				Ctx.notify(plr, text, "legendary")
+			end
+		end
+		return #made
 	end
 
 	function API.forceNight()

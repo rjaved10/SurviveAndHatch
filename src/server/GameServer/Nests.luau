@@ -151,6 +151,44 @@ return function(Ctx)
 			light.Color, light.Range, light.Brightness = Color3.fromRGB(80, 255, 170), 22, 3
 			light.Parent = beam
 		end
+		local bmut = (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
+		if bmut and Config.Mutations[bmut] then
+			-- a GOLDEN / RAINBOW / VOID biome egg: a thinner pillar of light in its colour + its name
+			local mi = Config.Mutations[bmut]
+			local beam = Instance.new("Part")
+			beam.Name = "BiomeBeam"
+			beam.Shape = Enum.PartType.Cylinder
+			beam.Size = Vector3.new(90, 2.2, 2.2)
+			beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			beam.Color = mi.Color
+			beam.Material = Enum.Material.Neon
+			beam.Transparency = 0.6
+			beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.CastShadow =
+				true, false, false, false, false
+			beam.Parent = m
+			local tag = Instance.new("BillboardGui")
+			tag.Size = UDim2.fromOffset(220, 50)
+			tag.AlwaysOnTop = true
+			tag.LightInfluence = 0
+			tag.MaxDistance = 400
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = mi.Icon .. " " .. string.upper(mi.Name) .. " EGG!"
+			l.TextColor3 = mi.Color
+			local st = Instance.new("UIStroke")
+			st.Thickness = 3
+			st.Parent = l
+			l.Parent = tag
+			tag.Adornee = beam
+			tag.StudsOffsetWorldSpace = Vector3.new(0, -38, 0)
+			tag.Parent = beam
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = mi.Color, 16, 2.5
+			light.Parent = beam
+		end
 		if nest.SizeKey == "Storm" then
 			-- a STORM EGG (Disaster Forecast): it crackles with light so you can spot it from afar
 			local core = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
@@ -228,7 +266,8 @@ return function(Ctx)
 	function API.spawnSecret(stageKey, forceMut)
 		local pool = {}
 		for _, nest in ipairs(Nests) do
-			if not nest.Taken and (not stageKey or nest.Stage.Key == stageKey) then
+			local deepEnough = stageKey or nest.Stage.Index >= (Config.SecretMinStage or 1) -- (admin can pick any)
+			if not nest.Taken and deepEnough and (not stageKey or nest.Stage.Key == stageKey) then
 				for _ = 1, nest.Stage.Index do -- weight: stage 12 is 12x as likely as stage 1
 					table.insert(pool, nest)
 				end
@@ -261,10 +300,44 @@ return function(Ctx)
 		return nest.Stage, nest.SecretMut
 	end
 
+	-- BIOME EGGS (each night): every stage rolls for a Golden / Rainbow / Void version of its own egg in one
+	-- free nest. Returns { {Stage, Mut}, ... } for the ones that appeared.
+	function API.spawnBiomeEggs(forceStageKey, forceMut)
+		local made = {}
+		local byStage = {}
+		for _, nest in ipairs(Nests) do
+			if not nest.Taken and nest.EggKey and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret" then
+				byStage[nest.Stage] = byStage[nest.Stage] or {}
+				table.insert(byStage[nest.Stage], nest)
+			end
+		end
+		for stage, list in pairs(byStage) do
+			local mut = nil
+			if forceStageKey then
+				mut = stage.Key == forceStageKey and (forceMut or "Golden") or nil
+			else
+				for _, b in ipairs(Config.BiomeEggs) do
+					if rng:NextNumber() < b[2] then
+						mut = b[1]
+						break
+					end
+				end
+			end
+			if mut then
+				local nest = list[rng:NextInteger(1, #list)]
+				nest.SizeKey = mut
+				showEgg(nest)
+				table.insert(made, { Stage = stage, Mut = mut })
+			end
+		end
+		return made
+	end
+
 	-- Disaster Forecast: every egg still sitting in this stage's nests turns into a Storm egg (and back)
 	function API.setForecast(stageKey, on)
 		for _, nest in ipairs(Nests) do
-			if nest.Stage.Key == stageKey and nest.EggKey and nest.SizeKey ~= "Secret" then
+			local special = nest.SizeKey == "Secret" or (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
+			if nest.Stage.Key == stageKey and nest.EggKey and not special then
 				-- (back to a freshly rolled size afterwards, not always Small)
 				if on then
 					nest.SizeKey = "Storm"

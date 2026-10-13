@@ -6556,6 +6556,12 @@ end)();
 	btn(r8, "🥚 Secret Egg", Color3.fromRGB(30, 180, 120), function()
 		run("SecretEgg")
 	end)
+	for _, mk in ipairs(Config.MutationOrder) do -- a Golden / Rainbow / Void egg in the Meadow
+		local mi = Config.Mutations[mk]
+		btn(r8, mi.Icon .. " " .. mk .. " Egg", mi.Color, function()
+			run("BiomeEgg", "Meadow", mk)
+		end)
+	end
 	btn(r8, "🌙 Force Night", Color3.fromRGB(70, 80, 160), function()
 		run("ForceNight")
 	end)

@@ -1043,6 +1043,10 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 			notify(plr, "Pet storage full! Got $" .. Format(refund) .. " instead.", "warn")
 		else
 			local mut = rollMutation(plr, sizeKey)
+			local eggSize = Config.EggSizes[sizeKey or "Small"]
+			if eggSize and eggSize.Mut then
+				mut = eggSize.Mut -- (a Golden / Rainbow / Void biome egg: its mutation is guaranteed)
+			end
 			local power = nil
 			local meta = secretMeta -- (a pen egg brings its own; otherwise the oldest brought home)
 			if not meta and eggKey == "Secret" and type(d.SecretMeta) == "table" and #d.SecretMeta > 0 then
@@ -2627,6 +2631,13 @@ do
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
 		local ok = DayNightApi.secretEgg(key, type(mutKey) == "string" and mutKey or nil)
 		return ok, ok and "Secret egg spawned!" or "No free nest for it"
+	end
+	-- a Golden / Rainbow / Void biome egg in this stage (default: the Meadow, Golden)
+	function cmds.BiomeEgg(admin, stageKey, mutKey)
+		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or "Meadow"
+		local mut = type(mutKey) == "string" and Config.Mutations[mutKey] and mutKey or "Golden"
+		local n = DayNightApi.biomeEggs(key, mut)
+		return n > 0, n > 0 and (mut .. " egg spawned in " .. key) or "No free nest for it"
 	end
 	function cmds.GiveXP(admin, who, amount)
 		for _, plr in ipairs(targets(admin, who)) do

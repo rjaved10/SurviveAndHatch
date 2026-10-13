@@ -312,6 +312,7 @@ end
 -- returns a Model with its pivot at the bottom centre
 function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
 	local size = Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small
+	mutKey = mutKey or size.Mut -- (a Golden / Rainbow / Void biome egg wears its mutation)
 	local base, spot = EggVisual.Colors(eggKey)
 	-- smooth Blender egg for this egg type (falls back to the old recoloured voxel egg)
 	local eggs3D = Assets:FindFirstChild("Eggs3D")

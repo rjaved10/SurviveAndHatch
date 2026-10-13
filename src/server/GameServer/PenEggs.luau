@@ -189,6 +189,12 @@ return function(Ctx)
 	local function grow(e, now)
 		local last = e.GrownAt or now
 		e.GrownAt = now
+		-- eggs only grow once they're READY: hatching time isn't growing time (a 4-hour Shadow egg used to
+		-- sit through ~46 nights + 4 hours of growth before it could even hatch: x400 KG for free)
+		if e.Ready and now <= e.Ready then
+			return false
+		end
+		last = math.max(last, e.Ready or last)
 		local dt = now - last
 		if dt <= 0 then
 			return false
@@ -471,18 +477,22 @@ return function(Ctx)
 			if d and #d.PenEggs > 0 then
 				local best = 1
 				for _, e in ipairs(d.PenEggs) do
-					local bonus = (Config.NightGrowth - 1) * (Config.NightGrowthFade or 1) ^ (e.Nights or 0)
-					e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (1 + bonus))
-					e.Nights = (e.Nights or 0) + 1
-					e.Tended = nil
-					best = math.max(best, e.Growth or 1)
+					if not e.Ready or os.time() >= e.Ready then -- (still hatching: no night growth yet)
+						local bonus = (Config.NightGrowth - 1) * (Config.NightGrowthFade or 1) ^ (e.Nights or 0)
+						e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (1 + bonus))
+						e.Nights = (e.Nights or 0) + 1
+						e.Tended = nil
+						best = math.max(best, e.Growth or 1)
+					end
 				end
 				API.refresh(plr)
-				notify(
-					plr,
-					"🌙 Your eggs grew overnight! Biggest is now x" .. string.format("%.1f", best) .. " KG.",
-					"legendary"
-				)
+				if best > 1 then -- (only ready eggs grow: nothing to say if they're all still hatching)
+					notify(
+						plr,
+						"🌙 Your eggs grew overnight! Biggest is now x" .. string.format("%.1f", best) .. " KG.",
+						"legendary"
+					)
+				end
 			end
 		end
 	end

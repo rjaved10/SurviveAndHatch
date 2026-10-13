@@ -2593,7 +2593,14 @@ Config.EggSizes = {
 	Storm = { Name = "Storm", Scale = 1.25, KG = 2, Carry = 0.9, Hatch = 1.2, Icon = "⚡", Luck = 2, MutLuck = 2 },
 	-- SECRET EGG (one may appear in a stage's nest each night): twice the size, x10 the weight, heavy to carry
 	Secret = { Name = "Secret", Scale = 3.6, KG = 10, Carry = 0.85, Hatch = 1, Icon = "🥚", Luck = 1.5, MutLuck = 2 },
+	-- BIOME EGGS (Config.BiomeEggs): the stage's own egg in gold / rainbow / void - its pet is guaranteed
+	-- that mutation. A little heavier (and slower to carry) the rarer it is.
+	Golden = { Name = "Golden", Scale = 1.15, KG = 1.5, Carry = 0.96, Hatch = 1, Icon = "⭐", Mut = "Golden" },
+	Rainbow = { Name = "Rainbow", Scale = 1.25, KG = 2, Carry = 0.93, Hatch = 1, Icon = "🌈", Mut = "Rainbow" },
+	Void = { Name = "Void", Scale = 1.35, KG = 3, Carry = 0.9, Hatch = 1, Icon = "🌌", Mut = "Void" },
 }
+-- each night reset, EVERY stage rolls for one special egg in one of its nests (rarest checked first)
+Config.BiomeEggs = { { "Void", 0.015 }, { "Rainbow", 0.05 }, { "Golden", 0.12 } }
 
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes
 -- LIVE for ForecastLength seconds (non-stop, with storm eggs); the HUD warns ForecastWarn before
@@ -2693,7 +2700,7 @@ Config.HatchTime = {
 	Thunderstorm = 5 * 60, -- (the Robux egg: you paid, no long wait)
 	Secret = 45 * 60,
 }
--- EGGS KEEP GROWING while they sit in your pen (before AND after they're ready to hatch): their KG
+-- EGGS GROW once they're READY to hatch and you leave them in your pen (not while hatching): their KG
 -- doubles every EggDoubleTime seconds of real time (offline too), and grows EggForecastBoost x faster
 -- while that egg's stage has a live Disaster Forecast. The longer you wait, the bigger the pet.
 Config.EggDoubleTime = 60 * 60
@@ -2926,7 +2933,8 @@ Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 
 -- secret egg event (also startable from the admin panel)
 Config.SecretEggEvery = 20 * 60 -- (old town spawn, unused)
-Config.SecretEggNightChance = 1 / 3 -- each night reset: chance a SECRET EGG appears in a stage's nest
+Config.SecretEggNightChance = 0.01 -- each night reset: chance a SECRET EGG appears in a stage's nest (1%)
+Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new players rich in minutes)
 Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
 
 return Config

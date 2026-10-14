@@ -237,7 +237,55 @@ function K.button(props: { [string]: any })
 		})
 	end
 	K.press(face, holder, props.OnClick)
+	K.touchHit(holder, face, props.OnClick)
 	return { Holder = holder, Face = face, Label = lbl }
+end
+
+-- PHONES (owner: "mirror'd pc just smaller"): a button keeps its PC look, but on a touch screen it gets an
+-- invisible tap area BEHIND it that reaches K.TAP_MIN px on screen, so a thumb can hit a small button.
+-- Taps on the button itself still go to the button (press dip + sound); taps just outside its edge go to
+-- the tap area and do the same thing. (tools/uicheck measures buttons with this same rule: K.tapSize)
+K.TAP_MIN = 44
+K.TAP_GROW = 2.5 -- (at most this many times the button; it sits BEHIND buttons, so a neighbour's own face still wins)
+function K.tapSize(w, h) -- on-screen size of a button's tap area (px)
+	local function grow(v)
+		return math.max(v, math.min(K.TAP_MIN, v * K.TAP_GROW))
+	end
+	return grow(w), grow(h)
+end
+function K.touchHit(holder: GuiObject, face: GuiObject, onClick: (() -> ())?, silent: boolean?)
+	if not onClick or not game:GetService("UserInputService").TouchEnabled then
+		return
+	end
+	local hit = new("TextButton", {
+		Name = "TouchHit",
+		Text = "",
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Selectable = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = math.max(0, face.ZIndex - 1), -- (behind the button: its own taps stay its own)
+		Parent = holder,
+	})
+	local function fit()
+		local abs = holder.AbsoluteSize
+		if abs.X < 1 or abs.Y < 1 then
+			return
+		end
+		local tw, th = K.tapSize(abs.X, abs.Y)
+		-- (in the holder's own units: whatever UIScales sit above it, the extra is a share of its size)
+		hit.Size = UDim2.fromScale(tw / abs.X, th / abs.Y)
+	end
+	fit()
+	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	hit.Activated:Connect(function()
+		if not silent then
+			SoundFX.Play("Click")
+		end
+		onClick()
+	end)
 end
 
 -- Robux price button: the robux glyph + number (a price is always a button)

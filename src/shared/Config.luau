@@ -2746,9 +2746,10 @@ function Config.PenFloorSlots(penLevel)
 	return 6 + math.max(1, math.floor(tonumber(penLevel) or 1))
 end
 Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new player wait
--- WAITING FOR EGGS (so a long timer never makes a kid quit): eggs hatch OnlineHatchSpeed x faster while
--- you're in the game, and tapping your egg takes EggTapSeconds off (up to EggTapMax of its hatch time)
-Config.OnlineHatchSpeed = 2
+-- WAITING FOR EGGS: tapping your egg takes EggTapSeconds off (up to EggTapMax of its hatch time).
+-- OnlineHatchSpeed (eggs hatching x faster while you play) is OFF (1): the owner removed the free x2 -
+-- the Faster Hatching game pass is the 2x (and the Quick Hatch Potion still doubles the speed)
+Config.OnlineHatchSpeed = 1
 Config.EggTapSeconds = 2
 Config.EggTapMax = 0.25
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG

@@ -385,7 +385,7 @@ local function button3D(props)
 		face.Position = UDim2.fromOffset(3, 3)
 	end)
 	local busy = false -- one press at a time: a double-click can't buy/sell/fuse twice
-	face.Activated:Connect(function()
+	local function activate()
 		if busy then
 			return
 		end
@@ -406,7 +406,10 @@ local function button3D(props)
 				warn("[button] " .. tostring(err))
 			end
 		end
-	end)
+	end
+	face.Activated:Connect(activate)
+	-- (phones: an invisible bigger tap area behind it - the look stays the PC one, see UIKit.touchHit)
+	require(ReplicatedStorage:WaitForChild("UIKit")).touchHit(base, face, activate, true)
 	local api = { Base = base, Face = face, Label = txt }
 	function api.SetColor(c)
 		base.BackgroundColor3 = darken(c, 0.45)
@@ -1062,19 +1065,6 @@ local function makeWindow(title, iconEmoji, color, size)
 		end)
 	end)
 	closeB.Holder.Position = UDim2.new(1, -10, 0.5, 0)
-	-- touch screens: a window shrunk to fit a phone made its X ~33 px - keep it a real thumb target (>= 46 px)
-	do
-		local holder = closeB and (closeB.Holder or closeB.Frame or closeB)
-		if typeof(holder) == "Instance" and holder:IsA("GuiObject") then
-			local cs = new("UIScale", { Parent = holder })
-			local function fitClose()
-				local total = uiScale.Scale * w.Fit()
-				cs.Scale = UserInputService.TouchEnabled and math.clamp(46 / (52 * total), 1, 1.8) or 1
-			end
-			fitClose()
-			uiScale:GetPropertyChangedSignal("Scale"):Connect(fitClose)
-		end
-	end
 	local tabs = {}
 	function w.AddTab(key, tabIcon, text, order, onClick)
 		local t = UIKit.sideTab(side, artFor(tabIcon) or "star", text, order, function()
@@ -4476,11 +4466,13 @@ end)();
 			NoStroke = true,
 			Parent = cnt,
 		})
-		b.Activated:Connect(function()
+		local function pick()
 			variant = v.Key
 			SoundFX.Play("Click")
 			refresh()
-		end)
+		end
+		b.Activated:Connect(pick)
+		UIKit.touchHit(b, b, pick, true) -- (phones: a bigger invisible tap area)
 		vTabs[v.Key] = { Btn = b, Text = t, Cnt = cl, CntBack = cnt, Def = v }
 	end
 
@@ -7080,16 +7072,6 @@ end
 	local function windowOpen()
 		local w = openWindow and windows[openWindow]
 		return w ~= nil and w.Frame.Visible
-	end
-	-- touch screens: the hotbar grows until each button is a real thumb target (>= 46 px; phones scale the whole
-	-- UI down to ~0.5, which made the buttons 35 px with 8-10 px labels)
-	do
-		local barScale = new("UIScale", { Parent = bar })
-		local function fit()
-			barScale.Scale = UserInputService.TouchEnabled and math.clamp(46 / (68 * uiScale.Scale), 1, 1.6) or 1
-		end
-		fit()
-		uiScale:GetPropertyChangedSignal("Scale"):Connect(fit)
 	end
 	local slots = {}
 	local slotName, showHeld -- (below)

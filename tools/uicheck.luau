@@ -124,8 +124,10 @@ local function checkTree(sz, src, label)
 	if sz.touch then
 		for _, b in ipairs(buttons) do
 			local w, h = b.r[3] - b.r[1], b.r[4] - b.r[2]
-			if math.min(w, h) < THUMB then
-				table.insert(res.thumb, string.format("%s %dx%d", name(b.o, screen), w, h))
+			-- (on touch screens every button has an invisible tap area behind it: UIKit.touchHit / tapSize)
+			local tw, th = UIKit.tapSize(w, h)
+			if math.min(tw, th) < THUMB then
+				table.insert(res.thumb, string.format("%s %dx%d (tap area %dx%d)", name(b.o, screen), w, h, tw, th))
 			end
 		end
 	end

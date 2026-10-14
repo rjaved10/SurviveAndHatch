@@ -1645,13 +1645,16 @@ return function(Ctx)
 									speed = Config.ChaseWalk(stage, carry) * 1.15
 								end
 								speed = math.max(speed, mine * 0.95)
-								if r.Position.Z - f.Z > WAVE_LEASH then
+								-- (the leash is at least 1 s of YOUR run: at Storm's ~90 studs/s, 40 studs was under half a
+								-- second, so one strike or a lag blip caught a player at the recommended speed)
+								if r.Position.Z - f.Z > math.max(WAVE_LEASH, mine * 1.0) then
 									speed = math.max(speed, mine * 1.3)
 								end
 								speed *= math.clamp((now - f.T0) / 0.6, 0, 1)
 								-- the wave never rolls PAST you: it stops at you (and catches you once it can)
 								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
-								if f.Z >= r.Position.Z - 2 then
+								-- (no catching on the doorstep: a foot from the safe line still counts as home)
+								if f.Z >= r.Position.Z - 2 and r.Position.Z < Config.SafeZoneZ - 3 then
 									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), "Wave", stage) -- (named, so a wave catch is told apart from a strike)
 								end
 								table.insert(waves, f)

@@ -35,6 +35,11 @@ return function(key, m)
 	local laneX = root.Position.X * 0.5
 	while not result and os.clock() - t0 < 60 do
 		where = root.Position.Z
+		if (plr:GetAttribute("CarryCount") or 0) == 0 and os.clock() - t0 > 0.5 then
+			task.wait(0.6) -- (a "Caught" can land just after the hands empty)
+			result = result or "SAFE" -- (the egg was banked: "Secured" can arrive before this runner listens)
+			break
+		end
 		if not plr:GetAttribute("SummonFrozen") then
 			for _, w in ipairs(workspace.Hazards:GetChildren()) do
 				local LINGER = {

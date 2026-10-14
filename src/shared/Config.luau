@@ -2874,6 +2874,12 @@ Config.TreadLevels = {
 	{ Step = 3500000, Cost = 280e6, Gems = 500, Look = 13 },
 	{ Step = 7000000, Cost = 420e6, Gems = 620, Look = 14 },
 	{ Step = 12000000, Cost = 600e6, Gems = 750, Look = 15 },
+	-- late game: the last stages (Wasteland 5B, Shadow 50B) are a real climb, not a 20-minute sprint
+	{ Step = 25000000, Cost = 1.5e9, Gems = 900, Look = 15 },
+	{ Step = 50000000, Cost = 4e9, Gems = 1100, Look = 15 },
+	{ Step = 100000000, Cost = 10e9, Gems = 1300, Look = 15 },
+	{ Step = 200000000, Cost = 25e9, Gems = 1600, Look = 15 },
+	{ Step = 400000000, Cost = 60e9, Gems = 2000, Look = 15 },
 }
 -- saves from before the cheap early levels: old level -> the new level with the same speed per step
 Config.TreadLevelFromOld = { 1, 4, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }

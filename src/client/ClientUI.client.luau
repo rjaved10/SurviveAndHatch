@@ -7099,11 +7099,20 @@ end
 				else
 					preview = eggPreview(egg)
 				end
-				local vp = viewport(
+				local vp, vcam = viewport(
 					preview,
 					b.Face,
-					{ Size = UDim2.new(1, -6, 1, -22), Position = UDim2.fromOffset(3, 1) } -- (room for the name)
+					{ Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) } -- (room for the name)
 				)
+				-- (closer: the item fills its slot instead of a small thing in the middle)
+				local _, pext = preview:GetBoundingBox()
+				local pr = math.max(pext.X, pext.Y, pext.Z)
+				vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.35, -pr * 1.7), Vector3.zero)
+				-- (no grey shine box behind the item: it looked like a dull grey square)
+				local gloss = b.Face:FindFirstChild("Gloss")
+				if gloss then
+					gloss:Destroy()
+				end
 				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
 				local sz = Config.EggSizes[size]
 				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
@@ -7211,6 +7220,12 @@ end
 		OnClick = toggleBat,
 	})
 	batBtn.Base.LayoutOrder = 0
+	do
+		local gloss = batBtn.Face:FindFirstChild("Gloss") -- (no grey shine box behind the weapon)
+		if gloss then
+			gloss:Destroy()
+		end
+	end
 	local batName = label({
 		Size = UDim2.fromOffset(70, 20),
 		AnchorPoint = Vector2.new(0.5, 1),

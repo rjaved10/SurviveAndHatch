@@ -143,7 +143,7 @@ return function(Ctx)
 		tool.RequiresHandle = true
 		tool:SetAttribute("PotionKey", key)
 		-- held upright in the fist, the cork at the top
-		tool.GripPos = Vector3.new(0, -0.75, 0) -- (the hand holds the bottom of the flask)
+		tool.GripPos = Vector3.new(0, 0.1, 0.25) -- (in the fist at the end of the arm, held round the MIDDLE of the flask)
 		tool.GripForward = Vector3.new(0, 0, -1)
 		tool.GripRight = Vector3.new(1, 0, 0)
 		tool.GripUp = Vector3.new(0, 1, 0)

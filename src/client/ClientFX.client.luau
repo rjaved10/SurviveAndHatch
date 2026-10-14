@@ -950,9 +950,12 @@ do
 		},
 		Drink = { -- potion (GameServer > Potions): bottle up to the mouth, tipped back, glug, back down
 			{ 0, Vector3.zero, 0, 0 },
-			{ 0.3, Vector3.new(105, 35, 0), 0, 0 }, -- bottle up to the mouth
-			{ 0.5, Vector3.new(120, 40, 0), -70, 0 }, -- tip it back
-			{ 0.95, Vector3.new(125, 40, 0), -80, 0 }, -- (glug)
+			-- (ON TOP of the tool-hold pose, which already holds the arm out in front: a small lift brings the
+			-- hand in front of the chin, the bottle tips so its neck points at the mouth. A big lift went
+			-- through the head)
+			{ 0.3, Vector3.new(20, 30, 0), -50, 0 }, -- bottle up in front of the chin
+			{ 0.5, Vector3.new(25, 32, 0), -80, 0 }, -- at the mouth, tipped in
+			{ 0.95, Vector3.new(25, 32, 0), -80, 0 }, -- (glug)
 			{ 1.25, Vector3.zero, 0, 0 },
 		},
 	}
@@ -1021,6 +1024,20 @@ do
 			end
 			if grip and grip.Parent then
 				grip.C1 = baseC1 * CFrame.Angles(math.rad(tilt), 0, 0)
+				-- DRINK: the bottle is placed by the HEAD, not the hand - it glides to just in front of the mouth,
+				-- tipped so its neck points in (tilting it round the hand pushed it through / behind the head)
+				local head = style == "Drink" and char:FindFirstChild("Head")
+				local hand = grip.Part0
+				if head and hand then
+					local amt = math.clamp(-tilt / 80, 0, 1) -- (how far into the drink: 0 = held, 1 = drinking)
+					local held = hand.CFrame * grip.C0 * baseC1:Inverse()
+					local tip = head.CFrame * Vector3.new(0, -0.3, -0.75) -- the mouth, just in front of the face
+					-- (past flat: the bottom higher than the neck, like really drinking)
+					local tipped = head.CFrame.Rotation * CFrame.Angles(math.rad(95 + 45 * amt), 0, 0)
+					local mouth = CFrame.new(tip - tipped.UpVector * 1.45) * tipped -- (the neck tip is ~1.45 up)
+					local want = held:Lerp(mouth, amt)
+					grip.C1 = want:Inverse() * (hand.CFrame * grip.C0)
+				end
 			end
 		end)
 		live[char] = stop

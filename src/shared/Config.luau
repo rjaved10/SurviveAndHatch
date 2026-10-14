@@ -2776,8 +2776,9 @@ function Config.PetSizeMult(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
 	return math.clamp(math.floor(math.sqrt(math.max(0, kg or 1) / r[1]) + 0.5), 1, 100)
 end
+-- (a MYTHIC hatches already BIG: ~16-20 studs tall straight out of the egg, about 4x a common - the owner's call)
 Config.RarityLook =
-	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
+	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.3, Mythic = 3.2, Secret = 3.6 }
 -- ONE smooth curve for every pet, anchored on the titans: a 1 kg pet is ~4 studs tall,
 -- a 1,000,000 kg pet ~50 studs (a 20,000 kg pet ~25). Everything in between grows steadily (no tiny pets).
 -- (it was 100 studs at 1M kg: a 20k kg pet stood ~40 studs, ten players tall)

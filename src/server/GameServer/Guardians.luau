@@ -1438,7 +1438,13 @@ return function(Ctx)
 										-- charges straight into you and catches you (owner: "it should catch u if ur too slow")
 										-- (not in the Meadow - owner: "remove on ur heels on meadow": the first stage keeps it
 										-- back at the wave front)
-										local heel = st.Key == "Meadow" and -math.huge or r.Position.Z - d.Radius - 12
+										-- (and not when you're WAY faster than the stage - owner: "if ur too fast the heel rule
+										-- should not apply": then it just follows the wave, 12-18 studs behind you)
+										local myHum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+										local tooFast = myHum ~= nil
+											and myHum.WalkSpeed >= Config.WalkSpeedFor(st.Speed) * 1.15
+										local heel = (st.Key == "Meadow" or tooFast) and -math.huge
+											or r.Position.Z - d.Radius - 12
 										local slow = (plr:GetAttribute("Speed") or 0) < st.Speed
 											or fz >= r.Position.Z - 3
 										if slow then

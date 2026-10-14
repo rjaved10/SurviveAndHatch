@@ -6870,6 +6870,39 @@ end)
 -- =====================================================================
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
 local SLOT_COLOR = Color3.fromRGB(38, 96, 210) -- hotbar slots: bright royal blue (the old slate grey looked dull)
+local SLOT_PICKED = Color3.fromRGB(255, 190, 40)
+-- GLASS hotbar (owner preview): see-through dark slots with a white edge; the one you hold gets a gold edge
+local HOTBAR_GLASS = true
+local function glassSlot(btn)
+	if not HOTBAR_GLASS then
+		return
+	end
+	btn.Base.BackgroundTransparency = 1
+	local bs = btn.Base:FindFirstChildOfClass("UIStroke")
+	if bs then
+		bs.Transparency = 1
+	end
+	local f = btn.Face
+	local g = f:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Enabled = false
+	end
+	f.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
+	f.BackgroundTransparency = 0.45
+	local edge = Instance.new("UIStroke")
+	edge.Name = "GlassEdge"
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Color3.new(1, 1, 1)
+	edge.Thickness = 2
+	edge.Transparency = 0.2
+	edge.Parent = f
+	function btn.SetColor(c) -- (picked = gold edge, otherwise white)
+		local picked = c == SLOT_PICKED
+		edge.Color = picked and SLOT_PICKED or Color3.new(1, 1, 1)
+		edge.Thickness = picked and 3 or 2
+		edge.Transparency = picked and 0 or 0.2
+	end
+end
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
 local holdSecuredEgg -- set by the hotbar: picks the egg you just brought home (it stays in your hands)
 -- the picked egg is held in your hands (the server welds it: HoldEgg)
@@ -6997,7 +7030,7 @@ end
 		end
 		hotbarChanged:Fire(selectedEgg)
 		for kk, ss in pairs(slots) do
-			ss.Btn.SetColor(kk == selectedEgg and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
+			ss.Btn.SetColor(kk == selectedEgg and SLOT_PICKED or SLOT_COLOR)
 		end
 	end
 	holdSecuredEgg = function(k)
@@ -7114,6 +7147,7 @@ end
 				if gloss then
 					gloss:Destroy()
 				end
+				glassSlot(b)
 				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
 				local sz = Config.EggSizes[size]
 				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
@@ -7173,8 +7207,7 @@ end
 			s.Badge.Visible = i <= 9 and not usingPad() -- (the same on phones as on PC; a controller uses LB / RB)
 			s.Count.Text = "x" .. countOf(k)
 			s.Btn.SetColor(
-				(k == selectedEgg or (potionKey(k) ~= nil and potionKey(k) == heldPotion()))
-						and Color3.fromRGB(255, 190, 40)
+				(k == selectedEgg or (potionKey(k) ~= nil and potionKey(k) == heldPotion())) and SLOT_PICKED
 					or SLOT_COLOR
 			)
 		end
@@ -7226,6 +7259,7 @@ end
 		if gloss then
 			gloss:Destroy()
 		end
+		glassSlot(batBtn)
 	end
 	local batName = label({
 		Size = UDim2.fromOffset(70, 20),
@@ -7369,12 +7403,12 @@ end
 			bar.Visible = false
 		end
 		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
-		batBtn.SetColor(held and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
+		batBtn.SetColor(held and SLOT_PICKED or SLOT_COLOR)
 		local hp = heldPotion() -- (the bottle in your hand lights up its slot)
 		for k, sl in pairs(slots) do
 			local pk = potionKey(k)
 			if pk then
-				sl.Btn.SetColor(pk == hp and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
+				sl.Btn.SetColor(pk == hp and SLOT_PICKED or SLOT_COLOR)
 			end
 		end
 	end)

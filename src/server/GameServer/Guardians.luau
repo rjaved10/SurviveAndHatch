@@ -1112,8 +1112,7 @@ return function(Ctx)
 							noticed = true
 							poof(g)
 							showFace(g, true, true)
-							stageSound(g.Stage, "Alert") -- "!": the eyes pop and it SEES you
-							stageSound(g.Stage, "GuardianNotice") -- ...with an alert sting
+							stageSound(g.Stage, "Alert") -- "!": the eyes pop and it SEES you (the alert meme - one sound only)
 							-- the "!" sits right on top of its head (measured from the real model, any size)
 							local bcf, bext = g.Model:GetBoundingBox()
 							local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y

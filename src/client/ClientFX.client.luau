@@ -2415,7 +2415,8 @@ task.spawn(function()
 						)
 					if skin then
 						for _, mp in ipairs(m:GetDescendants()) do
-							if mp:IsA("MeshPart") and mp.Name ~= "Glow" and mp.Name ~= "StudGlow" then
+							-- (Glow / StudGlow / Glow<Part> are Neon meshes, never skinned)
+							if mp:IsA("MeshPart") and string.sub(mp.Name, 1, 4) ~= "Glow" and mp.Name ~= "StudGlow" then
 								mp.TextureID = skin
 								if string.find(Config.MutKey(mutInfo.List), "Golden", 1, true) then
 									mp.Reflectance = 0.18
@@ -2611,6 +2612,50 @@ task.spawn(function()
 							local piv = Vector3.new(b.Base.X - side * b.Part.Size.X * 0.45, b.Base.Y, b.Base.Z)
 							table.insert(ent.Wings, { Part = b.Part, Base = b.Base, Side = side, Pivot = piv })
 							table.remove(ent.Body, i)
+						end
+					end
+					-- SEPARATE BODY PARTS (tools/mythic_models.py -> apply_dragons_v8.luau): a part with its own
+					-- joint (Head, Tail, tentacles, scythe, halo, aura ...) sways / spins round it on its own
+					ent.Moves = {}
+					for i = #ent.Body, 1, -1 do
+						local b = ent.Body[i]
+						local axis = b.Part:GetAttribute("MAxis")
+						if axis and b.Part:IsA("MeshPart") then
+							local rel = b.Part:GetAttribute("JointRel") or Vector3.zero
+							table.insert(ent.Moves, {
+								Part = b.Part,
+								Base = b.Base,
+								Pivot = (b.Base * CFrame.new(rel * b.Part.Size)).Position,
+								Axis = axis.Unit,
+								Amp = b.Part:GetAttribute("MAmp") or 0,
+								Speed = b.Part:GetAttribute("MSpeed") or 1,
+								Phase = b.Part:GetAttribute("MPhase") or 0,
+								Walk = b.Part:GetAttribute("MWalk") or 0,
+								Spin = b.Part:GetAttribute("MSpin") or 0,
+							})
+							table.remove(ent.Body, i)
+						end
+					end
+					-- the glow riding on a wing / leg (GlowWingN, GlowLegFP ...) moves with that wing / leg
+					for i = #ent.Body, 1, -1 do
+						local b = ent.Body[i]
+						local nm = b.Part.Name
+						if string.sub(nm, 1, 4) == "Glow" and #nm > 4 then
+							local owner = string.sub(nm, 5)
+							for _, list in ipairs({ ent.Legs, ent.Wings }) do
+								for _, o in ipairs(list) do
+									if o.Part.Name == owner then
+										local cp = table.clone(o)
+										cp.Part, cp.Base = b.Part, b.Base
+										table.insert(list, cp)
+										table.remove(ent.Body, i)
+										break
+									end
+								end
+								if ent.Body[i] ~= b then
+									break
+								end
+							end
 						end
 					end
 					if
@@ -2950,6 +2995,30 @@ task.spawn(function()
 			1,
 			1
 	end
+	GAITS.Cobra = function(c, amp, t, sc) -- the new mythic cobra: stays coiled on the ground, sways + slithers
+		return CFrame.new(0, 0, 0) * CFrame.Angles(0, math.sin(c * 0.8) * 0.12 * amp, math.sin(t * 0.9) * 0.03),
+			1 + math.sin(t * 1.4) * 0.02,
+			1
+	end
+	GAITS.Kraken = function(c, amp, t, sc) -- stands on its tentacles, its dome pulsing as it creeps
+		local pulse = math.sin(t * 2.2)
+		return CFrame.new(0, math.abs(math.sin(c * 0.9)) * 0.25 * sc * amp, 0) * CFrame.Angles(
+			-0.06 * amp,
+			0,
+			math.sin(t * 0.8) * 0.04
+		),
+			1 + pulse * 0.05,
+			1 - pulse * 0.03
+	end
+	GAITS.Ghost = function(c, amp, t, sc) -- the reaper drifts above the ground, rising and sinking slowly
+		return CFrame.new(0, (0.8 + math.sin(t * 1.3) * 0.3) * sc, 0) * CFrame.Angles(
+			-0.12 * amp + math.sin(t * 0.7) * 0.04,
+			0,
+			math.sin(t * 0.9) * 0.05
+		),
+			1,
+			1
+	end
 	GAITS.Bat = function(c, amp, t, sc) -- flutters about erratically
 		return CFrame.new(
 			math.noise(t * 1.5, 1) * 0.4 * sc,
@@ -3154,6 +3223,9 @@ task.spawn(function()
 		Octopus = { { "Squish", 1.4 }, { "FlyUp", 1.6 } },
 		Serpent = { { "Coil", 2.0 }, { "Roar", 1.6 } },
 		Bat = { { "Loop", 1.6 }, { "BarrelRoll", 1.2 } },
+		Ghost = { { "FlyUp", 2.0 }, { "Loop", 2.0 } }, -- (the new mythics: tools/mythic_models.py)
+		Cobra = { { "Coil", 2.0 }, { "Roar", 1.6 } },
+		Kraken = { { "Squish", 1.4 }, { "BigBounce", 1.5 } },
 	}
 	local ACT_EMOJI = {
 		Howl = "🌙",
@@ -3215,7 +3287,7 @@ task.spawn(function()
 		if ACT_EMOJI[a[1]] then
 			bubble(p, ACT_EMOJI[a[1]])
 		end
-		if a[1] == "Roar" then
+		if a[1] == "Roar" and not (p.Moves and p.Moves[1]) then -- (the new mythics never breathe fire)
 			firePuff(p)
 		end
 		elementBurst(p)
@@ -3406,6 +3478,20 @@ task.spawn(function()
 					* CFrame.Angles(0, 0, a * w.Side)
 					* CFrame.new(-w.Pivot)
 					* w.Base
+			end
+		end
+		if p.Moves and p.Moves[1] then
+			for _, mv in ipairs(p.Moves) do
+				local a = math.sin(t * mv.Speed + mv.Phase) * mv.Amp
+					+ math.sin(c + mv.Phase) * mv.Walk * amp
+					+ t * mv.Spin
+				parts[#parts + 1] = mv.Part
+				cfs[#cfs + 1] = cf
+					* CFrame.new(0, (mv.Pivot.Y + sc) * (sy - 1), 0)
+					* CFrame.new(mv.Pivot)
+					* CFrame.fromAxisAngle(mv.Axis, a)
+					* CFrame.new(-mv.Pivot)
+					* mv.Base
 			end
 		end
 		mutExtras(p, rootCF, now, parts, cfs)

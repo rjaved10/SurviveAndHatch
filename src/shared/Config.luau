@@ -632,11 +632,11 @@ Config.Eggs = {
 				ResistValue = 25,
 			},
 			{
-				Name = "Sand Dragon",
+				Name = "Golden Sphinx",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 260,
-				Kind = "Dragon",
+				Kind = "Cat",
 				C1 = Color3.fromRGB(215, 175, 100),
 				C2 = Color3.fromRGB(150, 95, 50),
 				Perk = "Speed",
@@ -706,11 +706,11 @@ Config.Eggs = {
 				ResistValue = 45,
 			},
 			{
-				Name = "Ice Dragon",
+				Name = "Frost Phoenix",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 430,
-				Kind = "Dragon",
+				Kind = "Bird",
 				C1 = Color3.fromRGB(150, 210, 255),
 				C2 = Color3.fromRGB(240, 250, 255),
 				Perk = "Speed",
@@ -780,11 +780,11 @@ Config.Eggs = {
 				ResistValue = 50,
 			},
 			{
-				Name = "Storm Dragon",
+				Name = "Storm Pegasus",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 1200,
-				Kind = "Dragon",
+				Kind = "Unicorn",
 				C1 = Color3.fromRGB(70, 110, 220),
 				C2 = Color3.fromRGB(255, 240, 90),
 				Perk = "Speed",
@@ -1002,11 +1002,11 @@ Config.Eggs = {
 				ResistValue = 35,
 			},
 			{
-				Name = "Jungle Dragon",
+				Name = "Jade Kong",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 2900,
-				Kind = "Dragon",
+				Kind = "Bear",
 				C1 = Color3.fromRGB(40, 140, 60),
 				C2 = Color3.fromRGB(190, 255, 90),
 				Perk = "Speed",
@@ -1163,11 +1163,11 @@ Config.Eggs = {
 				ResistValue = 45,
 			},
 			{
-				Name = "Nuclear Dragon",
+				Name = "Sludge Serpent",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 29000,
-				Kind = "Dragon",
+				Kind = "Cobra",
 				C1 = Color3.fromRGB(70, 80, 70),
 				C2 = Color3.fromRGB(150, 255, 60),
 				Perk = "Speed",
@@ -1274,11 +1274,11 @@ Config.Eggs = {
 				ResistValue = 50,
 			},
 			{
-				Name = "Eclipse Dragon",
+				Name = "Eclipse Reaper",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 75000,
-				Kind = "Dragon",
+				Kind = "Ghost",
 				C1 = Color3.fromRGB(16, 10, 24),
 				C2 = Color3.fromRGB(255, 200, 60),
 				Perk = "Speed",
@@ -1347,11 +1347,11 @@ Config.Eggs = {
 				ResistValue = 35,
 			},
 			{
-				Name = "Sugar Dragon",
+				Name = "Gummy Octopus",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 7000,
-				Kind = "Dragon",
+				Kind = "Kraken",
 				C1 = Color3.fromRGB(255, 150, 210),
 				C2 = Color3.fromRGB(130, 220, 255),
 				Perk = "Shield",
@@ -1422,11 +1422,11 @@ Config.Eggs = {
 				ResistValue = 35,
 			},
 			{
-				Name = "Crystal Dragon",
+				Name = "Prism Titan",
 				Rarity = "Mythic",
 				Chance = 0.5,
 				Boost = 14933,
-				Kind = "Dragon",
+				Kind = "Titan",
 				C1 = Color3.fromRGB(150, 230, 255),
 				C2 = Color3.fromRGB(255, 255, 255),
 				Perk = "Speed",
@@ -1826,8 +1826,19 @@ for eggKey, egg in pairs(Config.Eggs) do
 		petIndex[p.Name] = p
 	end
 end
+-- the stage dragons that became their own creatures (2026-10): old saves still say the old name
+Config.PetRenamed = {
+	["Sand Dragon"] = "Golden Sphinx",
+	["Ice Dragon"] = "Frost Phoenix",
+	["Storm Dragon"] = "Storm Pegasus",
+	["Jungle Dragon"] = "Jade Kong",
+	["Sugar Dragon"] = "Gummy Octopus",
+	["Crystal Dragon"] = "Prism Titan",
+	["Nuclear Dragon"] = "Sludge Serpent",
+	["Eclipse Dragon"] = "Eclipse Reaper",
+}
 function Config.GetPetDef(name)
-	return petIndex[name]
+	return petIndex[name] or petIndex[Config.PetRenamed[name] or ""]
 end
 
 -- a pet's stats at a given level (levels make every stat stronger)

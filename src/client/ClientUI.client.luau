@@ -3032,7 +3032,7 @@ do
 					or skins:GetAttribute(key .. Config.MutTop(mut))
 				)
 			for _, mp in ipairs(m:GetDescendants()) do
-				if mp:IsA("MeshPart") and skin and mp.Name ~= "Glow" and mp.Name ~= "StudGlow" then
+				if mp:IsA("MeshPart") and skin and string.sub(mp.Name, 1, 4) ~= "Glow" and mp.Name ~= "StudGlow" then
 					mp.TextureID = skin
 				end
 			end
@@ -3059,7 +3059,7 @@ do
 				if p:IsA("MeshPart") then
 					p.TextureID = "" -- (textured pets would stay in colour)
 				end
-				if p.Name == "Glow" or p.Name == "StudGlow" then
+				if string.sub(p.Name, 1, 4) == "Glow" or p.Name == "StudGlow" then
 					p.Transparency = 1
 				end
 			elseif p:IsA("SurfaceAppearance") or p:IsA("Decal") or p:IsA("Texture") then

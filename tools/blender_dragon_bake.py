@@ -1,6 +1,7 @@
 """DRAGON PETS: bake a grouped part kit (tools/dragon_models.py) into one MeshPart per group, ONE shared texture.
 blender -b -P tools/blender_dragon_bake.py -- <dragons_kit.json> <Pet_X> <out_dir> <name> [--tex 2048]
-Groups Body / WingN / WingP / Leg** are baked (colour x AO) into one atlas; Glow / StudGlow stay plain meshes
+Groups Body / WingN / WingP / Leg** (+ any moving part: Head, Tail, T1 ...) are baked (colour x AO) into one atlas;
+Glow / StudGlow / Glow<Part> (the glow riding on a moving part) stay plain meshes
 (Neon in Roblox), each padded with 8 specks at the Body's bounding-box corners so its bounds EQUAL the Body's.
 Writes <name>.fbx (one object per group), <name>_color.png, <name>.json (per-group centre/size, Roblox axes)
 and preview renders. Roblox (x, y, z) -> Blender (x, -z, y).
@@ -86,7 +87,11 @@ def mat(col, stud, tile, metal):
 
 
 KIT = json.load(open(DUMP))[KEY]
-parts = [p for p in KIT["parts"] if p["g"] in ("Glow", "StudGlow") or baked(p)]
+def is_neon(g):  # Glow / StudGlow, or Glow<Part> = the glow that rides on a moving part (tools/mythic_models.py)
+    return g == "StudGlow" or g.startswith("Glow")
+
+
+parts = [p for p in KIT["parts"] if is_neon(p["g"]) or baked(p)]
 objs = []
 for p in parts:
     sx, sy, sz = p["size"]
@@ -96,13 +101,13 @@ for p in parts:
         bpy.ops.mesh.primitive_cube_add(size=1)
         o = bpy.context.active_object
         o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))  # roblox local size in blender-local axes
-        bev = 0 if p["g"] in ("Glow", "StudGlow") else min(0.12, min(sx, sy, sz) * 0.25)
+        bev = 0 if is_neon(p["g"]) else min(0.12, min(sx, sy, sz) * 0.25)
     elif p["shape"] == "Cylinder":  # roblox cylinder: axis = local X, diameter = min(Y, Z)
         d = min(sy, sz)
         bpy.ops.mesh.primitive_cylinder_add(vertices=8 if p["g"] == "StudGlow" else 14, radius=d / 2, depth=sx)
         o = bpy.context.active_object
         o.data.transform(Matrix.Rotation(math.radians(90), 4, "Y"))
-        bev = 0 if p["g"] in ("Glow", "StudGlow") else min(0.08, d * 0.15, sx * 0.25)
+        bev = 0 if is_neon(p["g"]) else min(0.08, d * 0.15, sx * 0.25)
         for f in o.data.polygons:
             f.use_smooth = True
     elif p["shape"] == "Ellipsoid":  # a smooth oval stretched to the part's size
@@ -175,7 +180,7 @@ def tris(o):
 BAKED = {}
 # every group is baked into its own MeshPart (pets: Body / Wing* / Leg*; guardians: Body / Head / Arm* / Leg* /
 # Tail ...), Body first. Glow / StudGlow stay plain Neon meshes (below).
-LIMB_GROUPS = ["Body"] + sorted(g for g in groups if g not in ("Body", "Glow", "StudGlow"))
+LIMB_GROUPS = ["Body"] + sorted(g for g in groups if g != "Body" and not is_neon(g))
 BODY_BUDGET = int(opt.get("--body-tris", 5800))
 LIMB_BUDGET = int(opt.get("--limb-tris", 3000))
 for g in LIMB_GROUPS:
@@ -193,9 +198,14 @@ bmn, bmx = bounds(BAKED["Body"])
 NEON = {}
 warn = []
 bpy.context.view_layer.update()
-for g in ("Glow", "StudGlow"):
-    if g not in groups:
-        continue
+for g in sorted(g for g in groups if is_neon(g)):
+    # Glow / StudGlow follow the Body's squash, so they are sized to the Body's box; Glow<Part> rides on that
+    # part (ClientFX moves it with the part's joint), so it keeps its own box
+    owner = BAKED["Body"] if g in ("Glow", "StudGlow") else None
+    if owner is not None:
+        bmn, bmx = bounds(owner)
+    else:
+        bmn, bmx = Vector((-1e9,) * 3), Vector((1e9,) * 3)
     keep = []
     for o in groups[g]:  # pieces poking out of the Body's box would break the Body-sized follow
         ws = [o.matrix_world @ Vector(cn) for cn in o.bound_box]
@@ -206,6 +216,9 @@ for g in ("Glow", "StudGlow"):
             warn.append(g)
             bpy.data.objects.remove(o, do_unlink=True)
     if not keep:
+        continue
+    if owner is None:
+        NEON[g] = join(keep, g)
         continue
     for cx in (bmn.x + 0.01, bmx.x - 0.01):
         for cy in (bmn.y + 0.01, bmx.y - 0.01):
@@ -312,7 +325,7 @@ for g, o in NEON.items():
     nm = bpy.data.materials.new(g)
     nm.use_nodes = True
     e = next(n for n in nm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    col = [srgb2lin(x) for x in (glow if g == "Glow" else (1, 0.85, 0.3))]
+    col = [srgb2lin(x) for x in (glow if g != "StudGlow" else (1, 0.85, 0.3))]
     e.inputs["Base Color"].default_value = (*col, 1)
     e.inputs["Emission Color"].default_value = (*col, 1)
     e.inputs["Emission Strength"].default_value = 2.0
@@ -328,8 +341,9 @@ bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, NAME + ".fbx"), use_selectio
 json.dump(info, open(os.path.join(OUT, NAME + ".json"), "w"), indent=1)
 
 # preview renders (glow on, mutation studs hidden)
-if "Glow" in NEON:
-    NEON["Glow"].hide_render = False
+for g, o in NEON.items():
+    if g != "StudGlow":
+        o.hide_render = False
 try:
     sc.render.engine = "BLENDER_EEVEE_NEXT"
 except TypeError:

@@ -167,12 +167,12 @@ test("fusing adds the next mutation, then stops", function()
 	eq(Config.FuseResult("GoldenRainbowVoid"), nil, "maxed")
 end)
 
-test("pet display size: 1 kg ~4 studs, 1M kg ~50 studs, never shrinks", function()
+test("pet display size: 1 kg ~4 studs, 1M kg ~25 studs, never shrinks", function()
 	local function studs(kg)
 		return Config.PetDisplayScale(kg, "Common") * 2.8
 	end
 	ok(math.abs(studs(1) - 4) < 0.5, "1 kg is ~4 studs (" .. studs(1) .. ")")
-	ok(math.abs(studs(1e6) - 50) < 2, "1M kg is ~50 studs (" .. studs(1e6) .. ")")
+	ok(math.abs(studs(1e6) - 25) < 2, "1M kg is ~25 studs (" .. studs(1e6) .. ")")
 	local last = 0
 	for _, kg in { 0.5, 1, 10, 100, 1000, 1e4, 1e5, 1e6 } do
 		local h = studs(kg)

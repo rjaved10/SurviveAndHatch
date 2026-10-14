@@ -2779,14 +2779,14 @@ function Config.PetSizeMult(kg, rarity)
 end
 Config.RarityLook =
 	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
--- a MYTHIC hatches already BIG (owner): never shorter than this, growing gently with its weight, so a fresh
--- 80 kg mythic is ~16 studs, 3,000 kg ~20 and it takes ~100,000 kg to stand ~35 (the weight curve takes over)
-Config.RarityMinHeight = { Mythic = 16, Secret = 18 }
+-- a MYTHIC hatches already BIG (owner): never shorter than this (~2.5 players), growing gently with its weight
+-- until the weight curve takes over
+Config.RarityMinHeight = { Mythic = 12, Secret = 14 }
 -- ONE smooth curve for every pet, anchored on the titans: a 1 kg pet is ~4 studs tall,
--- a 1,000,000 kg pet ~50 studs (a 20,000 kg pet ~25). Everything in between grows steadily (no tiny pets).
--- (it was 100 studs at 1M kg: a 20k kg pet stood ~40 studs, ten players tall)
+-- a 1,000,000 kg pet ~25 studs (1,000 kg ~10, 59,000 kg ~17). Everything in between grows steadily (no tiny pets).
+-- (it was 100, then 50 studs at 1M kg: owner found 1K kg and 59K kg pets too big)
 Config.PetHeight1kg = 4
-Config.PetHeight1M = 50
+Config.PetHeight1M = 25 -- (owner: 1K kg / 59K kg pets were too big: 1K ~10, 59K ~17, 1M ~25 studs)
 function Config.PetDisplayScale(kg, rarity)
 	kg = math.max(0.1, kg or 1)
 	local p = math.log(Config.PetHeight1M / Config.PetHeight1kg) / math.log(1e6)

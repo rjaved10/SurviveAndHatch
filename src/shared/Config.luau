@@ -2915,7 +2915,7 @@ Config.PerkSpeedPoints = 20 -- each +1 pet Speed perk = +20 speed
 Config.Featured = {
 	Egg = "Thunderstorm",
 	Title = "⚡ THUNDERSTORM EGG",
-	Ends = 1791849600,
+	Ends = 1792627200, -- (Wed 21 Oct 2026, 8 pm EDT: one more week)
 	Bundles = { -- Price is only shown on the button; the real price is the product's
 		{ Eggs = 1, Price = 99, Product = 3718276077, GiftProduct = 3718276123 },
 		{ Eggs = 3, Price = 249, Product = 3718276166, GiftProduct = 3718276219 },

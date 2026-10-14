@@ -321,7 +321,7 @@ def storm_pegasus(K, D):
     for k in range(6):  # the storm-cloud mane down the neck
         K.ball(lerp((0, hy + 1.4, hz + 1.4), (0, 10.6, -2.2), k / 5), 2.2 - k * 0.12, [CL, CL2][k % 2])
     K.ball((0, hy + 1.6, hz - 0.4), 1.6, CL2)
-    K.move("Head", (0, 10.2, -3.6), (1, 0, 0), amp=6, speed=1.0, walk=7)
+    K.move("Head", (0, 10.2, -3.6), (1, 0, 0), amp=10, speed=1.1, walk=9)
     K.g = "Body"
     # ---- TAIL: storm clouds streaming back with a bolt inside (swishes)
     K.g = "Tail"
@@ -329,7 +329,7 @@ def storm_pegasus(K, D):
     for k, p in enumerate(tp):
         K.ball(p, 2.4 - k * 0.2, [CL, CL2][k % 2])
     bolt(K, (0, 8.4, 7.4), [0, -1, 0.3], 4.6, 0.55, G, kinks=3)
-    K.move("Tail", tp[0], (0, 1, 0), amp=20, speed=1.7)
+    K.move("Tail", tp[0], (0, 1, 0), amp=28, speed=1.9)
     K.g = "Body"
     for sd in (-1, 1):  # big feathered wings raised high, silver primaries, glowing tips
         feather_wing(K, sd, (sd * 2.0, 10.6, -1.4), 1.0, Dk, [B, CL2, B], C, tip=G, up=1.2, glow_tips=True)

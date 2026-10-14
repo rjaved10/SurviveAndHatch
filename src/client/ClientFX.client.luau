@@ -2247,9 +2247,31 @@ task.spawn(function()
 	local rng = Random.new()
 	local bubble, firePuff
 
-	local function groundPoint(area)
+	local function groundPoint(area, inset)
 		local half = area.Size / 2
-		return (area.CFrame * CFrame.new(rng:NextNumber(-half.X, half.X), -half.Y, rng:NextNumber(-half.Z, half.Z))).Position
+		local ix = math.min(inset or 0, half.X * 0.9)
+		local iz = math.min(inset or 0, half.Z * 0.9)
+		return (area.CFrame * CFrame.new(
+			rng:NextNumber(-half.X + ix, half.X - ix),
+			-half.Y,
+			rng:NextNumber(-half.Z + iz, half.Z - iz)
+		)).Position
+	end
+	-- keep a pet's whole body inside its pen (big pets used to wander with half their body through the wall)
+	local function keepInside(p)
+		local area = p.Area
+		if not area or not area.Parent then
+			return
+		end
+		local half = area.Size / 2
+		local r = p.Radius or 0
+		local lp = area.CFrame:PointToObjectSpace(p.Pos)
+		local ix, iz = math.min(r, half.X * 0.9), math.min(r, half.Z * 0.9)
+		local x = math.clamp(lp.X, -half.X + ix, half.X - ix)
+		local z = math.clamp(lp.Z, -half.Z + iz, half.Z - iz)
+		if x ~= lp.X or z ~= lp.Z then
+			p.Pos = area.CFrame:PointToWorldSpace(Vector3.new(x, lp.Y, z))
+		end
 	end
 
 	-- the next place to wander to: of a few random spots, prefer one roughly AHEAD (animals rarely do U-turns)
@@ -2283,7 +2305,7 @@ task.spawn(function()
 	local function nextTarget(p)
 		local best, bestScore = nil, -math.huge
 		for _ = 1, 4 do
-			local q = groundPoint(p.Area)
+			local q = groundPoint(p.Area, p.Radius)
 			local d = Vector3.new(q.X - p.Pos.X, 0, q.Z - p.Pos.Z)
 			if d.Magnitude > 2 then
 				local score = p.Dir:Dot(d.Unit) + rng:NextNumber(0, 0.8)
@@ -2292,7 +2314,7 @@ task.spawn(function()
 				end
 			end
 		end
-		return best or groundPoint(p.Area)
+		return best or groundPoint(p.Area, p.Radius)
 	end
 
 	local function tag(model, def, income, scale, mi, kg, gender)
@@ -2713,6 +2735,8 @@ task.spawn(function()
 					if mn.X < math.huge then
 						ent.RestMin, ent.RestMax = mn, mx
 						ent.FootOff = -mn.Y -- (root height above its lowest point)
+						-- how far its body reaches out sideways (any way it turns): keeps it off the pen walls
+						ent.Radius = math.max(-mn.X, mx.X, -mn.Z, mx.Z) * 0.85
 					end
 					-- the glow riding on a wing / leg (GlowWingN, GlowLegFP ...) moves with that wing / leg
 					for i = #ent.Body, 1, -1 do
@@ -2956,6 +2980,9 @@ task.spawn(function()
 			* CFrame.Angles(-0.12 * amp, 0, 0),
 			1 + math.sin(t * 14) * 0.025,
 			1
+	end
+	GAITS.Pegasus = function(c, amp, t, sc) -- the Storm Pegasus: a proud prance (below), wings always going
+		return GAITS.Unicorn(c, amp, t, sc)
 	end
 	GAITS.Unicorn = function(c, amp, t, sc) -- proud prance
 		local h = math.abs(math.sin(c))
@@ -3302,6 +3329,7 @@ task.spawn(function()
 		Serpent = { { "Coil", 2.0 }, { "Roar", 1.6 } },
 		Bat = { { "Loop", 1.6 }, { "BarrelRoll", 1.2 } },
 		Ghost = { { "FlyUp", 2.0 }, { "Loop", 2.0 } }, -- (the new mythics: tools/mythic_models.py)
+		Pegasus = { { "Rear", 1.6 }, { "FlyUp", 2.0 }, { "Prance", 1.4 } },
 		Cobra = { { "Coil", 2.0 }, { "Roar", 1.6 } },
 		Kraken = { { "Squish", 1.4 }, { "BigBounce", 1.5 } },
 	}
@@ -3386,6 +3414,7 @@ task.spawn(function()
 		Owl = 2.6,
 		Bird = 3.0,
 		Unicorn = 2.4,
+		Pegasus = 2.4,
 		Dragon = 1.6,
 		Phoenix = 1.6,
 		Rat = 4.0,
@@ -3410,6 +3439,7 @@ task.spawn(function()
 		Bird = { 16, 0.6, 0.05 },
 		Owl = { 14, 0.55, 0 },
 		Unicorn = { 3, 0.25, 0.06 },
+		Pegasus = { 2.4, 0.6, 0.12 }, -- (big slow beats, even standing still)
 		Bat = { 18, 0.7, 0.1 },
 	}
 	local BUSY = {
@@ -3426,7 +3456,10 @@ task.spawn(function()
 		local f = FLAP[p.Kind] or FLAP.Unicorn
 		local t = (now + p.Seed) * p.Tempo
 		local busy = p.Act and now < p.ActUntil and BUSY[p.Act]
-		local power = (p.Kind == "Phoenix" or p.Kind == "Bat") and 1 or p.Kind == "Dragon" and 0.18 + amp * 0.12 or amp
+		local power = (p.Kind == "Phoenix" or p.Kind == "Bat") and 1
+			or p.Kind == "Dragon" and 0.18 + amp * 0.12
+			or p.Kind == "Pegasus" and 0.45 + amp * 0.55
+			or amp
 		if busy then
 			power = 1.3
 		end
@@ -3445,6 +3478,7 @@ task.spawn(function()
 		Wolf = 0.72,
 		Bear = 0.4,
 		Unicorn = 0.75,
+		Pegasus = 0.8,
 		Dragon = 0.42,
 		Penguin = 0.3,
 		Rat = 0.7,
@@ -3466,7 +3500,7 @@ task.spawn(function()
 			return -math.abs(math.sin(c * (p.Kind == "Bunny" and 0.9 or 1.3))) * 0.65 * amp * (l.Front and 0.7 or 1)
 		end
 		local a = math.sin(c) * g * amp * l.Phase
-		if p.Kind == "Unicorn" and a > 0 then
+		if (p.Kind == "Unicorn" or p.Kind == "Pegasus") and a > 0 then
 			a *= 1.4
 		end -- high-stepping prance
 		return a
@@ -3734,6 +3768,7 @@ task.spawn(function()
 						local dirMove = p.Dir
 						p.Pos += dirMove * math.min(flat.Magnitude, spd * dt)
 						p.TurnRate = step / math.max(dt, 1e-3)
+						keepInside(p)
 						moving = true
 					end
 					-- legs speed up / slow down smoothly instead of snapping

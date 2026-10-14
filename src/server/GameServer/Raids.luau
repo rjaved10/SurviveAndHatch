@@ -19,6 +19,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 return function(Ctx)
 	local API = {}
 	local Deaths = require(script.Parent:WaitForChild("RaidDeaths"))(Ctx) -- (each boss dies its own way)
+	local Moves = require(script.Parent:WaitForChild("RaidMoves"))(Ctx) -- (each boss's own special attack)
 	local GameState = Ctx.GameState
 	local Data = Ctx.Data
 	local rng = Random.new()
@@ -252,6 +253,7 @@ return function(Ctx)
 		end
 		local r = raid
 		raid = nil
+		Moves.clear() -- (its special attack's warnings / pools / bombs go too)
 		for plr in pairs(r.Reg or {}) do
 			if plr.Parent then
 				plr:SetAttribute("RaidHP", nil)
@@ -538,6 +540,7 @@ return function(Ctx)
 			NextStrike = os.clock() + 3,
 			NextSlam = os.clock() + 7,
 			NextRoar = os.clock() + 1.5,
+			NextSpecial = os.clock() + 10, -- its own signature move (RaidMoves)
 			Anim = nil, -- { Kind = "Throw" | "Slam" | "Roar" | "Flinch", T0, Dur }
 			Yaw = 0,
 		}
@@ -917,6 +920,34 @@ return function(Ctx)
 				task.delay(0.35, fn, r.Stage, tgt, nil, victim) -- it lands as the boss attacks
 			end
 		end
+		-- ITS SPECIAL MOVE (RaidMoves): every boss its own, warned on the ground first. The Shadow King uses
+		-- his more often, and below half HP both of his at once
+		if #raiders > 0 and t >= r.NextSpecial and not r.SpecialBusy then
+			r.NextSpecial = t + (r.Stage.Key == "Shadow" and 9 or 12)
+			r.NextStrike = t + 4 -- (the strikes + slam hold off while it does its move)
+			r.NextSlam = math.max(r.NextSlam, t + 6)
+			r.Anim = { Kind = "Roar", T0 = t, Dur = DUR.Roar }
+			r.SpecialBusy = true
+			local list = table.clone(raiders)
+			task.spawn(function()
+				Moves.run(r, list, {
+					hurt = function(plr, dmg)
+						if raid == r and hurtRaider then
+							hurtRaider(plr, dmg)
+						end
+					end,
+					knock = function(plr, from, power, up)
+						if raid == r then
+							Ctx.Hazards.knock(plr, from, power, up)
+						end
+					end,
+					live = function()
+						return raid == r and not workspace:GetAttribute("Resetting")
+					end,
+				})
+				r.SpecialBusy = nil
+			end)
+		end
 		if #raiders > 0 and t >= r.NextSlam then
 			r.NextSlam = t + 8
 			r.Anim = { Kind = "Slam", T0 = t, Dur = DUR.Slam } -- (the crash lands as the ring fills)
@@ -1029,6 +1060,20 @@ return function(Ctx)
 			end
 		end
 	end)
+
+	-- Studio only: ServerStorage.SH_RaidMove:Invoke() = the live boss does its special move right now
+	if RunService:IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_RaidMove"
+		hook.OnInvoke = function()
+			if not raid then
+				return false
+			end
+			raid.NextSpecial = 0
+			return Moves.name(raid.Stage.Key)
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
 
 	-- the schedule
 	local wake = Instance.new("BindableEvent")

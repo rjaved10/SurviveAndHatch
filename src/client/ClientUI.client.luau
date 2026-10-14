@@ -5521,6 +5521,27 @@ end)();
 			else
 				cd.Text = "Coming back soon!"
 			end
+			-- (gone: no buy buttons that only answer "This egg is gone!" - a line saying it comes back instead)
+			local gone = left <= 0
+			if bRow.Visible == gone then
+				bRow.Visible = not gone
+				local soon = card:FindFirstChild("SoonLine")
+				if gone and not soon then
+					soon = UIKit.text({
+						Name = "SoonLine",
+						Size = bRow.Size,
+						Position = bRow.Position,
+						AnchorPoint = bRow.AnchorPoint,
+						Text = "⚡ This egg is gone for now - a new one comes back soon!",
+						TextColor3 = Color3.fromRGB(255, 230, 120),
+						ZIndex = 4,
+						Parent = card,
+					})
+				end
+				if soon then
+					soon.Visible = gone
+				end
+			end
 			task.wait(1)
 		end
 	end)

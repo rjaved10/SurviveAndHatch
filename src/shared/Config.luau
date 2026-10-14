@@ -1711,7 +1711,7 @@ Config.Sounds = {
 	RevealRare = { Id = "rbxassetid://79130903404606", Volume = 0.6 }, -- UI synth_success (was Born To Be Great - owner: too harsh)
 	Reward = { Id = "rbxassetid://91735091370012", Volume = 0.6 }, -- UI synth_success (CoreKit): claims / gifts
 	Error = { Id = "rbxassetid://87519554692663", Volume = 0.4 }, -- ui-simple-negative-error (was the Roblox "ouch")
-	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 1 },
+	Explosion = { Id = "rbxasset://sounds/impact_explosion_03.mp3", Volume = 0.5 },
 	Thunder = { Id = "rbxassetid://9116282646", Volume = 1 }, -- Lightning Strike Sharp Hissing Crack 3
 	Rumble = { Id = "rbxassetid://9112775165", Volume = 1 }, -- Earthquake Rumble 1
 	Crumble = { Id = "rbxassetid://9113220485", Volume = 0.8 }, -- Avalanche Rocky Destruction 1
@@ -1724,15 +1724,15 @@ Config.Sounds = {
 	Splash = { Id = "rbxasset://sounds/impact_water.mp3", Volume = 1 },
 	-- every disaster strike its OWN sound (owner: "why do i hear the same disaster strike sound for every
 	-- disaster" - icicles, acid rain and crystal spikes all played the 10 s Rock Burst). All Pro Sound Effects.
-	IcicleCrack = { Id = "rbxassetid://9114858583", Volume = 0.8 }, -- Ice Crackle Large Block Cracks 1
+	IcicleCrack = { Id = "rbxassetid://122218831341898", Volume = 0.6 }, -- (the raid's ice shatter: the slow 4 s crackle "sounds weird" - owner)
 	AcidHiss = { Id = "rbxassetid://9114887944", Volume = 0.6, Speed = 1.25 }, -- Pneumatic Air Hisses 1 (acid)
 	GeyserBlast = { Id = "rbxassetid://9114887944", Volume = 0.8, Speed = 0.8 }, -- (deeper: a geyser)
 	SporePuff = { Id = "rbxassetid://9114887944", Volume = 0.45, Speed = 0.6 }, -- (soft, low: spores)
 	WaveCrash = { Id = "rbxassetid://9119479417", Volume = 0.9 }, -- Splashes Large Objects 6
-	GlassSmash = { Id = "rbxassetid://9114031948", Volume = 0.8 }, -- Debris Glass 4 (crystal spikes)
+	GlassSmash = { Id = "rbxassetid://9114031948", Volume = 0.45 }, -- Debris Glass 4 (crystal spikes)
 	PrismZap = { Id = "rbxassetid://9116282646", Volume = 0.7, Speed = 1.6 }, -- (a thin, high zap: the prism beam)
 	CandyBounce = { Id = "rbxassetid://9113730239", Volume = 0.9 }, -- Catch Ball 1 (rubbery: gumballs)
-	LavaBurst = { Id = "rbxassetid://9114554766", Volume = 0.7 }, -- Gas Fire Explosion 4
+	LavaBurst = { Id = "rbxassetid://9114554766", Volume = 0.25 }, -- Gas Fire Explosion 4
 	Shadow = { Id = "rbxassetid://9114170094", Volume = 0.8 }, -- Dream Weirdness (ghostly wails)
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
 	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub

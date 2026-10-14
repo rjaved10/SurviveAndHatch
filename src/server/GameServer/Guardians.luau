@@ -1431,9 +1431,25 @@ return function(Ctx)
 									local st = d.Stage
 									local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
 									if fz then
-										d.Roam = Vector3.new(r.Position.X, 0, fz - d.Radius * 0.8) -- its body ends at the front
+										-- right on your heels (owner: "the disaster guardian should be behind the person, it is way
+										-- too far away"): its body ends ~12 studs behind you, or at the wave front if that's
+										-- closer - its touch only reaches ~radius*0.75, so being this close never catches you itself
+										-- ...but too slow for the stage (Speed under the sign), or the wave has reached you: it
+										-- charges straight into you and catches you (owner: "it should catch u if ur too slow")
+										local heel = r.Position.Z - d.Radius - 12
+										local slow = (plr:GetAttribute("Speed") or 0) < st.Speed
+											or fz >= r.Position.Z - 3
+										if slow then
+											d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)
+										else
+											d.Roam = Vector3.new(r.Position.X, 0, math.max(fz - d.Radius * 0.8, heel))
+										end
 										d.RoamUntil = now + 0.2
 										speed *= 2 -- keeps up with the wave front
+										-- ...even when you're WAY faster than the stage (owner: "the sandstorm isn't even
+										-- chasing me" at 64.5M speed - it was capped at the stage's own pace)
+										local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+										speed = math.max(speed, (hum and hum.WalkSpeed or 0) * 2.2)
 									elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
 										local hw = Config.PathHalfWidth - 10
 										local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14

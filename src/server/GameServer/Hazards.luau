@@ -159,7 +159,16 @@ return function(Ctx)
 
 	-- a stage's sounds: only for players out in the stages near it - never in the safe zone
 	-- (the Meadow starts right at the safe line, so its margin used to reach into the hub)
+	-- (one sound per stage + kind at most every 0.55 s: crystal spikes / meteors land several a second,
+	-- and every one playing its sound "sounded like someone spamming" - owner)
+	local lastSound = {}
 	local function stageSound(stage, name)
+		local key = stage.Key .. name
+		local now = os.clock()
+		if lastSound[key] and now - lastSound[key] < 0.55 then
+			return
+		end
+		lastSound[key] = now
 		for _, plr in ipairs(API.playersInStage(stage, 60)) do
 			local r = rootOf(plr)
 			if r and r.Position.Z < Config.SafeZoneZ then
@@ -409,27 +418,27 @@ return function(Ctx)
 
 	-- BOULDER: a red lane appears, then a big rock rolls down it toward the hub
 	function H.Boulder(stage, target)
-		local x = target and math.clamp(target.X + rng:NextNumber(-4, 4), -HW + 6, HW - 6)
-			or rng:NextNumber(-HW + 8, HW - 8)
-		local startZ = target and math.max(stage.Z1 + 5, target.Z - 70) or (stage.Z1 + 5)
-		local endZ = math.min(stage.Z0, Config.SafeZoneZ) - 2
-		local laneLen = math.abs(endZ - startZ)
+		-- (owner: "what are the red lines doing in meadow its useless" - it used to roll the length of the
+		-- stage, the same way you run, under a stage-long red stripe. Now it tumbles ACROSS the path in front
+		-- of you, from one side to the other, under a short red strip: wait or slip past behind it.)
+		local z = target and math.clamp(target.Z + rng:NextNumber(-6, 6), stage.Z1 + 6, Config.SafeZoneZ - 8)
+			or rng:NextNumber(stage.Z1 + 8, math.min(stage.Z0, Config.SafeZoneZ) - 10)
+		local dir = rng:NextNumber() < 0.5 and 1 or -1
+		local r = 4.5
+		local x0, x1 = -dir * (HW + r), dir * (HW + r)
 		local lane = part({
 			Name = "Warning",
-			Size = Vector3.new(12, 0.2, laneLen), -- (as wide as the ball actually hits: 2 x (4.5 + 1.5))
+			Size = Vector3.new(HW * 2, 0.2, 12), -- (as wide as the ball actually hits: 2 x (4.5 + 1.5))
 			Color = Color3.fromRGB(255, 60, 50),
 			Material = Enum.Material.Neon,
 			Transparency = 0.6,
-			CFrame = CFrame.new(x, 0.15, (startZ + endZ) / 2),
+			CFrame = CFrame.new(0, 0.15, z),
 		})
 		stageSound(stage, "Rumble")
-		task.wait(1.4)
-		lane:Destroy()
-		local r = 4.5
+		task.wait(1.2)
 		local ball = meshOf("Boulder", r * 2.1)
 		if ball then
 			ball.Name = "Boulder"
-			ball.CFrame = CFrame.new(x, r, startZ)
 		else
 			ball = part({
 				Name = "Boulder",
@@ -437,19 +446,19 @@ return function(Ctx)
 				Size = Vector3.new(r * 2, r * 2, r * 2),
 				Color = Color3.fromRGB(130, 120, 110),
 				Material = Enum.Material.Slate,
-				CFrame = CFrame.new(x, r, startZ),
 			})
 		end
-		local speed = stage.ChaseSpeed + 4
-		local z = startZ
-		local ang = 0
-		while z < endZ do
+		ball.CFrame = CFrame.new(x0, r, z)
+		local speed = math.max(45, stage.ChaseSpeed * 1.6)
+		local x, ang = x0, 0
+		while (x1 - x) * dir > 0 and ball.Parent do
 			local dt = task.wait()
-			z += speed * dt
-			ang -= speed * dt / r
-			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(ang, 0, 0)
+			x += dir * speed * dt
+			ang += speed * dt / r
+			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(0, 0, -dir * ang)
 			hitNear(ball.Position - Vector3.new(0, r - 1, 0), r + 1.5, "Boulder", stage)
 		end
+		lane:Destroy()
 		burst(ball.Position, Color3.fromRGB(130, 120, 110), 8, 1.6)
 		ball:Destroy()
 	end
@@ -1574,7 +1583,7 @@ return function(Ctx)
 		VoidRift = 1.25,
 		Lightning = 1.0,
 		Icicles = 1.1,
-		Boulder = 0,
+		Boulder = 1.3,
 		Tornado = 1.6,
 		AcidRain = 1.1,
 		Tsunami = 1.2,

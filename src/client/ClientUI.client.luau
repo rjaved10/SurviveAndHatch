@@ -6869,6 +6869,7 @@ end)
 -- Tap one to pick it for placing in your pen.
 -- =====================================================================
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
+local SLOT_COLOR = Color3.fromRGB(38, 96, 210) -- hotbar slots: bright royal blue (the old slate grey looked dull)
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
 local holdSecuredEgg -- set by the hotbar: picks the egg you just brought home (it stays in your hands)
 -- the picked egg is held in your hands (the server welds it: HoldEgg)
@@ -6996,7 +6997,7 @@ end
 		end
 		hotbarChanged:Fire(selectedEgg)
 		for kk, ss in pairs(slots) do
-			ss.Btn.SetColor(kk == selectedEgg and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+			ss.Btn.SetColor(kk == selectedEgg and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
 		end
 	end
 	holdSecuredEgg = function(k)
@@ -7081,7 +7082,7 @@ end
 				local egg, size = splitEggKey(k)
 				local b = button3D({
 					Size = UDim2.fromOffset(76, 76),
-					Color = Color3.fromRGB(60, 64, 90),
+					Color = SLOT_COLOR,
 					Text = "",
 					Parent = bar,
 					Radius = 12,
@@ -7174,7 +7175,7 @@ end
 			s.Btn.SetColor(
 				(k == selectedEgg or (potionKey(k) ~= nil and potionKey(k) == heldPotion()))
 						and Color3.fromRGB(255, 190, 40)
-					or Color3.fromRGB(60, 64, 90)
+					or SLOT_COLOR
 			)
 		end
 		bar.Visible = #keys > 0 or batShown()
@@ -7213,7 +7214,7 @@ end
 	end
 	local batBtn = button3D({
 		Size = UDim2.fromOffset(76, 76),
-		Color = Color3.fromRGB(60, 64, 90),
+		Color = SLOT_COLOR,
 		Text = "",
 		Parent = bar,
 		Radius = 12,
@@ -7368,12 +7369,12 @@ end
 			bar.Visible = false
 		end
 		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
-		batBtn.SetColor(held and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+		batBtn.SetColor(held and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
 		local hp = heldPotion() -- (the bottle in your hand lights up its slot)
 		for k, sl in pairs(slots) do
 			local pk = potionKey(k)
 			if pk then
-				sl.Btn.SetColor(pk == hp and Color3.fromRGB(255, 190, 40) or Color3.fromRGB(60, 64, 90))
+				sl.Btn.SetColor(pk == hp and Color3.fromRGB(255, 190, 40) or SLOT_COLOR)
 			end
 		end
 	end)

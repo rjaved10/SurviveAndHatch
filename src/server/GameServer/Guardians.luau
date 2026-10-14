@@ -1436,7 +1436,9 @@ return function(Ctx)
 										-- closer - its touch only reaches ~radius*0.75, so being this close never catches you itself
 										-- ...but too slow for the stage (Speed under the sign), or the wave has reached you: it
 										-- charges straight into you and catches you (owner: "it should catch u if ur too slow")
-										local heel = r.Position.Z - d.Radius - 12
+										-- (not in the Meadow - owner: "remove on ur heels on meadow": the first stage keeps it
+										-- back at the wave front)
+										local heel = st.Key == "Meadow" and -math.huge or r.Position.Z - d.Radius - 12
 										local slow = (plr:GetAttribute("Speed") or 0) < st.Speed
 											or fz >= r.Position.Z - 3
 										if slow then

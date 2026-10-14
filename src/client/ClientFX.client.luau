@@ -2473,7 +2473,11 @@ task.spawn(function()
 							end
 						end
 					end
-					local cap = math.min(0.3, 0.45 / math.sqrt(nPets)) * math.min(area.Size.X, area.Size.Z)
+					-- (the room each pet gets: the pen's AREA shared out, so a long upgraded pen keeps them big)
+					local cap = math.min(
+						0.3 * math.min(area.Size.X, area.Size.Z),
+						0.45 * math.sqrt(area.Size.X * area.Size.Z / nPets)
+					)
 					if reach > cap then
 						local k = cap / reach
 						pcall(function()
@@ -3797,7 +3801,7 @@ task.spawn(function()
 					local dist = d.Magnitude
 					if dist < want then
 						local dir = dist > 0.05 and d / dist or Vector3.new(math.cos(i), 0, math.sin(i))
-						local push = dir * math.min((want - dist) * 0.5, 6 * dt)
+						local push = dir * math.min((want - dist) * 0.5, 14 * dt)
 						a.Pos += push
 						b.Pos -= push
 						keepInside(a)

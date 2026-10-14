@@ -1989,14 +1989,39 @@ end);
 			Visible = false,
 			Parent = box,
 		}, { round(), stroke(pt.Color, 2.5) })
-		label({
-			Size = UDim2.fromOffset(28, 28),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Text = pt.Icon,
-			NoStroke = true,
-			Parent = f,
-		})
+		-- the potion's own painted bottle (FLUX), its emoji until an image exists
+		if pt.Art then
+			new("ImageLabel", {
+				Size = UDim2.fromOffset(38, 38),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.48),
+				BackgroundTransparency = 1,
+				Image = pt.Art,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = f,
+			})
+		else
+			label({
+				Size = UDim2.fromOffset(28, 28),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Text = pt.Icon,
+				NoStroke = true,
+				Parent = f,
+			})
+		end
+		-- what it does, on the icon: "x2" / "+30%" / "BIG"
+		if pt.Badge then
+			label({
+				Size = UDim2.fromOffset(40, 16),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 1, -10),
+				Text = pt.Badge,
+				TextColor3 = Color3.fromRGB(255, 230, 80),
+				ZIndex = 3,
+				Parent = f,
+			})
+		end
 		f.MouseEnter:Connect(function()
 			showTip(key)
 		end)

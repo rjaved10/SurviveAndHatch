@@ -225,11 +225,17 @@ local function reconcile(saved)
 			end
 		end
 	end
-	-- older saves: give pets a level and fill in the index
+	-- older saves: give pets a level and fill in the index (and renamed pets get their new name)
 	for _, p in ipairs(d.Pets) do
+		p.Name = Config.PetRenamed[p.Name] or p.Name
 		p.Level = tonumber(p.Level) or 1
 		p.XP = tonumber(p.XP) or 0
 		d.Index[p.Name] = true
+	end
+	for old, new in pairs(Config.PetRenamed) do
+		if d.Index[old] then
+			d.Index[new], d.Index[old] = true, nil
+		end
 	end
 	-- saves from before the cheap early treadmill levels: keep the SAME speed per step
 	if type(saved) == "table" and saved.TreadV2 == nil then

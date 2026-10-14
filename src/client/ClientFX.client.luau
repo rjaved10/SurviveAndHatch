@@ -2269,6 +2269,8 @@ task.spawn(function()
 		local ix, iz = math.min(r, half.X * 0.9), math.min(r, half.Z * 0.9)
 		local x = math.clamp(lp.X, -half.X + ix, half.X - ix)
 		local z = math.clamp(lp.Z, -half.Z + iz, half.Z - iz)
+		-- room left before its body touches a wall (tricks that move it - zoomies, swoops - stay inside this)
+		p.Slack = math.max(0, math.min(half.X - ix - math.abs(x), half.Z - iz - math.abs(z)))
 		if x ~= lp.X or z ~= lp.Z then
 			p.Pos = area.CFrame:PointToWorldSpace(Vector3.new(x, lp.Y, z))
 			return true -- (it was pushed back: its target is out of reach)
@@ -2444,9 +2446,45 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
+				-- a huge pet still towers over the fence, but it must FIT in the pen with room to walk next to the
+				-- others: wider than 60% of the pen = shrink it to fit (a 3,000 kg dragon's wings stuck 29 studs
+				-- through the wall, and three giants stood frozen inside each other)
+				local petReach = 0 -- (how far its body reaches out sideways, whichever way it faces)
+				do
+					local pv = m:GetPivot()
+					local reach = 0
+					for _, part in ipairs(m:GetDescendants()) do
+						local nm = part.Name
+						if
+							part:IsA("BasePart")
+							and part.Transparency < 1
+							and nm ~= "Aura"
+							and string.sub(nm, 1, 4) ~= "Glow"
+							and nm ~= "StudGlow"
+						then
+							local cf, h = pv:ToObjectSpace(part.CFrame), part.Size / 2
+							for _, sx in ipairs({ -1, 1 }) do
+								for _, sz in ipairs({ -1, 1 }) do
+									local w = cf * Vector3.new(h.X * sx, 0, h.Z * sz)
+									reach = math.max(reach, Vector2.new(w.X, w.Z).Magnitude)
+								end
+							end
+						end
+					end
+					local cap = 0.3 * math.min(area.Size.X, area.Size.Z)
+					if reach > cap then
+						local k = cap / reach
+						pcall(function()
+							m:ScaleTo(m:GetScale() * k)
+						end)
+						scale *= k
+						reach = cap
+					end
+					petReach = reach
+				end
 				-- how it moves follows its actual body (Pets3D models carry an "Anim" tag: Crab, Frog, Shark...)
 				local kind = m:GetAttribute("Anim") or def.Kind
-				local pos = groundPoint(area)
+				local pos = groundPoint(area, petReach) -- (a spot its whole body fits)
 				m:PivotTo(CFrame.new(pos + Vector3.new(0, 1.0 * scale, 0)))
 				if def.Kind == "Dragon" then
 					addAura(m, def)
@@ -2601,7 +2639,7 @@ task.spawn(function()
 				table.insert(st.Pets, {
 					Model = m,
 					Pos = pos,
-					Target = groundPoint(area),
+					Target = groundPoint(area, petReach),
 					Wait = rng:NextNumber(0, 2),
 					Scale = scale,
 					Income = tonumber(inc) or 0,
@@ -2633,6 +2671,7 @@ task.spawn(function()
 					NextPuff = os.clock() + rng:NextNumber(3, 8),
 				})
 				local ent = st.Pets[#st.Pets]
+				ent.Radius = petReach -- (keeps its whole body off the pen walls)
 				-- glowing details ON the body (Neon meshes from tools/blender_pet_glow.py, in Pets3D):
 				-- Glow = the stage's disaster design (always lit); StudGlow = studs that light up in the
 				-- mutation colours (one colour, or the mix fading between them, or rainbow for all three)
@@ -2737,8 +2776,6 @@ task.spawn(function()
 					if mn.X < math.huge then
 						ent.RestMin, ent.RestMax = mn, mx
 						ent.FootOff = -mn.Y -- (root height above its lowest point)
-						-- how far its body reaches out sideways (any way it turns): keeps it off the pen walls
-						ent.Radius = math.max(-mn.X, mx.X, -mn.Z, mx.Z) * 0.85
 					end
 					-- the glow riding on a wing / leg (GlowWingN, GlowLegFP ...) moves with that wing / leg
 					for i = #ent.Body, 1, -1 do
@@ -3566,6 +3603,15 @@ task.spawn(function()
 				cf = rootCF * CFrame.new(0, a.Y - low, 0) * o
 			end
 		end
+		-- ...and never through a wall: a trick that moves it (zoomies, swoops, loops) stays within its room
+		if p.Slack then
+			local o = rootCF:ToObjectSpace(cf)
+			local d = Vector2.new(o.X, o.Z).Magnitude
+			if d > p.Slack then
+				local k = p.Slack / d
+				cf = rootCF * CFrame.new(o.X * k, o.Y, o.Z * k) * o.Rotation
+			end
+		end
 		sy *= 1 + math.sin(t * 2.4) * 0.015 -- breathing
 		if p.Glitch and math.noise(now * 3, p.Seed) > 0.42 then -- glitchy pets skip frames
 			cf = cf * CFrame.new(math.noise(now * 40, 1) * 0.6 * sc, 0, math.noise(now * 40, 2) * 0.6 * sc)
@@ -3766,7 +3812,10 @@ task.spawn(function()
 						cur += step
 						p.Dir = Vector3.new(math.sin(cur), 0, math.cos(cur))
 						local facing = math.max(0, p.Dir:Dot(want))
-						local spd = p.Speed * (0.4 + 0.6 * facing)
+						-- (out in the open it curves round; close to a wall it turns on the spot first, so a big pet
+						-- doesn't keep bumping the wall while it turns)
+						local spd = p.Speed
+							* (((p.Slack or 99) > 3) and (0.4 + 0.6 * facing) or (0.05 + 0.95 * facing ^ 3))
 						local dirMove = p.Dir
 						p.Pos += dirMove * math.min(flat.Magnitude, spd * dt)
 						p.TurnRate = step / math.max(dt, 1e-3)
@@ -3777,6 +3826,9 @@ task.spawn(function()
 							p.Wait = rng:NextNumber(0.5, 1.5)
 						end
 						moving = true
+					end
+					if not moving then
+						keepInside(p) -- (standing still too: e.g. the pen just got smaller around it)
 					end
 					-- legs speed up / slow down smoothly instead of snapping
 					p.Amp += ((moving and 1 or 0) - p.Amp) * math.clamp(dt * 6, 0, 1)

@@ -2004,7 +2004,29 @@ do
 	shopPrompt(sell:FindFirstChild("SellCounter"), "Sell", "Sell Shop", "Sell")
 	shopPrompt(trails:FindFirstChild("TrailCounter"), "Shop Trails", "Trails Shop", "Trail Boutique")
 	shopPrompt(potion:FindFirstChild("PotionCounter"), "Shop Potions", "Potion Shop", "Potion Shop")
-	shopPrompt(fuse:FindFirstChild("Collider"), "Fuse Pets", "Fuse Machine", "Fuse")
+	-- (the Fuse Machine's collider is a big 14x8x9 box: a prompt on it only showed when you stood almost
+	-- touching its front. Its prompt sits on a point at the machine's base instead, like the counters')
+	do
+		local col = fuse:FindFirstChild("Collider")
+		if col then
+			local at = Instance.new("Attachment")
+			at.Name = "PromptPoint"
+			at.Parent = col
+			-- (in FRONT of the machine you see, on the plaza side: from there the prompt on its centre never showed)
+			local vis = lobby:FindFirstChild("ShopModels") and lobby.ShopModels:FindFirstChild("FuseMachine")
+			local front = col.Position + Vector3.new(0, 0, col.Size.Z / 2)
+			if vis then
+				local bcf, bsize = vis:GetBoundingBox()
+				front = Vector3.new(bcf.X, 0, bcf.Z + bsize.Z / 2 + 1)
+			end
+			at.WorldPosition = Vector3.new(front.X, col.Position.Y - col.Size.Y / 2 + 2.5, front.Z)
+			shopPrompt(at, "Fuse Pets", "Fuse Machine", "Fuse")
+			local pp = at:FindFirstChildOfClass("ProximityPrompt")
+			if pp then
+				pp.MaxActivationDistance = 16
+			end
+		end
+	end
 	-- the ITEM SHOP booth (weapons; between the Fuse Machine and SELL, built in the place)
 	local items = shops:FindFirstChild("ItemShop")
 	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Items", "Item Shop", "Item Shop")

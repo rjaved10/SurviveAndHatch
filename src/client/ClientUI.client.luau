@@ -7054,6 +7054,12 @@ end
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- (an open window covers the hotbar's spot: the hotbar steps away while a window is open, so its buttons
+	-- don't sit on top of the window's bottom edge)
+	local function windowOpen()
+		local w = openWindow and windows[openWindow]
+		return w ~= nil and w.Frame.Visible
+	end
 	-- touch screens: the hotbar grows until each button is a real thumb target (>= 46 px; phones scale the whole
 	-- UI down to ~0.5, which made the buttons 35 px with 8-10 px labels)
 	do
@@ -7340,7 +7346,7 @@ end
 					or SLOT_COLOR
 			)
 		end
-		bar.Visible = #keys > 0 or batShown()
+		bar.Visible = (#keys > 0 or batShown()) and not windowOpen()
 	end
 	table.insert(syncHooks, function(d, old)
 		render(d)
@@ -7526,10 +7532,9 @@ end
 	RunService.Heartbeat:Connect(function()
 		local show = batShown()
 		batBtn.Base.Visible = show
-		if show and not bar.Visible then
-			bar.Visible = true
-		elseif not show and #shown == 0 then
-			bar.Visible = false
+		local want = (show or #shown > 0) and not windowOpen()
+		if bar.Visible ~= want then
+			bar.Visible = want
 		end
 		local held = player.Character and player.Character:FindFirstChild("Bat") ~= nil
 		batBtn.SetColor(held and SLOT_PICKED or SLOT_COLOR)

@@ -48,6 +48,8 @@ def upload(path, key):
         ".obj": ("Model", "model/obj"),
         ".png": ("Image", "image/png"),
         ".jpg": ("Image", "image/jpeg"),
+        ".mp3": ("Audio", "audio/mpeg"),
+        ".ogg": ("Audio", "audio/ogg"),
     }[ext]
     name = "SH_" + os.path.splitext(os.path.basename(path))[0]
     meta = {

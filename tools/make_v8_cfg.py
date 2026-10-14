@@ -26,6 +26,8 @@ def elem(e):
         parts.append("spin = true")
     if e.get("light"):
         parts.append("light = %s" % e["light"])
+    if e.get("limb"):
+        parts.append('limb = "%s"' % e["limb"])
     return "{ " + ", ".join(parts) + " }"
 
 

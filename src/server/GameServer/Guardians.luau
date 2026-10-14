@@ -659,6 +659,10 @@ return function(Ctx)
 			end
 		end
 		P.Tail = CFrame.Angles(0, R(18) * math.sin(now * (e.Awake and 5 or 2.4)), 0)
+		-- tentacles (Void Horror, Kraken): each side writhes on its own beat, wilder when it's awake
+		local tw = e.Awake and 1.8 or 1
+		P.TentN = CFrame.Angles(R(6) * tw * math.sin(now * 2.2), 0, R(9) * tw * math.sin(now * 1.7))
+		P.TentP = CFrame.Angles(R(6) * tw * math.sin(now * 2.2 + 1.6), 0, -R(9) * tw * math.sin(now * 1.7 + 1.1))
 		for k, cf in pairs(e.PoseExtra or {}) do
 			P[k] = (P[k] or CFrame.identity) * cf
 		end

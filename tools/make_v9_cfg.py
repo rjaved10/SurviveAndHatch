@@ -14,7 +14,11 @@ L = ["_G.SH_GV9 = {"]
 for arg in sys.argv[3:]:
     st, ids = arg.split("=")
     mid, tid = ids.split(":")
-    s = spec[st]
+    if st == "Shadow":  # (the Shadow King: its own kit, keeps its own face + neon parts)
+        s = {"anchor": [0, 0, 0], "faces": {"Sleep": [], "Notice": [], "Awake": []}, "neon": [], "glow": True,
+             "joints": json.load(open(os.path.join(d, "king_joints.json"))), "keep": True}
+    else:
+        s = spec[st]
     b = json.load(open(os.path.join(d, "out", "G_%s.json" % st)))
     groups = {g: v for g, v in b.items() if not g.startswith("_")}
     lo = min(v["center"][1] - v["size"][1] / 2 for v in groups.values())
@@ -35,6 +39,8 @@ for arg in sys.argv[3:]:
         L.append("\t\t\t%s = %s," % (state, elist(s["faces"][state], "\t\t\t")))
     L.append("\t\t},")
     L.append("\t\tneon = %s," % elist(s.get("neon", []), "\t\t"))
+    if s.get("keep"):
+        L.append("		keep = true,")
     L.append("\t},")
 L.append("}")
 open(out, "w").write("\n".join(L) + "\n")

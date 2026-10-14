@@ -81,6 +81,7 @@ def build():
             K.box(add(sk, [e * 0.4, 0.2, -0.32]), (0.5, 0.5, 0.15), VO, stud=False)
         K.box(add(sk, [0, -0.6, -0.32]), (1.0, 0.25, 0.15), VO, stud=False)
     # ---------------- the head: horned skull helm under a tall jagged crown
+    K.g = "Head"
     K.box((0, 19.3, 0.2), (3.4, 1.4, 3.2), AR)  # neck / gorget
     K.box((0, 21.6, 0.0), (4.6, 4.2, 4.4), AR)  # helm
     K.box((0, 21.4, -2.25), (3.6, 3.4, 0.3), VO, stud=False)  # the void face (eyes go here)
@@ -107,6 +108,7 @@ def build():
         K.spike(p, [math.sin(a) * 0.15, 1, -math.cos(a) * 0.15], h, 0.9, [GD, GD2, GD], tiers=3)
     K.box((0, 24.1, -2.5), (1.0, 1.0, 0.4), PU, tilt=45)
     # the dark-sun halo of spikes behind its head
+    K.g = "Body"
     hc = [0, 22.0, 3.8]
     K.box(hc, (8.4, 8.4, 0.5), c(10, 6, 18), shape="Cylinder", yaw=90, stud=False)
     for k in range(16):
@@ -120,6 +122,7 @@ def build():
         K.seg([x, 18.2, 2.8], [x * 1.25, 3.0 + (k % 3), 5.6], 1.6, [S2, S1, S3][k % 3], depth=0.4, n=[0, 0.2, 1])
     # ---------------- giant floating clawed gauntlets on chains
     for sd in (-1, 1):
+        K.g = "ArmN" if sd < 0 else "ArmP"
         g = [sd * 9.6, 13.0, -3.0]
         K.box(g, (3.4, 3.0, 3.6), AR2, tilt=sd * 10)
         K.box(add(g, [0, 1.2, 1.6]), (3.6, 1.6, 2.0), GD2)  # cuff
@@ -136,6 +139,7 @@ def build():
             p = add(g, [sd * 0.3 * math.sin(k), -2.0 - k * 0.7, 1.2])
             K.box(p, (0.6, 0.4, 0.18) if k % 2 else (0.18, 0.4, 0.6), CH, stud=False)
     # ---------------- the scepter: a crescent of blades round a void orb, held by the left gauntlet
+    K.g = "ArmN"
     sx, sz = -9.6, -4.6
     K.seg([sx, 2.0, sz], [sx, 22.0, sz], 0.8, GD2, stud=False)
     for k in (4, 9, 14, 19):
@@ -148,6 +152,7 @@ def build():
         d = [math.sin(a), math.cos(a), 0]
         K.spike(add(orb, d, 1.6), d, 3.4 - abs(k - 2) * 0.5, 1.0, [GD, GD2], tiers=3, n=[0, 0, 1])
     # ---------------- wisps + small skulls drifting round it
+    K.g = "Body"
     for k in range(6):
         a = k / 6 * math.tau + 0.4
         p = [math.cos(a) * 8.5, 6 + (k % 3) * 3.0, math.sin(a) * 6.5 + 1]
@@ -165,4 +170,8 @@ if __name__ == "__main__":
     parts, eyes = build()
     json.dump({"ShadowKing": {"pivot": [0] * 12, "parts": parts}}, open(os.path.join(out, "king_kit.json"), "w"))
     json.dump(eyes, open(os.path.join(out, "king_eyes.json"), "w"))
+    # where each body part turns (Roblox axes, front -Z): the head nods on its neck, the floating gauntlets
+    # (and the scepter in the left one) swing from the shoulders
+    json.dump({"Head": [0, 19.0, 0.2], "ArmN": [-5.6, 17.6, 0.4], "ArmP": [5.6, 17.6, 0.4]},
+              open(os.path.join(out, "king_joints.json"), "w"))
     print(len(parts), "parts")

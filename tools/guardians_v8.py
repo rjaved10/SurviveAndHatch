@@ -127,6 +127,7 @@ def desert():
         K.box((0, 4.15, z), (w * 0.8, 0.3, 1.5), SA2, stud=False)
         K.spike([0, 4.2, z], [0, 1, 0.3], 0.9, 0.6, [SA2, DK], tiers=2)
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         for k in range(4):  # 8 legs
             z = -2.4 + k * 1.7
             hip = [sd * 2.6, 3.0, z]
@@ -136,6 +137,7 @@ def desert():
             K.seg(knee, foot, 0.6, SA)
             K.spike(foot, [sd * 0.2, -1, 0], 0.5, 0.3, [DK], tiers=1)
         # the pincers
+        K.g = "ArmN" if sd < 0 else "ArmP"
         sh = [sd * 2.8, 3.2, -3.4]
         el = [sd * 4.8, 3.8, -5.4]
         K.seg(sh, el, 1.2, SA2)
@@ -144,8 +146,12 @@ def desert():
         K.box(palm, (2.6, 2.0, 2.6), SA3)
         K.spike(add(palm, [sd * 0.3, 0.5, -1.1]), [-sd * 0.25, 0.25, -1], 2.6, 1.2, [SA, SA3, DK], tiers=3)
         K.spike(add(palm, [-sd * 0.4, -0.6, -1.1]), [-sd * 0.15, -0.2, -1], 2.0, 0.9, [SA, DK], tiers=2)
+        K.g = "Body"
         K.spike([sd * 0.8, 2.2, -4.1], [-sd * 0.4, -0.3, -1], 1.0, 0.4, [DK], tiers=1)  # mandibles
     # the tail curling up and over with a stinger
+    K.g = "Tail"
+    JOINTS["Desert"] = {"LegN": [-2.6, 3.0, 0.0], "LegP": [2.6, 3.0, 0.0], "ArmN": [-2.8, 3.2, -3.4],
+                        "ArmP": [2.8, 3.2, -3.4], "Tail": [0, 3.2, 8.4]}
     pts = []
     for k in range(8):
         a = k / 7 * math.pi * 1.05
@@ -156,6 +162,7 @@ def desert():
     K.ball(pts[-1], 2.0, SA3)
     K.spike(add(pts[-1], [0, -0.4, -0.7]), [0, -0.6, -1], 2.6, 0.8, [DK, ST], tiers=2)
     K.ball(add(pts[-1], [0, -1.9, -2.6]), 0.45, c(150, 230, 80))  # a venom drop
+    K.g = "Body"
     # a swirl of sand round its tail, with bones and a skull caught in it
     for i in range(18):
         a = i / 18 * math.tau
@@ -183,11 +190,15 @@ def frozen():
     K = Kit(303)
     rng = K.rng
     W1, W2, W3, SK, IC, IC2, HN = c(240, 245, 255), c(215, 228, 245), c(190, 205, 230), c(120, 140, 170), c(150, 220, 255), c(220, 245, 255), c(170, 180, 200)
+    JOINTS["Frozen"] = {"LegN": [-2.3, 4.2, 0.6], "LegP": [2.3, 4.2, 0.6], "ArmN": [-5.0, 10.4, -0.2],
+                        "ArmP": [5.0, 10.4, -0.2], "Head": [0, 11.6, -0.3]}
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 2.3, 2.2, 0.6), (3.0, 4.2, 3.2), W2)
         K.box((sd * 2.4, 0.5, -0.2), (3.4, 1.0, 4.0), SK)
         for k in range(3):
             K.spike([sd * 2.4 + (k - 1) * 0.9, 0.4, -2.2], [0, -0.2, -1], 0.9, 0.45, [IC], tiers=1)
+    K.g = "Body"
     K.box((0, 8.2, 0.6), (7.8, 7.4, 6.2), W1)  # torso
     K.box((0, 7.4, -2.6), (5.0, 5.0, 0.4), W3)  # belly
     for k in range(30):  # shaggy fur tufts
@@ -200,6 +211,7 @@ def frozen():
         K.box(sh, (3.6, 3.0, 3.6), W2)
         for k in range(4):  # ice crystals growing out of the shoulders
             K.spike(add(sh, [sd * rng.uniform(0, 1.2), 1.2, rng.uniform(-1.2, 1.2)]), [sd * rng.uniform(0.1, 0.6), 1, rng.uniform(-0.3, 0.3)], rng.uniform(1.6, 3.0), 0.9, [IC, IC2], tiers=2)
+        K.g = "ArmN" if sd < 0 else "ArmP"
         K.box((sd * 5.6, 8.4, -0.4), (2.9, 4.2, 2.9), W1, tilt=sd * 5)
         K.box((sd * 6.0, 4.6, -0.8), (3.1, 4.0, 3.1), W2)
         K.box((sd * 6.2, 1.6, -1.4), (3.6, 2.4, 3.8), SK)  # hands
@@ -207,6 +219,8 @@ def frozen():
             K.spike([sd * 6.2 + (k - 1.5) * 0.85, 1.0, -3.3], [0, -0.3, -1], 1.2, 0.5, [IC, IC2], tiers=2)
         for k in range(3):  # icicles off the arms
             K.spike([sd * (5.6 + k * 0.2), 6.3 - k * 1.3, 0.8], [0, -1, 0], 1.4, 0.4, [IC2], tiers=2)
+        K.g = "Body"
+    K.g = "Head"
     K.box((0, 13.8, -0.4), (5.6, 4.8, 5.0), W1)  # head
     K.box((0, 15.25, -2.6), (5.8, 1.2, 1.4), W2)  # shaggy brow
     for k in range(5):
@@ -222,6 +236,7 @@ def frozen():
     for k in range(5):  # icicle beard
         x = -1.2 + k * 0.6
         K.spike([x, 11.5, -2.6], [0, -1, 0.1], 1.6 - abs(x) * 0.5, 0.45, [IC, IC2], tiers=2)
+    K.g = "Body"
     anchor = [0, 13.4, -3.12]
     DK, BL = c(30, 40, 60), c(90, 170, 255)
     faces = {
@@ -242,13 +257,17 @@ def volcano():
     rng = K.rng
     OB, OB2, RD, RD2, BN2, LV, LV2 = c(40, 30, 32), c(62, 44, 42), c(150, 40, 25), c(110, 28, 20), c(240, 225, 190), c(255, 120, 20), c(255, 210, 80)
     neon = []
+    JOINTS["Volcano"] = {"LegN": [-2.6, 7.4, 2.2], "LegP": [2.6, 7.4, 2.2], "Head": [0, 12.4, -2.8],
+                         "ArmN": [-2.4, 9.8, -3.4], "ArmP": [2.4, 9.8, -3.4], "Tail": [0, 9.0, 5.2]}
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 2.6, 5.4, 2.0), (3.4, 4.6, 4.6), OB2, lean=-12)  # thighs
         K.box((sd * 2.6, 2.4, 1.4), (2.4, 3.4, 2.4), OB)
         K.box((sd * 2.6, 0.6, 0.6), (3.2, 1.2, 4.2), OB2)
         for k in range(3):
             K.spike([sd * 2.6 + (k - 1) * 0.9, 0.5, -1.6], [0, -0.3, -1], 1.2, 0.5, [BN2], tiers=2)
         neon.append(N("Block", [sd * 4.32, 5.6, 2.0], [0.12, 2.6, 0.25], LV, rz=0, tr=0))
+    K.g = "Body"
     K.box((0, 9.4, 1.6), (6.2, 6.0, 9.0), OB, lean=-14)  # body
     K.box((0, 7.6, 0.4), (4.6, 2.0, 7.4), RD2, lean=-14)  # belly
     for i in range(7):  # lava cracks over the hide (neon)
@@ -257,6 +276,7 @@ def volcano():
         neon.append(N("Block", [-3.15, 9.0 + math.cos(i) * 1.2, z + 0.4], [0.12, 1.4, 0.25], LV, rz=0))
     neck = [[0, 11.5, -2.4], [0, 13.0, -3.8], [0, 14.0, -4.8]]
     K.chain(neck, lambda t: 4.0 - t * 0.6, [OB, OB2])
+    K.g = "Head"
     K.box((0, 14.8, -5.2), (5.0, 4.0, 6.4), OB2)  # skull
     K.box((0, 14.2, -9.0), (4.2, 1.6, 2.6), OB2)  # upper jaw
     K.box((0, 12.2, -7.6), (3.8, 1.1, 4.6), OB, lean=24)  # open lower jaw
@@ -270,18 +290,24 @@ def volcano():
         neon.append(N("Ball", [sd * 0.9, 14.9, -10.35], [0.45, 0.45, 0.45], LV))  # nostril embers
         K.box((sd * 2.55, 16.6, -5.6), (0.6, 0.9, 3.4), RD, tilt=sd * 10)  # brow ridges
         K.spike([sd * 2.0, 16.6, -3.4], [sd * 0.4, 1, 0.6], 2.2, 0.9, [RD, OB], tiers=2)  # horns
+        K.g = "ArmN" if sd < 0 else "ArmP"
         K.seg([sd * 2.4, 9.8, -3.4], [sd * 2.8, 8.6, -5.0], 0.7, OB2)  # tiny arms
         K.spike([sd * 2.8, 8.6, -5.0], [0, -0.4, -1], 0.8, 0.4, [BN2], tiers=1)
+        K.g = "Head"
     # tail + fire fins down the back
+    K.g = "Tail"
     tail = [[0, 9.2, 6.0], [0, 7.4, 9.0], [0.8, 5.0, 11.6], [1.6, 2.6, 13.6], [2.2, 1.0, 15.2]]
     K.chain(tail, lambda t: 3.4 - t * 2.4, [OB, OB2])
+    K.g = "Body"
     fins = [[0, 16.6, -5.0], [0, 15.6, -2.8], [0, 13.6, -1.0], [0, 12.6, 1.0], [0, 12.0, 3.2], [0, 10.8, 5.6], [0.4, 8.6, 8.6], [0.9, 6.2, 11.0]]
     for i, p in enumerate(fins):
         L = 4.2 if i in (2, 3, 4) else 3.0
         K.spike(p, [0, 1, 0.4], L, 1.9, [RD2, RD, LV], tiers=3)
         tip = add(p, norm([0, 1, 0.4]), L * 0.92)
         neon.append(N("Block", tip, [0.4, 0.6, 0.4], LV2))
+    K.g = "Head"
     K.box((0, 15.8, -8.42), (4.4, 1.8, 0.3), c(25, 18, 20))  # face plate
+    K.g = "Body"
     anchor = [0, 15.8, -8.58]
     YL, OR = c(255, 220, 60), c(255, 120, 20)
     faces = {
@@ -312,7 +338,9 @@ def storm():
     for k in range(10):
         x, z = rng.uniform(-3, 3), rng.uniform(-2, 3)
         K.seg([x, 3.8, z], [x - 0.3, 0.6, z], 0.12, RN, stud=False)
+    JOINTS["Storm"] = {"ArmN": [-4.0, 12.6, 0.0], "ArmP": [4.0, 12.6, 0.0], "Head": [0, 13.0, -0.4]}
     for sd in (-1, 1):  # cloud arms with lightning claws
+        K.g = "ArmN" if sd < 0 else "ArmP"
         pts = [[sd * 4.0, 12.6, 0.0], [sd * 6.6, 11.6, -1.4], [sd * 8.4, 9.6, -2.6]]
         for p in pts:
             K.ball(p, 3.0, [CL, CL3][int(abs(p[0])) % 2])
@@ -325,6 +353,7 @@ def storm():
                 K.seg(p, q, 0.42, YL, stud=False)
                 neon.append(N("Block", lerp(p, q, 0.5), [0.28, 1.25, 0.28], YL, rz=math.degrees(math.atan2(-(q[0] - p[0]), q[1] - p[1]))))
                 p = q
+    K.g = "Head"
     K.ball((0, 15.4, -0.4), 6.2, CL)  # head
     for k in range(6):
         a = k / 6 * math.tau
@@ -337,10 +366,13 @@ def storm():
             K.seg(p, q, 0.36, YL, stud=False)
             neon.append(N("Block", lerp(p, q, 0.5), [0.24, 1.0, 0.24], YL, rz=math.degrees(math.atan2(-(q[0] - p[0]), q[1] - p[1]))))
             p = q
+    K.g = "Body"
     for k in range(4):  # lightning crackling across its body
         p = [rng.uniform(-3, 3), rng.uniform(8, 13), -3.9]
         neon.append(N("Block", p, [0.18, 1.4, 0.12], CY, rz=rng.uniform(-40, 40)))
+    K.g = "Head"
     K.box((0, 15.2, -3.25), (4.8, 3.2, 0.4), c(45, 50, 66))  # face plate
+    K.g = "Body"
     anchor = [0, 15.2, -3.47]
     GR = c(200, 210, 225)
     faces = {
@@ -377,8 +409,10 @@ def cosmic():
         K.spike(p, [-math.cos(a), -math.sin(a), -0.3], 1.2, 0.5, [BN2], tiers=1)
     K.box(mc, (4.2, 3.0, 0.4), c(10, 4, 16))
     neon.append(N("Block", add(mc, [0, 0, -0.1]), [3.6, 2.4, 0.15], PU, tr=0.3, light=16))
+    JOINTS["Cosmic"] = {"TentN": [-3.0, 10.0, 0.0], "TentP": [3.0, 10.0, 0.0]}
     for i in range(8):  # tentacles
         a = i / 8 * math.tau
+        K.g = "TentN" if math.cos(a) < -0.01 or (abs(math.cos(a)) <= 0.01 and math.sin(a) < 0) else "TentP"
         pts = []
         for k in range(7):
             t = k / 6
@@ -386,6 +420,7 @@ def cosmic():
             pts.append([math.cos(a + t * 0.8) * r, 10.0 - t * 8.0 + (t > 0.7) * (t - 0.7) * 6, math.sin(a + t * 0.8) * r])
         K.chain(pts, lambda t: 1.8 - t * 1.2, [V2, V3])
         neon.append(N("Ball", pts[-1], [0.7, 0.7, 0.7], CY))
+    K.g = "Body"
     for ring, (tilt, r) in enumerate(((18, 8.6), (-24, 10.2))):  # planet rings
         for j in range(30):
             t = j / 30 * math.tau
@@ -424,6 +459,8 @@ def jungle():
                 K.box((math.cos(a) * r, y + s / 2 + 0.1, math.sin(a) * r + 1.2), (s * 0.8, 0.3, s * 0.8), MO, yaw=-math.degrees(a), stud=False)
             if i % 5 == 1:
                 flower(K, [math.cos(a) * r, y + s / 2 + 0.7, math.sin(a) * r + 1.2], [PK, c(255, 230, 90), c(190, 120, 255)][i % 3], 0.8)
+    JOINTS["Jungle"] = {"Head": [0, 11.0, -0.2], "Tail": [5.6, 1.2, 6.0]}
+    K.g = "Head"  # (the raised neck, hood and head sway together)
     neck = [[0, 8.6 + k * 1.6, 0.6 - k * 0.6] for k in range(6)]
     K.chain(neck, lambda t: 2.9 - t * 0.4, [G1, YB, G2])
     for sd in (-1, 1):  # the flared hood, with eye markings
@@ -442,11 +479,14 @@ def jungle():
         K.box((sd * 1.8, 19.1, -5.5), (1.4, 0.6, 1.6), G3, tilt=sd * 14)  # brow scales
     K.box((0, 16.8, -5.9), (0.4, 1.6, 0.25), PK, stud=False)  # forked tongue
     K.box((0, 15.9, -5.9), (1.1, 0.3, 0.25), PK, stud=False)
+    K.g = "Tail"
     tail = [[5.6 - k * 0.3, 1.2 + k * 0.5, 6.0 + k * 0.9] for k in range(5)]
     K.chain(tail, lambda t: 2.0 - t * 1.2, [G2, YB])
     for k in range(4):
         K.box((4.0, 4.0 + k * 0.6, 10.6), (1.0 - k * 0.15, 0.6, 1.0 - k * 0.15), c(210, 180, 120))
+    K.g = "Head"
     K.box((0, 17.9, -5.92), (3.6, 1.4, 0.2), c(30, 60, 25))  # face plate
+    K.g = "Body"
     anchor = [0, 17.9, -6.04]
     YE = c(255, 225, 50)
     faces = {
@@ -464,8 +504,10 @@ def abyss():
     K1, K2, K3, SU, BK, BA, CO = c(170, 50, 90), c(140, 36, 74), c(200, 80, 120), c(255, 190, 200), c(60, 40, 40), c(170, 170, 160), c(255, 130, 90)
     CYn = c(90, 240, 255)
     neon = []
+    JOINTS["Abyss"] = {"TentN": [-3.0, 1.5, 1.0], "TentP": [3.0, 1.5, 1.0], "ArmN": [-3.6, 5.0, -2.5], "ArmP": [3.6, 5.0, -2.5]}
     for i in range(8):
         a = i / 8 * math.tau + 0.2
+        K.g = "TentN" if math.cos(a) < 0 else "TentP"
         pts = []
         for k in range(10):
             t = k / 9
@@ -478,6 +520,7 @@ def abyss():
             x, y, z = pts[k]
             K.box((x, y - 0.95, z), (0.8, 0.3, 0.8), SU, shape="Cylinder", tilt=90, stud=False)
         neon.append(N("Ball", pts[-1], [0.6, 0.6, 0.6], CYn))
+    K.g = "Body"
     K.box((0, 8.5, 2.0), (10.4, 9.4, 10.4), K1, lean=-15, shape="Ellipsoid")
     K.box((0, 14.2, 3.6), (7.2, 5.2, 7.2), K3, lean=-20, shape="Ellipsoid")
     K.box((0, 17.2, 5.4), (4.2, 3.2, 4.2), K1, lean=-25, shape="Ellipsoid")
@@ -495,9 +538,11 @@ def abyss():
     K.box((0, 6.0, -3.0), (2.4, 2.2, 1.6), BK, stud=False)  # beak
     K.spike([0, 5.6, -3.7], [0, -0.6, -1], 1.8, 1.3, [BK, c(40, 25, 25)], tiers=2)
     for sd in (-1, 1):  # front tentacles raised to grab
+        K.g = "ArmN" if sd < 0 else "ArmP"
         pts = [[sd * (3.6 + k * 0.6), 5 + k * 1.7, -2.5 - k * 0.8] for k in range(7)]
         K.chain(pts, lambda t: 2.3 - t * 1.2, [K1, K2])
         neon.append(N("Ball", pts[-1], [0.6, 0.6, 0.6], CYn))
+    K.g = "Body"
     K.box((0, 8.2, -3.55), (6.4, 2.6, 0.3), K2)  # face plate
     anchor = [0, 8.2, -3.73]
     YE = c(255, 225, 90)
@@ -518,11 +563,15 @@ def candy():
     K = Kit(909)
     GB, GB2, IC, RD, GR, BL, YL, PK, LC = c(190, 120, 60), c(165, 102, 48), c(255, 250, 245), c(235, 50, 60), c(80, 210, 110), c(90, 170, 255), c(255, 220, 70), c(255, 120, 200), c(40, 30, 40)
     neon = []
+    JOINTS["Candy"] = {"LegN": [-2.7, 6.0, 0.0], "LegP": [2.7, 6.0, 0.0], "ArmN": [-4.4, 12.0, 0.0],
+                       "ArmP": [4.4, 12.0, 0.0], "Head": [0, 14.4, 0.0]}
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 2.7, 3.0, 0), (3.8, 6.0, 3.4), GB)  # legs
         K.box((sd * 2.7, 0.7, -0.3), (4.2, 1.4, 4.0), GB2)
         for k in range(3):
             K.box((sd * 2.7, 2.0 + k * 1.3, -1.75), (3.0, 0.3, 0.3), IC, stud=False, tilt=15 if k % 2 else -15)
+    K.g = "Body"
     K.box((0, 10.0, 0), (8.6, 8.0, 3.6), GB)  # body
     K.box((0, 6.1, 0), (8.0, 0.8, 3.8), LC)  # licorice belt
     for k, col in enumerate((RD, GR, BL)):  # gumdrop buttons (glow)
@@ -532,14 +581,16 @@ def candy():
     for k in range(9):  # icing zig-zag across the chest
         K.box((-3.6 + k * 0.9, 13.6, -1.85), (1.0, 0.35, 0.3), IC, tilt=30 if k % 2 else -30, stud=False)
     for sd in (-1, 1):
+        K.g = "ArmN" if sd < 0 else "ArmP"
         K.box((sd * 6.8, 11.2, 0), (5.4, 3.4, 3.2), GB, tilt=sd * 20)  # arms
         K.box((sd * 9.2, 9.8, 0), (2.8, 3.4, 3.2), GB2)
         for k in range(3):
             K.box((sd * (5.8 + k * 1.0), 12.4 - k * 0.38, -1.65), (0.3, 1.6, 0.3), IC, stud=False)
     # the candy-cane club
     cane = [[9.4, 4.0, -1.5], [9.4, 8.0, -1.5], [9.4, 12.0, -1.5], [9.4, 16.0, -1.5], [9.4, 18.4, -1.5], [8.4, 19.6, -1.5], [7.2, 19.2, -1.5]]
-    K.chain(cane, lambda t: 1.3, [IC, RD], stud=False)
+    K.chain(cane, lambda t: 1.3, [IC, RD], stud=False)  # (held in the right hand: moves with ArmP)
     # the head with frosting hair, a bite out of one ear
+    K.g = "Head"
     K.box((0, 17.6, 0), (7.4, 6.6, 3.4), GB)
     for sd in (-1, 1):
         K.box((sd * 3.4, 18.0, 0), (1.6, 3.6, 3.2), GB)
@@ -552,6 +603,7 @@ def candy():
     for k in range(10):  # icing outline round the head
         a = k / 10 * math.tau
         K.box((math.cos(a) * 3.5, 17.6 + math.sin(a) * 3.1, -1.72), (0.9, 0.3, 0.2), IC, tilt=math.degrees(a) + 90, stud=False)
+    K.g = "Body"
     for k in range(6):  # frosting drips
         K.box((-3.0 + k * 1.2, 14.8, -1.75), (0.5, 1.0 + (k % 3) * 0.5, 0.25), IC, stud=False)
     for k in range(14):  # sprinkles
@@ -586,10 +638,14 @@ def crystal():
     def light_(col):
         return [min(1, x * 1.25 + 0.1) for x in col]
 
+    JOINTS["Crystal"] = {"LegN": [-2.6, 5.0, 0.4], "LegP": [2.6, 5.0, 0.4], "ArmN": [-5.6, 11.0, -0.2],
+                         "ArmP": [5.6, 11.0, -0.2], "Head": [0, 13.6, -0.4]}
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 2.6, 2.6, 0.4), (3.4, 5.2, 3.6), SL2)
         K.box((sd * 2.7, 0.6, -0.2), (3.8, 1.2, 4.2), SL)
         cluster([sd * 3.4, 2.0, 1.6], [sd * 0.6, 0.6, 0.6], 2, 1.8, [CY, PU])
+    K.g = "Body"
     K.box((0, 9.6, 0.6), (9.0, 8.0, 6.4), SL, tilt=4)  # torso
     K.box((0, 9.8, -2.75), (2.6, 2.6, 0.6), CY, tilt=45)  # the gem core
     neon.append(N("Block", [0, 9.8, -3.1], [1.9, 1.9, 0.2], WH, rz=45, light=18))
@@ -600,11 +656,14 @@ def crystal():
         sh = [sd * 5.4, 12.6, 0.4]
         K.box(sh, (3.8, 3.6, 4.0), SL2)
         cluster(add(sh, [0, 1.6, 0]), [sd * 0.6, 1, 0], 4, 3.8, [PU, CY, PK])
+        K.g = "ArmN" if sd < 0 else "ArmP"
         K.box((sd * 6.2, 9.2, -0.2), (3.0, 4.4, 3.0), SL)
         K.box((sd * 6.6, 5.4, -0.6), (3.2, 3.6, 3.2), SL2)
         cluster([sd * 7.2, 6.4, -0.6], [sd * 1, 0.3, 0], 3, 2.6, [CY, PK])
         K.box((sd * 6.8, 2.4, -1.0), (4.0, 3.2, 4.0), CY, tilt=12, yaw=20)  # crystal fists
         neon.append(N("Block", [sd * 6.8, 2.4, -3.05], [1.6, 1.6, 0.12], WH, rz=45, tr=0.3))
+        K.g = "Body"
+    K.g = "Head"
     K.box((0, 15.6, -0.4), (5.2, 4.4, 4.6), SL, tilt=6, yaw=10)  # head
     for k in range(5):  # crystal crown
         x = -2.0 + k
@@ -613,6 +672,7 @@ def crystal():
     K.box((0, 15.3, -2.78), (4.0, 2.6, 0.4), SL2)  # face plate
     for sd in (-1, 1):
         K.spike([sd * 0.9, 13.9, -2.9], [0, -1, -0.2], 1.0, 0.5, [CY], tiers=2)  # crystal fangs
+    K.g = "Body"
     anchor = [0, 15.3, -3.0]
     faces = {
         "Sleep": [F("Block", (0.9, 0.16, 0.1), (sd * 0.9, 0.2, 0.05), CY, tilt=-sd * 8, tr=0.45) for sd in (-1, 1)],
@@ -632,22 +692,29 @@ def wasteland():
     rng = K.rng
     M1, M2, MT, RU, YW, TX, BR, BN2 = c(110, 130, 80), c(85, 100, 60), c(120, 125, 130), c(150, 85, 50), c(220, 190, 40), c(170, 255, 60), c(60, 50, 40), c(230, 220, 170)
     neon = []
+    JOINTS["Wasteland"] = {"LegN": [-3.0, 4.6, 1.0], "LegP": [3.0, 4.6, 1.0], "ArmP": [5.0, 11.2, -0.4],
+                           "ArmN": [-4.4, 10.4, -0.4]}
     for sd in (-1, 1):
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 3.0, 2.4, 1.0), (3.6, 4.8, 3.8), M2)
         K.box((sd * 3.1, 0.6, 0.2), (4.0, 1.2, 4.4), BR)
+    K.g = "Body"
     K.box((0, 8.0, 1.2), (8.6, 6.4, 7.0), M1, lean=-18)  # hunched body
     K.box((0, 11.6, 2.8), (7.6, 4.0, 6.0), M2, lean=-24)  # the hump
     # one huge mutated arm (right) and a braced left arm
+    K.g = "ArmP"
     K.box((5.6, 9.0, -0.8), (4.4, 5.6, 4.4), M1)
     K.box((6.4, 5.0, -2.6), (4.6, 4.6, 4.6), M2)
     K.box((6.6, 2.0, -4.0), (5.4, 3.6, 5.4), M1)
     for k in range(4):
         K.spike([6.6 + (k - 1.5) * 1.2, 1.2, -6.6], [0, -0.2, -1], 1.8, 0.8, [BR, BN2], tiers=2)
+    K.g = "ArmN"
     K.box((-5.0, 8.4, -0.6), (2.6, 4.6, 2.6), M2, tilt=-20)
     K.box((-6.0, 5.0, -1.4), (2.8, 2.6, 2.8), M1)
     K.box((-6.0, 5.0, -1.4), (3.0, 0.6, 3.0), MT, stud=False)  # metal brace
     for k in range(3):
         K.spike([-6.0 + (k - 1) * 0.8, 3.6, -2.6], [0, -1, -0.4], 1.1, 0.45, [BN2], tiers=1)
+    K.g = "Body"
     for k, (x, y, z) in enumerate(((-2.2, 9.0, -2.4), (2.6, 7.0, -2.2), (-0.4, 12.2, -0.6))):  # bolted plates
         K.box((x, y, z), (3.0, 2.6, 0.5), [MT, RU][k % 2], lean=-18)
         for b in (-1, 1):
@@ -661,11 +728,14 @@ def wasteland():
         neon.append(N("Ball", [x + 0.7, 10.8, 6.55], [0.8, 0.8, 0.8], TX, light=12 if x > 0 else None))
     for i in range(14):  # glowing pustules
         neon.append(N("Ball", [rng.uniform(-4.2, 4.2), rng.uniform(5, 13), rng.uniform(-2.8, 3.5)], [0.9, 0.9, 0.9], TX))
+    K.g = "Head"
+    JOINTS["Wasteland"]["Head"] = [0, 11.2, -1.0]
     K.box((0, 12.0, -2.8), (5.6, 4.4, 4.4), M2)  # head jutting forward
     K.box((0, 10.4, -4.8), (4.6, 1.4, 1.6), BR)  # jaw
     for x in (-1.6, -0.5, 0.5, 1.6):
         K.spike([x, 11.0, -5.6], [0, -1, 0], 1.2, 0.5, [BN2], tiers=1)
     K.box((0, 12.7, -5.02), (4.6, 2.6, 0.3), c(40, 45, 30))  # face plate
+    K.g = "Body"
     neon.append(N("Block", [0.6, 9.4, -5.4], [0.4, 1.6, 0.4], TX))  # drool
     anchor = [0, 12.7, -5.18]
     YE = c(230, 255, 90)
@@ -693,6 +763,21 @@ if __name__ == "__main__":
     kit, spec = {}, {}
     for st in only:
         parts, anchor, faces, neon = BUILD[st]()
+        if st == "Volcano":  # (the fire fins on its skull ride on the head)
+            for p in parts:
+                if p["g"] == "Body" and p["cf"][2] < -2.4 and p["cf"][1] > 15.0:
+                    p["g"] = "Head"
+        # a glowing detail moves with the body part it sits on (the nearest kit part)
+        for e in neon:
+            best, bd = "Body", 1e9
+            for p in parts:
+                if p["g"] in ("Glow", "StudGlow"):
+                    continue
+                d = sum((e["pos"][i] - p["cf"][i]) ** 2 for i in range(3))
+                if d < bd:
+                    best, bd = p["g"], d
+            if best != "Body":
+                e["limb"] = best
         kit["G_" + st] = {"pivot": [0] * 12, "parts": parts}
         spec[st] = {"anchor": anchor, "faces": faces, "neon": [] if st in NO_NEON else neon, "glow": st not in NO_NEON,
                     "joints": JOINTS.get(st, {})}

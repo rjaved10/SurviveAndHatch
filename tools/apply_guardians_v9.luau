@@ -106,9 +106,20 @@ for stage, cfg in pairs(_G.SH_GV9) do
 		end
 		local keepAttrs = old:GetAttributes()
 		local castShadow, tr = old.CastShadow, old.Transparency
+		-- cfg.keep (the Shadow King): its own face + neon parts stay; they're tagged to the limb they sit in
+		local kept = {}
 		for _, p in ipairs(state:GetChildren()) do
 			if p:IsA("BasePart") then
-				p:Destroy()
+				if
+					cfg.keep
+					and p.Name ~= "Body"
+					and not p:GetAttribute("Limb")
+					and string.sub(p.Name, 1, 5) ~= "Limb_"
+				then
+					table.insert(kept, p)
+				else
+					p:Destroy()
+				end
 			end
 		end
 		local made = {}
@@ -147,8 +158,28 @@ for stage, cfg in pairs(_G.SH_GV9) do
 				made[name] = new
 			end
 		end
+		for _, p in ipairs(kept) do
+			local limb = p.Name == "Face" and made.Head and "Head" or nil
+			if not limb then
+				for name, mp in pairs(made) do
+					if name ~= "Body" then
+						local lp = mp.CFrame:PointToObjectSpace(p.Position)
+						local h = mp.Size / 2 * 1.05
+						if math.abs(lp.X) <= h.X and math.abs(lp.Y) <= h.Y and math.abs(lp.Z) <= h.Z then
+							limb = name
+							break
+						end
+					end
+				end
+			end
+			local j = limb and cfg.joints[limb]
+			if j then
+				p:SetAttribute("Limb", limb)
+				p:SetAttribute("Joint", p.CFrame:PointToObjectSpace(W(j)))
+			end
+		end
 		-- the face: anchored on the face plate, moves with the Head
-		local faceCF = CFrame.new(W(cfg.anchor)) * (T - T.Position)
+		local faceCF = CFrame.new(W(cfg.anchor or Vector3.zero)) * (T - T.Position)
 		local headJ = cfg.joints.Head and W(cfg.joints.Head)
 		local n = 0
 		for _, e in ipairs(cfg.faces[stateName] or {}) do
@@ -171,6 +202,11 @@ for stage, cfg in pairs(_G.SH_GV9) do
 		for _, e in ipairs(cfg.neon or {}) do
 			local cf = T * CFrame.new((e.pos - C) * k) * CFrame.Angles(0, 0, math.rad(e.rz or 0))
 			local p = makePart("Neon", e, cf, k, true)
+			local lj = e.limb and cfg.joints[e.limb]
+			if lj then -- (a glowing detail on a limb moves with it)
+				p:SetAttribute("Limb", e.limb)
+				p:SetAttribute("Joint", p.CFrame:PointToObjectSpace(W(lj)))
+			end
 			p.Transparency = math.clamp((e.tr or 0) + MOOD[stateName] * (1 - (e.tr or 0)), 0, 0.9)
 			if e.light and stateName ~= "Sleep" then
 				local l = Instance.new("PointLight")

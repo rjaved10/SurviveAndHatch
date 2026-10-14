@@ -26,6 +26,7 @@ return function(Ctx)
 	local petDamageOf
 	local powerOf -- (below: one weapon hit)
 	local pickStage -- (below: which stage the next raid is in)
+	local limbsOf -- (below: a v9 guardian's moving body parts)
 	local AttackFn = Ctx.remote("RemoteFunction", "RaidAttack")
 	local JoinEvent = Ctx.remote("RemoteEvent", "RaidJoin")
 	local function now()
@@ -541,6 +542,7 @@ return function(Ctx)
 			NextSlam = os.clock() + 7,
 			NextRoar = os.clock() + 1.5,
 			NextSpecial = os.clock() + 10, -- its own signature move (RaidMoves)
+			Limbs = limbsOf(boss), -- (v9 guardians: moving head / arms / legs, see raidPose)
 			Anim = nil, -- { Kind = "Throw" | "Slam" | "Roar" | "Flinch", T0, Dur }
 			Yaw = 0,
 		}
@@ -812,6 +814,78 @@ return function(Ctx)
 	}
 	local DUR = { Throw = 0.75, Slam = 2.1, Roar = 1.2, Flinch = 0.25 }
 
+	-- LIMBS (v9 guardians): the boss's head / arms / legs / tail / tentacles move with what it's doing
+	limbsOf = function(m)
+		local list = {}
+		local piv = m:GetPivot()
+		for _, p in ipairs(m:GetDescendants()) do
+			local limb = p:IsA("BasePart") and p:GetAttribute("Limb")
+			local jl = limb and p:GetAttribute("Joint")
+			if limb and typeof(jl) == "Vector3" then
+				local rel = piv:ToObjectSpace(p.CFrame)
+				table.insert(list, { Part = p, Limb = limb, Rel = rel, J = rel * (jl * Config.RaidBossScale) })
+			end
+		end
+		return list
+	end
+	local function raidPose(r, t)
+		local R = math.rad
+		local P = {}
+		local a = r.Anim
+		local kind, k = a and a.Kind, a and math.clamp((t - a.T0) / a.Dur, 0, 1) or 0
+		local sway = math.sin(t * 2.2)
+		-- standing: arms sway, legs stamp, head bobs, tails / tentacles writhe
+		P.ArmN = CFrame.Angles(R(-20) + R(12) * sway, 0, R(-10))
+		P.ArmP = CFrame.Angles(R(-20) - R(12) * sway, 0, R(10))
+		P.LegN = CFrame.Angles(R(-10) * math.max(0, math.sin(t * 3)), 0, 0)
+		P.LegP = CFrame.Angles(R(-10) * math.max(0, -math.sin(t * 3)), 0, 0)
+		P.Head = CFrame.Angles(R(4) * math.sin(t * 3.1), R(8) * math.sin(t * 1.1), 0)
+		P.Tail = CFrame.Angles(0, R(22) * math.sin(t * 3.4), 0)
+		P.TentN = CFrame.Angles(R(10) * math.sin(t * 2.6), 0, R(14) * math.sin(t * 1.9))
+		P.TentP = CFrame.Angles(R(10) * math.sin(t * 2.6 + 1.5), 0, -R(14) * math.sin(t * 1.9 + 1))
+		if r.SpecialBusy and not kind then -- doing its special: arms up, shaking with power
+			local sh = math.sin(t * 28) * R(4)
+			P.ArmN = CFrame.Angles(R(-140) + sh, 0, R(-30))
+			P.ArmP = CFrame.Angles(R(-140) - sh, 0, R(30))
+			P.Head = CFrame.Angles(R(-15), 0, 0)
+		elseif kind == "Throw" then -- right arm winds back, then hurls
+			local q = k < 0.5 and k / 0.5 or 1 - (k - 0.5) / 0.5
+			local fwd = k < 0.5 and 0 or math.sin((k - 0.5) / 0.5 * math.pi)
+			P.ArmP = CFrame.Angles(R(-170) * q + R(-60) * fwd, 0, R(15))
+		elseif kind == "Slam" then -- both arms high, then SMASH down
+			local up = k < 0.7 and math.sin(k / 0.7 * math.pi / 2) or 1 - (k - 0.7) / 0.3 * 1.4
+			P.ArmN = CFrame.Angles(R(-170) * up, 0, R(-15))
+			P.ArmP = CFrame.Angles(R(-170) * up, 0, R(15))
+			P.Head = CFrame.Angles(R(-20) * math.max(0, up), 0, 0)
+			P.LegN = CFrame.Angles(R(-25) * math.max(0, up), 0, 0)
+		elseif kind == "Roar" then -- arms flung out, head thrown back
+			local q = math.sin(k * math.pi)
+			P.ArmN = CFrame.Angles(R(-40) * q, 0, R(-75) * q)
+			P.ArmP = CFrame.Angles(R(-40) * q, 0, R(75) * q)
+			P.Head = CFrame.Angles(R(-30) * q, 0, 0)
+			P.Tail = CFrame.Angles(R(-20) * q, R(30) * math.sin(t * 9), 0)
+		elseif kind == "Flinch" then
+			P.Head = CFrame.Angles(R(-12) * math.sin(k * math.pi), 0, 0)
+		end
+		return P
+	end
+	local function poseLimbs(r, t)
+		if not r.Limbs or #r.Limbs == 0 then
+			return
+		end
+		local piv = r.Boss:GetPivot()
+		local pose = raidPose(r, t)
+		local parts, cfs = {}, {}
+		for _, x in ipairs(r.Limbs) do
+			local turn = pose[x.Limb]
+			if turn and x.Part.Parent then
+				table.insert(parts, x.Part)
+				table.insert(cfs, piv * (CFrame.new(x.J) * turn * CFrame.new(-x.J) * x.Rel))
+			end
+		end
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+
 	-- the fight: the boss glares at the nearest raider and attacks, each in its own way
 	RunService.Heartbeat:Connect(function()
 		local r = raid
@@ -895,6 +969,7 @@ return function(Ctx)
 				r.Boss:PivotTo(r.Boss:GetPivot() + Vector3.new(0, r.Pos.Y - bottom, 0))
 			end
 		end
+		poseLimbs(r, t)
 		if #raiders > 0 and t >= r.NextStrike then
 			-- its disaster, aimed where someone is running
 			r.NextStrike = t + math.max(0.45, 1.3 - #raiders * 0.1)

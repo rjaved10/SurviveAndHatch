@@ -1217,7 +1217,7 @@ do
 			Parent = box,
 		})
 	end
-	list(0, "✅ You keep", GREEN, { "Your pets + eggs", "Trails + game passes", "Diamonds + the Index" })
+	list(0, "✅ You keep", GREEN, { "Your pets + eggs", "Trails + game passes", "The Index" })
 	list(0.5, "♻️ Resets", RED, { "Cash", "Speed", "Treadmill + pen level" })
 	-- rewards
 	local rewards = label({
@@ -2986,8 +2986,7 @@ end)();
 				Size = UDim2.fromOffset(230, 40),
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
-				Text = i == 1 and "Starting rank"
-					or ("🎁 $" .. F(Config.RankReward(i)) .. "  +" .. Config.RankDiamonds(i) .. " 💎"),
+				Text = i == 1 and "Starting rank" or ("🎁 $" .. F(Config.RankReward(i))),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = done and Color3.fromRGB(150, 150, 165) or GOLD,
 				Parent = row,
@@ -4742,9 +4741,6 @@ end)();
 		local parts = {}
 		if reward.Cash then
 			table.insert(parts, "💵 $" .. F(reward.Cash))
-		end
-		if reward.Diamonds then
-			table.insert(parts, "💎 " .. reward.Diamonds)
 		end
 		if reward.Speed then
 			table.insert(parts, "👟 +" .. F(reward.Speed))

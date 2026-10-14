@@ -59,6 +59,22 @@ return function(Ctx)
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
+	-- a BYSTANDER: someone else's chase can't touch you (owner: "disaster strikes and disasters dont do
+	-- nothing to other players, they can just walk through it when someone else is in a chase").
+	-- Only players carrying an egg are hit - plus everyone in a stage with a Forecast (the scheduled
+	-- weather is for everyone) or in a raid there.
+	local function bystander(plr, stage)
+		if Ctx.isCarrying and Ctx.isCarrying(plr) then
+			return false
+		end
+		if stage and workspace:GetAttribute("Forecast") == stage.Key then
+			return false
+		end
+		if stage and Ctx.GameState and Ctx.GameState:GetAttribute("Raid") == stage.Key then
+			return false
+		end
+		return true
+	end
 
 	function API.playersInStage(stage, margin)
 		local list = {}
@@ -114,6 +130,9 @@ return function(Ctx)
 	local lastHit = {}
 	local frontOf -- (the chase waves, below)
 	local function hitPlayer(plr, pos, kind, stage)
+		if bystander(plr, stage) then
+			return
+		end
 		-- in a chase, only YOUR chase's disaster can hit you (not other stages', other players' or a forecast's)
 		local mine = frontOf and frontOf[plr]
 		if mine and stage and mine.Stage ~= stage.Key then
@@ -524,7 +543,11 @@ return function(Ctx)
 		local m, rings, placeIt = makeTornado(pos, stage)
 		stageSound(stage, "Tornado")
 		local life = chasePlr and 9 or huntPlr and 5 or rng:NextNumber(10, 16)
-		local speed = chasePlr and (stage.ChaseSpeed * 0.95) or huntPlr and 16 or 12
+		-- (a hunting tornado follows at 80% of the stage's pace: it visibly chases you, but at the recommended
+		-- speed you outrun it)
+		local speed = chasePlr and (stage.ChaseSpeed * 0.95)
+			or huntPlr and math.max(16, Config.ChaseWalk(stage, 1) * 0.8)
+			or 12
 		local goal = randomPoint(stage)
 		local t0 = os.clock()
 		local spin = 0
@@ -569,8 +592,13 @@ return function(Ctx)
 		end
 		task.wait(2)
 		for _, plr in ipairs(API.playersInStage(stage, 10)) do
-			plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 4.5)) -- (anti-cheat: a game force)
-			FxEvent:FireClient(plr, "Wind", dir * 28, 3.5)
+			if not bystander(plr, stage) then
+				plr:SetAttribute(
+					"ACGrace",
+					math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 4.5)
+				) -- (anti-cheat: a game force)
+				FxEvent:FireClient(plr, "Wind", dir * 28, 3.5)
+			end
 		end
 	end
 
@@ -639,7 +667,9 @@ return function(Ctx)
 							"ACGrace",
 							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
 						) -- (anti-cheat: a game force)
-						FxEvent:FireClient(plr, "Pull", pos, 0.6, 22)
+						if not bystander(plr, stage) then
+							FxEvent:FireClient(plr, "Pull", pos, 0.6, 22)
+						end
 					end
 				end
 			end
@@ -1054,7 +1084,9 @@ return function(Ctx)
 							"ACGrace",
 							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
 						) -- (anti-cheat: a game force)
-						FxEvent:FireClient(plr, "Pull", pos, 0.6, 20)
+						if not bystander(plr, stage) then
+							FxEvent:FireClient(plr, "Pull", pos, 0.6, 20)
+						end
 					end
 				end
 			end
@@ -1178,6 +1210,7 @@ return function(Ctx)
 						and r.Position.Y < 8
 						and not (chase and chase.Stage ~= stage.Key) -- (only your own chase's stage)
 						and not plr:GetAttribute("SummonFrozen")
+						and not bystander(plr, stage)
 					if inside and not mine[plr] then
 						mine[plr] = true
 						stuckIn[plr] = (stuckIn[plr] or 0) + 1
@@ -1314,6 +1347,7 @@ return function(Ctx)
 					r
 					and not launched[plr]
 					and not (mine and mine.Stage ~= stage.Key) -- only YOUR chase's disaster can hit you
+					and not bystander(plr, stage)
 					and not plr:GetAttribute("SummonFrozen")
 					and os.clock() - (plr:GetAttribute("FreedAt") or -99) > 1.2
 					and r.Position.Z < Config.SafeZoneZ
@@ -1714,15 +1748,13 @@ return function(Ctx)
 									-- 810 speed in the 900 Desert used to make it home)
 									speed = math.max(Config.ChaseWalk(stage, carry) * 1.15, mine * 1.5)
 								end
-								-- WAY over the stage's speed: it keeps right up with you (owner: "make sure the disaster
-								-- keeps up, it's all the way in the back") - 12-18 studs behind, never further
+								-- WAY over the stage's speed: it still chases you, but you visibly pull away from it
+								-- (owner: 100K speed in the 900 Desert had it on their heels - "that shouldn't be
+								-- possible"). 0.85x your pace: ~13 studs/s lost per second at 100K in the Desert.
 								local fast = not under and mine >= need * 1.15
 								local back = r.Position.Z - f.Z
 								if fast then
-									speed = math.max(speed, mine * 0.97)
-									if back > 18 then
-										speed = math.max(speed, mine * 1.6)
-									end
+									speed = math.max(speed, mine * 0.85)
 								else
 									-- at the recommended speed: just under your pace, with room to dodge its strikes
 									-- (0.95 caught a 5B runner in the Wasteland at 96% home after 72 dodges)
@@ -1837,7 +1869,8 @@ return function(Ctx)
 										0,
 										math.min(t.Z, Config.SafeZoneZ - 4)
 									)
-									task.spawn(H[cfg.Aim], stage, t)
+									-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
+									task.spawn(H[cfg.Aim], stage, t, nil, cfg.Aim == "Tornado" and plr or nil)
 								end
 							end
 						end
@@ -2192,7 +2225,9 @@ return function(Ctx)
 							"ACGrace",
 							math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
 						) -- (anti-cheat: a game force)
-						FxEvent:FireClient(plr, "Pull", pos, 0.6, 18)
+						if not bystander(plr, stage) then
+							FxEvent:FireClient(plr, "Pull", pos, 0.6, 18)
+						end
 					end
 					hitNear(pos, (radius or 6) + 1.5, kind, stage)
 				end

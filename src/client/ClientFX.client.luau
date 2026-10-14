@@ -4722,7 +4722,9 @@ do
 			return
 		end
 		local v = root.AssemblyLinearVelocity
-		if hum.FloorMaterial == Enum.Material.Ice then
+		-- (only in a chase - carrying an egg - or a Frozen forecast: someone else's chase can't touch you)
+		local inChase = (player:GetAttribute("CarryCount") or 0) > 0 or workspace:GetAttribute("Forecast") == "Frozen"
+		if hum.FloorMaterial == Enum.Material.Ice and inChase then
 			local flat = Vector3.new(v.X, 0, v.Z)
 			if not slide or flat.Magnitude > slide.Magnitude + 1 then
 				slide = flat -- (stepping on, or knocked faster: carry that speed)

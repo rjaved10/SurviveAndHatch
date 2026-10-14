@@ -30,7 +30,7 @@ P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # roblox 
 
 def baked(p):
     return p["tr"] < 0.5 and p["mat"] not in SKIP_MATS and "SurfaceGui" not in p["live"] and p["shape"] in (
-        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded")
+        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded", "Pyramid")
 
 
 def srgb2lin(v):
@@ -124,6 +124,12 @@ for p in parts:
         bev = -min(sx, sy, sz) * 0.42  # (negative = handled below: heavy, smooth bevel)
         for f in o.data.polygons:
             f.use_smooth = True
+    elif p["shape"] == "Pyramid":  # a square pyramid filling the part's box, its point at local +Y (crystal tips)
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=math.sqrt(0.5), radius2=0, depth=1)
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Rotation(math.radians(45), 4, "Z"))  # (its base square lines up with the box)
+        o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
+        bev = 0
     else:  # Ball
         bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=7, radius=min(sx, sy, sz) / 2)
         o = bpy.context.active_object

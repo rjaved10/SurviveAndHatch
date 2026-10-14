@@ -9515,3 +9515,30 @@ end
 		end
 	end)
 end)()
+
+-- PRELOAD EVERY UI IMAGE: Roblox only downloads an image the first time it is drawn, so shop rows further down
+-- (and windows not opened yet) showed up blank until you scrolled to them. Fetch them all in the background.
+do
+	local CP = game:GetService("ContentProvider")
+	local done = {}
+	local function preload()
+		local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not gui then
+			return
+		end
+		local list = {}
+		for _, d in ipairs(gui:GetDescendants()) do
+			if (d:IsA("ImageLabel") or d:IsA("ImageButton")) and d.Image ~= "" and not done[d.Image] then
+				done[d.Image] = true
+				table.insert(list, d.Image)
+			end
+		end
+		if #list > 0 then
+			pcall(function()
+				CP:PreloadAsync(list)
+			end)
+		end
+	end
+	task.delay(2, preload)
+	task.delay(12, preload) -- (windows that build a little later)
+end

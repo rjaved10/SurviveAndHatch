@@ -13,6 +13,7 @@ import json
 import math
 import os
 import sys
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dragon_models import Kit, add, bez, c, dark, lerp, light, norm, stud_glow  # noqa: E402
@@ -106,14 +107,15 @@ def bolt(K, p, d, L, w, col, kinks=4):
 
 
 def shard(K, base, d, L, w, col, glow=None):
-    """a chunky crystal shard: a thick diamond-cut prism with a pointed (optionally glowing) tip"""
+    """a crystal shard: a diamond-cut prism with a real pointed tip (the bake's Pyramid shape), the point glowing"""
     d = norm(d)
-    n = [d[1], -d[0], 0.4]
-    mid = add(base, d, L * 0.62)
+    n = [d[1] + 0.3, -d[0] + 0.3, 0.6]  # (turned so it reads as a gem, not a box)
+    mid = add(base, d, L * 0.58)
     K.seg(base, mid, w, col, depth=w * 0.8, n=n, stud=False)
-    K.seg(mid, add(mid, d, L * 0.24), w * 0.62, light(col, 0.15), depth=w * 0.5, n=n, stud=False)
-    K.seg(add(mid, d, L * 0.24), add(mid, d, L * 0.38), w * 0.28, glow or light(col, 0.3), depth=w * 0.22, n=n,
-          stud=False, neon=glow is not None)
+    K.seg(mid, add(base, d, L), w, light(col, 0.15), depth=w * 0.8, n=n, stud=False, over=1.0, shape="Pyramid")
+    if glow:
+        K.seg(add(base, d, L * 0.8), add(base, d, L * 1.03), w * 0.3, glow, depth=w * 0.26, n=n, over=1.0,
+              shape="Pyramid", neon=True)
 
 
 def tube(K, pts, w0, w1, cols, joints=True, **kw):
@@ -452,58 +454,55 @@ def gummy_octopus(K, D):
 
 # ============================================================================ Crystal: PRISM TITAN
 def prism_titan(K, D):
-    """a hulking crystal golem bristling with BIG crystal shards (glowing tips), a blazing star core, glowing veins,
-    a crystal crown, prism shards orbiting it"""
+    """a hulking crystal golem: a clean faceted body, a blazing star core with glowing veins, three BIG shards fanned
+    on each shoulder + three on its back (glowing tips, none crossing), crystal fists, a three-shard crown,
+    prism shards orbiting well clear of it"""
     C, Dk, B, A, G = D["c"], D["d"], D["b"], D["a"], D["g"]
-    K.box((0, 11.0, 0), (8.4, 7.4, 6.0), C, tilt=6, yaw=14)
-    K.box((0, 11.4, -0.2), (6.8, 6.4, 6.2), Dk, tilt=-8, yaw=-20)  # second facet set
-    K.box((0, 7.6, 0.4), (6.4, 3.6, 5.0), Dk, tilt=-5, yaw=-10)
-    # the star core + glowing veins cracking out of it
-    K.box((0, 11.2, -3.2), (3.4, 3.4, 0.4), G, tilt=45, neon=True)
-    K.box((0, 11.2, -3.3), (2.0, 2.0, 0.4), B, tilt=45)
-    for k in range(8):
-        a = k / 8 * math.tau
-        K.spike((math.cos(a) * 0.9, 11.2 + math.sin(a) * 0.9, -3.3), [math.cos(a), math.sin(a), 0],
-                2.6 if k % 2 == 0 else 1.6, 1.0, [G], tiers=1, n=[0, 0, 1], neon=True)
+    K.box((0, 11.0, 0.2), (8.4, 7.2, 6.0), C, tilt=4, yaw=8)  # one faceted chest (no crossing boxes)
+    K.box((0, 7.6, 0.4), (6.4, 3.6, 5.0), Dk)  # hips
+    K.box((0, 11.2, -2.95), (4.8, 4.8, 0.4), Dk, tilt=45, stud=False)  # the core's setting
+    K.box((0, 11.2, -3.15), (3.4, 3.4, 0.4), G, tilt=45, neon=True)  # the star core
+    K.box((0, 11.2, -3.3), (2.0, 2.0, 0.4), B, tilt=45, stud=False)
+    for k in range(4):
+        a = k / 4 * math.tau + math.pi / 4
+        K.spike((math.cos(a) * 1.6, 11.2 + math.sin(a) * 1.6, -3.3), [math.cos(a), math.sin(a), 0], 1.8, 0.9, [G],
+                tiers=1, n=[0, 0, 1], neon=True)
     for sd in (-1, 1):
-        bolt(K, (sd * 1.8, 9.4, -3.1), [sd * 0.5, -1, 0], 3.0, 0.3, G, kinks=3)
-    # shoulders: a cluster of big shards each
+        bolt(K, (sd * 2.0, 9.4, -3.1), [sd * 0.5, -1, 0], 2.6, 0.3, G, kinks=3)  # glowing veins
+    for sd in (-1, 1):  # shoulders: a crystal pauldron with three big shards fanned outward
+        K.box((sd * 5.4, 13.6, 0), (4.0, 3.2, 4.4), A, tilt=sd * 16)
+        for base, d, L, w, col in (([sd * 5.0, 15.0, -1.2], [sd * 0.35, 1, -0.25], 5.8, 2.2, A),
+                                   ([sd * 6.6, 14.6, 0.0], [sd * 1.0, 0.7, 0.0], 4.4, 1.8, B),
+                                   ([sd * 5.0, 15.0, 1.3], [sd * 0.3, 1, 0.55], 4.8, 1.8, C)):
+            shard(K, base, d, L, w, col, glow=G)
+    for x in (-2.2, 0.0, 2.2):  # three shards down its back
+        shard(K, [x, 12.6 - abs(x) * 0.4, 3.0], [x * 0.15, 0.8, 1], 4.6 - abs(x) * 0.4, 1.9, [A, B][int(abs(x) > 0)],
+              glow=G)
     for sd in (-1, 1):
-        K.box((sd * 5.4, 13.4, 0), (4.2, 3.4, 4.6), A, tilt=sd * 18, yaw=sd * 20)
-        for k, (dx, dz, L) in enumerate(((0.5, -0.4, 6.0), (0.9, 0.3, 4.8), (0.2, 0.6, 5.2), (0.7, -0.9, 4.0))):
-            shard(K, [sd * 5.4, 14.2, -1.4 + k * 0.9], [sd * dx, 1, dz], L, 2.2 - k * 0.2, [A, B, C, A][k], glow=G)
-    for k in range(7):  # shards growing out of its back
-        x = (k - 3) * 1.1
-        shard(K, [x, 10.0 + abs(3 - k) * -0.6 + 3.0, 2.6], [x * 0.15, 0.7, 1], 4.4 - abs(k - 3) * 0.5, 1.8,
-              [C, A, B][k % 3], glow=G)
-    for sd in (-1, 1):
-        K.g = "LegFN" if sd < 0 else "LegFP"  # arms down to crystal fists bristling with shards
-        K.box((sd * 6.0, 9.4, -0.4), (3.0, 4.8, 3.0), C, yaw=sd * 15)
-        K.box((sd * 6.4, 5.4, -0.8), (4.4, 4.2, 4.4), A, tilt=12, yaw=30)
-        for k in range(3):
-            shard(K, [sd * 6.4 + (k - 1) * 1.2, 5.8, -2.4], [(k - 1) * 0.3, 0.3, -1], 2.6, 1.3, light(A, 0.35))
-        shard(K, [sd * 7.8, 9.6, -0.4], [sd, 0.5, 0], 3.2, 1.4, B)
+        K.g = "LegFN" if sd < 0 else "LegFP"  # arms down to big crystal fists
+        K.box((sd * 6.0, 9.4, -0.4), (3.0, 4.8, 3.0), C)
+        K.box((sd * 6.4, 5.4, -0.8), (4.4, 4.2, 4.4), A, tilt=8)
+        for k in (-1, 1):
+            shard(K, [sd * 6.4 + k * 1.0, 6.4, -2.6], [k * 0.25, 0.35, -1], 2.4, 1.3, light(A, 0.35))
         K.g = "LegBN" if sd < 0 else "LegBP"
-        K.box((sd * 2.4, 3.6, 0.4), (3.2, 5.2, 3.4), Dk, yaw=sd * 12)
-        K.box((sd * 2.4, 0.8, -0.2), (3.8, 1.6, 4.6), C, yaw=sd * 10)
-        shard(K, [sd * 3.6, 4.2, 0.4], [sd, 0.4, 0.2], 2.2, 1.1, A)
+        K.box((sd * 2.4, 3.6, 0.4), (3.2, 5.2, 3.4), Dk)
+        K.box((sd * 2.4, 0.8, -0.2), (3.8, 1.6, 4.6), C)
         K.g = "Body"
-    # ---- HEAD (turns slowly): a crystal skull with a glowing visor + a tall shard crown
+    # ---- HEAD (turns slowly): a crystal skull with a glowing visor + a three-shard crown
     K.g = "Head"
-    K.box((0, 16.0, -0.4), (4.2, 3.6, 4.0), C, tilt=8, yaw=12)
-    K.box((0, 16.2, -2.5), (3.4, 0.9, 0.3), G, neon=True)
+    K.box((0, 16.0, -0.4), (4.2, 3.6, 4.0), C, tilt=4)
+    K.box((0, 16.2, -2.45), (3.4, 0.9, 0.3), G, neon=True)
     for sd in (-1, 1):
-        K.box((sd * 1.0, 16.9, -2.55), (1.6, 0.5, 0.4), Dk, tilt=sd * 16, stud=False)
-    for k in range(5):
-        x = -1.6 + k * 0.8
-        shard(K, [x, 17.2, -0.4], [x * 0.35, 1, 0.1], 4.2 - abs(x) * 1.0, 1.4, [A, B][k % 2], glow=G)
+        K.box((sd * 1.0, 16.9, -2.5), (1.6, 0.5, 0.4), Dk, tilt=sd * 16, stud=False)
+    for x, L in ((-1.3, 3.0), (0.0, 4.2), (1.3, 3.0)):
+        shard(K, [x, 17.4, -0.4], [x * 0.35, 1, 0.1], L, 1.5, [A, B][int(x == 0)], glow=G)
     K.move("Head", (0, 14.4, -0.4), (0, 1, 0), amp=12, speed=0.5, walk=4)
     K.g = "Body"
-    # ---- prism shards orbiting it
+    # ---- prism shards orbiting it, well clear of its fists
     K.g = "Aura"
     for k in range(6):
         a = k / 6 * math.tau
-        p = (math.cos(a) * 9.0, 11.0 + math.sin(a * 3) * 1.0, math.sin(a) * 9.0)
+        p = (math.cos(a) * 11.5, 11.0 + math.sin(a * 3) * 1.0, math.sin(a) * 11.5)
         shard(K, add(p, [0, -1.4, 0]), [0, 1, 0], 2.8, 1.2, [A, B, C][k % 3], glow=G)
     K.move("Aura", (0, 11, 0), (0, 1, 0), spin=0.5)
     K.g = "Body"
@@ -670,7 +669,7 @@ MYTHICS = {
 
 def build_one(key):
     fn, D = MYTHICS[key]
-    K = MKit(hash(key) & 0xFFFF)
+    K = MKit(zlib.crc32(key.encode()) & 0xFFFF)  # (a stable seed: Python's hash() changes every run)
     fn(K, dict(D))
     lo = min(p["cf"][1] - p["size"][1] / 2 for p in K.parts)  # stand on the ground
     for p in K.parts:

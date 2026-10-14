@@ -1132,6 +1132,7 @@ task.spawn(function()
 end)
 
 -- TAP YOUR EGG (GameServer > PenEggs): the egg wiggles and "-2s" pops out, so you can see each tap worked
+local eggWiggles = setmetatable({}, { __mode = "k" })
 FxEvent.OnClientEvent:Connect(function(kind, model, cut)
 	if kind ~= "EggTapFx" or typeof(model) ~= "Instance" or not model.Parent then
 		return
@@ -1139,20 +1140,28 @@ FxEvent.OnClientEvent:Connect(function(kind, model, cut)
 	local egg = model:FindFirstChild("Egg")
 	local anchor = model:FindFirstChild("EggAnchor")
 	if egg and egg:IsA("Model") then
-		local base = egg:GetPivot()
-		local t0 = os.clock()
-		local conn
-		conn = RunService.RenderStepped:Connect(function()
-			local k = (os.clock() - t0) / 0.25
-			if k >= 1 or not egg.Parent then
-				conn:Disconnect()
-				if egg.Parent then
-					egg:PivotTo(base)
+		-- (fast taps used to grab the egg's pose MID-wiggle as its rest pose, so it tipped further each tap
+		-- until it sank into the floor: one wiggle per egg, from its true rest pose; a new tap restarts it)
+		local w = eggWiggles[egg]
+		if w then
+			w.T0 = os.clock()
+		else
+			w = { Base = egg:GetPivot(), T0 = os.clock() }
+			eggWiggles[egg] = w
+			local conn
+			conn = RunService.RenderStepped:Connect(function()
+				local k = (os.clock() - w.T0) / 0.25
+				if k >= 1 or not egg.Parent then
+					conn:Disconnect()
+					eggWiggles[egg] = nil
+					if egg.Parent then
+						egg:PivotTo(w.Base)
+					end
+					return
 				end
-				return
-			end
-			egg:PivotTo(base * CFrame.Angles(0, 0, math.sin(k * math.pi * 4) * 0.18 * (1 - k)))
-		end)
+				egg:PivotTo(w.Base * CFrame.Angles(0, 0, math.sin(k * math.pi * 4) * 0.18 * (1 - k)))
+			end)
+		end
 	end
 	if anchor and anchor:IsA("BasePart") then
 		local bb = Instance.new("BillboardGui")
@@ -2243,6 +2252,49 @@ task.spawn(function()
 		return (area.CFrame * CFrame.new(rng:NextNumber(-half.X, half.X), -half.Y, rng:NextNumber(-half.Z, half.Z))).Position
 	end
 
+	-- the next place to wander to: of a few random spots, prefer one roughly AHEAD (animals rarely do U-turns)
+	-- the real floor under a pen's roam area (the area's bottom sits a little below the floor's top surface)
+	local floorLift = {}
+	local function liftOf(area)
+		local v = floorLift[area]
+		if v == nil then
+			local rp = RaycastParams.new()
+			rp.FilterType = Enum.RaycastFilterType.Exclude
+			local skip = { area }
+			local pp = workspace:FindFirstChild("PenPets")
+			if pp then
+				table.insert(skip, pp)
+			end
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr.Character then
+					table.insert(skip, plr.Character)
+				end
+			end
+			rp.FilterDescendantsInstances = skip
+			local bottom = area.Position.Y - area.Size.Y / 2
+			local hit =
+				workspace:Raycast(area.Position + Vector3.new(0, area.Size.Y / 2 + 3, 0), Vector3.new(0, -30, 0), rp)
+			v = hit and math.clamp(hit.Position.Y - bottom, -1, 2) or 0
+			floorLift[area] = v
+		end
+		return v
+	end
+
+	local function nextTarget(p)
+		local best, bestScore = nil, -math.huge
+		for _ = 1, 4 do
+			local q = groundPoint(p.Area)
+			local d = Vector3.new(q.X - p.Pos.X, 0, q.Z - p.Pos.Z)
+			if d.Magnitude > 2 then
+				local score = p.Dir:Dot(d.Unit) + rng:NextNumber(0, 0.8)
+				if score > bestScore then
+					best, bestScore = q, score
+				end
+			end
+		end
+		return best or groundPoint(p.Area)
+	end
+
 	local function tag(model, def, income, scale, mi, kg, gender)
 		local bb = Instance.new("BillboardGui")
 		local big = math.clamp(scale / 4, 0.8, 1.1) -- labels stay readable, never huge
@@ -2635,6 +2687,32 @@ task.spawn(function()
 							})
 							table.remove(ent.Body, i)
 						end
+					end
+					-- its resting box (root space): tricks may tip / roll it, but never below the floor it stands on
+					local mn = Vector3.new(math.huge, math.huge, math.huge)
+					local mx = -mn
+					for _, part in ipairs(m:GetChildren()) do
+						local nm = part.Name
+						if
+							part:IsA("MeshPart")
+							and string.sub(nm, 1, 4) ~= "Glow"
+							and nm ~= "StudGlow"
+							and nm ~= "Aura"
+						then
+							local base, h = rootCF:ToObjectSpace(part.CFrame), part.Size / 2
+							for _, sx in ipairs({ -1, 1 }) do
+								for _, sy in ipairs({ -1, 1 }) do
+									for _, sz in ipairs({ -1, 1 }) do
+										local w = base * Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)
+										mn, mx = mn:Min(w), mx:Max(w)
+									end
+								end
+							end
+						end
+					end
+					if mn.X < math.huge then
+						ent.RestMin, ent.RestMax = mn, mx
+						ent.FootOff = -mn.Y -- (root height above its lowest point)
 					end
 					-- the glow riding on a wing / leg (GlowWingN, GlowLegFP ...) moves with that wing / leg
 					for i = #ent.Body, 1, -1 do
@@ -3292,7 +3370,8 @@ task.spawn(function()
 		end
 		elementBurst(p)
 	end
-	local FLYERS = { Phoenix = true, Bird = true, Dragon = true, Bat = true, Shark = true, Serpent = true }
+	-- (pets that bank hard into turns like flyers; dragons now walk on the ground, so they only lean a little)
+	local FLYERS = { Phoenix = true, Bird = true, Bat = true, Shark = true, Serpent = true }
 	-- how fast each kind can turn (radians per second): small quick animals snap round, big flyers swing wide
 	TURN_RATE = TURN_RATE and TURN_RATE or {}
 	for k, v in pairs({
@@ -3434,6 +3513,22 @@ task.spawn(function()
 			cf = cf * o2
 			sy *= sy2
 			sxz *= sxz2
+		end
+		-- never into the ground: if a trick / lean tips a corner of its resting box below the floor, lift it
+		if p.RestMin then
+			local o = rootCF:ToObjectSpace(cf)
+			local a, b = p.RestMin, p.RestMax
+			local low = math.huge
+			for _, x in ipairs({ a.X, b.X }) do
+				for _, y in ipairs({ a.Y, b.Y }) do
+					for _, z in ipairs({ a.Z, b.Z }) do
+						low = math.min(low, (o * Vector3.new(x, y, z)).Y)
+					end
+				end
+			end
+			if low < a.Y then
+				cf = rootCF * CFrame.new(0, a.Y - low, 0) * o
+			end
 		end
 		sy *= 1 + math.sin(t * 2.4) * 0.015 -- breathing
 		if p.Glitch and math.noise(now * 3, p.Seed) > 0.42 then -- glitchy pets skip frames
@@ -3616,7 +3711,8 @@ task.spawn(function()
 						p.Wait -= dt
 					elseif flat.Magnitude < 0.6 or (flat.Magnitude < 3 and p.Dir:Dot(flat.Unit) < 0.85) then -- close enough: stop instead of shuffling sideways
 						p.Wait = rng:NextNumber(1, 3.5)
-						p.Target = groundPoint(p.Area)
+						p.Target = nextTarget(p)
+						p.AngVel = 0
 					else
 						-- natural turning: the body turns at a steady rate (big pets and flyers turn wider),
 						-- the pet walks the way it FACES so it curves round instead of sliding sideways,
@@ -3626,11 +3722,15 @@ task.spawn(function()
 						local goal = math.atan2(want.X, want.Z)
 						local diff = (goal - cur + math.pi) % (math.pi * 2) - math.pi
 						local rate = (TURN_RATE[p.Kind] or 2.6) / math.clamp(p.Scale ^ 0.3, 1, 2)
-						local step = math.clamp(diff, -rate * dt, rate * dt)
+						-- the turn eases in and out: it speeds up into the turn, slows as it lines up (no robotic
+						-- constant spin), and keeps walking round in an arc instead of pivoting on the spot
+						local wantVel = math.clamp(diff * 2.2, -rate, rate)
+						p.AngVel = (p.AngVel or 0) + (wantVel - (p.AngVel or 0)) * math.clamp(dt * 4, 0, 1)
+						local step = p.AngVel * dt
 						cur += step
 						p.Dir = Vector3.new(math.sin(cur), 0, math.cos(cur))
 						local facing = math.max(0, p.Dir:Dot(want))
-						local spd = p.Speed * (0.15 + 0.85 * facing ^ 2)
+						local spd = p.Speed * (0.4 + 0.6 * facing)
 						local dirMove = p.Dir
 						p.Pos += dirMove * math.min(flat.Magnitude, spd * dt)
 						p.TurnRate = step / math.max(dt, 1e-3)
@@ -3641,7 +3741,8 @@ task.spawn(function()
 					if p.Amp > 0.02 then
 						p.Cycle += dt * p.Speed * 2.4 / math.max(0.6, p.Scale)
 					end
-					local at = p.Pos + Vector3.new(0, 1.0 * p.Scale, 0)
+					-- stand ON the floor: its own lowest resting point (FootOff) on the real floor top
+					local at = p.Pos + Vector3.new(0, (p.FootOff or 1.0 * p.Scale) + liftOf(p.Area), 0)
 					animate(p, CFrame.lookAt(at, at + p.Dir), now)
 					if mine and now >= p.NextPop then
 						p.NextPop = now + 4

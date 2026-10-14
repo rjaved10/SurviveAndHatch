@@ -59,8 +59,9 @@ for petName, cfg in pairs(_G.SH_DRAGONS) do
 		if
 			p:IsA("BasePart")
 			and p.Name ~= "Root"
-			and p.Name ~= "Glow"
+			and string.sub(p.Name, 1, 4) ~= "Glow"
 			and p.Name ~= "StudGlow"
+			and p.Name ~= "Aura" -- (measured the same way as the new model below)
 			and p.Transparency < 1
 		then
 			table.insert(oldVis, p)

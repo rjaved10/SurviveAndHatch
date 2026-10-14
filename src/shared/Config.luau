@@ -202,6 +202,13 @@ Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your
 	{ Slots = 3, Mult = 3.5, Cost = 200e6, Luck = 15, Offline = 8 },
 	{ Slots = 3, Mult = 4.0, Cost = 700e6, Luck = 18, Offline = 10 },
 	{ Slots = 3, Mult = 5.0, Cost = 2e9, Luck = 25, Offline = 12 },
+	-- (late game: past the old max)
+	{ Slots = 3, Mult = 6.0, Cost = 8e9, Luck = 28, Offline = 13 },
+	{ Slots = 3, Mult = 7.5, Cost = 30e9, Luck = 31, Offline = 14 },
+	{ Slots = 3, Mult = 9.0, Cost = 120e9, Luck = 34, Offline = 15 },
+	{ Slots = 3, Mult = 11.0, Cost = 500e9, Luck = 37, Offline = 16 },
+	{ Slots = 3, Mult = 13.5, Cost = 2e12, Luck = 40, Offline = 18 },
+	{ Slots = 3, Mult = 16.0, Cost = 8e12, Luck = 45, Offline = 20 },
 }
 -- money a pet makes per second in your pen (better + higher level pets earn more)
 
@@ -2808,8 +2815,11 @@ function Config.SecretPower(stage)
 	return math.max(0.01, math.floor(1.5 * top / 3500 * 100 + 0.5) / 100)
 end
 -- +1 EQUIP: price of the next extra pen slot
+-- +1 PET SLOT (pets panel): MaxExtraSlots on top of the pen's 3. x4 each for the first 10, then x2.5
+Config.MaxExtraSlots = 20
 function Config.ExtraSlotCost(n)
-	return math.floor(25000 * 4 ^ (n or 0))
+	n = n or 0
+	return math.floor(25000 * 4 ^ math.min(n, 10) * 2.5 ^ math.max(0, n - 10))
 end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.

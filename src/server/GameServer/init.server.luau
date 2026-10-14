@@ -1203,8 +1203,8 @@ BuySlotFn.OnServerInvoke = function(plr)
 	if not d then
 		return false
 	end
-	if (d.ExtraSlots or 0) >= 10 then
-		return false, "You have the most slots!"
+	if (d.ExtraSlots or 0) >= Config.MaxExtraSlots then
+		return false, "You have the most pet slots!"
 	end
 	local cost = Config.ExtraSlotCost(d.ExtraSlots or 0)
 	if d.Coins < cost then

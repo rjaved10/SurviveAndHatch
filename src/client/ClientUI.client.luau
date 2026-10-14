@@ -8295,7 +8295,7 @@ local panelApi = {}
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 6),
 		Color = RED,
-		Text = "+1 EQUIP",
+		Text = "+1 PET SLOT",
 		Parent = pets.Head,
 		OnClick = function()
 			if not BuySlotFn then
@@ -8339,10 +8339,10 @@ local panelApi = {}
 			eq[id] = true
 		end
 		pets.Title.Text = #(data.Equipped or {}) .. "/" .. (data.MaxEquip or 3) .. " Active"
-		if (data.ExtraSlots or 0) >= 10 then -- (the server's limit)
-			slotBtn.SetText("MAX SLOTS")
+		if (data.ExtraSlots or 0) >= Config.MaxExtraSlots then -- (the server's limit)
+			slotBtn.SetText("MAX PET SLOTS")
 		else
-			slotBtn.SetText("+1 EQUIP [$" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)) .. "]")
+			slotBtn.SetText("+1 PET SLOT [$" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)) .. "]")
 		end
 		local list = {}
 		for _, p in ipairs(data.Pets or {}) do

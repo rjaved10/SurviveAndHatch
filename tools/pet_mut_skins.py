@@ -92,6 +92,12 @@ for f in sorted(glob.glob(os.path.join(src, "Pet_*_Color.png"))):
     h, w = base.shape[:2]
     l = lum(base) / 255
     keep = (l < 0.2) | (base.min(-1) > 238)  # eyes / outlines / eye shines stay as they are
+    # DARK pets (a black reaper, a dark cobra): their whole body is under that "outline" level, so the skin would
+    # barely change. For them only near-black stays, and their shading is stretched to the full range first.
+    lit = l[l > 0.02]
+    if lit.size and np.median(lit) < 0.3:
+        keep = (l < 0.035) | (base.min(-1) > 238)
+        l = np.clip(l / max(np.percentile(lit, 97), 0.2), 0, 1)
     rng = random.Random(hash(name) & 0xFFFF)
 
     golden = ramp(l * 0.75 + 0.1, GOLD)

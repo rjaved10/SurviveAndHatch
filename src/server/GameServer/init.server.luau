@@ -1327,7 +1327,11 @@ CodeFn.OnServerInvoke = function(plr, code)
 			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
 		end)
 	end
-	return true, "Code redeemed!" .. (reward.Coins and (" +$" .. Format(reward.Coins)) or "")
+	local eggDef = reward.Egg and Config.Eggs[reward.Egg]
+	return true,
+		"Code redeemed!"
+			.. (reward.Coins and (" +$" .. Format(reward.Coins)) or "")
+			.. (eggDef and (" +1 " .. (eggDef.DisplayName or reward.Egg)) or "")
 end
 
 QuestFn.OnServerInvoke = function(plr, which)

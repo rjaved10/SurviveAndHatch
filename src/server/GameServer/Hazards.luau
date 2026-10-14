@@ -816,48 +816,145 @@ return function(Ctx)
 		task.wait(1.4)
 		band:Destroy()
 		local dir = rng:NextNumber() < 0.5 and -1 or 1
-		local wall = part({
+		-- THE WAVE: a curling wall of water (a body + a curl folding over the top + a foamy crest) with the
+		-- Kraken's tentacles thrashing up out of it. Everything is built round (0, 0, 0) and moved as one.
+		local pieces = {} -- { part, offset CFrame }
+		local function piece(props, off)
+			local q = part(props)
+			table.insert(pieces, { q, off })
+			return q
+		end
+		local WATER, WATER2, DEEP =
+			Color3.fromRGB(40, 150, 235), Color3.fromRGB(80, 190, 250), Color3.fromRGB(20, 90, 170)
+		piece({
 			Name = "Tsunami",
-			Size = Vector3.new(7, 13, depth),
-			Color = Color3.fromRGB(40, 140, 230),
+			Size = Vector3.new(9, 10, depth),
+			Color = DEEP,
 			Material = Enum.Material.Glass,
-			Transparency = 0.25,
-			CFrame = CFrame.new(-dir * HW, 6.5, pos.Z),
-		})
-		local foam = part({
-			Name = "Tsunami",
-			Size = Vector3.new(8, 2, depth + 1),
-			Color = Color3.fromRGB(235, 250, 255),
-			Material = Enum.Material.SmoothPlastic,
-			CFrame = wall.CFrame * CFrame.new(0, 7, 0),
-		})
+			Transparency = 0.15,
+		}, CFrame.new(-dir * 1, 5, 0))
+		for k = 0, 5 do -- the curl: slabs rotating up and over toward where it's going
+			local a = math.rad(k * 32)
+			local r = 6
+			piece(
+				{
+					Name = "Tsunami",
+					Size = Vector3.new(4.2, 2.6, depth),
+					Color = k % 2 == 0 and WATER or WATER2,
+					Material = Enum.Material.Glass,
+					Transparency = 0.2,
+				},
+				CFrame.new(
+					-dir * 1 + dir * math.sin(a) * r * 0.9,
+					10 + (1 - math.cos(a)) * r * 0.5 + math.sin(a) * 2,
+					0
+				) * CFrame.Angles(0, 0, -dir * a)
+			)
+		end
+		for k = 0, 6 do -- foam along the crest
+			piece({
+				Name = "Tsunami",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(3.4, 3.4, 3.4),
+				Color = Color3.fromRGB(240, 250, 255),
+				Material = Enum.Material.SmoothPlastic,
+			}, CFrame.new(dir * 4.5, 15.5 + (k % 2) * 0.8, -depth / 2 + 1.5 + k * (depth - 3) / 6))
+		end
+		-- kraken tentacles bursting out of the wave (each a chain of balls getting thinner, curling over)
+		local KR, KR2, SU = Color3.fromRGB(150, 40, 80), Color3.fromRGB(115, 28, 62), Color3.fromRGB(255, 200, 210)
+		local tents = {}
+		for t = 1, 3 do
+			local z = -depth / 2 + depth * (t - 0.5) / 3
+			local segs = {}
+			for k = 0, 8 do
+				local d = 3.6 - k * 0.3
+				segs[k] = piece({
+					Name = "Tsunami",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.new(d, d, d),
+					Color = k % 2 == 0 and KR or KR2,
+					Material = Enum.Material.SmoothPlastic,
+				}, CFrame.new())
+			end
+			table.insert(tents, { Z = z, Segs = segs, Phase = t * 1.7 })
+		end
+		local sucker = {}
+		for t = 1, #tents do -- a pink sucker stripe on each tentacle
+			for k = 1, 7, 2 do
+				sucker[#sucker + 1] = {
+					tents[t],
+					k,
+					piece({
+						Name = "Tsunami",
+						Shape = Enum.PartType.Ball,
+						Size = Vector3.new(1.3, 1.3, 1.3),
+						Color = SU,
+						Material = Enum.Material.SmoothPlastic,
+					}, CFrame.new()),
+				}
+			end
+		end
+		local foamTop = pieces[#pieces - #sucker - #tents * 9][1]
 		local spray = Instance.new("ParticleEmitter")
 		spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
 		spray.Color = ColorSequence.new(Color3.fromRGB(220, 245, 255))
-		spray.Rate, spray.Lifetime, spray.Speed = 40, NumberRange.new(0.5, 0.9), NumberRange.new(6, 12)
-		spray.Size = NumberSequence.new(2, 5)
+		spray.Rate, spray.Lifetime, spray.Speed = 60, NumberRange.new(0.5, 0.9), NumberRange.new(6, 14)
+		spray.Size = NumberSequence.new(2.5, 6)
 		spray.Transparency = NumberSequence.new(0.3, 1)
-		spray.Parent = foam
+		spray.Parent = foamTop
+		local function tentPose(tn, now)
+			-- rises out of the wave and whips over the top toward where it's going
+			local pts = {}
+			for k = 0, 8 do
+				local u = k / 8
+				local wav = math.sin(now * 5 + tn.Phase + u * 4) * 1.4 * u
+				local up = 8 + u * 24
+				local over = dir * (u * u * 11)
+				pts[k] = Vector3.new(-dir * 2 + over + wav * 0.4, up - u * u * 7, tn.Z + wav)
+			end
+			return pts
+		end
 		local x, speed = -dir * HW, 85
 		while math.abs(x) <= HW + 1 do
 			local dt = task.wait()
 			x += dir * speed * dt
-			wall.CFrame = CFrame.new(x, 6.5, pos.Z)
-			foam.CFrame = wall.CFrame * CFrame.new(0, 7, 0)
+			local base = CFrame.new(x, 0, pos.Z)
+			local now = os.clock()
+			local parts, cfs = {}, {}
+			for _, tn in ipairs(tents) do
+				local pts = tentPose(tn, now)
+				for k = 0, 8 do
+					tn.Segs[k].CFrame = base * CFrame.new(pts[k])
+				end
+				tn.Pts = pts
+			end
+			for _, sk in ipairs(sucker) do
+				local tn, k, q = sk[1], sk[2], sk[3]
+				q.CFrame = base * CFrame.new(tn.Pts[k] + Vector3.new(-dir * 0.9, -0.3, 0))
+			end
+			for _, pc in ipairs(pieces) do
+				local q = pc[1]
+				if q.Shape ~= Enum.PartType.Ball or q.Color == Color3.fromRGB(240, 250, 255) then
+					table.insert(parts, q)
+					table.insert(cfs, base * pc[2])
+				end
+			end
+			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
 				if
 					r
 					and r.Position.Z < Config.SafeZoneZ
 					and math.abs(r.Position.Z - pos.Z) < depth / 2 + 1
-					and math.abs(r.Position.X - x) < 5
+					and math.abs(r.Position.X - x) < 6
 				then
 					hitPlayer(plr, Vector3.new(x - dir * 6, 0, r.Position.Z), "Tsunami", stage)
 				end
 			end
 		end
-		wall:Destroy()
-		foam:Destroy()
+		for _, pc in ipairs(pieces) do
+			pc[1]:Destroy()
+		end
 	end
 
 	-- WHIRLPOOL (Abyss): the floor turns into a swirling pool that drags everyone near it in
@@ -1311,6 +1408,20 @@ return function(Ctx)
 	end
 
 	API.Kinds = H
+	-- Studio only: ServerStorage.SH_Hazard:Invoke(kind, stageKey, pos?) = fire one disaster strike now
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_Hazard"
+		hook.OnInvoke = function(kind, stageKey, pos)
+			local st = Config.StageIndex[stageKey]
+			if not (H[kind] and st) then
+				return false
+			end
+			task.spawn(H[kind], st, pos)
+			return true
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
 
 	-- ===================== STAGE STORMS =====================
 	-- Steal an egg (or it's the stage's forecast) and the WHOLE stage goes off: its disaster hits all

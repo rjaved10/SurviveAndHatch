@@ -528,7 +528,7 @@ do
 	if CarryEvent then
 		CarryEvent.OnClientEvent:Connect(function(kind)
 			if kind == "Caught" then
-				task.delay(2.5, show) -- (after the fling: when you can see it)
+				show() -- (the moment you get caught)
 			end
 		end)
 	end

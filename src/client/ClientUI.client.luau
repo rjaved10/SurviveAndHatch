@@ -2116,7 +2116,7 @@ end)();
 			BackgroundTransparency = 0.82,
 			Parent = card,
 		}, { corner(13) })
-		-- bottle: round flask, neck, cork, shine and the potion's icon
+		-- the potion's painted bottle (FLUX, Config.Potions.Art); the drawn flask + emoji if it has none
 		local bottle = new("Frame", {
 			Size = UDim2.fromOffset(110, 130),
 			AnchorPoint = Vector2.new(0.5, 0),
@@ -2124,43 +2124,55 @@ end)();
 			BackgroundTransparency = 1,
 			Parent = card,
 		})
-		new("Frame", {
-			Size = UDim2.fromOffset(26, 16),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 0),
-			BackgroundColor3 = Color3.fromRGB(160, 110, 70),
-			Parent = bottle,
-		}, { corner(5), stroke(BLACK, 2.5) })
-		new("Frame", {
-			Size = UDim2.fromOffset(30, 24),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 14),
-			BackgroundColor3 = Color3.fromRGB(225, 235, 245),
-			Parent = bottle,
-		}, { corner(4), stroke(BLACK, 2.5) })
-		local flask = new("Frame", {
-			Size = UDim2.fromOffset(92, 92),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 34),
-			BackgroundColor3 = WHITE,
-			Parent = bottle,
-		}, { round(), stroke(BLACK, 3), grad(lighten(c, 0.45), darken(c, 0.15), 90) })
-		new("Frame", {
-			Size = UDim2.fromOffset(18, 30),
-			Position = UDim2.fromOffset(16, 14),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.35,
-			Rotation = 20,
-			Parent = flask,
-		}, { round() })
-		label({
-			Size = UDim2.fromOffset(46, 46),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.55, 0.58),
-			Text = pt.Icon,
-			NoStroke = true,
-			Parent = flask,
-		})
+		if pt.Art then
+			new("ImageLabel", {
+				Size = UDim2.fromOffset(130, 130),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 0),
+				BackgroundTransparency = 1,
+				Image = pt.Art,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = bottle,
+			})
+		else
+			new("Frame", {
+				Size = UDim2.fromOffset(26, 16),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 0),
+				BackgroundColor3 = Color3.fromRGB(160, 110, 70),
+				Parent = bottle,
+			}, { corner(5), stroke(BLACK, 2.5) })
+			new("Frame", {
+				Size = UDim2.fromOffset(30, 24),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 14),
+				BackgroundColor3 = Color3.fromRGB(225, 235, 245),
+				Parent = bottle,
+			}, { corner(4), stroke(BLACK, 2.5) })
+			local flask = new("Frame", {
+				Size = UDim2.fromOffset(92, 92),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 34),
+				BackgroundColor3 = WHITE,
+				Parent = bottle,
+			}, { round(), stroke(BLACK, 3), grad(lighten(c, 0.45), darken(c, 0.15), 90) })
+			new("Frame", {
+				Size = UDim2.fromOffset(18, 30),
+				Position = UDim2.fromOffset(16, 14),
+				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.35,
+				Rotation = 20,
+				Parent = flask,
+			}, { round() })
+			label({
+				Size = UDim2.fromOffset(46, 46),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.55, 0.58),
+				Text = pt.Icon,
+				NoStroke = true,
+				Parent = flask,
+			})
+		end
 		label({
 			Size = UDim2.new(1, -16, 0, 30),
 			Position = UDim2.fromOffset(8, 146),
@@ -7178,25 +7190,40 @@ end
 						pick(k)
 					end,
 				})
-				local preview
-				if pk then
-					preview = PotionBottle.Build(pk)
-					preview:PivotTo(CFrame.Angles(0, 0, math.rad(-12)))
-					local cf = preview:GetBoundingBox()
-					preview:PivotTo(preview:GetPivot() - cf.Position)
+				local art = pk and Config.Potions[pk] and Config.Potions[pk].Art
+				if art then
+					-- a potion: its painted bottle (FLUX, Config.Potions.Art)
 					size = "Small"
+					new("ImageLabel", {
+						Size = UDim2.new(1, -8, 1, -20),
+						Position = UDim2.fromOffset(4, 1),
+						BackgroundTransparency = 1,
+						Image = art,
+						ScaleType = Enum.ScaleType.Fit,
+						ZIndex = 2,
+						Parent = b.Face,
+					})
 				else
-					preview = eggPreview(egg)
+					local preview
+					if pk then
+						preview = PotionBottle.Build(pk)
+						preview:PivotTo(CFrame.Angles(0, 0, math.rad(-12)))
+						local cf = preview:GetBoundingBox()
+						preview:PivotTo(preview:GetPivot() - cf.Position)
+						size = "Small"
+					else
+						preview = eggPreview(egg)
+					end
+					local _, vcam = viewport(
+						preview,
+						b.Face,
+						{ Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) } -- (room for the name)
+					)
+					-- (closer: the item fills its slot instead of a small thing in the middle)
+					local _, pext = preview:GetBoundingBox()
+					local pr = math.max(pext.X, pext.Y, pext.Z)
+					vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.35, -pr * 1.7), Vector3.zero)
 				end
-				local vp, vcam = viewport(
-					preview,
-					b.Face,
-					{ Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) } -- (room for the name)
-				)
-				-- (closer: the item fills its slot instead of a small thing in the middle)
-				local _, pext = preview:GetBoundingBox()
-				local pr = math.max(pext.X, pext.Y, pext.Z)
-				vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.35, -pr * 1.7), Vector3.zero)
 				-- (no grey shine box behind the item: it looked like a dull grey square)
 				local gloss = b.Face:FindFirstChild("Gloss")
 				if gloss then

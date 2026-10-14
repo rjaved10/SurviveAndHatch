@@ -1946,6 +1946,32 @@ end);
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- (on narrower screens the icons would touch the hotbar: then they sit just above the hotbar's height)
+	task.spawn(function()
+		while box.Parent do
+			local bar = gui:FindFirstChild("Hotbar")
+			local right, barLeft = nil, math.huge
+			for _, c in ipairs(box:GetChildren()) do
+				if c:IsA("GuiObject") and c.Visible then
+					right = math.max(right or 0, c.AbsolutePosition.X + c.AbsoluteSize.X)
+				end
+			end
+			for _, c in ipairs(bar and bar:GetChildren() or {}) do
+				if c:IsA("GuiObject") and c.Visible then
+					barLeft = math.min(barLeft, c.AbsolutePosition.X)
+				end
+			end
+			local lift = 0
+			if right and bar and right + 6 > barLeft then
+				lift = bar.AbsoluteSize.Y / math.max(uiScale.Scale, 0.01) + 10
+			end
+			local want = UDim2.new(0, 260, 1, -14 - lift)
+			if box.Position ~= want then
+				box.Position = want
+			end
+			task.wait(0.5)
+		end
+	end)
 	-- the tooltip (one, shared): above whichever icon you're on
 	local tip = label({
 		Name = "PotionTip",
@@ -7013,6 +7039,16 @@ end
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- touch screens: the hotbar grows until each button is a real thumb target (>= 46 px; phones scale the whole
+	-- UI down to ~0.5, which made the buttons 35 px with 8-10 px labels)
+	do
+		local barScale = new("UIScale", { Parent = bar })
+		local function fit()
+			barScale.Scale = UserInputService.TouchEnabled and math.clamp(46 / (68 * uiScale.Scale), 1, 1.6) or 1
+		end
+		fit()
+		uiScale:GetPropertyChangedSignal("Scale"):Connect(fit)
+	end
 	local slots = {}
 	local slotName, showHeld -- (below)
 	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...); potions are "#p:<key>"

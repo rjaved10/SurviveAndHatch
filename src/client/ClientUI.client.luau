@@ -1927,87 +1927,117 @@ task.spawn(function()
 end);
 
 -- =====================================================================
--- Potion timers (bottom right)
+-- Active potions (bottom left, just right of your speed + cash): a small icon each; hover it (or tap
+-- it on a phone) for what it does + how long is left, e.g. "💵 Cash Potion: 2x cash · 14:06 left"
 -- =====================================================================
 (function()
 	local box = new("Frame", {
 		Name = "Potions",
-		Size = UDim2.fromOffset(400, 44),
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -14, 1, -86),
+		Size = UDim2.fromOffset(240, 44),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 260, 1, -14),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			Padding = UDim.new(0, 8),
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- the tooltip (one, shared): above whichever icon you're on
+	local tip = label({
+		Name = "PotionTip",
+		Size = UDim2.fromOffset(0, 30),
+		AutomaticSize = Enum.AutomaticSize.X,
+		AnchorPoint = Vector2.new(0, 1),
+		BackgroundColor3 = PANEL,
+		BackgroundTransparency = 0.1,
+		Text = "",
+		TextScaled = false,
+		TextSize = 18,
+		Visible = false,
+		ZIndex = 10,
+		Parent = gui,
+	}, { round(), new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }) })
+	local tipKey, tipUntil = nil, 0
 	local chips = {}
+	local function tipText(key)
+		local pt = Config.Potions[key]
+		local left = math.max(0, (data and data.Potions and data.Potions[key] or 0) - os.time())
+		return pt.Icon
+			.. " "
+			.. pt.Name
+			.. ": "
+			.. pt.Desc
+			.. " · "
+			.. string.format("%d:%02d", left // 60, left % 60)
+			.. " left"
+	end
+	local function showTip(key, secs)
+		tipKey, tipUntil = key, secs and (os.clock() + secs) or math.huge
+	end
 	for i, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
-		local f = new("Frame", {
-			Size = UDim2.fromOffset(118, 42),
+		local f = new("TextButton", {
+			Size = UDim2.fromOffset(40, 40),
 			BackgroundColor3 = PANEL,
+			AutoButtonColor = false,
+			Text = "",
 			LayoutOrder = i,
 			Visible = false,
 			Parent = box,
 		}, { round(), stroke(pt.Color, 2.5) })
 		label({
-			Size = UDim2.fromOffset(32, 32),
-			Position = UDim2.fromOffset(6, 5),
+			Size = UDim2.fromOffset(28, 28),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
 			Text = pt.Icon,
 			NoStroke = true,
 			Parent = f,
 		})
-		local t = label({
-			Size = UDim2.new(1, -44, 1, -12),
-			Position = UDim2.fromOffset(40, 6),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = f,
-		})
-		chips[key] = { Frame = f, Text = t }
+		f.MouseEnter:Connect(function()
+			showTip(key)
+		end)
+		f.MouseLeave:Connect(function()
+			if tipKey == key then
+				tipKey = nil
+			end
+		end)
+		f.Activated:Connect(function() -- (phones: tap to see it for a few seconds)
+			showTip(key, 3)
+		end)
+		chips[key] = f
 	end
 	task.spawn(function()
 		while true do
 			local now = os.time()
-			for key, c in pairs(chips) do
+			for key, f in pairs(chips) do
 				local ends = data and data.Potions and data.Potions[key] or 0
-				local left = ends - now
-				c.Frame.Visible = left > 0
-				if left > 0 then
-					c.Text.Text = string.format("%d:%02d", left // 60, left % 60)
-				end
+				f.Visible = ends - now > 0
 			end
-			task.wait(0.5)
-		end
-	end)
-	-- sit just above the HUD's bottom-right rows (night timer, forecast, raid), however many are showing
-	task.spawn(function()
-		local hud = player:WaitForChild("PlayerGui"):WaitForChild("HUD4", 30)
-		local canvas = hud and hud:WaitForChild("Canvas", 10)
-		while box.Parent do
-			local sc = uiScale.Scale
-			local H = gui.AbsoluteSize.Y
-			local bottom = H - 86 * sc
-			if canvas and hud.Enabled and canvas.Visible then
-				for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
-					local row = canvas:FindFirstChild(n)
-					if
-						row
-						and row:IsA("GuiObject")
-						and row.Visible
-						and row.AbsolutePosition.Y > gui.AbsoluteSize.Y * 0.5
-					then -- (phones: the rows sit at the top)
-						bottom = math.min(bottom, row.AbsolutePosition.Y - gui.AbsolutePosition.Y - 6 * sc)
-					end
-				end
+			-- next to the HUD's speed + cash block (HUD4 > Canvas > Stats), a little to its right
+			local hud = player.PlayerGui:FindFirstChild("HUD4")
+			local st = hud and hud:FindFirstChild("Stats", true)
+			local sc = math.max(uiScale.Scale, 0.01)
+			if st and st:IsA("GuiObject") and st.Visible then
+				local x = (st.AbsolutePosition.X + st.AbsoluteSize.X - gui.AbsolutePosition.X) / sc + 10
+				local bottom = (st.AbsolutePosition.Y + st.AbsoluteSize.Y - gui.AbsolutePosition.Y) / sc
+				box.Position = UDim2.fromOffset(x, bottom - 4)
 			end
-			box.Position = UDim2.new(1, -14, 1, (bottom - H) / sc)
-			task.wait(0.25)
+			local f = tipKey and chips[tipKey]
+			if f and f.Visible and os.clock() < tipUntil then
+				tip.Text = tipText(tipKey)
+				tip.Position = UDim2.fromOffset(
+					(f.AbsolutePosition.X - gui.AbsolutePosition.X) / sc,
+					(f.AbsolutePosition.Y - gui.AbsolutePosition.Y) / sc - 6
+				)
+				tip.Visible = true
+			else
+				tip.Visible = false
+			end
+			task.wait(0.1)
 		end
 	end)
 end)();

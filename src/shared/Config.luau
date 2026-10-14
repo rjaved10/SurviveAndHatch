@@ -1694,7 +1694,7 @@ Config.Sounds = {
 	Survive = { Id = "rbxassetid://1840076509", Volume = 0.6 }, -- Through the Roof (sting)
 	Death = { Id = "rbxasset://sounds/oof.ogg", Volume = 0.7 },
 	Announce = { Id = "rbxassetid://9047101692", Volume = 0.6 }, -- Bring The Heat Sting 2
-	Alert = { Id = "rbxassetid://120367148639062", Volume = 0.8 }, -- the guardian's "!" when it spots you (the alert meme sound)
+	Alert = { Id = "rbxassetid://124940241357970", Volume = 0.8 }, -- the guardian's "!" when it spots you (the alert meme, silence trimmed off)
 	GuardianNotice = { Id = "rbxassetid://3165700530", Volume = 0.8 }, -- the alert sting as it notices you ("Alert! Critical! Danger! Warning! Alarm!", synthesized by BunnyNabbit for anyone to use, 0.84 s)
 	Countdown = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7 },
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },

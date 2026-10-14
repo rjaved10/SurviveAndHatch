@@ -390,7 +390,8 @@ return function(Ctx)
 				"warn"
 			)
 		elseif wiped then
-			tellAll("☠️ Every raider was defeated! " .. name .. " wins - no rewards this time.", "warn")
+			-- (everyone who fought is still paid for fighting - see joinPay - so only the VICTORY loot is lost)
+			tellAll("☠️ Every raider was defeated! " .. name .. " wins - no victory loot this time.", "warn")
 		else
 			tellAll("💨 " .. name .. " escaped! Hit it harder next time.", "warn")
 		end

@@ -1751,7 +1751,7 @@ return function(Ctx)
 								-- WAY over the stage's speed: it still chases you, but you visibly pull away from it
 								-- (owner: 100K speed in the 900 Desert had it on their heels - "that shouldn't be
 								-- possible"). 0.85x your pace: ~13 studs/s lost per second at 100K in the Desert.
-								local fast = not under and mine >= need * 1.15
+								local fast = not under and Config.OutgrewStage(stage, spd)
 								local back = r.Position.Z - f.Z
 								if fast then
 									speed = math.max(speed, mine * 0.85)
@@ -1804,8 +1804,10 @@ return function(Ctx)
 								and rootOf(hunted[rng:NextInteger(1, #hunted)])
 							-- (only for runners WAY over the stage's speed: at the recommended speed the wave is already
 							-- close, and strikes in your path too made the 40K Volcano unfair at 40K)
-							local wh = who and who.Parent and who.Parent:FindFirstChildOfClass("Humanoid")
-							if wh and wh.WalkSpeed < Config.WalkSpeedFor(stage.Speed) * 1.15 then
+							local whoPlr = who and Players:GetPlayerFromCharacter(who.Parent)
+							local whoSpd = whoPlr
+								and (Ctx.effSpeed and Ctx.effSpeed(whoPlr) or whoPlr:GetAttribute("Speed"))
+							if whoPlr and not Config.OutgrewStage(stage, whoSpd) then
 								who = nil
 							end
 							if who then

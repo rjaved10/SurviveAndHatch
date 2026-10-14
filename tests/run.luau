@@ -184,6 +184,29 @@ test("pet display size: balanced ladder (1 kg ~3, 50K kg ~10, 1M kg ~14 studs), 
 	end
 end)
 
+test("too fast for a stage = you reached the next stage's sign, the same everywhere", function()
+	for i, st in ipairs(Config.Stages) do
+		local nxt = Config.Stages[i + 1]
+		ok(not Config.OutgrewStage(st, st.Speed), st.Key .. ": the sign's own speed isn't too fast")
+		if nxt then
+			ok(not Config.OutgrewStage(st, nxt.Speed - 1), st.Key .. ": just under the next sign isn't")
+			ok(Config.OutgrewStage(st, nxt.Speed), st.Key .. ": the next stage's sign is too fast")
+		else
+			ok(not Config.OutgrewStage(st, 1e15), st.Key .. ": nobody outgrows the last stage")
+		end
+	end
+end)
+
+test("over-speed: 0 at the sign, 1 at the next sign, grows in between, every stage", function()
+	for i, st in ipairs(Config.Stages) do
+		local top = Config.Stages[i + 1] and Config.Stages[i + 1].Speed or st.Speed * 10
+		eq(Config.OverSpeed(st, st.Speed), 0, st.Key .. " at the sign")
+		local mid = Config.OverSpeed(st, math.sqrt(st.Speed * top))
+		ok(mid > 0.4 and mid < 0.6, st.Key .. " halfway (log) ~0.5: " .. mid)
+		ok(Config.OverSpeed(st, top * 100) == 1, st.Key .. " caps at 1")
+	end
+end)
+
 test("treadmill levels: always better + pricier, old saves keep their speed per step", function()
 	for i = 2, #Config.TreadLevels do
 		local a, b = Config.TreadLevels[i - 1], Config.TreadLevels[i]

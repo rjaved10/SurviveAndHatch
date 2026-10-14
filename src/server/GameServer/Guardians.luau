@@ -1440,17 +1440,21 @@ return function(Ctx)
 										-- back at the wave front)
 										-- (and not when you're WAY faster than the stage - owner: "if ur too fast the heel rule
 										-- should not apply": then it just follows the wave, 12-18 studs behind you)
-										local myHum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-										local tooFast = myHum ~= nil
-											and myHum.WalkSpeed >= Config.WalkSpeedFor(st.Speed) * 1.15
+										local tooFast = Config.OutgrewStage(st, plr:GetAttribute("Speed"))
+										-- (the faster you are than the sign, the further back: 12 studs at the sign, ~70 at the
+										-- next stage's sign - then you've outgrown it and pull away with the wave)
+										local over = Config.OverSpeed(st, plr:GetAttribute("Speed"))
 										local heel = (st.Key == "Meadow" or tooFast) and -math.huge
-											or r.Position.Z - d.Radius - 12
+											or r.Position.Z - d.Radius - 12 - 58 * over
 										local slow = (plr:GetAttribute("Speed") or 0) < st.Speed
 											or fz >= r.Position.Z - 3
 										if slow then
 											d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)
 										else
-											d.Roam = Vector3.new(r.Position.X, 0, math.max(fz - d.Radius * 0.8, heel))
+											-- (its heel spot when it has one - even if the wave front is closer; the wave
+											-- only decides the catch)
+											local z = heel > -math.huge and heel or fz - d.Radius * 0.8
+											d.Roam = Vector3.new(r.Position.X, 0, z)
 										end
 										d.RoamUntil = now + 0.2
 										speed *= 2 -- keeps up with the wave front

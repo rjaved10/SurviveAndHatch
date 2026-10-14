@@ -2612,6 +2612,27 @@ function Config.SpeedForWalk(w)
 end
 -- how fast a disaster runs at someone whose egg slows them to `carry` (never faster than
 -- a maxed-out runner with that egg, so every egg can be escaped)
+-- "TOO FAST" for a stage, the same rule everywhere (owner: "balance this out to every stage"): your Speed has
+-- reached the NEXT stage's recommended speed - you've outgrown this one. Then its disaster still chases you,
+-- but you pull away from it. (The last stage has no next one: nobody outgrows it.)
+function Config.OutgrewStage(stage, speed)
+	local nextStage = stage and stage.Index and Config.Stages[stage.Index + 1]
+	return nextStage ~= nil and (tonumber(speed) or 0) >= nextStage.Speed
+end
+-- how far over a stage's sign you are, the same scale on every stage: 0 at the sign, 1 at the next stage's
+-- sign (log-scaled, so "halfway" means the same everywhere). The last stage uses its own step size.
+-- (owner: "the more speed u have than the recommended, the guardian disaster should go more and more back")
+function Config.OverSpeed(stage, speed)
+	speed = tonumber(speed) or 0
+	if not stage or not stage.Speed or speed <= stage.Speed then
+		return 0
+	end
+	local nextStage = stage.Index and Config.Stages[stage.Index + 1]
+	local prevStage = stage.Index and Config.Stages[stage.Index - 1]
+	local top = nextStage and nextStage.Speed
+		or stage.Speed * (prevStage and stage.Speed / math.max(1, prevStage.Speed) or 10)
+	return math.clamp(math.log(speed / stage.Speed) / math.log(top / stage.Speed), 0, 1)
+end
 function Config.ChaseWalk(stage, carry)
 	carry = carry or 1
 	return math.min(Config.WalkSpeedFor(stage.Speed) * Config.ChasePace, Config.MaxWalkSpeed * carry / 1.03)

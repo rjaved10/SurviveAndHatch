@@ -9194,6 +9194,32 @@ end)();
 		hand.Visible = false
 	end
 
+	-- the bouncing hand over a thing in the world; off-screen (e.g. the treadmill sign above the top edge when
+	-- you stand in your pen) it waits at the screen edge, pointing the way
+	local function handAt(pos)
+		if not pos then
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local v, on = cam:WorldToViewportPoint(pos)
+		local vp = cam.ViewportSize
+		local bob = math.abs(math.sin(os.clock() * 5)) * 10
+		hand.Visible = true
+		if on and v.Y > 70 and v.Y < vp.Y - 40 and v.X > 40 and v.X < vp.X - 40 then
+			hand.Rotation = 180 -- (pointing down at it)
+			hand.Position = UDim2.fromOffset(v.X, v.Y - 8 - bob) -- (the fingertip on it, under its floating label)
+		else
+			local x = math.clamp(v.X, 60, vp.X - 60)
+			local y = math.clamp(v.Y, 90, vp.Y - 60)
+			if v.Z < 0 then -- (behind the camera: flip to the other side)
+				x, y = vp.X - x, vp.Y - 60
+			end
+			local dir = Vector2.new(v.X - x, v.Y - y)
+			hand.Rotation = dir.Magnitude > 1 and math.deg(math.atan2(dir.X, -dir.Y)) or 0
+			hand.Position = UDim2.fromOffset(x, y + (dir.Y < 0 and bob or -bob))
+		end
+	end
+
 	local function tick()
 		local saved = player:GetAttribute("Tutorial")
 		if type(saved) ~= "number" or saved >= 99 or not data then
@@ -9301,13 +9327,16 @@ end)();
 			show(s[1], s[2])
 			local pad = myPen() and myPen():FindFirstChild("CollectPad", true)
 			pointTo(pad and pad.Position)
+			handAt(pad and pad.Position)
 		elseif step == 7 then
 			show(s[1], s[2])
 			local us = myPen() and myPen():FindFirstChild("UnlockSign")
 			pointTo(us and us.Position)
+			handAt(us and us.Position)
 		elseif step == 8 then
 			show(s[1], s[2])
 			pointTo(treadmill())
+			handAt(treadmill())
 		else
 			show(s[1], s[2])
 			pointTo(nil)

@@ -1091,6 +1091,9 @@ return function(Ctx)
 				local riseEnd = dn.Hop + dn.Rise
 				FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
 				stageSound(g.Stage, "Rumble")
+				if wasAsleep then
+					stageSound(g.Stage, "Alert") -- the alert plays the INSTANT you're spotted (not after it stirs)
+				end
 				-- WAKING UP (only when it was asleep):
 				--  1) stirs in its sleep (a shiver that gets stronger)
 				--  2) NOTICES you: eyes open while still low to the ground, it turns to look right at you, a "!" pops
@@ -1112,7 +1115,6 @@ return function(Ctx)
 							noticed = true
 							poof(g)
 							showFace(g, true, true)
-							stageSound(g.Stage, "Alert") -- "!": the eyes pop and it SEES you (the alert meme - one sound only)
 							-- the "!" sits right on top of its head (measured from the real model, any size)
 							local bcf, bext = g.Model:GetBoundingBox()
 							local top = bcf.Position.Y + bext.Y / 2 - g.Root.Position.Y

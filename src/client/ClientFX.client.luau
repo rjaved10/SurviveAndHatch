@@ -293,6 +293,16 @@ local DISASTER_SFX = {
 	Explosion = true,
 	Splash = true,
 	EggCrack = true, -- (the "rock burst" when a guardian/disaster pops - 10 s long)
+	IcicleCrack = true,
+	AcidHiss = true,
+	GeyserBlast = true,
+	SporePuff = true,
+	WaveCrash = true,
+	GlassSmash = true,
+	PrismZap = true,
+	CandyBounce = true,
+	LavaBurst = true,
+	Shadow = true,
 	Alert = true, -- (a guardian's "!")
 	GuardianNotice = true, -- (its alert sting)
 }

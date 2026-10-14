@@ -314,7 +314,7 @@ return function(Ctx)
 			tip:Destroy()
 		end
 		burst(pos, Color3.fromRGB(200, 240, 255), 10, 1)
-		stageSound(stage, "EggCrack")
+		stageSound(stage, "IcicleCrack")
 		hitNear(pos, 6.5, "Icicles", stage)
 	end
 
@@ -642,6 +642,58 @@ return function(Ctx)
 		Debris:AddItem(halo, 0.6)
 	end
 
+	-- VOID RIFT (Cosmic's own strike, owner: "isn't cosmic's disaster black hole, why meteors"): a purple
+	-- circle, then a small black hole tears open right there, sucks in for a moment and collapses.
+	-- Same warning time and reach as a meteor, so the stage plays the same - it just looks like space.
+	function H.VoidRift(stage, target)
+		local pos = target or randomPoint(stage)
+		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
+		warnCircle(pos, 8, Color3.fromRGB(170, 90, 255), warn)
+		task.wait(warn - 0.25)
+		local core = meshOf("BlackHole", 9)
+		local full = Vector3.new(6, 6, 6)
+		if core then
+			core.Name = "VoidRift"
+			full = core.Size
+		else
+			core = part({
+				Name = "VoidRift",
+				Shape = Enum.PartType.Ball,
+				Size = full,
+				Color = Color3.fromRGB(10, 0, 20),
+				Material = Enum.Material.SmoothPlastic,
+			})
+		end
+		core.Size = full * 0.05
+		core.CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0))
+		local halo = part({
+			Name = "VoidRiftRing",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 1, 1),
+			Color = Color3.fromRGB(170, 90, 255),
+			Material = Enum.Material.Neon,
+			Transparency = 0.2,
+			CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(core, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = full }):Play()
+		TweenService:Create(halo, TweenInfo.new(0.25), { Size = Vector3.new(0.3, 17, 17) }):Play()
+		task.wait(0.25)
+		stageSound(stage, "Void")
+		hitNear(pos, 8.5, "VoidRift", stage)
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.7 and core.Parent do
+			task.wait()
+			local k = (os.clock() - t0) * 9
+			core.CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0)) * CFrame.Angles(0.3, k, 0)
+			halo.CFrame = CFrame.new(pos + Vector3.new(0, 3.5, 0)) * CFrame.Angles(k, 0, math.pi / 2)
+		end
+		burst(pos, Color3.fromRGB(170, 90, 255), 8, 1.2)
+		TweenService:Create(core, TweenInfo.new(0.2), { Size = full * 0.05 }):Play()
+		TweenService:Create(halo, TweenInfo.new(0.2), { Size = Vector3.new(0.3, 0.5, 0.5), Transparency = 1 }):Play()
+		Debris:AddItem(core, 0.25)
+		Debris:AddItem(halo, 0.25)
+	end
+
 	-- LAVA CRACK: the ground glows dark red in a strip, then splits open into lava for a few
 	-- seconds (blocks the straight way home: run around it)
 	function H.LavaCrack(stage, target)
@@ -657,7 +709,7 @@ return function(Ctx)
 			Transparency = 0.5,
 			CFrame = cf,
 		})
-		stageSound(stage, "Rumble")
+		stageSound(stage, "LavaBurst")
 		task.wait(1.3)
 		warn:Destroy()
 		local lava = part({
@@ -712,7 +764,7 @@ return function(Ctx)
 		end
 		task.wait(0.35)
 		burst(pos, Color3.fromRGB(140, 255, 70), 10, 0.9)
-		stageSound(stage, "EggCrack")
+		stageSound(stage, "AcidHiss")
 		hitNear(pos, 7.5, "AcidRain", stage)
 		local puddle = part({
 			Name = "AcidPuddle",
@@ -788,7 +840,7 @@ return function(Ctx)
 		smoke.SpreadAngle = Vector2.new(180, 180)
 		smoke.Parent = cloud
 		TweenService:Create(cloud, TweenInfo.new(0.4), { Size = Vector3.new(17, 13, 17) }):Play()
-		stageSound(stage, "Wind")
+		stageSound(stage, "SporePuff")
 		local t0 = os.clock()
 		while os.clock() - t0 < 4 do
 			task.wait(0.2)
@@ -812,7 +864,7 @@ return function(Ctx)
 			Transparency = 0.6,
 			CFrame = CFrame.new(0, 0.15, pos.Z),
 		})
-		stageSound(stage, "Wind")
+		stageSound(stage, "WaveCrash")
 		task.wait(1.4)
 		band:Destroy()
 		local dir = rng:NextNumber() < 0.5 and -1 or 1
@@ -977,7 +1029,7 @@ return function(Ctx)
 				})
 			)
 		end
-		stageSound(stage, "Void")
+		stageSound(stage, "WaveCrash")
 		local t0, lastPull = os.clock(), 0
 		while os.clock() - t0 < 5 do
 			local dt = task.wait()
@@ -1041,7 +1093,7 @@ return function(Ctx)
 			Transparency = 0.6,
 			CFrame = CFrame.new(x, 0.15, (startZ + endZ) / 2),
 		})
-		stageSound(stage, "Rumble")
+		stageSound(stage, "CandyBounce")
 		task.wait(1.3)
 		lane:Destroy()
 		local r = 4.5
@@ -1161,7 +1213,7 @@ return function(Ctx)
 			}):Play()
 			table.insert(spikes, sp)
 		end
-		stageSound(stage, "EggCrack")
+		stageSound(stage, "GlassSmash")
 		task.wait(0.1)
 		hitNear(pos, 6.5, "CrystalSpikes", stage)
 		task.wait(1.4)
@@ -1197,7 +1249,7 @@ return function(Ctx)
 				})
 			)
 		end
-		stageSound(stage, "Thunder")
+		stageSound(stage, "PrismZap")
 		local t0 = os.clock()
 		while os.clock() - t0 < 0.6 do
 			task.wait(0.05)
@@ -1241,7 +1293,7 @@ return function(Ctx)
 			Size = Vector3.new(40, 8, 8),
 			CFrame = CFrame.new(pos + Vector3.new(0, 20, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 		}):Play()
-		stageSound(stage, "Explosion")
+		stageSound(stage, "GeyserBlast")
 		local t0 = os.clock()
 		local launched = {} -- (once per geyser, like every other hit's cooldown)
 		while os.clock() - t0 < 1.5 do
@@ -1338,7 +1390,7 @@ return function(Ctx)
 			p.CFrame = p.CFrame - Vector3.new(0, 3, 0)
 			TweenService:Create(p, TweenInfo.new(0.15, Enum.EasingStyle.Back), { CFrame = goal }):Play()
 		end
-		stageSound(stage, "Void")
+		stageSound(stage, "Shadow")
 		task.wait(0.12)
 		hitNear(pos, 5.5, "ShadowHands", stage)
 		task.wait(0.8)
@@ -1378,7 +1430,7 @@ return function(Ctx)
 		trail.Size = NumberSequence.new(3, 0)
 		trail.Transparency = NumberSequence.new(0.3, 1)
 		trail.Parent = orb
-		stageSound(stage, "Void")
+		stageSound(stage, "Shadow")
 		local t0 = os.clock()
 		while os.clock() - t0 < 5 do
 			local dt = task.wait()
@@ -1508,9 +1560,9 @@ return function(Ctx)
 		},
 		Cosmic = {
 			Name = "🕳️ BLACK HOLE!",
-			Ambient = { "Meteor" },
+			Ambient = { "VoidRift" },
 			Gap = 0.7,
-			Aim = "Meteor",
+			Aim = "VoidRift",
 			AimEvery = 1.5,
 			Extra = "BlackHole",
 			ExtraEvery = 11,
@@ -1519,6 +1571,7 @@ return function(Ctx)
 	-- (a tornado forms ~35 studs back from its target, so aiming it 1.6 s ahead drops it in your path)
 	local LEAD = {
 		Meteor = 1.25,
+		VoidRift = 1.25,
 		Lightning = 1.0,
 		Icicles = 1.1,
 		Boulder = 0,
@@ -1641,18 +1694,45 @@ return function(Ctx)
 								-- BELOW the stage's recommended Speed: no holding back - full pace +15%, so an
 								-- under-speed thief is caught in a couple of seconds (not just short of home)
 								local need = Config.WalkSpeedFor(stage.Speed) * carry
-								if mine < need * 0.97 then
-									speed = Config.ChaseWalk(stage, carry) * 1.15
+								-- (judged on your SPEED number, not your walk speed: walk speed grows so slowly that
+								-- 9K speed in the 10K Frozen stage walks 99% as fast and used to count as "fast enough")
+								local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or plr:GetAttribute("Speed") or 0
+								-- (only your Speed vs the sign: being slowed by caramel / a puddle isn't "too slow for the
+								-- stage" - that sent the x1.5 wave after a 100M runner in the 100M Candy)
+								local under = spd < stage.Speed
+								if under then
+									-- (x1.5 of YOUR pace: it closes its head start in ~2 s, even on a short run home -
+									-- 810 speed in the 900 Desert used to make it home)
+									speed = math.max(Config.ChaseWalk(stage, carry) * 1.15, mine * 1.5)
 								end
-								speed = math.max(speed, mine * 0.95)
-								-- (the leash is at least 1 s of YOUR run: at Storm's ~90 studs/s, 40 studs was under half a
-								-- second, so one strike or a lag blip caught a player at the recommended speed)
-								if r.Position.Z - f.Z > math.max(WAVE_LEASH, mine * 1.0) then
-									speed = math.max(speed, mine * 1.3)
+								-- WAY over the stage's speed: it keeps right up with you (owner: "make sure the disaster
+								-- keeps up, it's all the way in the back") - 12-18 studs behind, never further
+								local fast = not under and mine >= need * 1.15
+								local back = r.Position.Z - f.Z
+								if fast then
+									speed = math.max(speed, mine * 0.97)
+									if back > 18 then
+										speed = math.max(speed, mine * 1.6)
+									end
+								else
+									-- at the recommended speed: just under your pace, with room to dodge its strikes
+									-- (0.95 caught a 5B runner in the Wasteland at 96% home after 72 dodges)
+									speed = math.max(speed, mine * 0.9)
+									-- (the leash: never more than ~0.4 s of YOUR run behind - 0.6 s was 120+ studs in the
+									-- late stages, "all the way in the back")
+									if back > math.max(WAVE_LEASH, mine * 0.4) then
+										speed = math.max(speed, mine * 1.2)
+									end
 								end
 								speed *= math.clamp((now - f.T0) / 0.6, 0, 1)
-								-- the wave never rolls PAST you: it stops at you (and catches you once it can)
-								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - 1)
+								-- the wave never rolls PAST you: it stops at you (and catches you once it can).
+								-- WAY over the stage's speed + running home (owner: "have it chase you though"): it still
+								-- roars right behind you, but can't close the last few studs - a stumble or a meteor
+								-- knock no longer means caught (64.5M speed got caught in the 40K Volcano). Stop or turn
+								-- back and it gets you; its strikes still have to be dodged.
+								local homeward = r.AssemblyLinearVelocity.Z > mine * 0.5
+								local gap = (fast and homeward) and 12 or 1
+								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - gap)
 								-- (no catching on the doorstep: a foot from the safe line still counts as home)
 								if f.Z >= r.Position.Z - 2 and r.Position.Z < Config.SafeZoneZ - 3 then
 									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), "Wave", stage) -- (named, so a wave catch is told apart from a strike)
@@ -1665,7 +1745,7 @@ return function(Ctx)
 						calm = 0
 					else
 						calm += dt
-						if calm > 1.5 then
+						if calm > 0.3 then
 							break
 						end
 					end
@@ -1676,6 +1756,25 @@ return function(Ctx)
 							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
+							-- (owner: "the disaster strike too" - keep up with fast runners: half the strikes land
+							-- on the stretch you'll be crossing when they hit, not back at the wave you've outrun)
+							local who = #hunted > 0
+								and rng:NextNumber() < 0.5
+								and rootOf(hunted[rng:NextInteger(1, #hunted)])
+							-- (only for runners WAY over the stage's speed: at the recommended speed the wave is already
+							-- close, and strikes in your path too made the 40K Volcano unfair at 40K)
+							local wh = who and who.Parent and who.Parent:FindFirstChildOfClass("Humanoid")
+							if wh and wh.WalkSpeed < Config.WalkSpeedFor(stage.Speed) * 1.15 then
+								who = nil
+							end
+							if who then
+								local ahead = math.max(0, who.AssemblyLinearVelocity.Z) * rng:NextNumber(0.6, 1.2)
+								z = math.clamp(
+									who.Position.Z + ahead + rng:NextNumber(-10, 10),
+									stage.Z1 + 6,
+									Config.SafeZoneZ - 6
+								)
+							end
 							task.spawn(H[kind], stage, Vector3.new(rng:NextNumber(-HW + 6, HW - 6), 0, z))
 						else
 							-- (a forecast with nobody carrying: the whole stage, ~3x as busy as a chase, and half
@@ -1741,6 +1840,33 @@ return function(Ctx)
 			end
 			storming[stage.Key] = nil
 			workspace:SetAttribute("Storm_" .. stage.Key, nil)
+			-- (owner: "after u get caught the disasters fully stop"): clear what's still lying in this stage -
+			-- puddles, cracks, clouds, and strikes already in the air - for a few seconds, unless it storms again
+			-- (this stage, plus the stretch you ran home through - its strikes land there too - unless THAT
+			-- stage has its own storm going)
+			local function inStage(c)
+				local pos = (c:IsA("BasePart") and c.Position) or (c:IsA("Model") and c:GetPivot().Position)
+				if not pos or pos.Z < stage.Z1 - 2 or pos.Z > Config.SafeZoneZ + 2 then
+					return false
+				end
+				for _, o in ipairs(Config.Stages) do
+					if o ~= stage and storming[o.Key] and o.Z0 and pos.Z <= o.Z0 + 2 and pos.Z >= o.Z1 - 2 then
+						return false
+					end
+				end
+				return true
+			end
+			for _ = 1, 16 do
+				if storming[stage.Key] then
+					break
+				end
+				for _, c in ipairs(folder:GetChildren()) do
+					if inStage(c) then
+						c:Destroy()
+					end
+				end
+				task.wait(0.25)
+			end
 		end)
 	end
 

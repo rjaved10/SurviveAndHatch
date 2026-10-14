@@ -1722,6 +1722,18 @@ Config.Sounds = {
 	Water = { Id = "rbxassetid://9120549346", Volume = 1 }, -- Waterfall Alaska 2
 	Void = { Id = "rbxassetid://9119807233", Volume = 0.8 }, -- Synth Drone Gradual Fall In Pitch 2
 	Splash = { Id = "rbxasset://sounds/impact_water.mp3", Volume = 1 },
+	-- every disaster strike its OWN sound (owner: "why do i hear the same disaster strike sound for every
+	-- disaster" - icicles, acid rain and crystal spikes all played the 10 s Rock Burst). All Pro Sound Effects.
+	IcicleCrack = { Id = "rbxassetid://9114858583", Volume = 0.8 }, -- Ice Crackle Large Block Cracks 1
+	AcidHiss = { Id = "rbxassetid://9114887944", Volume = 0.6, Speed = 1.25 }, -- Pneumatic Air Hisses 1 (acid)
+	GeyserBlast = { Id = "rbxassetid://9114887944", Volume = 0.8, Speed = 0.8 }, -- (deeper: a geyser)
+	SporePuff = { Id = "rbxassetid://9114887944", Volume = 0.45, Speed = 0.6 }, -- (soft, low: spores)
+	WaveCrash = { Id = "rbxassetid://9119479417", Volume = 0.9 }, -- Splashes Large Objects 6
+	GlassSmash = { Id = "rbxassetid://9114031948", Volume = 0.8 }, -- Debris Glass 4 (crystal spikes)
+	PrismZap = { Id = "rbxassetid://9116282646", Volume = 0.7, Speed = 1.6 }, -- (a thin, high zap: the prism beam)
+	CandyBounce = { Id = "rbxassetid://9113730239", Volume = 0.9 }, -- Catch Ball 1 (rubbery: gumballs)
+	LavaBurst = { Id = "rbxassetid://9114554766", Volume = 0.7 }, -- Gas Fire Explosion 4
+	Shadow = { Id = "rbxassetid://9114170094", Volume = 0.8 }, -- Dream Weirdness (ghostly wails)
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
 	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
 	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages
@@ -2452,7 +2464,7 @@ Config.Stages = {
 		Floor = { Color3.fromRGB(60, 40, 110), Color3.fromRGB(48, 32, 92) },
 		Wall = { Color3.fromRGB(40, 24, 80), Color3.fromRGB(30, 18, 64) },
 		Top = Color3.fromRGB(180, 120, 255),
-		Disasters = { "BlackHole", "Meteor" },
+		Disasters = { "BlackHole", "VoidRift" },
 		Giant = 0, -- egg sizes removed: every nest egg is the same
 		Medium = 0,
 		ChaseSpeed = 52,
@@ -2779,28 +2791,42 @@ function Config.PetSizeMult(kg, rarity)
 end
 Config.RarityLook =
 	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
--- a MYTHIC hatches already BIG (owner): never shorter than this (~2.5 players), growing gently with its weight
+-- a MYTHIC hatches already BIG (owner): never shorter than this, growing gently with its weight
 -- until the weight curve takes over
-Config.RarityMinHeight = { Mythic = 12, Secret = 14 }
--- ONE smooth curve for every pet, anchored on the titans: a 1 kg pet is ~4 studs tall,
--- a 1,000,000 kg pet ~25 studs (1,000 kg ~10, 59,000 kg ~17). Everything in between grows steadily (no tiny pets).
--- (it was 100, then 50 studs at 1M kg: owner found 1K kg and 59K kg pets too big)
-Config.PetHeight1kg = 4
-Config.PetHeight1M = 25 -- (owner: 1K kg / 59K kg pets were too big: 1K ~10, 59K ~17, 1M ~25 studs)
+Config.RarityMinHeight = { Mythic = 7, Secret = 8 }
+-- PET SIZE LADDER (studs tall; a player is ~5). Balanced so the pen never fills with giants: (owner: 1K, 30K,
+-- 50K and 59K kg pets were all too big) big sizes are saved for the real record pets.
+--   1 kg ~ a small pet, 1,000 kg ~ a bit taller than you, 50,000 kg ~ 2 players, 1M kg ~ 3 players,
+--   15M kg (the heaviest hatch) ~ 4.5 players. Between rungs it grows smoothly (log-linear).
+Config.PetSizeLadder = {
+	{ 1, 3 },
+	{ 100, 5 },
+	{ 1e3, 6.5 },
+	{ 1e4, 8 },
+	{ 1e5, 10 },
+	{ 1e6, 14 },
+	{ 1.5e7, 22 },
+}
+function Config.PetHeightStuds(kg)
+	local L = Config.PetSizeLadder
+	kg = math.max(0.1, kg or 1)
+	local i = 1
+	while i < #L - 1 and kg > L[i + 1][1] do
+		i += 1
+	end
+	local a, b = L[i], L[i + 1]
+	local t = (math.log(kg) - math.log(a[1])) / (math.log(b[1]) - math.log(a[1]))
+	return math.max(1.5, a[2] + (b[2] - a[2]) * t)
+end
 function Config.PetDisplayScale(kg, rarity)
 	kg = math.max(0.1, kg or 1)
-	local p = math.log(Config.PetHeight1M / Config.PetHeight1kg) / math.log(1e6)
-	local h = Config.PetHeight1kg * kg ^ p * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
-	-- record pets keep growing past a million kg (a bit slower): 15M kg ~ 86 studs tall
-	if kg > 1e6 then
-		h = Config.PetHeight1kg * 1e6 ^ p * (kg / 1e6) ^ 0.2 * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
-	end
+	local h = Config.PetHeightStuds(kg) * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
 	local minH = Config.RarityMinHeight[rarity or ""]
 	if minH then
 		local r = Config.RarityKG[rarity] or Config.RarityKG.Mythic
-		h = math.max(h, minH * (kg / r[1]) ^ 0.06)
+		h = math.max(h, minH * (math.max(1, kg / r[1])) ^ 0.04)
 	end
-	return math.clamp(h / 2.8, 1, 70) -- models are built 2.8 studs tall
+	return math.clamp(h / 2.8, 0.5, 70) -- models are built 2.8 studs tall
 end
 function Config.PetSizeScale(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common

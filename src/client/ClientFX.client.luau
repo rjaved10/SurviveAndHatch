@@ -2271,7 +2271,9 @@ task.spawn(function()
 		local z = math.clamp(lp.Z, -half.Z + iz, half.Z - iz)
 		if x ~= lp.X or z ~= lp.Z then
 			p.Pos = area.CFrame:PointToWorldSpace(Vector3.new(x, lp.Y, z))
+			return true -- (it was pushed back: its target is out of reach)
 		end
+		return false
 	end
 
 	-- the next place to wander to: of a few random spots, prefer one roughly AHEAD (animals rarely do U-turns)
@@ -3768,7 +3770,12 @@ task.spawn(function()
 						local dirMove = p.Dir
 						p.Pos += dirMove * math.min(flat.Magnitude, spd * dt)
 						p.TurnRate = step / math.max(dt, 1e-3)
-						keepInside(p)
+						-- pushed back off the wall = its target is too close to the wall for its size: walking on
+						-- the spot forever. Stop and pick a new place it can reach.
+						if keepInside(p) then
+							p.Target = nextTarget(p)
+							p.Wait = rng:NextNumber(0.5, 1.5)
+						end
 						moving = true
 					end
 					-- legs speed up / slow down smoothly instead of snapping

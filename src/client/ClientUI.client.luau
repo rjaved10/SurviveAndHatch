@@ -1047,7 +1047,8 @@ local function makeWindow(title, iconEmoji, color, size)
 		local vp = workspace.CurrentCamera.ViewportSize
 		return UIKit.windowFit(vp.X, vp.Y, uiScale.Scale, f.Size.X.Offset, f.Size.Y.Offset)
 	end
-	UIKit.closeButton(top, 52, function()
+	local closeB
+	closeB = UIKit.closeButton(top, 52, function()
 		if openWindow == title then
 			openWindow = nil
 		end
@@ -1059,8 +1060,21 @@ local function makeWindow(title, iconEmoji, color, size)
 			end
 			sc.Scale = w.Fit()
 		end)
-	end).Holder.Position =
-		UDim2.new(1, -10, 0.5, 0)
+	end)
+	closeB.Holder.Position = UDim2.new(1, -10, 0.5, 0)
+	-- touch screens: a window shrunk to fit a phone made its X ~33 px - keep it a real thumb target (>= 46 px)
+	do
+		local holder = closeB and (closeB.Holder or closeB.Frame or closeB)
+		if typeof(holder) == "Instance" and holder:IsA("GuiObject") then
+			local cs = new("UIScale", { Parent = holder })
+			local function fitClose()
+				local total = uiScale.Scale * w.Fit()
+				cs.Scale = UserInputService.TouchEnabled and math.clamp(46 / (52 * total), 1, 1.8) or 1
+			end
+			fitClose()
+			uiScale:GetPropertyChangedSignal("Scale"):Connect(fitClose)
+		end
+	end
 	local tabs = {}
 	function w.AddTab(key, tabIcon, text, order, onClick)
 		local t = UIKit.sideTab(side, artFor(tabIcon) or "star", text, order, function()

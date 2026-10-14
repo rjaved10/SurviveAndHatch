@@ -27,6 +27,8 @@ from v8_faces import (INK, WHITE, F, N, angry_eyes, brows, closed_eyes, mouth_ba
                       teeth, zigzag)
 
 BN = c(232, 226, 205)
+# JOINTS[stage][group] = where that body part turns (Roblox axes): the game swings each limb round it
+JOINTS = {}
 
 
 def rock_cluster(K, ctr, r, n, cols, rng, stud=True):
@@ -50,9 +52,13 @@ def meadow():
     K = Kit(101)
     rng = K.rng
     S1, S2, S3, MO, MO2 = c(130, 130, 125), c(105, 108, 104), c(155, 152, 145), c(90, 160, 70), c(70, 130, 55)
+    JOINTS["Meadow"] = {"LegN": [-2.4, 3.8, 0.6], "LegP": [2.4, 3.8, 0.6], "ArmN": [-5.4, 9.6, -0.1],
+                        "ArmP": [5.4, 9.6, -0.1], "Head": [0, 11.4, -0.2]}
     for sd in (-1, 1):  # stubby boulder legs
+        K.g = "LegN" if sd < 0 else "LegP"
         K.box((sd * 2.4, 1.9, 0.6), (3.2, 3.6, 3.4), S2, yaw=sd * 8)
         K.box((sd * 2.5, 0.5, -0.1), (3.6, 1.0, 4.0), S1)
+    K.g = "Body"
     K.box((0, 7.4, 0.6), (8.0, 7.0, 6.0), S1)  # torso
     rock_cluster(K, (0, 7.4, 0.6), 4.2, 14, [S1, S2, S3], rng)
     K.box((0, 11.2, 0.6), (8.6, 0.9, 6.4), MO)  # moss on the shoulders
@@ -62,12 +68,14 @@ def meadow():
         sh = [sd * 4.8, 10.2, 0.4]
         rock_cluster(K, sh, 2.0, 5, [S2, S3], rng)
         K.box(add(sh, [0, 1.2, 0]), (3.4, 0.6, 3.4), MO)
+        K.g = "ArmN" if sd < 0 else "ArmP"
         K.box((sd * 5.8, 7.6, -0.2), (2.6, 3.4, 2.6), S2, tilt=sd * 6)  # upper arm
         K.box((sd * 6.2, 4.6, -0.8), (2.9, 3.4, 2.9), S1, tilt=-sd * 4)  # forearm
         K.box((sd * 6.4, 1.7, -1.2), (3.8, 3.2, 3.8), S3)  # boulder fist
         for k in range(3):
             K.box((sd * 6.4 + (k - 1) * 1.1, 2.6, -3.15), (0.9, 1.0, 0.5), S2)  # knuckles
         K.box((sd * 6.4, 3.4, -1.2), (3.2, 0.5, 3.2), MO)  # moss on the fist
+        K.g = "Body"
     # vines + flowers down the torso
     for k in range(4):
         x = -3 + k * 2
@@ -75,6 +83,7 @@ def meadow():
         K.chain(pts, lambda t: 0.25, [MO2], stud=False)
         flower(K, [x + 0.3, 7.4, -3.0], [c(255, 120, 170), c(255, 230, 90), c(170, 130, 255), c(255, 160, 80)][k], 0.9)
     # the head: a big boulder, mossy cap, a sapling and a bird nest
+    K.g = "Head"
     K.box((0, 13.4, -0.4), (5.4, 4.4, 4.8), S3)
     rock_cluster(K, (0, 13.6, 0.2), 2.4, 5, [S1, S2], rng)
     K.box((0, 15.8, -0.4), (5.8, 0.9, 5.2), MO)
@@ -87,6 +96,7 @@ def meadow():
     K.box((-1.4, 16.4, 0.6), (1.8, 0.6, 1.8), c(140, 100, 60), shape="Cylinder", tilt=90, stud=False)  # nest
     for k in range(3):
         K.ball([-1.4 + (k - 1) * 0.45, 16.85, 0.6 + (k % 2) * 0.3], 0.5, c(190, 225, 255))
+    K.g = "Body"
     for k in range(4):  # mushrooms on its back
         p = [rng.uniform(-3, 3), rng.uniform(6, 11), 3.7]
         K.seg(p, add(p, [0, 0, 0.6]), 0.3, c(240, 235, 220), stud=False)
@@ -684,7 +694,8 @@ if __name__ == "__main__":
     for st in only:
         parts, anchor, faces, neon = BUILD[st]()
         kit["G_" + st] = {"pivot": [0] * 12, "parts": parts}
-        spec[st] = {"anchor": anchor, "faces": faces, "neon": [] if st in NO_NEON else neon, "glow": st not in NO_NEON}
+        spec[st] = {"anchor": anchor, "faces": faces, "neon": [] if st in NO_NEON else neon, "glow": st not in NO_NEON,
+                    "joints": JOINTS.get(st, {})}
         print(st, len(parts), "parts,", len(neon), "neon")
     json.dump(kit, open(os.path.join(out, "guardians_v8_kit.json"), "w"))
     json.dump(spec, open(os.path.join(out, "guardians_v8_spec.json"), "w"))

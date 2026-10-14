@@ -173,10 +173,15 @@ def tris(o):
 
 
 BAKED = {}
-for g in ("Body", "WingN", "WingP", "LegFN", "LegFP", "LegBN", "LegBP"):
+# every group is baked into its own MeshPart (pets: Body / Wing* / Leg*; guardians: Body / Head / Arm* / Leg* /
+# Tail ...), Body first. Glow / StudGlow stay plain Neon meshes (below).
+LIMB_GROUPS = ["Body"] + sorted(g for g in groups if g not in ("Body", "Glow", "StudGlow"))
+BODY_BUDGET = int(opt.get("--body-tris", 5800))
+LIMB_BUDGET = int(opt.get("--limb-tris", 3000))
+for g in LIMB_GROUPS:
     if g in groups:
         o = join(groups[g], g)
-        budget = 5800 if g == "Body" else 3000
+        budget = BODY_BUDGET if g == "Body" else LIMB_BUDGET
         if tris(o) > budget:
             dm = o.modifiers.new("dec", "DECIMATE")
             dm.decimate_type = "COLLAPSE"
@@ -215,7 +220,7 @@ for g, o in list(BAKED.items()) + list(NEON.items()):
     mn, mx = bounds(o)
     ctr, sz = (mn + mx) / 2, mx - mn
     info[g] = {"center": [ctr.x, ctr.z, -ctr.y], "size": [sz.x, sz.z, sz.y], "tris": tris(o)}
-info["_glow"] = KIT["glow"]
+info["_glow"] = KIT.get("glow")
 
 bobjs = list(BAKED.values())
 bpy.ops.object.select_all(action="DESELECT")
@@ -302,7 +307,7 @@ L.new(t1.outputs["Color"], lb.inputs["Base Color"])
 for o in bobjs:
     o.data.materials.clear()
     o.data.materials.append(lm)
-glow = KIT["glow"]
+glow = KIT.get("glow") or (1, 1, 1)
 for g, o in NEON.items():
     nm = bpy.data.materials.new(g)
     nm.use_nodes = True

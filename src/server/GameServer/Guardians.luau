@@ -541,10 +541,17 @@ return function(Ctx)
 		for _, p in ipairs(model:GetDescendants()) do
 			if p:IsA("BasePart") and p ~= e.Root then
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+				-- LIMBS (v9 guardians): a part tagged Limb = "Head" / "ArmN" / "LegP" / "Tail"... turns round its
+				-- joint (attribute Joint, in the part's own space) - see limbPose
+				local limb = p:GetAttribute("Limb")
+				local jl = p:GetAttribute("Joint")
+				local rel = e.Root.CFrame:ToObjectSpace(p.CFrame)
 				table.insert(list, {
 					Part = p,
 					Size = p.Size,
-					Rel = e.Root.CFrame:ToObjectSpace(p.CFrame),
+					Rel = rel,
+					Limb = limb,
+					Joint = (limb and typeof(jl) == "Vector3") and (rel * jl) or nil,
 					Tr = p.Transparency,
 					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true,
 					Pop = p:GetAttribute("Pop") == true,
@@ -556,6 +563,9 @@ return function(Ctx)
 
 	-- which face shows: asleep, "notice" (shocked, only if the template has a Notice model) or awake (angry)
 	local function showFace(e, awake, notice)
+		if notice and not e.Notice then
+			e.NoticeAt = os.clock() -- (limbPose: the shock starts now)
+		end
 		e.Awake = awake
 		e.Notice = notice and e.NoticeParts ~= nil or nil
 		local show = e.Notice and e.NoticeParts or (awake and e.AwakeParts or e.SleepParts)
@@ -596,6 +606,65 @@ return function(Ctx)
 		stageSound(e.Stage, "EggCrack")
 	end
 
+	-- the LIMB POSE: how each body part turns this frame, from how fast the guardian is moving
+	-- (walking: legs step, arms swing the other way; standing: it breathes, arms sway, head looks round;
+	-- asleep: head droops). Raids / attacks can add e.PoseExtra[limb] = CFrame on top.
+	local function limbPose(e, pos, dtp)
+		local now = os.clock()
+		local spd = 0
+		if e.LastPos and dtp > 0 then
+			spd = ((pos - e.LastPos) * Vector3.new(1, 0, 1)).Magnitude / dtp
+		end
+		e.LastPos = pos
+		e.Spd = (e.Spd or 0) + (math.min(spd, 120) - (e.Spd or 0)) * 0.2 -- (smoothed)
+		local walk = math.clamp(e.Spd / 12, 0, 1)
+		e.Step = (e.Step or 0) + dtp * (2 + math.min(e.Spd, 80) * 0.25)
+		local sw = math.sin(e.Step)
+		local P = {}
+		local R = math.rad
+		if e.Notice then
+			-- NOTICED YOU: arms fly up in shock, head jerks back
+			local k = math.clamp((now - (e.NoticeAt or now)) / 0.25, 0, 1)
+			local shake = math.sin(now * 30) * R(3)
+			P.ArmN = CFrame.Angles(R(-150) * k + shake, 0, R(-25) * k)
+			P.ArmP = CFrame.Angles(R(-150) * k - shake, 0, R(25) * k)
+			P.Head = CFrame.Angles(R(-18) * k, 0, 0)
+			P.LegN, P.LegP = CFrame.identity, CFrame.identity
+		elseif e.Awake and walk < 0.3 then
+			-- AWAKE + standing (summoning / guarding): an angry stomp, fists pumping, head bobbing
+			local st = now * 4.2
+			local up = math.max(0, math.sin(st))
+			local up2 = math.max(0, -math.sin(st))
+			P.LegN = CFrame.Angles(R(-22) * up, 0, 0)
+			P.LegP = CFrame.Angles(R(-22) * up2, 0, 0)
+			P.ArmN = CFrame.Angles(R(-55) - R(35) * math.sin(st * 2), 0, R(-12))
+			P.ArmP = CFrame.Angles(R(-55) + R(35) * math.sin(st * 2), 0, R(12))
+			P.Head = CFrame.Angles(R(8) * math.sin(st * 2), R(10) * math.sin(now * 1.3), 0)
+		else
+			-- walking (legs stride, arms swing the other way) or breathing at rest
+			local legA = R(28) * walk * sw
+			local armA = R(30) * walk * sw + R(4) * math.sin(now * 1.7) * (1 - walk)
+			P.LegN = CFrame.Angles(legA, 0, 0)
+			P.LegP = CFrame.Angles(-legA, 0, 0)
+			P.ArmN = CFrame.Angles(-armA, 0, R(-3) * math.sin(now * 1.3))
+			P.ArmP = CFrame.Angles(armA, 0, R(3) * math.sin(now * 1.3))
+			if e.Awake then
+				P.Head = CFrame.Angles(
+					R(5) * math.sin(now * 2.1) - R(6) * walk * math.abs(sw),
+					R(8) * math.sin(now * 0.9),
+					0
+				)
+			else
+				P.Head = CFrame.Angles(R(10) + R(3) * math.sin(now * 1.6), 0, 0) -- (dozing: chin down)
+			end
+		end
+		P.Tail = CFrame.Angles(0, R(18) * math.sin(now * (e.Awake and 5 or 2.4)), 0)
+		for k, cf in pairs(e.PoseExtra or {}) do
+			P[k] = (P[k] or CFrame.identity) * cf
+		end
+		return P
+	end
+
 	-- move + squash: pos on the ground, face = look direction, Spin parts keep whirling
 	local function place(e, pos, face, lift, sy, sxz, rot)
 		face = face or e.Face
@@ -617,8 +686,13 @@ return function(Ctx)
 			or CFrame.identity
 		local parts, cfs = {}, {}
 		local scale = Vector3.new(sxz or 1, sy or 1, sxz or 1)
+		local pose = e.HasLimbs and limbPose(e, pos, dtp) or nil
 		for _, x in ipairs(list) do
 			local rel = x.Rel
+			local turn = pose and x.Limb and pose[x.Limb]
+			if turn then -- (this limb turns round its joint)
+				rel = CFrame.new(x.Joint) * turn * CFrame.new(-x.Joint) * rel
+			end
 			local p = rel.Position * scale
 			table.insert(parts, x.Part)
 			if x.Spin then
@@ -668,6 +742,12 @@ return function(Ctx)
 		else
 			e.SleepParts = collect(e, m)
 			e.AwakeParts = e.SleepParts
+		end
+		for _, x in ipairs(e.AwakeParts) do
+			if x.Limb then
+				e.HasLimbs = true -- (a v9 guardian: its limbs move - see limbPose)
+				break
+			end
 		end
 		e.Fx.Poof = emitter(root, {
 			Texture = "rbxasset://textures/particles/smoke_main.dds",

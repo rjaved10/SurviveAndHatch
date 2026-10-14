@@ -196,7 +196,7 @@ return function(Ctx)
 		end
 		keep.Mut = nextMut
 		keep.Power = math.max(pets[1].Power or 1, pets[2].Power or 1, pets[3].Power or 1) -- (Secret pets keep their strength)
-		if keep.Power <= 1 then
+		if keep.Power == 1 then -- (below 1 is kept: an early-stage secret stays early-stage strength)
 			keep.Power = nil
 		end
 		keep.KG = math.floor(kg * 10) / 10 -- 3 small ≈ 1 big

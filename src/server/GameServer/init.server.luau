@@ -1067,7 +1067,9 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 			end
 			if eggKey == "Secret" and meta then
 				mut = meta.Mut or mut
-				power = (meta.Power or 1) > 1 and meta.Power or nil
+				-- (the stage's strength, BELOW 1 too: dropping powers under 1 made every early / mid-stage secret
+				-- pet endgame-strength - a Volcano secret earned 3x its due, a Meadow one ~100x)
+				power = (meta.Power and meta.Power ~= 1) and meta.Power or nil
 			end
 			-- BIG PET POTION: a chance this one hatches bigger (x2), or HUGE (x4)
 			local big = 1

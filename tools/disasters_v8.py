@@ -253,30 +253,61 @@ def jungle():
 
 
 def abyss():
+    """the KRAKEN bursting out of a breaking wave: a huge dome head with glowing eyes rising from the water,
+    thick suckered tentacles arching up and forward out of the surf to grab you, foam along the crest"""
     W1, W2, W3, FM, DK, CY = c(30, 110, 170), c(50, 150, 210), c(110, 200, 240), c(235, 248, 255), c(10, 30, 50), c(90, 240, 255)
+    KR, KR2, KR3, SU, BK = c(150, 40, 80), c(115, 28, 62), c(190, 70, 110), c(255, 200, 210), c(40, 25, 30)
     B = Kit(81)
     neon = []
-    for k in range(9):  # a curling wave rising over you
-        t = k / 8
-        a = t * math.pi * 1.1
-        y = 2 + math.sin(a) * 9
-        z = 3 - math.sin(a * 0.5) * 9 + t * 2
-        B.box((0, y, z), (14 - t * 3, 3.2, 3.0), [W1, W2, W3][k % 3], lean=-math.degrees(a) + 90)
-        if k > 3:
-            for j in range(5):
-                B.spike([-5 + j * 2.5, y + 1.6, z], [0, 0.6, -0.8], 1.6, 1.0, [FM], tiers=2)
-    mc = [0, 7.2, -4.2]  # the shark-toothed mouth in the wave's face
-    B.box(mc, (8.0, 3.6, 1.0), DK, stud=False)
-    for k in range(9):
-        x = -3.6 + k * 0.9
-        B.spike([x, 8.9, -4.8], [0, -1, 0], 1.3, 0.55, [WHITE], tiers=1)
-        B.spike([x + 0.4, 5.5, -4.8], [0, 1, 0], 1.1, 0.5, [WHITE], tiers=1)
-    neon.append(N("Block", [0, 7.2, -4.0], [6.8, 2.6, 0.2], CY, tr=0.45, light=14))
-    B.box((0, 11.0, -4.15), (5.0, 1.8, 0.4), W1)
+    # the wave it rises out of: a low curling swell with a foamy crest, wrapping round the front
+    for k in range(7):
+        t = k / 6
+        a = t * math.pi * 0.9
+        y = 1.2 + math.sin(a) * 4.0
+        z = 4 - math.sin(a * 0.5) * 6 + t * 2
+        B.box((0, y, z), (16 - t * 2, 2.6, 3.0), [W1, W2, W3][k % 3], lean=-math.degrees(a) + 90)
+    for sd in (-1, 1):  # the swell curving round both sides
+        for k in range(5):
+            B.box((sd * (7.0 + k * 0.3), 1.2 + k * 0.3, 1.5 - k * 1.6), (2.6, 2.4 + k * 0.4, 3.2), [W2, W1][k % 2], tilt=sd * 12)
+    for j in range(9):  # foam on the crest
+        B.spike([-7 + j * 1.75, 4.6, 0.6], [0, 0.6, -0.8], 1.8, 1.1, [FM], tiers=2)
+    # the kraken's mantle: a tall dome leaning forward out of the water
+    B.box((0, 10.5, 2.6), (9.4, 15.0, 9.0), KR, lean=-18, shape="Ellipsoid")  # one tall mantle, leaning back
+    B.box((0, 7.6, 1.2), (10.2, 6.0, 9.4), KR3, shape="Ellipsoid")  # the head under it
+    for sd in (-1, 1):  # fins near the top of the mantle
+        B.box((sd * 4.2, 15.0, 4.6), (3.4, 0.6, 3.0), KR2, tilt=sd * 30, lean=-18, shape="Ellipsoid", stud=False)
+    for k in range(10):  # darker spots on the dome
+        th = k / 10 * math.tau
+        B.box((math.cos(th) * 3.9, 10 + math.sin(k * 1.7) * 2.4, 2.2 + math.sin(th) * 3.6), (1.2, 1.2, 0.4), KR2,
+              yaw=-math.degrees(th), shape="Ellipsoid", stud=False)
+    # the face: big eyes over a hooked beak
+    B.box((0, 9.0, -3.3), (7.0, 3.6, 0.4), KR2)  # face plate
+    B.box((0, 6.0, -3.6), (2.4, 2.0, 1.6), BK, stud=False)  # beak
+    B.spike([0, 5.4, -4.3], [0, -0.7, -1], 1.8, 1.3, [BK, c(25, 15, 20)], tiers=2)
+    # the tentacles: two huge ones arching up over the top to grab, four out of the surf at the sides
+    def tentacle(base, ctrl, tip, w0, n=9):
+        pts = []
+        for k in range(n):
+            t = k / (n - 1)
+            # quadratic bezier base -> ctrl -> tip
+            pts.append([(1 - t) ** 2 * base[i] + 2 * (1 - t) * t * ctrl[i] + t * t * tip[i] for i in range(3)])
+        B.chain(pts, lambda t: w0 - t * (w0 - 0.4), [KR, KR2])
+        for k in range(2, n - 1, 2):  # sucker rows on the underside
+            x, y, z = pts[k]
+            B.box((x, y - (w0 - k * 0.12) * 0.45, z), (0.7, 0.25, 0.7), SU, shape="Cylinder", tilt=90, stud=False)
+        neon.append(N("Ball", pts[-1], [0.55, 0.55, 0.55], CY))
+        return pts
+    for sd in (-1, 1):
+        tentacle([sd * 4.2, 6.5, 0.0], [sd * 10.0, 21.0, -1.0], [sd * 3.5, 16.0, -9.5], 3.2, 11)  # arching over to grab
+        tentacle([sd * 4.6, 3.0, -0.5], [sd * 12.0, 8.5, -4.0], [sd * 8.5, 1.8, -10.0], 2.8, 10)  # out of the surf
+        tentacle([sd * 4.2, 2.6, 3.0], [sd * 13.0, 5.0, 5.5], [sd * 14.0, 1.2, -2.0], 2.4, 10)  # curling at the side
+    neon.append(N("Block", [0, 6.2, -4.45], [1.6, 0.8, 0.15], CY, tr=0.4, light=12))  # glow in its beak
+    for k in range(6):  # glowing spots down the mantle
+        neon.append(N("Ball", [(-1) ** k * 2.6, 11.5 - k * 0.9, -0.6 + k * 0.5], [0.5, 0.5, 0.5], CY))
     S = Kit(82)
-    for i in range(26):  # a ring of spray + fish
+    for i in range(26):  # a ring of spray + fish whirling round it
         a = i / 26 * math.tau
-        p = [math.cos(a) * 8.5, math.sin(i * 1.9) * 1.2, math.sin(a) * 8.5]
+        p = [math.cos(a) * 9.5, math.sin(i * 1.9) * 1.2, math.sin(a) * 9.5]
         if i % 4 == 0:
             S.box(p, (1.6, 0.9, 0.5), c(255, 170, 80), yaw=-math.degrees(a))
             S.spike(add(p, [0, 0, 0]), [math.sin(a), 0, -math.cos(a)], 0.8, 0.8, [c(255, 140, 60)], tiers=1)
@@ -284,9 +315,10 @@ def abyss():
             S.ball(p, 1.4, [FM, W3][i % 2])
     for k in range(8):
         a = k / 8 * math.tau
-        neon.append({"spin": True, **N("Ball", [math.cos(a) * 9.5, 0.6, math.sin(a) * 9.5], [0.7, 0.7, 0.7], CY)})
-    face = angry_eyes(1.2, 0.0, 1.2, 0.6, CY, WHITE, tilt=22, light=12)
-    return B.parts, S.parts, [0, 11.0, -4.37], [0, 6.0, 0], face, neon
+        neon.append({"spin": True, **N("Ball", [math.cos(a) * 10.5, 0.6, math.sin(a) * 10.5], [0.7, 0.7, 0.7], CY)})
+    # huge glowing hunting eyes (with slit pupils) on the face plate
+    face = angry_eyes(1.6, 0.0, 1.5, 0.7, c(255, 220, 80), WHITE, tilt=18, light=14, slit=INK)
+    return B.parts, S.parts, [0, 9.0, -3.52], [0, 6.0, 0], face, neon
 
 
 def candy():

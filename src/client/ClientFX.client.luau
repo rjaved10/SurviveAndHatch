@@ -1113,6 +1113,24 @@ do
 	check()
 end
 
+-- TREADMILL LOOKS: download every level's mesh + texture in the background when you join, so a level-up
+-- shows the new machine in full colour straight away (it used to flash plain grey while its texture loaded)
+task.spawn(function()
+	local ok, Looks = pcall(require, ReplicatedStorage:WaitForChild("TreadmillLooks", 30))
+	if not ok or type(Looks) ~= "table" then
+		return
+	end
+	local list = {}
+	for _, L in pairs(Looks) do
+		table.insert(list, L.TextureID)
+		table.insert(list, L.MeshId)
+	end
+	task.wait(5) -- (after the important stuff on screen has loaded)
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(list)
+	end)
+end)
+
 -- TAP YOUR EGG (GameServer > PenEggs): the egg wiggles and "-2s" pops out, so you can see each tap worked
 FxEvent.OnClientEvent:Connect(function(kind, model, cut)
 	if kind ~= "EggTapFx" or typeof(model) ~= "Instance" or not model.Parent then

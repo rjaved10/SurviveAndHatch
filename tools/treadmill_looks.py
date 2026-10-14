@@ -13,6 +13,7 @@ MESH_IDS = {
     1: 124472856722985, 2: 96050271826998, 3: 134620491388250, 4: 92446961669717, 5: 122020506025877,
     6: 121359608966928, 7: 103578998785718, 8: 103954338115854, 9: 91395343427858, 10: 130630026625462,
     11: 138731573200485, 12: 114147888827114, 13: 91376426715164, 14: 88178657513551, 15: 90643970625976,
+    16: 105736619317726, 17: 109100685580803, 18: 71018580253116, 19: 86557049126415, 20: 76694375610951,
 }
 tex = {}
 for line in open(os.path.join(D, "ids.txt")):
@@ -43,7 +44,7 @@ out = [
     "-- One look per treadmill level: the baked mesh + live Neon glow parts + effect spots (treadmill-pivot space).",
     "return {",
 ]
-for lv in range(1, 16):
+for lv in range(1, 21):
     key = f"Lv{lv}"
     info = json.load(open(os.path.join(D, "Treadmill", f"pr_Treadmill_{key}.json")))
     out.append(f"\t[{lv}] = {{")

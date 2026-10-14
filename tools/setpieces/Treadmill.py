@@ -312,3 +312,142 @@ def build(box, spike, c, rng):
     gem(n, (0, 7.9, -5.35), 1.0, RB[4])
     fx(n, "Sparkle", (0, 9.5, 5.3), WHITE)
     fx(n, "Stars", (0, 6.0, 5.3), RB[5])
+
+    # ================================================================ late game: levels 16-20 (treadmill Lv22-26)
+    # ---------------------------------------------------------------- Lv16 DRAGON: red scales + gold, dragon head, bat wings, fire breath
+    n = "Lv16"
+    SCL, SCL2, DGOLD, BELLY, DFIRE = c(170, 25, 30), c(110, 15, 22), c(255, 190, 40), c(240, 200, 120), c(255, 120, 20)
+    chassis(n, SCL, SCL2, DGOLD, DFIRE, pod_h=2.1)
+    for s in (-1, 1):
+        for k in range(6):  # overlapping scales down the pods
+            box(n, (s * 4.05, 0.5 + (k % 2) * 0.55, -4.6 + k * 1.8), (0.14, 1.0, 1.4), SCL2 if k % 2 else SCL, False, shape="Rounded")
+        for k in range(4):  # spines along the pod tops
+            spike(n, (s * 3.2, 2.0, -3.6 + k * 2.6), 1.4 + (k % 2) * 0.5, 0.6, [DGOLD, SCL2], tilt=-s * 12, tiers=2)
+        # bat wings: dark membrane between gold finger bones
+        for j, (L_, a) in enumerate(((6.0, 70), (5.6, 50), (5.0, 30), (4.2, 12))):
+            r = math.radians(a)
+            root = (s * 3.4, 6.2, -5.4 + j * 0.35)
+            box(n, (root[0] + s * math.cos(r) * L_ / 2, root[1] + math.sin(r) * L_ / 2, root[2]), (L_, 0.3, 0.3), DGOLD, False, tilt=s * a)
+            box(n, (root[0] + s * math.cos(r) * L_ / 2.4, root[1] + math.sin(r) * L_ / 2.4 - 0.4, root[2] + 0.1), (L_ * 0.8, 1.2, 0.15), SCL2, False, tilt=s * a)
+        spike(n, (s * 1.1, 8.6, -5.6), 1.6, 0.55, [DGOLD], tilt=s * 30, tiers=2)  # horns
+    # the dragon head on the dash: snout, jaw, eyes, nostrils breathing fire
+    box(n, (0, 8.1, -5.6), (2.6, 1.8, 2.2), SCL, False, shape="Rounded")
+    box(n, (0, 7.8, -7.0), (1.8, 1.0, 1.6), SCL, False, shape="Rounded")  # snout
+    box(n, (0, 7.2, -6.9), (1.7, 0.4, 1.5), BELLY, False)  # jaw
+    for s in (-1, 1):
+        neon(n, (s * 0.75, 8.5, -6.55), (0.45, 0.3, 0.2), c(255, 230, 60))  # glowing eyes
+        spike(n, (s * 0.5, 7.2, -7.6), 0.5, 0.25, [c(250, 250, 240)], tilt=180, tiers=1)  # fangs
+    fx(n, "Fire", (0, 7.8, -8.0), DFIRE)
+    arch(n, 5.3, 3.8, 3.2, [SCL, SCL2], 17, 1.1, DFIRE)
+    for k in range(7):  # a row of back spikes over the arch
+        a = (k + 1) / 8 * math.pi
+        spike(n, (math.cos(a) * 4.5, 3.2 + math.sin(a) * 4.5, 5.3), 1.1, 0.5, [DGOLD], tilt=math.degrees(a) - 90, tiers=2)
+    fx(n, "Smoke", (0, 9.5, 5.3), c(90, 60, 50))
+
+    # ---------------------------------------------------------------- Lv17 THUNDER: storm grey + electric yellow, bolt fins, storm cloud
+    n = "Lv17"
+    STM, STM2, VOLT, VOLT2, CLD = c(70, 76, 92), c(40, 44, 58), c(255, 230, 40), c(120, 220, 255), c(95, 100, 120)
+    chassis(n, STM, STM2, c(180, 185, 200), VOLT, pod_h=2.1)
+    for s in (-1, 1):
+        for k in range(3):  # zig-zag lightning bolts on the pods
+            for j in range(3):
+                neon(n, (s * 4.05, 0.5 + j * 0.45, -3.6 + k * 3.2 + (j % 2) * 0.4), (0.1, 0.5, 0.18), VOLT, tilt=s * (35 if j % 2 else -35))
+        for j in range(3):  # lightning-bolt fins on the towers
+            neon(n, (s * (3.9 + j * 0.35), 6.5 + j * 1.0, -5.35), (0.3, 1.2, 0.3), VOLT if j % 2 == 0 else VOLT2, tilt=s * (30 if j % 2 else -30))
+        box(n, (s * 3.2, 1.2, 6.9), (1.6, 1.6, 1.6), STM2, False, shape="Ball")  # tesla coils
+        neon(n, (s * 3.2, 2.2, 6.9), (0.8, 0.8, 0.8), VOLT2, "Ball")
+    for s in (-1, 1):  # electric wings: yellow + white bolt feathers off the console
+        wing(n, s, (s * 3.4, 6.3, -5.4), ((5.8, 64, 0.85), (5.4, 46, 0.85), (4.8, 28, 0.8), (4.0, 10, 0.75)), [VOLT, c(255, 250, 210)])
+    # a storm arch with a thundercloud sitting on top, a bolt dropping out of it
+    arch(n, 5.3, 4.0, 3.2, [STM, STM2], 17, 1.1, VOLT2)
+    for k, (x, y, d) in enumerate(((-2.6, 8.4, 3.2), (0, 9.2, 4.2), (2.6, 8.4, 3.2), (-1.3, 10.0, 2.8), (1.3, 10.0, 2.8))):
+        box(n, (x, y, 5.3), (d, d * 0.75, d * 0.9), CLD if k % 2 else c(120, 125, 145), False, shape="Ellipsoid")
+    for k in range(5):  # bolt spikes shooting up out of the cloud
+        spike(n, (-2.4 + k * 1.2, 10.4 + (k % 2) * 0.6, 5.3), 1.2 + (k == 2) * 0.8, 0.45, [VOLT, c(255, 250, 210)], tilt=(k - 2) * 12, tiers=2)
+    gem(n, (0, 7.9, -5.35), 1.0, VOLT2)
+    fx(n, "Sparkle", (0, 9.6, 5.3), VOLT)
+
+    # ---------------------------------------------------------------- Lv18 COSMIC THRONE: space blue + gold, planets on a galaxy arch
+    n = "Lv18"
+    SP, SP2, CGOLD, NEB, NEB2 = c(18, 24, 70), c(36, 46, 120), c(255, 205, 70), c(120, 90, 255), c(255, 110, 200)
+    PLAN = [c(255, 140, 60), c(90, 200, 255), c(120, 230, 120), c(240, 90, 120)]
+    chassis(n, SP, CGOLD, SP2, NEB, pod_h=2.2)
+    for s in (-1, 1):
+        for k in range(5):  # star studs on the pods
+            gem(n, (s * 4.08, 0.6 + (k % 2) * 0.6, -4 + k * 2.0), 0.35, c(255, 245, 200))
+        wing(n, s, (s * 3.4, 6.4, -5.4), ((6.0, 66, 0.9), (5.6, 48, 0.9), (5.0, 30, 0.85), (4.2, 12, 0.8)), [SP2, CGOLD])
+    # a double galaxy arch (gold outside, nebula glow inside) with planets orbiting it
+    arch(n, 5.3, 4.2, 3.2, [CGOLD, SP2], 19, 1.1, NEB2)
+    for k in range(13):
+        a = k / 12 * math.pi
+        neon(n, (math.cos(a) * 3.1, 3.2 + math.sin(a) * 3.1, 5.4), (0.6, 0.6, 0.2), NEB if k % 2 else NEB2, tilt=math.degrees(a))
+    for k, col in enumerate(PLAN):
+        a = (k + 1) / 5 * math.pi
+        box(n, (math.cos(a) * 5.6, 3.2 + math.sin(a) * 5.6, 5.0), (1.3, 1.3, 1.3), col, False, shape="Ball")
+    box(n, (0, 3.2 + 6.4, 5.0), (2.2, 2.2, 2.2), c(255, 220, 120), False, shape="Ball")  # the sun on top
+    box(n, (0, 3.2 + 6.4, 5.0), (0.15, 4.0, 4.0), CGOLD, False, shape="Cylinder", tilt=90, lean=20)
+    box(n, (0, 8.2, -5.35), (3.6, 1.2, 1.8), CGOLD)  # throne back on the dash
+    gem(n, (0, 8.6, -6.3), 1.0, NEB)
+    fx(n, "Stars", (0, 6.5, 5.3), NEB)
+    fx(n, "Sparkle", (0, 9.6, 5.0), CGOLD)
+
+    # ---------------------------------------------------------------- Lv19 SHADOW EMPEROR: black + pink, skull crown, staffs, shadow hands
+    n = "Lv19"
+    SH, SH2, PINK, PINK2, BONE = c(12, 8, 18), c(34, 20, 44), c(255, 60, 200), c(170, 60, 255), c(225, 220, 210)
+    chassis(n, SH, SH2, c(70, 40, 90), PINK, pod_h=2.2)
+    for s in (-1, 1):
+        neon(n, (s * 4.05, 0.55, 0), (0.1, 0.14, 11.4), PINK2)
+        for k in range(3):  # shadow hands reaching up out of the pods
+            hz = -3.4 + k * 3.2
+            box(n, (s * 3.6, 2.6, hz), (0.8, 1.8, 0.8), SH2, False, tilt=-s * 15)
+            for f in range(4):
+                spike(n, (s * 3.6 + (f - 1.5) * 0.22, 3.6, hz), 0.9, 0.22, [SH, PINK], tilt=-s * 15 + (f - 1.5) * 12, tiers=2)
+        box(n, (s * 4.4, 4.5, -5.0), (0.35, 9.0, 0.35), SH2, False)  # tall staffs at the console
+        neon(n, (s * 4.4, 9.3, -5.0), (1.0, 1.0, 1.0), PINK, "Ball")
+        fx(n, "Sparkle", (s * 4.4, 9.3, -5.0), PINK)
+    # the skull crown on the dash: a skull with glowing eyes under a spiked crown
+    box(n, (0, 8.2, -5.4), (2.4, 2.2, 2.0), BONE, False, shape="Rounded")
+    for s in (-1, 1):
+        neon(n, (s * 0.5, 8.4, -6.42), (0.55, 0.5, 0.1), PINK)
+    box(n, (0, 7.3, -6.3), (1.4, 0.35, 0.2), c(40, 30, 40), False)
+    for k in range(5):
+        spike(n, (-1.0 + k * 0.5, 9.5, -5.4), 0.9 + (k == 2) * 0.7, 0.45, [SH2, PINK2], tiers=2)
+    # a dark portal arch with a pink swirl
+    arch(n, 5.3, 4.0, 3.2, [SH, SH2], 19, 1.15, PINK)
+    for k, (r, col) in enumerate(((3.0, PINK2), (2.0, PINK))):
+        for j in range(10):
+            a = j / 10 * math.pi
+            neon(n, (math.cos(a) * r, 3.2 + math.sin(a) * r, 5.45 + k * 0.05), (0.45, 0.45, 0.12), col)
+    fx(n, "Smoke", (0, 8.0, 5.3), c(60, 30, 80))
+
+    # ---------------------------------------------------------------- Lv20 DIVINE: white + gold + rainbow, triple wings, giant halo, double arch
+    n = "Lv20"
+    DW, DW2, DG, DG2 = c(250, 250, 255), c(225, 230, 245), c(255, 210, 60), c(230, 170, 40)
+    RB = [c(255, 70, 90), c(255, 170, 40), c(255, 240, 70), c(80, 230, 120), c(70, 170, 255), c(170, 90, 255)]
+    chassis(n, DW, DG, DW2, None, pod_h=2.3)
+    for s in (-1, 1):
+        for k, col in enumerate(RB):  # a rainbow down each pod
+            neon(n, (s * 4.07, 0.3 + k * 0.3, 0), (0.1, 0.26, 11.6), col)
+        # THREE pairs of wings, stacked
+        for t, (y, sc) in enumerate(((7.2, 1.0), (5.2, 0.85), (3.4, 0.7))):
+            fe = tuple((L_ * sc, a, w) for (L_, a, w) in ((6.4, 66, 0.95), (6.0, 48, 0.9), (5.4, 30, 0.85), (4.6, 12, 0.8)))
+            wing(n, s, (s * 3.4, y, -5.4 + t * 0.6), fe, [DW, DG] if t == 0 else [DW2, DW])
+        box(n, (s * 3.2, 1.1, 7.0), (2.8, 1.5, 1.5), DW2, False, shape="Cylinder", yaw=90)  # boosters
+        neon(n, (s * 3.2, 1.1, 8.45), (0.08, 1.2, 1.2), RB[2], "Cylinder", yaw=90)
+        fx(n, "Fire", (s * 3.2, 1.1, 9.0), RB[1])
+    # double arch: gold outside, rainbow inside
+    arch(n, 5.3, 4.4, 3.2, [DG, DG2], 21, 1.15, DW)
+    for k in range(19):
+        a = k / 18 * math.pi
+        neon(n, (math.cos(a) * 3.2, 3.2 + math.sin(a) * 3.2, 5.4), (0.9, 0.9, 0.9), RB[k % 6], tilt=math.degrees(a))
+    # a giant glowing halo floating over everything
+    for k in range(24):
+        a = k / 24 * math.tau
+        neon(n, (math.cos(a) * 4.6, 11.4, 5.0 + math.sin(a) * 1.8), (1.0, 0.55, 1.0), c(255, 245, 170))
+    box(n, (0, 8.2, -5.35), (3.4, 1.0, 1.7), DG)  # crown on the dash
+    for k in range(5):
+        spike(n, (-1.3 + k * 0.65, 8.7, -5.35), 1.3 + (k == 2) * 1.0 - abs(k - 2) * 0.1, 0.55, [DG], tiers=2)
+        gem(n, (-1.3 + k * 0.65, 10.0 + (k == 2) * 1.0 - abs(k - 2) * 0.1, -5.35), 0.4, RB[k])
+    gem(n, (0, 8.2, -6.3), 1.0, c(255, 255, 255))
+    fx(n, "Sparkle", (0, 11.4, 5.0), c(255, 245, 170))
+    fx(n, "Stars", (0, 6.0, 5.3), RB[5])

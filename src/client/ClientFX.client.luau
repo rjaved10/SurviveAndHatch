@@ -2435,6 +2435,8 @@ task.spawn(function()
 		if list == "" then
 			return
 		end
+		local _, commas = string.gsub(list, ",", ",")
+		local nPets = commas + 1 -- (a crowded pen shows each giant a bit smaller, so they fit side by side)
 		for entry in string.gmatch(list, "[^,]+") do
 			local name, lvl, inc, mut, kgS, gender = string.match(entry, "^(.-):(%d+):(%d+):(%a*):([%d%.]+):(%a):?%d*$")
 			if not name then
@@ -2471,7 +2473,7 @@ task.spawn(function()
 							end
 						end
 					end
-					local cap = 0.3 * math.min(area.Size.X, area.Size.Z)
+					local cap = math.min(0.3, 0.45 / math.sqrt(nPets)) * math.min(area.Size.X, area.Size.Z)
 					if reach > cap then
 						local k = cap / reach
 						pcall(function()
@@ -3784,6 +3786,25 @@ task.spawn(function()
 		local now = os.clock()
 		for pen, st in pairs(states) do
 			local mine = pen:GetAttribute("Owner") == player.UserId
+			-- big pets don't stand inside each other: overlapping pets drift apart (still kept in the pen)
+			local list = st.Pets
+			for i = 1, #list do
+				local a = list[i]
+				for j = i + 1, #list do
+					local b = list[j]
+					local d = Vector3.new(a.Pos.X - b.Pos.X, 0, a.Pos.Z - b.Pos.Z)
+					local want = ((a.Radius or 2) + (b.Radius or 2)) * 0.75
+					local dist = d.Magnitude
+					if dist < want then
+						local dir = dist > 0.05 and d / dist or Vector3.new(math.cos(i), 0, math.sin(i))
+						local push = dir * math.min((want - dist) * 0.5, 6 * dt)
+						a.Pos += push
+						b.Pos -= push
+						keepInside(a)
+						keepInside(b)
+					end
+				end
+			end
 			for _, p in ipairs(st.Pets) do
 				if (p.Pos - camPos).Magnitude < 260 then
 					local to = p.Target - p.Pos

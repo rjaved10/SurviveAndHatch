@@ -794,6 +794,17 @@ end
 -- leaves windows tiny on a phone. This grows a window back up until it fills the screen (never past its
 -- normal 1:1 size, so PCs/laptops stay exactly as they are). w, h = the window's size; the side tabs stick
 -- out ~140px on the right.
+-- THE screen scale (ClientUI.rescale and tools/uicheck use this one formula): the layout is built for
+-- 1280x760. Touch screens use a smaller reference (1060x620), so a phone's buttons and text aren't
+-- shrunk to half size (a landscape iPhone: 0.51 -> 0.63).
+function K.uiScaleFor(vpW, vpH, touch)
+	local rw, rh = 1280, 760
+	if touch then
+		rw, rh = 1060, 620
+	end
+	return math.clamp(math.min(vpW / rw, vpH / rh), 0.3, 1.15)
+end
+
 function K.windowFit(vpW, vpH, s, w, h)
 	local total = math.min(vpW * 0.9 / (w + 140), vpH * 0.86 / h)
 	return math.clamp(math.min(total, 1) / s, 1, 2)

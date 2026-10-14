@@ -25,8 +25,8 @@ local out = {}
 local function line(s, ...)
 	table.insert(out, string.format(s, ...))
 end
-local function scaleFor(w, h)
-	return math.clamp(math.min(w / 1280, h / 760), 0.3, 1.15)
+local function scaleFor(w, h, touch)
+	return UIKit.uiScaleFor(w, h, touch)
 end -- ClientUI.rescale
 
 local function visibleIn(o, root)
@@ -77,7 +77,7 @@ local function name(o, root)
 end
 
 local function checkTree(sz, src, label)
-	local s = scaleFor(sz.w, sz.h)
+	local s = scaleFor(sz.w, sz.h, sz.touch)
 	local host = Instance.new("ScreenGui")
 	host.Name = "UICheckHost"
 	host.IgnoreGuiInset = true
@@ -258,7 +258,7 @@ for _, w in ipairs(wins) do
 	local own = cl:FindFirstChild("HeadTop") and cl:FindFirstChildOfClass("UIScale")
 	for _, sz in ipairs({ SIZES[1], SIZES[4] }) do
 		if own then -- (the window grows to fill a phone screen, exactly like ClientUI does)
-			own.Scale = UIKit.windowFit(sz.w, sz.h, scaleFor(sz.w, sz.h), cl.Size.X.Offset, cl.Size.Y.Offset)
+			own.Scale = UIKit.windowFit(sz.w, sz.h, scaleFor(sz.w, sz.h, sz.touch), cl.Size.X.Offset, cl.Size.Y.Offset)
 			-- (phones get the exact PC window, smaller: ClientUI no longer enlarges phone text / buttons)
 		end
 		report(sz, checkTree(sz, tmp), w.Name)

@@ -524,8 +524,9 @@ end
 
 local function rescale()
 	local vp = workspace.CurrentCamera.ViewportSize
-	-- phones: the PC layout, just smaller (no floor that would push things off a small screen)
-	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 760), 0.3, 1.15)
+	-- phones: the PC layout, just smaller - but measured against a smaller reference on touch screens, so a
+	-- landscape phone's HUD isn't shrunk to half size (UIKit.uiScaleFor: the one formula, uicheck uses it too)
+	local s = require(ReplicatedStorage:WaitForChild("UIKit")).uiScaleFor(vp.X, vp.Y, UserInputService.TouchEnabled)
 	uiScale.Scale = s
 	overlayScale.Scale = s
 end

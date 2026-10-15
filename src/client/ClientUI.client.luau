@@ -435,9 +435,12 @@ local function viewport(model, parent, props)
 	local cam = new("Camera", { FieldOfView = 30, Parent = vp })
 	vp.CurrentCamera = cam
 	model.Parent = vp
-	local _, ext = model:GetBoundingBox()
+	-- (aimed at the model's real middle, not its origin: big / off-centre models - the Index mythics - got
+	-- cropped at the card edge)
+	local bcf, ext = model:GetBoundingBox()
 	local r = math.max(ext.X, ext.Y, ext.Z)
-	cam.CFrame = CFrame.lookAt(Vector3.new(-r * 1.1, r * 0.55, -r * 2.5), Vector3.zero)
+	local mid = bcf.Position
+	cam.CFrame = CFrame.lookAt(mid + Vector3.new(-r * 1.1, r * 0.55, -r * 2.5), mid)
 	return vp, cam, model
 end
 
@@ -923,7 +926,7 @@ local function makeWindow(title, iconEmoji, color, size)
 		Position = UDim2.new(1, 10, 0, BAR + 6),
 		BackgroundTransparency = 1,
 		Parent = f,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) }) -- (6 touched on phones)
 	local w = { Frame = f, Body = body, Scale = sc, Side = side, Title = titleL, Bar = bar }
 	function w.Fit() -- (phones: grow the window to fill the screen; 1 on bigger screens)
 		local vp = workspace.CurrentCamera.ViewportSize
@@ -2933,7 +2936,7 @@ end)();
 			end,
 		})
 		local clear = button3D({
-			Size = UDim2.fromOffset(30, 30),
+			Size = UDim2.fromOffset(40, 40), -- (30 was 15 px on a phone)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -4, 0, 4),
 			Color = RED,
@@ -3685,7 +3688,7 @@ end)();
 		pad(5),
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 5),
+			Padding = UDim.new(0, 8), -- (5 touched on phones)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
@@ -3693,7 +3696,7 @@ end)();
 	local refresh
 	for i, v in ipairs(VARIANTS) do
 		local b = new("TextButton", {
-			Size = UDim2.new(0.25, -4, 1, 0),
+			Size = UDim2.new(0.25, -6, 1, 0),
 			BackgroundColor3 = v.Bg,
 			AutoButtonColor = false,
 			Text = "",
@@ -3958,18 +3961,20 @@ end)();
 				stroke(INK, 2),
 				grad(lighten(a, 0.35), b, 90),
 			})
+			-- (the name gets the whole width; the count sits beside the bar under it - "Wasteland" used to shrink
+			-- to 11 px next to the count)
 			label({
-				Size = UDim2.new(1, -86, 0, 20),
-				Position = UDim2.fromOffset(42, 6),
+				Size = UDim2.new(1, -50, 0, 22),
+				Position = UDim2.fromOffset(42, 4),
 				Text = stage and stage.Name or (egg.DisplayName:gsub(" Egg", "")),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = c,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 11 }) })
+			}, { new("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 13 }) })
 			local bb, bf = bar(c, UDim2.new(1, -94, 0, 9), UDim2.fromOffset(42, 32), Color3.fromRGB(89, 224, 122))
 			local cnt = label({
-				Size = UDim2.fromOffset(40, 18),
+				Size = UDim2.fromOffset(42, 18),
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -6, 0.5, 0),
+				Position = UDim2.new(1, -6, 0, 36),
 				Text = "",
 				Font = BODY,
 				TextColor3 = Color3.fromRGB(201, 210, 255),
@@ -4142,7 +4147,10 @@ end)();
 			do -- fill the card: front 3/4 view, close up
 				local cf, ext = cm:GetBoundingBox()
 				local r = math.max(ext.X, ext.Y, ext.Z)
-				ccam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.35, -r * 1.95), cf.Position)
+				-- (a wide / long model - the mythics - backs off a bit, or the 3/4 view crops it at the card edge)
+				local wide = math.max(ext.X, ext.Z) / math.max(0.1, ext.Y)
+				local k = wide > 1.15 and 1 + math.min(0.35, (wide - 1.15) * 0.5) or 1
+				ccam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k, cf.Position)
 			end
 			label({
 				Size = UDim2.new(1, -8, 0, 20),
@@ -6773,6 +6781,9 @@ end
 	-- the key tags on the slots follow what you're playing with (Q / 1-9 on a keyboard, Y on a controller)
 	local function keyTags()
 		local pad = usingPad()
+		-- (a phone / tablet with no keyboard: no key tags at all - "Q" and "1-9" mean nothing there)
+		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not pad
+		batBadge.Visible = not touchOnly
 		batKey.Text = pad and "" or "Q"
 		local icon = pad and UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonY) or ""
 		batIcon.Image = icon
@@ -6781,7 +6792,7 @@ end
 			batKey.Text = padKey("Y") -- (no picture for this pad: its name instead)
 		end
 		for _, sl in pairs(slots) do
-			sl.Badge.Visible = not pad and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
+			sl.Badge.Visible = not pad and not touchOnly and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
 		end
 	end
 	UserInputService.LastInputTypeChanged:Connect(keyTags)

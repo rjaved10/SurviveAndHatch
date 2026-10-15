@@ -20,6 +20,8 @@ return function(Ctx)
 	local API = {}
 	local Deaths = require(script.Parent:WaitForChild("RaidDeaths"))(Ctx) -- (each boss dies its own way)
 	local Moves = require(script.Parent:WaitForChild("RaidMoves"))(Ctx) -- (each boss's own special attack)
+	-- (bosses with a KIT fight with their own moveset: 3 attacks, walking, phase 2 - see RaidKits)
+	local Kits = require(script.Parent:WaitForChild("RaidKits"))(Ctx, Moves.kit)
 	local GameState = Ctx.GameState
 	local Data = Ctx.Data
 	local rng = Random.new()
@@ -848,7 +850,18 @@ return function(Ctx)
 		P.Tail = CFrame.Angles(0, R(22) * math.sin(t * 3.4), 0)
 		P.TentN = CFrame.Angles(R(10) * math.sin(t * 2.6), 0, R(14) * math.sin(t * 1.9))
 		P.TentP = CFrame.Angles(R(10) * math.sin(t * 2.6 + 1.5), 0, -R(14) * math.sin(t * 1.9 + 1))
-		if r.SpecialBusy and not kind then -- doing its special: arms up, shaking with power
+		if r.Walk then -- WALKING: heavy strides, arms swinging the other way
+			local g = r.Gait or 0
+			P.LegN = CFrame.Angles(R(30) * math.sin(g), 0, 0)
+			P.LegP = CFrame.Angles(R(-30) * math.sin(g), 0, 0)
+			P.ArmN = CFrame.Angles(R(-20) - R(22) * math.sin(g), 0, R(-10))
+			P.ArmP = CFrame.Angles(R(-20) + R(22) * math.sin(g), 0, R(10))
+		end
+		if kind == "Kit" and a.Pose then -- its own move (RaidKits): only the limbs it moves
+			for limb, cf in pairs(a.Pose(k, t)) do
+				P[limb] = cf
+			end
+		elseif r.SpecialBusy and not kind then -- doing its special: arms up, shaking with power
 			local sh = math.sin(t * 28) * R(4)
 			P.ArmN = CFrame.Angles(R(-140) + sh, 0, R(-30))
 			P.ArmP = CFrame.Angles(R(-140) - sh, 0, R(30))
@@ -934,7 +947,26 @@ return function(Ctx)
 				end
 			end
 		end
+		-- WALKING (RaidKits): it strides to its spot, facing where it's going
+		if r.Walk then
+			local w = r.Walk
+			local k = math.clamp((t - w.T0) / math.max(w.Dur, 0.01), 0, 1)
+			r.Pos = w.From:Lerp(w.To, k)
+			r.Gait = (r.Gait or 0) + (1 / 60) * 7
+			if k >= 1 then
+				r.Walk = nil
+				GameState:SetAttribute("RaidPos", r.Pos)
+			elseif t - (r.PosSent or 0) > 0.25 then
+				r.PosSent = t
+				GameState:SetAttribute("RaidPos", r.Pos)
+			end
+		end
 		local look = near and (near.Position - r.Pos) * Vector3.new(1, 0, 1) or Vector3.new(0, 0, 1)
+		if r.FaceAt then
+			look = (r.FaceAt - r.Pos) * Vector3.new(1, 0, 1)
+		elseif r.Walk then
+			look = (r.Walk.To - r.Walk.From) * Vector3.new(1, 0, 1)
+		end
 		if look.Magnitude < 0.1 then
 			look = Vector3.new(0, 0, 1)
 		end
@@ -952,10 +984,16 @@ return function(Ctx)
 			elseif a.Kind == "Flinch" then
 				pitch = pitch - 0.12 * math.sin(k * math.pi)
 				shake = 0.3 * (1 - k)
+			elseif a.Root then -- its own move (RaidKits)
+				lift, pitch, roll, yawX, fwd, shake = a.Root(k, t)
 			else
 				local l2, p2, r2, y2, f2, s2 = moves[a.Kind](k, t)
 				lift, pitch, roll, yawX, fwd, shake = l2, p2, r2, y2, f2, s2
 			end
+		end
+		if r.Walk and not a then -- each heavy step bobs it up and rolls it side to side
+			lift += math.abs(math.sin(r.Gait or 0)) * 1.4
+			roll += math.sin(r.Gait or 0) * 0.05
 		end
 		local face = CFrame.Angles(0, r.Yaw, 0)
 		local wob = shake > 0 and Vector3.new(math.sin(t * 61), math.sin(t * 47) * 0.4, math.cos(t * 53)) * shake
@@ -975,6 +1013,42 @@ return function(Ctx)
 			end
 		end
 		poseLimbs(r, t)
+		if Kits.has(r.Stage.Key) then
+			r.KitDeps = r.KitDeps
+				or {
+					hurt = function(plr, dmg)
+						local root = rootOf(plr)
+						if raid == r and hurtRaider and root and not Kits.inSafe(root.Position) then
+							hurtRaider(plr, dmg)
+						end
+					end,
+					knock = function(plr, from, power, up)
+						local root = rootOf(plr)
+						if
+							raid == r
+							and root
+							and not Kits.inSafe(root.Position)
+							and not (r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr])
+						then
+							Ctx.Hazards.knock(plr, from, power, up)
+						end
+					end,
+					live = function()
+						return raid == r and not workspace:GetAttribute("Resetting")
+					end,
+					notify = Ctx.notify,
+					fx = function(...)
+						Ctx.FxEvent:FireAllClients(...)
+					end,
+					sound = function(rr, name)
+						if Ctx.Hazards and Ctx.Hazards.stageSound then
+							Ctx.Hazards.stageSound(rr.Stage, name)
+						end
+					end,
+				}
+			Kits.tick(r, raiders, t, r.KitDeps)
+			return
+		end
 		if #raiders > 0 and t >= r.NextStrike then
 			-- its disaster, aimed where someone is running
 			r.NextStrike = t + math.max(0.45, 1.3 - #raiders * 0.1)
@@ -1134,6 +1208,12 @@ return function(Ctx)
 		-- and FACING it (you used to arrive looking back at the hub)
 		local front = math.max(40, (r.Radius or 0) + 25)
 		local at = r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, front)
+		-- (in front of it is the safe zone when it stands near the stage's start - the Meadow golem: you landed
+		-- out of the fight. Then you land beside it, inside the stage)
+		if at.Z > Config.SafeZoneZ - 8 then
+			local side = rng:NextNumber() < 0.5 and -1 or 1
+			at = r.Pos + Vector3.new(side * ((r.Radius or 0) + 18), 4, -6)
+		end
 		plr.Character:PivotTo(CFrame.lookAt(at, Vector3.new(r.Pos.X, at.Y, r.Pos.Z)))
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
@@ -1158,6 +1238,27 @@ return function(Ctx)
 			return Moves.name(raid.Stage.Key)
 		end
 		hook.Parent = game:GetService("ServerStorage")
+		-- SH_RaidKit:Invoke("Phase2") = drop it to 45% health; :Invoke(attackName) = that attack next;
+		-- :Invoke() = what it's doing ({ Phase2, Busy, Last, Attacks })
+		local kitHook = Instance.new("BindableFunction")
+		kitHook.Name = "SH_RaidKit"
+		kitHook.OnInvoke = function(what)
+			if not raid then
+				return false
+			end
+			if what == "Phase2" then
+				raid.HP = math.min(raid.HP, raid.Max * 0.45)
+			elseif what then
+				return Kits.force(raid, what)
+			end
+			return {
+				Phase2 = raid.Phase2 == true,
+				Busy = raid.KitBusy == true,
+				Last = raid.KitLast,
+				Attacks = Kits.names(raid.Stage.Key),
+			}
+		end
+		kitHook.Parent = game:GetService("ServerStorage")
 	end
 
 	-- the schedule

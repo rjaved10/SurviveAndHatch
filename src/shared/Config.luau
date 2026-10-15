@@ -1708,6 +1708,65 @@ Config.Sounds = {
 	LavaBurst = { Id = "rbxassetid://9114554766", Volume = 0.25 }, -- Gas Fire Explosion 4
 	Shadow = { Id = "rbxassetid://9114170094", Volume = 0.8 }, -- Dream Weirdness (ghostly wails)
 	SandBlast = { Id = "rbxassetid://9118771226", Volume = 0.6 }, -- (the raid's sand slide: a sand burst)
+	-- ⛰️ the STONE GOLEM's own moves (RaidKits) - every action has its own sound
+	GolemPound = { Id = "rbxassetid://103626556433205", Volume = 1 }, -- Earth Impact: fists slam the ground
+	GolemShock = { Id = "rbxassetid://9120703361", Volume = 0.6, Speed = 0.8 }, -- Whoosh Combo Of Impacts Bys 3 (PSE): a shockwave ring
+	GolemStomp = { Id = "rbxassetid://9113524242", Volume = 1, Speed = 0.55 }, -- Body Impact 3 (PSE), pitched down: a giant foot
+	BoulderThrow = { Id = "rbxassetid://9120723767", Volume = 0.8, Speed = 0.85 }, -- Whoosh Giant Swish By 2 (PSE)
+	BoulderRoll = { Id = "rbxassetid://9125881584", Volume = 0.9 }, -- Rock Scrape Deep Tumbling Clunks 9 (PSE)
+	BoulderCrash = { Id = "rbxassetid://112627943804905", Volume = 0.9 }, -- Rock Explosion 1
+	RockSpikes = { Id = "rbxassetid://9118666800", Volume = 0.9 }, -- Rock Scrape Deep Grinding Impacts 16 (PSE)
+	RockfallHit = { Id = "rbxassetid://112627943804905", Volume = 0.7, Speed = 1.15 }, -- (Rock Explosion, smaller)
+	ArmourShatter = { Id = "rbxassetid://9118692568", Volume = 1 }, -- Rocks Rattle 2, Large Rubble (PSE)
+	GolemRoar = { Id = "rbxassetid://9113980319", Volume = 1, Speed = 0.75 }, -- (the boss roar, deeper: a stone giant)
+	-- the other raid bosses' own moves (RaidKits) - every attack has its own sound (all checked loading, 2026-10-15)
+	ScorpionHiss = { Id = "rbxassetid://9125475729", Volume = 0.9 }, -- creature hiss (the scorpion)
+	ClawSnap = { Id = "rbxassetid://9119577515", Volume = 1, Speed = 0.8 }, -- Stalk Snaps 1 (PSE): a crisp pincer snap
+	TailStab = { Id = "rbxassetid://9120715547", Volume = 0.7, Speed = 1.4 }, -- Whoosh Fast Swish By 2 (PSE), quick
+	BurrowDig = { Id = "rbxassetid://9114658416", Volume = 1, Speed = 0.8 }, -- Gravel Slide 1 (PSE): digging in
+	SandErupt = { Id = "rbxassetid://112627943804905", Volume = 0.9, Speed = 0.85 }, -- Rock Explosion 1: bursting out of the sand
+	YetiRoar = { Id = "rbxassetid://9125467848", Volume = 1, Speed = 0.8 }, -- deep guttural rumble (the yeti)
+	IceSlide = { Id = "rbxassetid://9119315104", Volume = 1, Speed = 1.3 }, -- Snow Fall Six Drops 3 (PSE): sliding on its belly
+	IceSpit = { Id = "rbxassetid://9120715547", Volume = 0.6, Speed = 1.7 }, -- (a thin, fast whoosh: icicles)
+	FrostBreath = { Id = "rbxassetid://9119594493", Volume = 0.8, Speed = 0.7 }, -- Static Whoosh Thick Heavy 2 (PSE), low: freezing breath
+	TailWhoosh = { Id = "rbxassetid://9120726501", Volume = 0.9, Speed = 0.8 }, -- Whoosh Giant Swish By 6 (PSE)
+	FireBreath = { Id = "rbxassetid://93276571071794", Volume = 0.9, Speed = 0.9 }, -- Flame Bursts Dash
+	DinoLand = { Id = "rbxassetid://86043814502994", Volume = 0.9, Speed = 0.8 }, -- Explosion 2, low: a giant landing
+	RexRoar = { Id = "rbxassetid://86547343520576", Volume = 0.9 }, -- (the dino roar)
+	LightningLine = { Id = "rbxassetid://9116277954", Volume = 0.9 }, -- Lightning Flashes Quick Electrical Bursts 32 (PSE)
+	Thunderclap = { Id = "rbxassetid://9116276051", Volume = 1, Speed = 0.55 }, -- Lightning Flashes 11 (PSE), deep: a clap
+	RainHit = { Id = "rbxassetid://9116279560", Volume = 0.5, Speed = 1.2 }, -- Lightning Flashes 56 (PSE), small
+	CloudSplit = { Id = "rbxassetid://90752152489928", Volume = 0.9, Speed = 0.8 }, -- Energy Burst 4
+	VoidBoom = { Id = "rbxassetid://86043814502994", Volume = 0.9, Speed = 0.6 }, -- (Explosion 2, very low: the void bursts)
+	VoidBlink = { Id = "rbxassetid://9119421596", Volume = 0.9, Speed = 1.5 }, -- Space Ship Pass By Hum 10 (PSE): it blinks away
+	TentacleSwoosh = { Id = "rbxassetid://9120726501", Volume = 0.9, Speed = 0.6 }, -- (the giant swish, slower)
+	SerpentHiss = { Id = "rbxassetid://9066046165", Volume = 0.9 }, -- (the snake hiss)
+	SerpentBite = { Id = "rbxassetid://9119577515", Volume = 1, Speed = 0.55 }, -- (the snap, low: a bite)
+	CoilSqueeze = { Id = "rbxassetid://9126168675", Volume = 0.9, Speed = 0.7 }, -- Wallpaper Rip Big Crunchy Tear 15 (PSE): squeezing
+	Spit = { Id = "rbxassetid://9114887944", Volume = 0.6, Speed = 1.6 }, -- (a short pneumatic hiss: spit)
+	TentacleSlam = { Id = "rbxassetid://9113524242", Volume = 1, Speed = 0.7 }, -- Body Impact 3 (PSE), low
+	InkSpray = { Id = "rbxassetid://9114887944", Volume = 0.8, Speed = 0.65 }, -- (a low hiss: ink)
+	Whirlpool = { Id = "rbxassetid://9120549346", Volume = 0.8, Speed = 0.8 }, -- (the waterfall, lower: a whirlpool)
+	Boing = { Id = "rbxassetid://9113730239", Volume = 0.9, Speed = 0.7 }, -- (the rubbery catch, low: a bounce)
+	Flop = { Id = "rbxassetid://9113524242", Volume = 1, Speed = 0.8 }, -- (body impact: a belly flop)
+	CookieCrunch = { Id = "rbxassetid://9126168675", Volume = 0.9 }, -- (the crunchy tear: gingerbread)
+	CandyRoll = { Id = "rbxassetid://9125881584", Volume = 0.8, Speed = 1.3 }, -- (rock tumble, quicker: rolling)
+	GumdropPop = { Id = "rbxassetid://76586276648178", Volume = 0.8 }, -- (the confetti pop)
+	GingerRoar = { Id = "rbxassetid://9113980319", Volume = 0.8, Speed = 1.4 }, -- (the boss roar, higher: a cookie giant)
+	CrystalRise = { Id = "rbxassetid://9118666800", Volume = 0.8, Speed = 1.5 }, -- (rock grind, higher: crystals growing)
+	CrystalShatter = { Id = "rbxassetid://139826391278483", Volume = 0.8 }, -- (glass shatter)
+	LaserHum = { Id = "rbxassetid://9119421596", Volume = 0.7, Speed = 2 }, -- (the hum, high: a laser charging)
+	CrystalRoar = { Id = "rbxassetid://9113980319", Volume = 1, Speed = 0.9 }, -- (the boss roar)
+	MutantRoar = { Id = "rbxassetid://9125467848", Volume = 1, Speed = 0.65 }, -- (the guttural rumble, very low)
+	MutantCharge = { Id = "rbxassetid://9120726501", Volume = 0.9, Speed = 0.7 }, -- (giant swish: charging)
+	BarrelClang = { Id = "rbxassetid://9116502787", Volume = 0.9 }, -- Metal 50 Gallon Drum 4 (PSE)
+	BarrelBoom = { Id = "rbxassetid://86043814502994", Volume = 1 }, -- Explosion 2
+	SludgeSplash = { Id = "rbxassetid://9125666878", Volume = 0.9, Speed = 0.8 }, -- Metal Drum Half Filled With Liquid (PSE): sloshing sludge
+	ScytheSwoosh = { Id = "rbxassetid://9120723767", Volume = 0.9, Speed = 0.6 }, -- (the giant swish, slow: a scythe)
+	HandsGrab = { Id = "rbxassetid://9126168675", Volume = 0.9, Speed = 0.5 }, -- (the crunchy tear, very low)
+	OrbLaunch = { Id = "rbxassetid://90752152489928", Volume = 0.8, Speed = 0.7 }, -- (Energy Burst, low)
+	OrbBoom = { Id = "rbxassetid://86043814502994", Volume = 0.8, Speed = 0.8 }, -- (Explosion 2)
+	ReaperSummon = { Id = "rbxassetid://9119594493", Volume = 1, Speed = 0.5 }, -- (the heavy static whoosh, very low: the Reaper rises)
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
 	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
 	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages
@@ -1726,7 +1785,7 @@ Config.Sounds = {
 	MusicShadow = { Id = "rbxassetid://9125440141", Volume = 0.45 }, -- eerie choral whisper wind (ProSoundEffects)
 	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
 	-- every RAID BOSS its own battle track (owner: "each raid should have their own boss music") - APM, licensed
-	RaidMusicMeadow = { Id = "rbxassetid://1836104000", Volume = 0.4 }, -- Determined Epic Theme (golem)
+	RaidMusicMeadow = { Id = "rbxassetid://1847032089", Volume = 0.4 }, -- Return Of The King, APM (golem; was Determined Epic Theme 1836104000 - owner: "bad")
 	RaidMusicDesert = { Id = "rbxassetid://9040297956", Volume = 0.4 }, -- Prince Of Persia (scorpion, Arabian drums)
 	RaidMusicFrozen = { Id = "rbxassetid://1846428560", Volume = 0.4 }, -- Forces Of Nature (yeti)
 	RaidMusicVolcano = { Id = "rbxassetid://1838626086", Volume = 0.4 }, -- Hell Ride (komodo)

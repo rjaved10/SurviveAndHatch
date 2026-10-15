@@ -208,9 +208,48 @@ return function(Ctx)
 				sp.Parent = core
 			end
 		end
+		-- a LUCKY NEST (4%: the next stage's egg): a green clover tag + green sparkles, so it reads as a lucky
+		-- find, not a mistake (owner: "frozen egg here?")
+		local lucky = nest.EggKey ~= nest.Stage.Egg and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret"
+		if lucky then
+			local core = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+			if core then
+				local tag = Instance.new("BillboardGui")
+				tag.Name = "LuckyTag"
+				tag.Size = UDim2.fromOffset(170, 44)
+				tag.StudsOffsetWorldSpace = Vector3.new(0, 5.5, 0)
+				tag.AlwaysOnTop = true
+				tag.LightInfluence = 0
+				tag.MaxDistance = 220
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.fromScale(1, 1)
+				l.BackgroundTransparency = 1
+				l.Font = Enum.Font.FredokaOne
+				l.TextScaled = true
+				l.Text = "🍀 LUCKY!"
+				l.TextColor3 = Color3.fromRGB(120, 255, 120)
+				local st = Instance.new("UIStroke")
+				st.Thickness = 3
+				st.Parent = l
+				l.Parent = tag
+				tag.Adornee = core
+				tag.Parent = core
+				local sp = Instance.new("ParticleEmitter")
+				sp.Name = "LuckySparkles"
+				sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				sp.Color = ColorSequence.new(Color3.fromRGB(140, 255, 140), Color3.fromRGB(255, 240, 120))
+				sp.LightEmission = 1
+				sp.Rate = 10
+				sp.Lifetime = NumberRange.new(0.6, 1.1)
+				sp.Speed = NumberRange.new(2, 4)
+				sp.SpreadAngle = Vector2.new(180, 180)
+				sp.Size = NumberSequence.new(0.8, 0)
+				sp.Parent = core
+			end
+		end
 		nest.Visual = m
 		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey]
-		nest.Prompt.ObjectText = egg and egg.DisplayName or "Egg"
+		nest.Prompt.ObjectText = (lucky and "🍀 Lucky " or "") .. (egg and egg.DisplayName or "Egg")
 		nest.Model:SetAttribute("HasEgg", true)
 		-- (a raid is on in this stage: the egg waits out of sight until it's over - API.setRaid)
 		m.Parent = not nest.RaidHidden and nest.Model or nil
@@ -375,6 +414,10 @@ return function(Ctx)
 		clearEgg(nest)
 		nest.Model:SetAttribute("HasEgg", false)
 		local info = { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest }
+		if nest.EggKey ~= nest.Stage.Egg and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret" and Ctx.notify then
+			local egg = Config.Eggs[nest.EggKey]
+			Ctx.notify(plr, "🍀 Lucky nest! A " .. (egg and egg.DisplayName or "rare egg") .. "!", "good")
+		end
 		if nest.EggKey == "Secret" then
 			info.SecretMut, info.SecretPower = nest.SecretMut, nest.SecretPower
 		end

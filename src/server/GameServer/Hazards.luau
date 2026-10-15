@@ -181,7 +181,20 @@ return function(Ctx)
 	-- (one sound per stage + kind at most every 0.55 s: crystal spikes / meteors land several a second,
 	-- and every one playing its sound "sounded like someone spamming" - owner)
 	local lastSound = {}
+	-- HELD while a guardian summons in this stage (owner: "only start the disaster sounds after the disaster
+	-- guardian is spawned"): its sounds and strikes wait until the disaster bursts out. Only the spotted alert
+	-- gets through. (A time, not a flag: it lets go by itself if a summon never finishes.)
+	local heldUntil = {}
+	function API.hold(stage, on)
+		heldUntil[stage.Key] = on and os.clock() + 10 or nil
+	end
+	local function held(stage)
+		return heldUntil[stage.Key] ~= nil and os.clock() < heldUntil[stage.Key]
+	end
 	local function stageSound(stage, name)
+		if name ~= "Alert" and held(stage) then
+			return
+		end
 		local key = stage.Key .. name
 		local now = os.clock()
 		if lastSound[key] and now - lastSound[key] < 0.55 then
@@ -294,6 +307,38 @@ return function(Ctx)
 		Debris:AddItem(boom, 0.4)
 		stageSound(stage, "Explosion")
 		hitNear(pos, 8.5, "Meteor", stage)
+	end
+
+	-- SAND BURST (Desert's own strike - owner: "where is sand's disaster strike"): a sandy circle, then a
+	-- column of sand blasts up out of the ground. Same warning time and reach as a meteor.
+	function H.SandBurst(stage, target)
+		local pos = target or randomPoint(stage)
+		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
+		warnCircle(pos, 8, Color3.fromRGB(235, 190, 110), warn)
+		task.wait(warn)
+		local sand = Color3.fromRGB(222, 184, 120)
+		local col = part({
+			Name = "SandBurst",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(1, 9, 9),
+			Color = sand,
+			Material = Enum.Material.Sand,
+			CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(col, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(22, 11, 11),
+			CFrame = CFrame.new(pos + Vector3.new(0, 11, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		}):Play()
+		burst(pos, sand, 12, 1.6)
+		stageSound(stage, "SandBlast")
+		hitNear(pos, 8.5, "SandBurst", stage)
+		task.wait(0.45)
+		TweenService:Create(col, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = Vector3.new(1, 12, 12),
+			CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(col, 0.55)
 	end
 
 	-- ICICLES: a circle, then a sharp icicle drops straight down
@@ -1528,11 +1573,13 @@ return function(Ctx)
 		Meadow = { Name = "⛰️ AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
 		Desert = {
 			Name = "🌪️ SANDSTORM!",
-			Ambient = { "Tornado" },
-			Gap = 3,
+			Ambient = { "SandBurst", "SandBurst", "Tornado" },
+			Gap = 1.2,
 			Gust = 7,
-			Aim = "Tornado",
-			AimEvery = 2.6,
+			Aim = "SandBurst",
+			AimEvery = 2,
+			Extra = "Tornado", -- (a tornado every few seconds; the aimed strikes are sand bursts now)
+			ExtraEvery = 6,
 		},
 		Frozen = {
 			Name = "🧊 BLIZZARD!",
@@ -1615,6 +1662,7 @@ return function(Ctx)
 	local LEAD = {
 		Meteor = 1.25,
 		VoidRift = 1.25,
+		SandBurst = 1.25,
 		Lightning = 1.0,
 		Icicles = 1.1,
 		Boulder = 1.3,
@@ -1789,6 +1837,13 @@ return function(Ctx)
 						if calm > 0.3 then
 							break
 						end
+					end
+					if held(stage) and workspace:GetAttribute("Forecast") ~= stage.Key then
+						-- (the guardian is still summoning: strikes wait for its disaster to come out)
+						nextAmb = math.max(nextAmb, now + 0.2)
+						nextExtra = math.max(nextExtra, now + 0.2)
+						nextGust = math.max(nextGust, now + 0.2)
+						nextAim = {}
 					end
 					if now >= nextAmb then
 						local kind = cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]

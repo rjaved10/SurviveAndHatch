@@ -1014,6 +1014,9 @@ return function(Ctx)
 	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
 	local HEAD_START = 40
 	local function releaseFor(g, plr)
+		if Hazards and Hazards.hold then
+			Hazards.hold(g.Stage, false) -- its disaster is out: the stage's sounds and strikes start now
+		end
 		local d = getDisaster(g.Stage)
 		local r = rootOf(plr)
 		local from = r and r.Position or g.Home
@@ -1327,6 +1330,9 @@ return function(Ctx)
 			return handle
 		end
 		FxEvent:FireClient(plr, "Sound", "Announce")
+		if Hazards and Hazards.hold then
+			Hazards.hold(stage, true) -- (no disaster sounds or strikes until the disaster guardian is out)
+		end
 		freeze(plr, true)
 		local now = os.clock()
 		if g.State == "Summon" then

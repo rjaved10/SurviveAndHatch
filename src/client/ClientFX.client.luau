@@ -303,6 +303,7 @@ local DISASTER_SFX = {
 	CandyBounce = true,
 	LavaBurst = true,
 	Shadow = true,
+	SandBlast = true,
 	Alert = true, -- (a guardian's "!")
 	GuardianNotice = true, -- (its alert sting)
 }

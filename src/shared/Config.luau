@@ -1734,6 +1734,7 @@ Config.Sounds = {
 	CandyBounce = { Id = "rbxassetid://9113730239", Volume = 0.9 }, -- Catch Ball 1 (rubbery: gumballs)
 	LavaBurst = { Id = "rbxassetid://9114554766", Volume = 0.25 }, -- Gas Fire Explosion 4
 	Shadow = { Id = "rbxassetid://9114170094", Volume = 0.8 }, -- Dream Weirdness (ghostly wails)
+	SandBlast = { Id = "rbxassetid://9118771226", Volume = 0.6 }, -- (the raid's sand slide: a sand burst)
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
 	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
 	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages

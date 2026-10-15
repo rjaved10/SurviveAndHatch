@@ -5359,15 +5359,6 @@ end)();
 			w.OpenAt(sec)
 		end
 	end)
-	local oldRefresh = refreshers.Store
-	refreshers.Store = function()
-		if oldRefresh then
-			oldRefresh()
-		end
-		if refreshers["Daily Rewards"] then
-			refreshers["Daily Rewards"]()
-		end
-	end
 	w.AddTab("Featured", "tab_featured", "Featured", 1, function()
 		showPage("Featured")
 	end)

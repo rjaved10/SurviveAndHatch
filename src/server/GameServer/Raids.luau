@@ -143,6 +143,23 @@ return function(Ctx)
 	end
 
 	local hurtRaider -- (set below: a raider loses raid HP)
+
+	-- boss knockbacks never throw you out the FRONT of its stage (into the stage behind or the safe zone,
+	-- which takes you out of the fight - owner: fix this): near the front edge (a fling carries up to ~85
+	-- studs), a push toward it turns sideways and a little back into the stage instead
+	local function stageKnock(r, plr, root, from, power, up)
+		local front = math.min(r.Stage.Z0, Config.SafeZoneZ)
+		local push = (root.Position - from) * Vector3.new(1, 0, 1)
+		if push.Z > 0 and root.Position.Z > front - 90 then
+			local side = Vector3.new(push.X, 0, 0)
+			if side.Magnitude < 0.5 then
+				side = Vector3.new(root.Position.X >= r.Pos.X and 1 or -1, 0, 0)
+			end
+			local dir = (side.Unit + Vector3.new(0, 0, -0.35)).Unit
+			from = root.Position - dir * 5
+		end
+		Ctx.Hazards.knock(plr, from, power, up)
+	end
 	local function slam(pos, radius, stage)
 		local ring = Instance.new("Part")
 		ring.Name = "Warning"
@@ -1030,7 +1047,7 @@ return function(Ctx)
 							and not Kits.inSafe(root.Position)
 							and not (r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr])
 						then
-							Ctx.Hazards.knock(plr, from, power, up)
+							stageKnock(r, plr, root, from, power, up)
 						end
 					end,
 					live = function()
@@ -1091,8 +1108,9 @@ return function(Ctx)
 						end
 					end,
 					knock = function(plr, from, power, up)
-						if raid == r and not (r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr]) then
-							Ctx.Hazards.knock(plr, from, power, up)
+						local root = rootOf(plr)
+						if raid == r and root and not (r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr]) then
+							stageKnock(r, plr, root, from, power, up)
 						end
 					end,
 					live = function()

@@ -123,7 +123,8 @@ return function(Ctx, H)
 	-- a spot the boss may stand on: inside its stage, clear of the walls, well back from the safe line
 	local function clampSpot(r, to)
 		local hw = math.max(Config.PathHalfWidth - (r.Radius or 8) - 6, 0)
-		local zMax = math.min(r.Stage.Z0, Config.SafeZoneZ) - (r.Radius or 8) - 24
+		-- (40 back from the front edge: room behind the raiders, so they aren't fighting with their backs to it)
+		local zMax = math.min(r.Stage.Z0, Config.SafeZoneZ) - (r.Radius or 8) - 40
 		local zMin = math.min(r.Stage.Z1 + (r.Radius or 8) + 8, zMax)
 		return Vector3.new(math.clamp(to.X, -hw, hw), r.Pos.Y, math.clamp(to.Z, zMin, zMax))
 	end

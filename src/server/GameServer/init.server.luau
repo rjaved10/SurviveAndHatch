@@ -1674,58 +1674,8 @@ do
 end
 
 -- ---------------- FUSE MACHINE ----------------
-local FuseFn = remote("RemoteFunction", "Fuse")
--- (old handler: Windows.luau replaces it with the Fusion Lab's 3-picked-pets version)
-FuseFn.OnServerInvoke = function(plr, name, mut)
-	local d = Data[plr]
-	if not d or type(name) ~= "string" then
-		return false
-	end
-	mut = (type(mut) == "string" and mut) or ""
-	local nextMut = Config.FuseResult(mut)
-	if not nextMut then
-		return false, "This pet can't be fused any higher!"
-	end
-	local same = {}
-	for _, pet in ipairs(d.Pets) do
-		if pet.Name == name and (pet.Mut or "") == mut then
-			table.insert(same, pet)
-		end
-	end
-	if #same < 3 then
-		return false, "You need 3 of the same pet to fuse!"
-	end
-	table.sort(same, function(a, b)
-		return (a.Level or 1) > (b.Level or 1)
-	end)
-	local keep = same[1]
-	for i = 2, 3 do
-		local _, idx = findPet(d, same[i].Id)
-		if idx then
-			table.remove(d.Pets, idx)
-		end
-	end
-	keep.Mut = nextMut
-	questProgress(plr, "Fuse", 1)
-	addXP(plr, Config.RankXP.Fuse)
-	sync(plr)
-	refreshPen(plr)
-	local mi = Config.MutInfo(nextMut)
-	notify(
-		plr,
-		"⚗️ FUSED! You made a "
-			.. mi.Icon
-			.. " "
-			.. string.upper(mi.Name)
-			.. " "
-			.. name
-			.. " (x"
-			.. mi.Mult
-			.. " cash)!",
-		"legendary"
-	)
-	return true
-end
+remote("RemoteFunction", "Fuse")
+-- (its handler is in Windows.luau: the Fusion Lab's 3-picked-pets version)
 for _, pen in ipairs(Pens) do
 	local fm = pen.Model:FindFirstChild("FuseMachine")
 	if fm then
@@ -2283,20 +2233,6 @@ do
 		end
 		return true, "Reset progress for " .. n .. " player(s)"
 	end
-	function cmds.GiveDiamonds(admin, who, amount)
-		amount = math.floor(tonumber(amount) or 0)
-		local n = 0
-		for _, plr in ipairs(targets(admin, who)) do
-			local d = Data[plr]
-			if d then
-				d.Diamonds = math.max(0, (d.Diamonds or 0) + amount)
-				sync(plr)
-				notify(plr, "💎 An admin gave you " .. amount .. " diamonds!", "good")
-				n += 1
-			end
-		end
-		return true, "Gave " .. amount .. " 💎 to " .. n .. " player(s)"
-	end
 	function cmds.SetCash(admin, who, amount)
 		amount = math.max(0, tonumber(amount) or 0)
 		for _, plr in ipairs(targets(admin, who)) do
@@ -2444,12 +2380,6 @@ do
 		local mut = type(mutKey) == "string" and Config.Mutations[mutKey] and mutKey or "Golden"
 		local n = DayNightApi.biomeEggs(key, mut)
 		return n > 0, n > 0 and (mut .. " egg spawned in " .. key) or "No free nest for it"
-	end
-	function cmds.GiveXP(admin, who, amount)
-		for _, plr in ipairs(targets(admin, who)) do
-			addXP(plr, tonumber(amount) or 0)
-		end
-		return true, "XP given"
 	end
 	function cmds.Players()
 		local list = {}

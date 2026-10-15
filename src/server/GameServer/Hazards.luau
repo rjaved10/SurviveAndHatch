@@ -1836,15 +1836,16 @@ return function(Ctx)
 										speed = math.max(speed, mine * 1.6)
 									end
 								end
-								-- WAY over the stage's speed: it still chases you, but you visibly pull away from it
-								-- (owner: 100K speed in the 900 Desert had it on their heels - "that shouldn't be
-								-- possible"). 0.85x your pace: ~13 studs/s lost per second at 100K in the Desert.
+								-- OUTGROWN the stage (your Speed reached the next stage's sign): the disaster runs at its OWN
+								-- stage's pace, like a real storm - you pull away (just past the next sign: slowly; 600B
+								-- in the 170K Storm: gone in a second). (owner: "how is the storm behind me at 600
+								-- billion speed, that should be impossible" - it used to run at 85% of YOUR pace)
 								local fast = not under and Config.OutgrewStage(stage, spd)
 								local back = r.Position.Z - f.Z
 								if under then
 									-- (paced above: no leash, no floor - it arrives on schedule)
 								elseif fast then
-									speed = math.max(speed, mine * 0.85)
+									speed = Config.ChaseWalk(stage, carry)
 								else
 									-- at the recommended speed: just under your pace, with room to dodge its strikes
 									-- (0.95 caught a 5B runner in the Wasteland at 96% home after 72 dodges)
@@ -1895,7 +1896,15 @@ return function(Ctx)
 							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
-							local who = #hunted > 0 and rootOf(hunted[rng:NextInteger(1, #hunted)])
+							local huntedPlr = #hunted > 0 and hunted[rng:NextInteger(1, #hunted)]
+							local who = huntedPlr and rootOf(huntedPlr)
+							-- (not for a runner who has outgrown the stage: they've left it behind - its strikes stay
+							-- back with the disaster)
+							local hs = huntedPlr
+								and (Ctx.effSpeed and Ctx.effSpeed(huntedPlr) or huntedPlr:GetAttribute("Speed"))
+							if huntedPlr and Config.OutgrewStage(stage, hs) then
+								who = nil
+							end
 							if who then
 								local ahead = math.max(0, who.AssemblyLinearVelocity.Z) * rng:NextNumber(0.3, 1.0)
 								z = math.clamp(

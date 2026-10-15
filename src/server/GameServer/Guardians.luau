@@ -1637,8 +1637,11 @@ return function(Ctx)
 										speed *= 2 -- keeps up with the wave front
 										-- ...even when you're WAY faster than the stage (owner: "the sandstorm isn't even
 										-- chasing me" at 64.5M speed - it was capped at the stage's own pace)
+										-- (not once you've OUTGROWN the stage: then it's left behind at its own pace)
 										local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-										speed = math.max(speed, (hum and hum.WalkSpeed or 0) * 2.2)
+										if not tooFast then
+											speed = math.max(speed, (hum and hum.WalkSpeed or 0) * 2.2)
+										end
 									elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
 										local hw = Config.PathHalfWidth - 10
 										local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14

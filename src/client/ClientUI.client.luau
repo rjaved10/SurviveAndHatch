@@ -1657,7 +1657,7 @@ end)();
 (function()
 	local ClaimFn = Remotes:WaitForChild("ClaimFreeGift", 20)
 	local CYAN = Color3.fromRGB(40, 210, 240)
-	local w = makeWindow("Free Gift", "🎁", CYAN, UDim2.fromOffset(820, 600))
+	local w = makeWindow("Free Gift", "🎁", CYAN, UDim2.fromOffset(820, 590)) -- (600 ran 1 px off a phone screen)
 	w.Title.Text = "Free Gift!"
 	local B = w.Body
 	-- the bag of shoes (FLUX art)

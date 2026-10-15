@@ -55,7 +55,7 @@ return function(Ctx)
 			-- "+N/step" over the treadmill
 			local bb = Instance.new("BillboardGui")
 			bb.Size = UDim2.fromOffset(150, 40)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 12, 0) -- (7.5 sat on the dash screen, over its "TREADMILL")
 			bb.MaxDistance = 45 -- (the "+N/step" over each treadmill: only near it)
 			bb.LightInfluence = 0
 			bb.Parent = belt

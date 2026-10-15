@@ -2860,10 +2860,13 @@ task.spawn(function()
 	-- floating "+$12" over pets in YOUR pen
 	local function pop(p)
 		local bb = Instance.new("BillboardGui")
-		bb.Size = UDim2.fromOffset(110, 34)
+		-- (sized in STUDS, like a sign: a fixed pixel size shrank far away until the black outline swamped the
+		-- green and the "+$8" looked dark)
+		bb.Size = UDim2.fromScale(5, 1.7)
 		bb.StudsOffsetWorldSpace = Vector3.new(0, 4.4 * p.Scale, 0)
 		bb.Adornee = p.Model.PrimaryPart
 		bb.LightInfluence = 0
+		bb.MaxDistance = 80
 		local l = Instance.new("TextLabel")
 		l.BackgroundTransparency = 1
 		l.Size = UDim2.fromScale(1, 1)
@@ -2872,7 +2875,7 @@ task.spawn(function()
 		l.Font = Enum.Font.FredokaOne
 		l.TextColor3 = Color3.fromRGB(120, 255, 140)
 		local st = Instance.new("UIStroke")
-		st.Thickness = 2
+		st.Thickness = 1.5
 		st.Parent = l
 		l.Parent = bb
 		bb.Parent = p.Model

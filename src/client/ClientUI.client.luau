@@ -6027,7 +6027,22 @@ end)();
 	end
 	player:GetAttributeChangedSignal("IsAdmin"):Connect(upd)
 	upd()
-end)();
+end)()
+
+-- the egg labels in the pens say "Tap to hatch faster!" (made by the server, which can't know your device):
+-- with a mouse it says Click, like the tutorial line does
+if not UserInputService.TouchEnabled or UserInputService.KeyboardEnabled then
+	local function fix(d)
+		if d.Name == "TapHint" and d:IsA("TextLabel") then
+			d.Text = "👆 Click to hatch faster!"
+		end
+	end
+	local pensF = workspace:WaitForChild("Hub"):WaitForChild("Pens")
+	for _, d in ipairs(pensF:GetDescendants()) do
+		fix(d)
+	end
+	pensF.DescendantAdded:Connect(fix)
+end
 
 -- =====================================================================
 -- 🏠 over YOUR pen (only you see it), bobbing gently
@@ -8194,6 +8209,12 @@ end)();
 		"👇 Pick Your " .. gold("Egg") .. "!",
 		TAP .. " the " .. gold("egg") .. " at the bottom!",
 	}
+	-- (step 3 with the egg picked but outside your pen: its own words - it used to show step 2's "Run Home!"
+	-- under a "STEP 3/8" counter)
+	local INTO_PEN = {
+		"🏠 Go Into Your " .. gold("Pen") .. "!",
+		"Walk into your " .. gold("pen") .. ", then " .. string.lower(TAP) .. " the floor!",
+	}
 
 	-- ---------------------------------------------------------------- the UI
 	local tg = new("ScreenGui", {
@@ -8587,7 +8608,7 @@ end)();
 					)
 				end
 			elseif not inPen() then
-				show(STEPS[2][1], STEPS[2][2])
+				show(INTO_PEN[1], INTO_PEN[2])
 				pointTo(penCenter())
 			else
 				show(s[1], s[2])

@@ -1871,7 +1871,12 @@ return function(Ctx)
 								-- dodging slows you (a 10K runner in the 10K Frozen, sidestepping icicles all the way,
 								-- was caught at 89%). Stop, or turn back, and it gets you.
 								local onSign = not under and not fast
-								local heading = r.AssemblyLinearVelocity.Z > mine * 0.3
+								-- (a sidestep to dodge isn't "stopping": heading home within the last 0.8 s counts - 235
+								-- dodges on the long Shadow run home dropped the gap and it caught a 50B runner at 96%)
+								if r.AssemblyLinearVelocity.Z > mine * 0.3 then
+									f.LastHome = now
+								end
+								local heading = now - (f.LastHome or now) < 0.8
 								local gap = (fast and homeward) and 12 or (onSign and heading) and 14 or 1
 								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - gap)
 								-- (no catching on the doorstep: a foot from the safe line still counts as home)

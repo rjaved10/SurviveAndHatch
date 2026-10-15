@@ -1177,9 +1177,8 @@ return function(Ctx)
 		return d
 	end
 
-	-- SLAM: a disaster bursts out BEHIND the thief (deeper in the stage) - a head start,
+	-- SLAM: a disaster bursts out in front of its guardian (behind the thief),
 	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
-	local HEAD_START = 40
 	local function releaseFor(g, plr)
 		if Hazards and Hazards.hold then
 			Hazards.hold(g.Stage, false) -- its disaster is out: the stage's sounds and strikes start now
@@ -1187,13 +1186,24 @@ return function(Ctx)
 		local d = getDisaster(g.Stage)
 		local r = rootOf(plr)
 		local from = r and r.Position or g.Home
-		local z = math.max(from.Z - HEAD_START - d.Radius, d.Stage.Z1 + d.Radius + 4)
 		local now = os.clock()
-		local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
-		if fz then
-			z = fz - d.Radius * 0.8 -- it bursts out where the wave is (its body behind the front)
+		-- it bursts out right IN FRONT OF ITS GUARDIAN (owner: "make sure the disaster guardian gets summoned in
+		-- front of the boss" - it used to appear at the chase wave, wherever that was): just past the guardian's
+		-- front edge (~0.8 x its size), still behind the thief. If you're standing right there, it comes out at
+		-- the guardian's front side instead, never on top of you.
+		local front = g.Home.Z + (g.Radius or 10) * 0.8 + d.Radius + 4
+		local x = math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8)
+		local z = front
+		if front > from.Z - d.Radius - 10 then
+			local side = from.X >= g.Home.X and -1 or 1
+			x = math.clamp(
+				g.Home.X + side * ((g.Radius or 10) * 0.8 + d.Radius + 6),
+				-Config.PathHalfWidth + 8,
+				Config.PathHalfWidth - 8
+			)
 		end
-		d.Pos = Vector3.new(math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8), 0, z)
+		z = math.min(z, Config.SafeZoneZ - d.Radius - 10)
+		d.Pos = Vector3.new(x, 0, z)
 		d.Face = Vector3.new(0, 0, 1)
 		d.Target = plr
 		d.HoldUntil = now + HOLD_TIME

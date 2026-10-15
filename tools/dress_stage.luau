@@ -5,7 +5,7 @@
 -- a channel at the wall foot (real water / toxic sludge / void), a themed aisle down the middle with
 -- inlaid emblems, ground patches, and a big entrance gate. Builds MapParts.<Stage>.Dressing (rebuilt
 -- each run) and marks MapParts.<Stage> with EdgeKeep so the set-piece layouts stay out of the channel.
--- _G.SH_DRESS = "Crystal" | "Wasteland" | "Shadow"
+-- _G.SH_DRESS = "Crystal" | "Wasteland" | "Shadow" | "Abyss" | "Candy"
 local STAGE = _G.SH_DRESS
 local mp = workspace.MapParts[STAGE]
 local sf = workspace.Stages[STAGE]
@@ -150,8 +150,124 @@ local T = ({
 		Patch = { C(42, 36, 56), C(36, 32, 48) },
 		StoneMat = Enum.Material.Slate,
 	},
+	-- a SUNKEN TEMPLE: blue-grey stone, weathered bronze, coral, glowing sea life, a sand road (owner: "Abyss looks
+	-- plainer than the other stages")
+	Abyss = {
+		Stone = C(58, 88, 124),
+		Stone2 = C(40, 64, 96),
+		Trim = C(196, 160, 92),
+		Acc = C(255, 120, 110),
+		Glow = C(80, 230, 255),
+		Glow2 = C(255, 110, 190),
+		Aisle = C(196, 176, 128),
+		Border = C(214, 178, 104),
+		Liquid = "water",
+		LiquidColor = C(80, 190, 255),
+		Fall = C(140, 215, 255),
+		Patch = { C(80, 84, 112), C(66, 70, 96) },
+		StoneMat = Enum.Material.Slate,
+	},
+	-- CANDY LAND: candy-cane pillars, wafer walls, a chocolate river, a frosting road (owner: "might as well do candy too")
+	Candy = {
+		Stone = C(255, 236, 244),
+		Stone2 = C(240, 150, 190),
+		Trim = C(150, 92, 52),
+		Acc = C(255, 70, 90),
+		Glow = C(255, 120, 200),
+		Glow2 = C(120, 230, 255),
+		Aisle = C(255, 214, 232),
+		Border = C(255, 255, 255),
+		Liquid = "choc",
+		LiquidColor = C(110, 62, 34),
+		Fall = C(150, 88, 48),
+		Patch = { C(80, 84, 112), C(66, 70, 96) },
+		StoneMat = Enum.Material.SmoothPlastic,
+	},
 })[STAGE]
 assert(T, "no dressing theme for " .. tostring(STAGE))
+-- (Abyss pieces) a coral branch: a few chunky segments bending up and out
+local function coral(parent, at, h, color)
+	local cf = CFrame.new(at)
+	for k = 0, 3 do
+		local seg = h / 4
+		cf = cf * CFrame.Angles(rng:NextNumber(-0.35, 0.35), rng:NextNumber(0, 1), rng:NextNumber(-0.35, 0.35))
+		part(
+			parent,
+			Vector3.new(0.9 - k * 0.12, seg, 0.9 - k * 0.12),
+			cf * CFrame.new(0, seg / 2, 0),
+			color,
+			Enum.Material.SmoothPlastic
+		)
+		cf = cf * CFrame.new(0, seg, 0)
+	end
+	return cf
+end
+-- a starfish lying on the sand: five flat arms round a dot
+local function starfish(parent, at, color)
+	for k = 0, 4 do
+		local a = k / 5 * math.pi * 2
+		part(parent, Vector3.new(0.7, 0.14, 2), CFrame.new(at) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 0.9), color)
+	end
+	part(
+		parent,
+		Vector3.new(1, 0.16, 1),
+		CFrame.new(at),
+		color,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Ball }
+	)
+end
+
+-- (Candy pieces) a lollipop on a stick: a striped disc
+local function lollipop(parent, at, r, c1, c2, facing)
+	part(parent, Vector3.new(0.4, r * 1.6, 0.4), CFrame.new(at - Vector3.new(0, r * 0.8 + r, 0)), C(255, 255, 255))
+	local cf = CFrame.new(at) * (facing or CFrame.identity)
+	part(
+		parent,
+		Vector3.new(0.5, r * 2, r * 2),
+		cf * CFrame.Angles(0, 0, 0),
+		c1,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder }
+	)
+	part(
+		parent,
+		Vector3.new(0.55, r * 1.4, r * 1.4),
+		cf,
+		c2,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder }
+	)
+	part(
+		parent,
+		Vector3.new(0.6, r * 0.7, r * 0.7),
+		cf,
+		c1,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder }
+	)
+end
+-- a gumdrop: a rounded sugar lump
+local function gumdrop(parent, at, size, color)
+	part(
+		parent,
+		Vector3.new(size, size * 0.8, size),
+		CFrame.new(at + Vector3.new(0, size * 0.4, 0)),
+		color,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Ball }
+	)
+	part(
+		parent,
+		Vector3.new(size * 1.05, size * 0.3, size * 1.05),
+		CFrame.new(at + Vector3.new(0, size * 0.15, 0)),
+		color,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Cylinder, tr = 0 }
+	)
+end
+local CANDY = { C(255, 80, 110), C(120, 210, 255), C(255, 210, 60), C(150, 240, 120), C(200, 130, 255) }
+
 -- ground patches: a shade either side of this stage's own floor colour (worn stone, not holes)
 T.Patch = { fl.Color:Lerp(Color3.new(1, 1, 1), 0.1), fl.Color:Lerp(Color3.new(0, 0, 0), 0.1) }
 
@@ -188,6 +304,27 @@ for _, s in ipairs({ -1, 1 }) do
 			C(40, 90, 140),
 			Enum.Material.Slate
 		)
+	elseif T.Liquid == "choc" then
+		-- a chocolate river: glossy brown, with drifting marshmallows
+		local liq = part(
+			walls,
+			Vector3.new(CH - 0.8, 0.5, LEN),
+			CFrame.new(cx, 0.3, (Z0 + Z1) / 2),
+			T.LiquidColor,
+			Enum.Material.Glass,
+			{ tr = 0 }
+		)
+		liq.Name = "Liquid"
+		for z = Z0 - 14, Z1 + 14, -26 do
+			part(
+				walls,
+				Vector3.new(1.6, 1.4, 1.6),
+				CFrame.new(cx + rng:NextNumber(-1.2, 1.2), 0.7, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0),
+				C(255, 250, 245),
+				Enum.Material.SmoothPlastic,
+				{ shape = Enum.PartType.Cylinder }
+			)
+		end
 	else
 		local liq = part(
 			walls,
@@ -270,6 +407,49 @@ local function topper(s, x, z, base)
 			{ shape = Enum.PartType.Ball }
 		)
 		light(b, T.Glow2, 10, 2)
+	elseif STAGE == "Candy" then -- a cherry on a swirl of whipped cream
+		for k = 0, 2 do
+			part(
+				walls,
+				Vector3.new(3.6 - k * 0.9, 1.2, 3.6 - k * 0.9),
+				CFrame.new(x, y + 0.6 + k * 1.1, z) * CFrame.Angles(0, k * 0.6, 0),
+				C(255, 252, 248),
+				Enum.Material.SmoothPlastic
+			)
+		end
+		local ch = part(
+			walls,
+			Vector3.new(1.8, 1.8, 1.8),
+			CFrame.new(x, y + 4.4, z),
+			T.Acc,
+			Enum.Material.SmoothPlastic,
+			{ shape = Enum.PartType.Ball }
+		)
+		part(
+			walls,
+			Vector3.new(0.2, 1.4, 0.2),
+			CFrame.new(x + 0.3, y + 5.8, z) * CFrame.Angles(0, 0, 0.4),
+			C(90, 150, 60)
+		)
+		light(ch, C(255, 160, 200), 14, 0.8)
+	elseif STAGE == "Abyss" then -- a coral crown with a glowing anemone
+		for k = 0, 2 do
+			coral(
+				walls,
+				Vector3.new(x + (k - 1) * 1.2, y, z + (k % 2) * 0.9),
+				5 - k,
+				k == 1 and T.Acc or C(255, 170, 90)
+			)
+		end
+		local an = part(
+			walls,
+			Vector3.new(2, 2, 2),
+			CFrame.new(x, y + 1, z - 1.2),
+			T.Glow2,
+			Enum.Material.Neon,
+			{ shape = Enum.PartType.Ball }
+		)
+		light(an, T.Glow, 18, 1.4)
 	else -- Shadow: a brazier with purple fire
 		part(walls, Vector3.new(1.2, 3, 1.2), CFrame.new(x, y + 1.5, z), T.Trim, Enum.Material.Metal)
 		local bowl = part(
@@ -325,6 +505,37 @@ for _, z in ipairs(pillarZ) do
 					Vector3.new(5.3, 0.9, 5.3),
 					CFrame.new(x, 3.5 + k * 1.8, z),
 					k % 2 == 0 and T.Acc or C(30, 30, 30)
+				)
+			end
+		elseif STAGE == "Candy" then -- red candy-cane stripes up the pillar
+			for k = 0, math.floor(TOPY / 3) - 1 do
+				part(
+					walls,
+					Vector3.new(5.15, 1.2, 5.15),
+					CFrame.new(x, 2 + k * 3, z) * CFrame.Angles(0, 0, math.rad(18)),
+					T.Acc,
+					Enum.Material.SmoothPlastic
+				)
+			end
+		elseif STAGE == "Abyss" then -- barnacles + a seaweed strand up the pillar
+			for _ = 1, 5 do
+				part(
+					walls,
+					Vector3.new(0.9, 0.9, 0.9),
+					CFrame.new(x - s * 2.5, rng:NextNumber(3, TOPY * 0.6), z + rng:NextNumber(-1.8, 1.8)),
+					C(150, 160, 150),
+					Enum.Material.Pebble,
+					{ shape = Enum.PartType.Ball }
+				)
+			end
+			for k = 0, 5 do
+				part(
+					walls,
+					Vector3.new(0.3, 3, 0.7),
+					CFrame.new(x - s * 2.65, 1.5 + k * 2.8, z + math.sin(k) * 0.7)
+						* CFrame.Angles(math.sin(k) * 0.3, 0, 0),
+					C(50, 150, 80),
+					Enum.Material.Grass
 				)
 			end
 		else -- gold inlay strip + a glowing rune
@@ -564,6 +775,100 @@ local function panelShadow(s, za, zb)
 	)
 end
 
+local function panelCandy(s, za, zb)
+	-- a wafer wall: stacked biscuit strips with cream between, a big lollipop, gumdrops on a shelf
+	local x = s * HALF
+	local zc = (za + zb) / 2
+	local w = za - zb - 6
+	for k = 0, 7 do
+		part(
+			walls,
+			Vector3.new(0.5, 1.6, w),
+			CFrame.new(x - s * 0.3, 4 + k * 2.4, zc),
+			C(214, 160, 92),
+			Enum.Material.SmoothPlastic
+		)
+		part(walls, Vector3.new(0.45, 0.8, w), CFrame.new(x - s * 0.28, 5.2 + k * 2.4, zc), C(255, 240, 230))
+	end
+	for k = 0, math.floor(w / 3) do -- the wafer grid
+		part(walls, Vector3.new(0.55, 18.4, 0.25), CFrame.new(x - s * 0.32, 12.6, za - 3 - k * 3), C(186, 132, 70))
+	end
+	local c = CANDY[rng:NextInteger(1, #CANDY)]
+	lollipop(walls, Vector3.new(x - s * 1, 29, zc), 4, c, C(255, 255, 255), CFrame.Angles(0, 0, 0))
+	-- a frosting drip along the wall top
+	for k = 0, math.floor(w / 2) do
+		part(
+			walls,
+			Vector3.new(0.6, rng:NextNumber(1, 3.2), 1.6),
+			CFrame.new(x - s * 0.3, TOPY - 3, za - 3 - k * 2),
+			C(255, 150, 200)
+		)
+	end
+	-- a shelf of gumdrops
+	part(walls, Vector3.new(2.4, 0.5, w * 0.6), CFrame.new(x - s * 1.4, 21, zc), T.Trim, Enum.Material.Wood)
+	for k = 0, 3 do
+		gumdrop(walls, Vector3.new(x - s * 1.5, 21.25, zc - w * 0.25 + k * w * 0.17), 1.4, CANDY[(k % #CANDY) + 1])
+	end
+end
+
+local function panelAbyss(s, za, zb)
+	-- sunken ruins: a big porthole glowing from inside, kelp rising from the channel, barnacle clusters
+	local x = s * HALF
+	local zc = (za + zb) / 2
+	local pc = CFrame.new(x - s * 0.4, 22, zc)
+	part(
+		walls,
+		Vector3.new(0.8, 11, 11),
+		pc * CFrame.Angles(0, 0, math.rad(90)),
+		T.Trim,
+		Enum.Material.Metal,
+		{ shape = Enum.PartType.Cylinder }
+	)
+	local glass = part(
+		walls,
+		Vector3.new(0.9, 8.6, 8.6),
+		pc * CFrame.new(-s * 0.1, 0, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		T.Glow,
+		Enum.Material.Glass,
+		{ shape = Enum.PartType.Cylinder, tr = 0.25 }
+	)
+	light(glass, T.Glow, 16, 1)
+	for k = 0, 7 do -- the bolts round the rim
+		local a = k / 8 * math.pi * 2
+		part(
+			walls,
+			Vector3.new(1, 0.7, 0.7),
+			pc * CFrame.new(-s * 0.4, math.cos(a) * 4.9, math.sin(a) * 4.9),
+			C(120, 100, 60),
+			Enum.Material.Metal
+		)
+	end
+	for k = 1, rng:NextInteger(3, 5) do -- kelp
+		local z = rng:NextNumber(zb + 4, za - 4)
+		local h = rng:NextNumber(8, 18)
+		for j = 0, math.floor(h / 2.5) do
+			part(
+				walls,
+				Vector3.new(0.4, 2.6, 1.1),
+				CFrame.new(x - s * rng:NextNumber(1.5, 4), 1.3 + j * 2.5, z + math.sin(j * 0.9 + k) * 0.8)
+					* CFrame.Angles(math.sin(j + k) * 0.25, 0, 0),
+				j % 2 == 0 and C(50, 150, 80) or C(70, 175, 95),
+				Enum.Material.Grass
+			)
+		end
+	end
+	for _ = 1, 6 do -- a barnacle crust
+		part(
+			walls,
+			Vector3.new(1.1, 1.1, 1.1),
+			CFrame.new(x - s * 0.4, rng:NextNumber(8, 14), zc + rng:NextNumber(-8, 8)),
+			C(160, 165, 150),
+			Enum.Material.Pebble,
+			{ shape = Enum.PartType.Ball }
+		)
+	end
+end
+
 for i = 1, #pillarZ - 1 do
 	local za, zb = pillarZ[i], pillarZ[i + 1]
 	for _, s in ipairs({ -1, 1 }) do
@@ -576,6 +881,10 @@ for i = 1, #pillarZ - 1 do
 			panelCrystal(s, za, zb)
 		elseif STAGE == "Wasteland" then
 			panelWasteland(s, za, zb)
+		elseif STAGE == "Abyss" then
+			panelAbyss(s, za, zb)
+		elseif STAGE == "Candy" then
+			panelCandy(s, za, zb)
 		else
 			panelShadow(s, za, zb)
 		end
@@ -632,7 +941,10 @@ part(
 	Vector3.new(AW, 0.12, LEN - 4),
 	CFrame.new(0, 0.06, zc),
 	T.Aisle,
-	STAGE == "Wasteland" and Enum.Material.Asphalt or Enum.Material.Marble
+	STAGE == "Wasteland" and Enum.Material.Asphalt
+		or STAGE == "Abyss" and Enum.Material.Sand
+		or STAGE == "Candy" and Enum.Material.SmoothPlastic
+		or Enum.Material.Marble
 )
 for _, s in ipairs({ -1, 1 }) do
 	part(
@@ -707,6 +1019,68 @@ local function emblem(z)
 					* CFrame.new(rng:NextNumber(-10, 10), 0.01, rng:NextNumber(-14, -4))
 					* CFrame.Angles(0, rng:NextNumber(0, 3), 0),
 				C(30, 30, 32)
+			)
+		end
+	elseif STAGE == "Candy" then -- a giant peppermint: white disc, red swirl wedges
+		part(
+			floor,
+			Vector3.new(0.1, 17, 17),
+			cf * CFrame.Angles(0, 0, math.rad(90)),
+			C(255, 255, 255),
+			Enum.Material.SmoothPlastic,
+			{ shape = Enum.PartType.Cylinder }
+		)
+		for k = 0, 5 do
+			local a = k / 6 * math.pi * 2
+			part(
+				floor,
+				Vector3.new(2.4, 0.1, 7.6),
+				cf
+					* CFrame.new(0, 0.04, 0)
+					* CFrame.Angles(0, a, 0)
+					* CFrame.new(0.9, 0, 3.6)
+					* CFrame.Angles(0, 0.35, 0),
+				T.Acc
+			)
+		end
+		part(
+			floor,
+			Vector3.new(0.12, 3, 3),
+			cf * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			T.Acc,
+			Enum.Material.SmoothPlastic,
+			{ shape = Enum.PartType.Cylinder }
+		)
+	elseif STAGE == "Abyss" then -- a mosaic: a bronze ring, deep-blue tiles, a glowing trident
+		part(
+			floor,
+			Vector3.new(0.1, 18, 18),
+			cf * CFrame.Angles(0, 0, math.rad(90)),
+			T.Trim,
+			Enum.Material.Metal,
+			{ shape = Enum.PartType.Cylinder }
+		)
+		part(
+			floor,
+			Vector3.new(0.12, 16.2, 16.2),
+			cf * CFrame.new(0, 0.01, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			C(36, 70, 120),
+			Enum.Material.Slate,
+			{ shape = Enum.PartType.Cylinder }
+		)
+		part(floor, Vector3.new(1.1, 0.1, 12), cf * CFrame.new(0, 0.05, 1), T.Glow, Enum.Material.Neon) -- the shaft
+		part(floor, Vector3.new(7, 0.1, 1.1), cf * CFrame.new(0, 0.05, -4), T.Glow, Enum.Material.Neon) -- the crossbar
+		for _, d in ipairs({ -3, 0, 3 }) do -- the three prongs
+			part(floor, Vector3.new(1.1, 0.1, 3.4), cf * CFrame.new(d, 0.05, -5.6), T.Glow, Enum.Material.Neon)
+		end
+		for k = 0, 11 do -- shells round the rim
+			local a = k / 12 * math.pi * 2
+			part(
+				floor,
+				Vector3.new(0.9, 0.1, 0.9),
+				cf * CFrame.new(math.cos(a) * 7.4, 0.05, math.sin(a) * 7.4),
+				T.Glow2,
+				Enum.Material.Neon
 			)
 		end
 	else -- a rune circle: a gold ring, a glowing star, runes round it
@@ -795,6 +1169,28 @@ for k = 1, math.floor(LEN / 9) do
 				Enum.Material.Neon,
 				{ tr = 0.3 }
 			) -- a toxic puddle
+		elseif STAGE == "Candy" and k % 2 == 0 then
+			for _ = 1, 6 do -- sprinkles
+				part(
+					floor,
+					Vector3.new(0.3, 0.14, 1),
+					CFrame.new(x + rng:NextNumber(-w / 3, w / 3), 0.14, z + rng:NextNumber(-w / 3, w / 3))
+						* CFrame.Angles(0, rng:NextNumber(0, 3), 0),
+					CANDY[rng:NextInteger(1, #CANDY)]
+				)
+			end
+			if k % 4 == 0 then
+				gumdrop(floor, Vector3.new(x, 0.1, z), rng:NextNumber(1.6, 2.6), CANDY[rng:NextInteger(1, #CANDY)])
+			end
+		elseif STAGE == "Abyss" and k % 2 == 0 then
+			starfish(
+				floor,
+				Vector3.new(x + rng:NextNumber(-2, 2), 0.18, z + rng:NextNumber(-2, 2)),
+				k % 4 == 0 and T.Acc or C(255, 170, 90)
+			)
+			if k % 4 == 2 then
+				coral(floor, Vector3.new(x, 0.1, z), rng:NextNumber(2.5, 4), T.Glow2)
+			end
 		elseif STAGE == "Shadow" and k % 3 == 0 then
 			part(
 				floor,
@@ -881,6 +1277,80 @@ elseif STAGE == "Wasteland" then -- a gantry: hazard-striped beam, hanging lamps
 			CFrame.new(math.sin(a) * 4, GH + 6 + math.cos(a) * 4, gz) * CFrame.Angles(0, 0, -a),
 			C(30, 30, 30)
 		)
+	end
+elseif STAGE == "Candy" then -- frosting drips off the lintel, a row of lollipops on top, a big wrapped sweet
+	for x = -HALF + 14, HALF - 14, 3 do
+		part(gate, Vector3.new(2.6, rng:NextNumber(1.5, 4.5), 6.6), CFrame.new(x, GH - 6, gz), C(255, 150, 200))
+	end
+	for x = -HALF + 18, HALF - 18, 12 do
+		lollipop(
+			gate,
+			Vector3.new(x, GH + 8, gz),
+			3,
+			CANDY[(math.floor(x / 12) % #CANDY) + 1],
+			C(255, 255, 255),
+			CFrame.Angles(0, math.rad(90), 0)
+		)
+	end
+	local sweet = part(
+		gate,
+		Vector3.new(6, 6, 9),
+		CFrame.new(0, GH + 7, gz) * CFrame.Angles(0, math.rad(90), 0),
+		T.Acc,
+		Enum.Material.SmoothPlastic,
+		{ shape = Enum.PartType.Ball }
+	)
+	for _, d in ipairs({ -1, 1 }) do -- the twisted wrapper ends
+		part(
+			gate,
+			Vector3.new(3.4, 4, 1),
+			CFrame.new(d * 6.4, GH + 7, gz) * CFrame.Angles(0, 0, math.rad(d * 20)),
+			C(255, 210, 60)
+		)
+	end
+	light(sweet, C(255, 150, 190), 30, 1)
+elseif STAGE == "Abyss" then -- a coral crown on the lintel, a hanging anchor, seaweed curtains
+	for x = -HALF + 14, HALF - 14, 7 do
+		coral(gate, Vector3.new(x, GH, gz), rng:NextNumber(4, 9), (math.floor(x / 7) % 2 == 0) and T.Acc or T.Glow2)
+	end
+	local ac = CFrame.new(0, GH - 14, gz)
+	part(gate, Vector3.new(0.5, 8, 0.5), CFrame.new(0, GH - 9, gz), C(70, 70, 76), Enum.Material.Metal) -- chain
+	part(gate, Vector3.new(1.2, 9, 1.2), ac, T.Trim, Enum.Material.Metal) -- shank
+	part(gate, Vector3.new(6, 1.1, 1.1), ac * CFrame.new(0, 3.2, 0), T.Trim, Enum.Material.Metal) -- stock
+	part(
+		gate,
+		Vector3.new(2.6, 0.6, 2.6),
+		ac * CFrame.new(0, 5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		T.Trim,
+		Enum.Material.Metal,
+		{ shape = Enum.PartType.Cylinder }
+	) -- ring
+	for _, d in ipairs({ -1, 1 }) do -- the curved arms + flukes
+		part(
+			gate,
+			Vector3.new(4.4, 1.1, 1.1),
+			ac * CFrame.new(d * 2, -4.2, 0) * CFrame.Angles(0, 0, math.rad(d * 25)),
+			T.Trim,
+			Enum.Material.Metal
+		)
+		part(
+			gate,
+			Vector3.new(1.8, 2.2, 1.2),
+			ac * CFrame.new(d * 4.2, -3.2, 0) * CFrame.Angles(0, 0, math.rad(d * -30)),
+			T.Trim,
+			Enum.Material.Metal
+		)
+	end
+	for x = -HALF + 16, HALF - 16, 5 do -- seaweed hanging from the lintel
+		for j = 0, rng:NextInteger(2, 4) do
+			part(
+				gate,
+				Vector3.new(0.4, 2.4, 1),
+				CFrame.new(x, GH - 7 - j * 2.3, gz + 2.8) * CFrame.Angles(math.sin(j + x) * 0.2, 0, 0),
+				C(50, 150, 80),
+				Enum.Material.Grass
+			)
+		end
 	end
 else -- Shadow: a pointed arch rising from the lintel, a rose window, two hanging banners
 	for _, d in ipairs({ -1, 1 }) do

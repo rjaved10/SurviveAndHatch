@@ -46,7 +46,7 @@ Config.Products = {
 	SpeedX64 = 3718275908,
 	SpeedX128 = 3718275948,
 	-- quick hatch (an egg still hatching on your pen floor: "Hatch Now" instead of waiting)
-	QuickHatch = 0,
+	QuickHatch = 3718689127, -- Hatch Now, 50 R$ (personal place universe - remake it in the group game before launch)
 	-- (the weekly Featured egg bundles + gifts have their ids in Config.Featured.Bundles)
 }
 

@@ -2634,6 +2634,25 @@ function Config.OverSpeed(stage, speed)
 		or stage.Speed * (prevStage and stage.Speed / math.max(1, prevStage.Speed) or 10)
 	return math.clamp(math.log(speed / stage.Speed) / math.log(top / stage.Speed), 0, 1)
 end
+-- how far UNDER a stage's sign you are: 0 at the sign, 1 at the previous stage's sign (log-scaled, same on
+-- every stage). The chase uses it to decide WHERE it catches you: just under = near the end of the run home,
+-- far under = right away (owner: "at 810 you would get caught at like the end, cause it's around 900").
+function Config.UnderSpeed(stage, speed)
+	speed = math.max(1, tonumber(speed) or 0)
+	if not stage or not stage.Speed or speed >= stage.Speed then
+		return 0
+	end
+	local prevStage = stage.Index and Config.Stages[stage.Index - 1]
+	local low = prevStage and prevStage.Speed or stage.Speed / 10
+	if low >= stage.Speed then
+		low = stage.Speed / 10
+	end
+	return math.clamp(math.log(stage.Speed / speed) / math.log(stage.Speed / low), 0, 1)
+end
+-- where on the run home (0 = the nest, 1 = the safe line) an under-speed thief gets caught
+function Config.CatchPoint(stage, speed)
+	return 0.9 - 0.75 * Config.UnderSpeed(stage, speed)
+end
 function Config.ChaseWalk(stage, carry)
 	carry = carry or 1
 	return math.min(Config.WalkSpeedFor(stage.Speed) * Config.ChasePace, Config.MaxWalkSpeed * carry / 1.03)

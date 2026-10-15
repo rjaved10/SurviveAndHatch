@@ -1451,10 +1451,12 @@ return function(Ctx)
 										-- (the faster you are than the sign, the further back: 12 studs at the sign, ~70 at the
 										-- next stage's sign - then you've outgrown it and pull away with the wave)
 										local over = Config.OverSpeed(st, plr:GetAttribute("Speed"))
-										local heel = (st.Key == "Meadow" or tooFast) and -math.huge
+										-- (under the sign: it rides the wave front, which is paced to catch you at the
+										-- right point of the run - charging straight in caught 810 in the Desert at once)
+										local underSign = (plr:GetAttribute("Speed") or 0) < st.Speed
+										local heel = (st.Key == "Meadow" or tooFast or underSign) and -math.huge
 											or r.Position.Z - d.Radius - 12 - 58 * over
-										local slow = (plr:GetAttribute("Speed") or 0) < st.Speed
-											or fz >= r.Position.Z - 3
+										local slow = fz >= r.Position.Z - 3
 										if slow then
 											d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)
 										else

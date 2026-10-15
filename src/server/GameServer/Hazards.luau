@@ -1762,7 +1762,12 @@ return function(Ctx)
 								-- it bursts out of the nest you just robbed
 								-- (same head start as after a summon: ~0.6 s of the wave's pace)
 								local head = math.max(WAVE_HEAD_START, Config.ChaseWalk(stage, 1) * 0.8) -- (0.8 s of pace: room for reaction time + phone lag)
-								f = { Z = r.Position.Z - head, T0 = now + WAVE_REACT, Stage = key }
+								f = {
+									Z = r.Position.Z - head,
+									T0 = now + WAVE_REACT,
+									Stage = key,
+									StartZ = r.Position.Z,
+								}
 								frontOf[plr] = f
 								burst(Vector3.new(r.Position.X, 0, f.Z), Color3.fromRGB(120, 110, 100), 10, 1.6)
 							end
@@ -1792,16 +1797,36 @@ return function(Ctx)
 								-- stage" - that sent the x1.5 wave after a 100M runner in the 100M Candy)
 								local under = spd < stage.Speed
 								if under then
-									-- (x1.5 of YOUR pace: it closes its head start in ~2 s, even on a short run home -
-									-- 810 speed in the 900 Desert used to make it home)
-									speed = math.max(Config.ChaseWalk(stage, carry) * 1.15, mine * 1.5)
+									-- it catches you at Config.CatchPoint of the way home: 810 in the 900 Desert near the
+									-- end (~88%), halfway down to the last stage's sign halfway, at it right away. It
+									-- paces itself to close the gap exactly there (stop or slow down and it's sooner).
+									local startZ = f.StartZ or r.Position.Z
+									-- (+0.04: the catch fires a couple of studs before the front reaches you, and dodging
+									-- costs a little progress - measured ~4% early on every stage without it)
+									local aim = math.min(Config.CatchPoint(stage, spd) + 0.04, 0.97)
+									local zc = startZ + aim * (Config.SafeZoneZ - startZ)
+									local left = zc - r.Position.Z
+									local gapNow = math.max(0, r.Position.Z - f.Z)
+									-- (planned on how fast you're ACTUALLY getting home, smoothed - dodging, strikes
+									-- and boosts change it - so the catch lands at the right point of the run)
+									local vz = math.max(0, r.AssemblyLinearVelocity.Z)
+									f.V = f.V and (f.V + (vz - f.V) * math.min(1, dt * 2.5)) or mine
+									local v = math.max(f.V, mine * 0.3, 1)
+									if left > 1 then
+										-- (no stage-pace floor: that alone caught far-under runners too early)
+										speed = v + gapNow / math.max(left / v, 0.25)
+									else
+										speed = math.max(speed, mine * 1.6)
+									end
 								end
 								-- WAY over the stage's speed: it still chases you, but you visibly pull away from it
 								-- (owner: 100K speed in the 900 Desert had it on their heels - "that shouldn't be
 								-- possible"). 0.85x your pace: ~13 studs/s lost per second at 100K in the Desert.
 								local fast = not under and Config.OutgrewStage(stage, spd)
 								local back = r.Position.Z - f.Z
-								if fast then
+								if under then
+									-- (paced above: no leash, no floor - it arrives on schedule)
+								elseif fast then
 									speed = math.max(speed, mine * 0.85)
 								else
 									-- at the recommended speed: just under your pace, with room to dodge its strikes
@@ -1848,27 +1873,16 @@ return function(Ctx)
 					if now >= nextAmb then
 						local kind = cfg.Ambient[rng:NextInteger(1, #cfg.Ambient)]
 						if #waves > 0 then
-							-- strikes pile up along the wave (just behind and around its front)
+							-- strikes land AROUND THE RUNNER - where they'll be when it hits (owner: "the disaster
+							-- strike should not be in the back"; they used to pile up at the wave, 40-100 studs behind)
 							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
-							-- (owner: "the disaster strike too" - keep up with fast runners: half the strikes land
-							-- on the stretch you'll be crossing when they hit, not back at the wave you've outrun)
-							local who = #hunted > 0
-								and rng:NextNumber() < 0.5
-								and rootOf(hunted[rng:NextInteger(1, #hunted)])
-							-- (only for runners WAY over the stage's speed: at the recommended speed the wave is already
-							-- close, and strikes in your path too made the 40K Volcano unfair at 40K)
-							local whoPlr = who and Players:GetPlayerFromCharacter(who.Parent)
-							local whoSpd = whoPlr
-								and (Ctx.effSpeed and Ctx.effSpeed(whoPlr) or whoPlr:GetAttribute("Speed"))
-							if whoPlr and not Config.OutgrewStage(stage, whoSpd) then
-								who = nil
-							end
+							local who = #hunted > 0 and rootOf(hunted[rng:NextInteger(1, #hunted)])
 							if who then
-								local ahead = math.max(0, who.AssemblyLinearVelocity.Z) * rng:NextNumber(0.6, 1.2)
+								local ahead = math.max(0, who.AssemblyLinearVelocity.Z) * rng:NextNumber(0.3, 1.0)
 								z = math.clamp(
-									who.Position.Z + ahead + rng:NextNumber(-10, 10),
+									who.Position.Z + ahead + rng:NextNumber(-12, 8),
 									stage.Z1 + 6,
 									Config.SafeZoneZ - 6
 								)

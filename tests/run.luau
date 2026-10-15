@@ -207,6 +207,18 @@ test("over-speed: 0 at the sign, 1 at the next sign, grows in between, every sta
 	end
 end)
 
+test("under the sign: just under = caught near the end, far under = early, every stage", function()
+	for i, st in ipairs(Config.Stages) do
+		if i > 1 then
+			local prev = Config.Stages[i - 1].Speed
+			ok(Config.CatchPoint(st, st.Speed * 0.9) > 0.8, st.Key .. ": 90% of the sign is caught near the end")
+			local mid = Config.CatchPoint(st, math.sqrt(st.Speed * prev))
+			ok(mid > 0.45 and mid < 0.6, st.Key .. ": halfway down is caught about halfway (" .. mid .. ")")
+			ok(Config.CatchPoint(st, prev) < 0.2, st.Key .. ": the last stage's sign is caught right away")
+		end
+	end
+end)
+
 test("treadmill levels: always better + pricier, old saves keep their speed per step", function()
 	for i = 2, #Config.TreadLevels do
 		local a, b = Config.TreadLevels[i - 1], Config.TreadLevels[i]

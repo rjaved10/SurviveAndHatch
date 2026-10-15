@@ -201,7 +201,18 @@ return function(Ctx)
 			return
 		end
 		lastSound[key] = now
+		-- players out in this stage, PLUS whoever its chase is after - wherever they've run to (owner: "i stop
+		-- hearing the frozen disaster after i pass it, i should still hear it"), until they're home
+		local to = {}
 		for _, plr in ipairs(API.playersInStage(stage, 60)) do
+			to[plr] = true
+		end
+		for plr, f in pairs(frontOf or {}) do
+			if f.Stage == stage.Key then
+				to[plr] = true
+			end
+		end
+		for plr in pairs(to) do
 			local r = rootOf(plr)
 			if r and r.Position.Z < Config.SafeZoneZ then
 				FxEvent:FireClient(plr, "Sound", name)

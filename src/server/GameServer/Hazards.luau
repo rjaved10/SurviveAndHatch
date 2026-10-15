@@ -581,13 +581,15 @@ return function(Ctx)
 		return m, rings, placeIt
 	end
 	-- huntPlr (raids): it appears near them and follows them for a few seconds, slow enough to outrun
-	function H.Tornado(stage, target, chasePlr, huntPlr)
+	function H.Tornado(stage, target, chasePlr, huntPlr, fastHunt)
+		-- (a raid boss's tornado forms off to your SIDE, not between you and the boss you're hitting)
+		local side = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(16, 24)
 		local pos = target
-				and (huntPlr and (target + Vector3.new(rng:NextNumber(-14, 14), 0, -rng:NextNumber(14, 22))) or (target + Vector3.new(
-					rng:NextNumber(-25, 25),
+				and (huntPlr and not fastHunt and (target + Vector3.new(side, 0, rng:NextNumber(-6, 6))) or huntPlr and (target + Vector3.new(
+					rng:NextNumber(-14, 14),
 					0,
-					-rng:NextNumber(30, 45)
-				)))
+					-rng:NextNumber(14, 22)
+				)) or (target + Vector3.new(rng:NextNumber(-25, 25), 0, -rng:NextNumber(30, 45))))
 			or randomPoint(stage)
 		pos = Vector3.new(
 			math.clamp(pos.X, -HW + 8, HW - 8),
@@ -598,11 +600,15 @@ return function(Ctx)
 		task.wait(1.6)
 		local m, rings, placeIt = makeTornado(pos, stage)
 		stageSound(stage, "Tornado")
-		local life = chasePlr and 9 or huntPlr and 5 or rng:NextNumber(10, 16)
+		local life = chasePlr and 9 or (huntPlr and fastHunt) and 5 or huntPlr and 3.5 or rng:NextNumber(10, 16)
 		-- (a hunting tornado follows at 80% of the stage's pace: it visibly chases you, but at the recommended
 		-- speed you outrun it)
+		-- (a chase's aimed tornado - fastHunt - follows at 80% of the stage's pace: it visibly chases you, but at
+		-- the recommended speed you outrun it. A RAID boss's tornado stays slow (16): owner "the tornados block
+		-- the boss, i can't even hit him" - the fast ones had leaked into raids)
 		local speed = chasePlr and (stage.ChaseSpeed * 0.95)
-			or huntPlr and math.max(16, Config.ChaseWalk(stage, 1) * 0.8)
+			or (huntPlr and fastHunt) and math.max(16, Config.ChaseWalk(stage, 1) * 0.8)
+			or huntPlr and 16
 			or 12
 		local goal = randomPoint(stage)
 		local t0 = os.clock()
@@ -1952,7 +1958,7 @@ return function(Ctx)
 										math.min(t.Z, Config.SafeZoneZ - 4)
 									)
 									-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
-									task.spawn(H[cfg.Aim], stage, t, nil, cfg.Aim == "Tornado" and plr or nil)
+									task.spawn(H[cfg.Aim], stage, t, nil, cfg.Aim == "Tornado" and plr or nil, true)
 								end
 							end
 						end

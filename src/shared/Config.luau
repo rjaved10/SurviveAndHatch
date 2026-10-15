@@ -1752,6 +1752,19 @@ Config.Sounds = {
 	MusicWasteland = { Id = "rbxassetid://81404060588532", Volume = 0.45, Speed = 0.8 }, -- (dry wind)
 	MusicShadow = { Id = "rbxassetid://9125440141", Volume = 0.45 }, -- eerie choral whisper wind (ProSoundEffects)
 	ChaseMusic = { Id = "rbxassetid://1835245299", Volume = 0.35 }, -- Fleeing the Enemy 30B - a disaster is chasing you!
+	-- every RAID BOSS its own battle track (owner: "each raid should have their own boss music") - APM, licensed
+	RaidMusicMeadow = { Id = "rbxassetid://1836104000", Volume = 0.4 }, -- Determined Epic Theme (golem)
+	RaidMusicDesert = { Id = "rbxassetid://9040297956", Volume = 0.4 }, -- Prince Of Persia (scorpion, Arabian drums)
+	RaidMusicFrozen = { Id = "rbxassetid://1846428560", Volume = 0.4 }, -- Forces Of Nature (yeti)
+	RaidMusicVolcano = { Id = "rbxassetid://1838626086", Volume = 0.4 }, -- Hell Ride (komodo)
+	RaidMusicStorm = { Id = "rbxassetid://9046674561", Volume = 0.4 }, -- Taiko Thunderstorm (thundercloud)
+	RaidMusicCosmic = { Id = "rbxassetid://9046497002", Volume = 0.4 }, -- The Final Battle, space opera (void horror)
+	RaidMusicJungle = { Id = "rbxassetid://1835248722", Volume = 0.4 }, -- Stalking the Prey (serpent)
+	RaidMusicAbyss = { Id = "rbxassetid://9042642782", Volume = 0.4 }, -- Alien Nation, bestial (kraken)
+	RaidMusicCandy = { Id = "rbxassetid://9038460167", Volume = 0.4 }, -- Christmas Frenzy, bells (gingerbread)
+	RaidMusicCrystal = { Id = "rbxassetid://1848107874", Volume = 0.4 }, -- Fight For A Tomorrow (crystal golem)
+	RaidMusicWasteland = { Id = "rbxassetid://9040004841", Volume = 0.4 }, -- Outbreak, sci-fi drums (mutant)
+	RaidMusicShadow = { Id = "rbxassetid://9042642774", Volume = 0.4 }, -- Escape the Fate, monster horror (reaper)
 	RoundMusic = { Id = "rbxassetid://1841012392", Volume = 0.3 }, -- Dramatic Drone 3
 }
 

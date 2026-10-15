@@ -1793,7 +1793,10 @@ local function updateMusic()
 	if (player:GetAttribute("RaidHP") or 0) > 0 then
 		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if r and r.Position.Z < Config.SafeZoneZ then
-			SoundFX.Music("ChaseMusic", 0.4) -- (the same music as a chase)
+			-- this boss's own battle track (Config.Sounds.RaidMusic<Stage>), else the chase music
+			local raidKey = GameState:GetAttribute("Raid")
+			local track = raidKey and ("RaidMusic" .. tostring(raidKey))
+			SoundFX.Music((track and Config.Sounds[track]) and track or "ChaseMusic", 0.4)
 			wasInStage = true
 			return
 		end

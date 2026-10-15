@@ -2628,10 +2628,38 @@ end
 -- a maxed-out runner with that egg, so every egg can be escaped)
 -- "TOO FAST" for a stage, the same rule everywhere (owner: "balance this out to every stage"): your Speed has
 -- reached the NEXT stage's recommended speed - you've outgrown this one. Then its disaster still chases you,
--- but you pull away from it. (The last stage has no next one: nobody outgrows it.)
+-- but you pull away from it. (The last stage uses its own step: Shadow 50B -> 500B.)
 function Config.OutgrewStage(stage, speed)
-	local nextStage = stage and stage.Index and Config.Stages[stage.Index + 1]
-	return nextStage ~= nil and (tonumber(speed) or 0) >= nextStage.Speed
+	-- (ladder +1 or more: the next stage's sign; the LAST stage uses its own step - Shadow 50B -> 500B)
+	return Config.SpeedLadder(stage, speed) >= 1 - 1e-9
+end
+-- THE SPEED LADDER (one rule for every stage - owner: "balance it so super fast = it can't catch up, super slow =
+-- caught, the right speed = it's behind you"): where your Speed sits on this stage's ladder, log-scaled -
+-- 0 at its sign, +1 at the next stage's sign, -1 at the previous stage's sign, and it keeps counting past those
+-- (600B on the 170K Storm ~ +7). Under 0 you're caught (later the closer you are); 0..1 it's behind you, further
+-- back the higher you are; past +1 you've outgrown it and pull away 30 studs/s per step (Config.PullAway).
+function Config.SpeedLadder(stage, speed)
+	speed = math.max(1, tonumber(speed) or 0)
+	if not stage or not stage.Speed then
+		return 0
+	end
+	local nextStage = stage.Index and Config.Stages[stage.Index + 1]
+	local prevStage = stage.Index and Config.Stages[stage.Index - 1]
+	if speed >= stage.Speed then
+		local top = nextStage and nextStage.Speed
+			or stage.Speed * (prevStage and stage.Speed / math.max(1, prevStage.Speed) or 10)
+		return math.log(speed / stage.Speed) / math.log(top / stage.Speed)
+	end
+	local low = prevStage and prevStage.Speed or stage.Speed / 10
+	if low >= stage.Speed then
+		low = stage.Speed / 10
+	end
+	return -math.log(stage.Speed / speed) / math.log(stage.Speed / low)
+end
+-- outgrown (ladder past +1): how fast you leave the disaster behind, studs per second
+function Config.PullAway(stage, speed)
+	local x = Config.SpeedLadder(stage, speed)
+	return x < 1 and 0 or math.min(200, 30 * x)
 end
 -- how far over a stage's sign you are, the same scale on every stage: 0 at the sign, 1 at the next stage's
 -- sign (log-scaled, so "halfway" means the same everywhere). The last stage uses its own step size.

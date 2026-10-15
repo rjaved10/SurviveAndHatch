@@ -189,10 +189,11 @@ test("too fast for a stage = you reached the next stage's sign, the same everywh
 		local nxt = Config.Stages[i + 1]
 		ok(not Config.OutgrewStage(st, st.Speed), st.Key .. ": the sign's own speed isn't too fast")
 		if nxt then
-			ok(not Config.OutgrewStage(st, nxt.Speed - 1), st.Key .. ": just under the next sign isn't")
+			ok(not Config.OutgrewStage(st, nxt.Speed * 0.999), st.Key .. ": just under the next sign isn't")
 			ok(Config.OutgrewStage(st, nxt.Speed), st.Key .. ": the next stage's sign is too fast")
 		else
-			ok(not Config.OutgrewStage(st, 1e15), st.Key .. ": nobody outgrows the last stage")
+			ok(not Config.OutgrewStage(st, st.Speed * 9), st.Key .. ": the last stage: 9x its sign isn't outgrown")
+			ok(Config.OutgrewStage(st, st.Speed * 10), st.Key .. ": the last stage: 10x its sign is")
 		end
 	end
 end)
@@ -216,6 +217,23 @@ test("under the sign: just under = caught near the end, far under = early, every
 			ok(mid > 0.45 and mid < 0.6, st.Key .. ": halfway down is caught about halfway (" .. mid .. ")")
 			ok(Config.CatchPoint(st, prev) < 0.2, st.Key .. ": the last stage's sign is caught right away")
 		end
+	end
+end)
+
+test("speed ladder: 0 at the sign, +1 next sign, -1 previous sign; pull-away only past +1, same everywhere", function()
+	for i, st in ipairs(Config.Stages) do
+		eq(Config.SpeedLadder(st, st.Speed), 0, st.Key .. " at its sign")
+		local nxt = Config.Stages[i + 1]
+		local prev = Config.Stages[i - 1]
+		if nxt then
+			ok(math.abs(Config.SpeedLadder(st, nxt.Speed) - 1) < 1e-6, st.Key .. " +1 at the next sign")
+			eq(Config.PullAway(st, nxt.Speed * 0.99), 0, st.Key .. " no pull-away below the next sign")
+			ok(math.abs(Config.PullAway(st, nxt.Speed) - 30) < 0.01, st.Key .. " pulls away 30/s at the next sign")
+		end
+		if prev and prev.Speed < st.Speed then
+			ok(math.abs(Config.SpeedLadder(st, prev.Speed) + 1) < 1e-6, st.Key .. " -1 at the previous sign")
+		end
+		ok(Config.PullAway(st, 1e15) <= 200, st.Key .. " pull-away capped")
 	end
 end)
 

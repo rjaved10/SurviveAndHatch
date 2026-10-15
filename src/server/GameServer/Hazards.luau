@@ -1845,7 +1845,11 @@ return function(Ctx)
 								if under then
 									-- (paced above: no leash, no floor - it arrives on schedule)
 								elseif fast then
-									speed = Config.ChaseWalk(stage, carry)
+									-- (it keeps pace with how fast you're really getting home, MINUS the pull-away:
+									-- 30 studs/s per ladder step past +1 - the same on every stage)
+									local vz = math.max(0, r.AssemblyLinearVelocity.Z)
+									f.V = f.V and (f.V + (vz - f.V) * math.min(1, dt * 2.5)) or mine
+									speed = math.max(0, f.V - Config.PullAway(stage, spd))
 								else
 									-- at the recommended speed: just under your pace, with room to dodge its strikes
 									-- (0.95 caught a 5B runner in the Wasteland at 96% home after 72 dodges)

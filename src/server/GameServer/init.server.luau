@@ -118,7 +118,6 @@ ReviveFn.OnServerInvoke = function() -- (old round-mode feature: nothing uses it
 	return false, "Revives aren't used anymore."
 end
 local HatchFn = remote("RemoteFunction", "HatchEgg")
-local QuestFn = remote("RemoteFunction", "ClaimQuest")
 remote("RemoteEvent", "Announce")
 Remotes.Parent = ReplicatedStorage
 
@@ -604,141 +603,9 @@ remote("RemoteEvent", "SlowMode").OnServerEvent:Connect(function(plr, on)
 	applyStats(plr, false)
 end)
 
--- =====================================================================
--- Daily quests
--- =====================================================================
-local function questDay()
-	return os.time() // 86400
-end
-
-local function ensureQuests(plr, d)
-	local day = questDay()
-	local valid = true
-	for _, q in ipairs(d.Quests.List or {}) do
-		local def = Config.Quests[q.I]
-		if not def or def.Kind ~= q.Kind then
-			valid = false
-		end -- old v16 quests: get new ones
-	end
-	if valid and d.Quests.Day == day and #d.Quests.List > 0 then
-		return
-	end
-	local r = Random.new(day * 7919 + plr.UserId % 100003)
-	local pool = {}
-	for i = 1, #Config.Quests do
-		pool[i] = i
-	end
-	local list = {}
-	for _ = 1, math.min(Config.QuestsPerDay, #pool) do
-		local idx = table.remove(pool, r:NextInteger(1, #pool))
-		local q = Config.Quests[idx]
-		local tier = d.QuestTier or 0
-		local target = q.Target <= 10 and math.ceil(q.Target * (1 + 0.15 * tier))
-			or math.floor(q.Target * (1 + 0.5 * tier))
-		local entry = { I = idx, Kind = q.Kind, Target = target, Progress = 0, Claimed = false, Tier = tier }
-		if q.Kind == "SurviveDisaster" then
-			entry.Key = Config.DisasterOrder[r:NextInteger(1, #Config.DisasterOrder)]
-		end
-		table.insert(list, entry)
-	end
-	d.Quests = { Day = day, List = list, Bonus = false }
-end
-
--- QUEST TIERS: every claim makes the next quests +50% bigger (target and reward)
-local function questMult(d)
-	return 1 + 0.5 * (d.QuestTier or 0)
-end
-local function scaledTarget(d, base)
-	if base <= 10 then
-		return math.ceil(base * (1 + 0.15 * (d.QuestTier or 0)))
-	end -- small counts (streaks, eggs) grow gently
-	return math.floor(base * questMult(d))
-end
-local function newQuest(plr, d, avoid)
-	local r = Random.new()
-	local pool = {}
-	for i, q in ipairs(Config.Quests) do
-		if not avoid[q.Kind] then
-			table.insert(pool, i)
-		end
-	end
-	if #pool == 0 then
-		for i = 1, #Config.Quests do
-			pool[i] = i
-		end
-	end
-	local idx = pool[r:NextInteger(1, #pool)]
-	local q = Config.Quests[idx]
-	local entry = {
-		I = idx,
-		Kind = q.Kind,
-		Target = scaledTarget(d, q.Target),
-		Progress = 0,
-		Claimed = false,
-		Tier = d.QuestTier or 0,
-	}
-	if q.Kind == "SurviveDisaster" then
-		entry.Key = Config.DisasterOrder[r:NextInteger(1, #Config.DisasterOrder)]
-	end
-	return entry
-end
-
-local function questText(entry)
-	local q = Config.Quests[entry.I]
-	if not q then
-		return "Quest"
-	end
-	if entry.Key then
-		local dis = Config.Disasters[entry.Key]
-		return string.format(q.Text, dis and dis.Name or entry.Key)
-	end
-	return string.format(q.Text, Format(entry.Target))
-end
-
-Config.QuestsOn = false -- (owner: quests are removed - no progress, no "Quest done" pop-ups)
-local function questProgress(plr, kind, amount, key)
-	local d = Data[plr]
-	if not d or not Config.QuestsOn then
-		return
-	end
-	ensureQuests(plr, d)
-	for _, q in ipairs(d.Quests.List) do
-		if q.Kind == kind and (q.Key == nil or q.Key == key) and q.Progress < q.Target then
-			if kind == "Streak" then
-				q.Progress = math.max(q.Progress, math.min(amount, q.Target))
-			else
-				q.Progress = math.min(q.Target, q.Progress + amount)
-			end
-			if q.Progress >= q.Target then
-				NotifyEvent:FireClient(plr, "📜 Quest done: " .. questText(q) .. "! Claim it in Quests.", "good")
-			end
-		end
-	end
-end
-
-local function questsForClient(plr, d)
-	ensureQuests(plr, d)
-	local list = {}
-	local scale = 1 + d.Wins / 50
-	for i, q in ipairs(d.Quests.List) do
-		local def = Config.Quests[q.I]
-		local reward = table.clone(def and def.Reward or {})
-		if reward.Coins then
-			reward.Coins = math.floor(reward.Coins * scale * (1 + 0.5 * (q.Tier or 0)))
-		end
-		list[i] =
-			{ Text = questText(q), Progress = q.Progress, Target = q.Target, Claimed = q.Claimed, Reward = reward }
-	end
-	return {
-		List = list,
-		Bonus = d.Quests.Bonus,
-		ResetIn = (questDay() + 1) * 86400 - os.time(),
-		Tier = d.QuestTier or 0,
-		Claims = d.QuestClaims or 0,
-		BonusReady = (d.QuestClaims or 0) >= 3,
-		BonusCoins = math.floor((Config.QuestBonus.Coins or 0) * scale * questMult(d)),
-	}
-end
+-- (quests are removed - owner: "remove quests from the game". Other systems still call questProgress: it
+-- does nothing. Saved quest data on players is left untouched.)
+local function questProgress(_plr, _kind, _amount, _key) end
 
 local function sync(plr)
 	local d = Data[plr]
@@ -802,7 +669,6 @@ local function sync(plr)
 		Index = d.Index,
 		IndexMut = d.IndexMut,
 		IndexBonus = indexBonus(d),
-		Quests = questsForClient(plr, d),
 		Played = d.Played,
 		Passes = Passes[plr] or {},
 		ReviveTokens = d.ReviveTokens,
@@ -1336,72 +1202,7 @@ CodeFn.OnServerInvoke = function(plr, code)
 			.. (eggDef and (" +1 " .. (eggDef.DisplayName or reward.Egg)) or "")
 end
 
-QuestFn.OnServerInvoke = function(plr, which)
-	local d = Data[plr]
-	if not d then
-		return false
-	end
-	ensureQuests(plr, d)
-	local scale = 1 + d.Wins / 50
-	if which == "Bonus" then
-		if (d.QuestClaims or 0) < 3 then
-			return false, "Claim " .. (3 - (d.QuestClaims or 0)) .. " more quest(s) first!"
-		end
-		d.QuestClaims -= 3
-		local coins = math.floor((Config.QuestBonus.Coins or 0) * scale * questMult(d))
-		d.Coins += coins
-		sync(plr)
-		if Config.QuestBonus.Egg then
-			task.delay(0.5, function()
-				grantEggs(plr, Config.QuestBonus.Egg, 1, "quest")
-			end)
-		end
-		return true, "🎉 3 quests done! +$" .. Format(coins) .. (Config.QuestBonus.Egg and " and a free egg!" or "!")
-	end
-	local q = d.Quests.List[tonumber(which) or 0]
-	if not q then
-		return false
-	end
-	if q.Claimed then
-		return false, "Already claimed!"
-	end
-	if q.Progress < q.Target then
-		return false, "This quest isn't finished yet."
-	end
-	q.Claimed = true
-	local reward = (Config.Quests[q.I] or {}).Reward or {}
-	local msg = "Quest reward:"
-	local tierMult = 1 + 0.5 * (q.Tier or 0)
-	-- next tier: this quest is replaced by a new, bigger one; every 3 claims unlock the bonus
-	d.QuestTier = (d.QuestTier or 0) + 1
-	d.QuestClaims = (d.QuestClaims or 0) + 1
-	do
-		local avoid = {}
-		for _, other in ipairs(d.Quests.List) do
-			avoid[other.Kind] = true
-		end
-		d.Quests.List[tonumber(which)] = newQuest(plr, d, avoid)
-	end
-	if reward.Coins then
-		local coins = math.floor(reward.Coins * scale * tierMult)
-		d.Coins += coins
-		msg ..= " +$" .. Format(coins)
-	end
-	if reward.Potion and Config.Potions[reward.Potion] then
-		local pt = Config.Potions[reward.Potion]
-		d.PotionInv = d.PotionInv or {}
-		d.PotionInv[reward.Potion] = math.min(Config.MaxPotionsHeld, (d.PotionInv[reward.Potion] or 0) + 1) -- (a bottle for your hotbar)
-		msg ..= " " .. pt.Icon .. " " .. pt.Name .. "!"
-	end
-	sync(plr)
-	if reward.Egg then
-		msg ..= " a free " .. Config.Eggs[reward.Egg].DisplayName .. "!"
-		task.delay(0.4, function()
-			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
-		end)
-	end
-	return true, msg
-end
+-- (quests are removed - owner: "remove quests from the game". Saved quest data is left as it is.)
 
 SyncEvent.OnServerEvent:Connect(function(plr)
 	sync(plr)

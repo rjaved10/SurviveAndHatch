@@ -55,7 +55,6 @@ local EquipBestFn = Remotes:WaitForChild("EquipBest") :: RemoteFunction
 local DeletePetFn = Remotes:WaitForChild("DeletePet") :: RemoteFunction
 local DailyFn = Remotes:WaitForChild("ClaimDaily") :: RemoteFunction
 local CodeFn = Remotes:WaitForChild("RedeemCode") :: RemoteFunction
-local QuestFn = Remotes:WaitForChild("ClaimQuest") :: RemoteFunction
 
 local data = nil
 local timeOffset = 0
@@ -1132,6 +1131,33 @@ local function toggleWindow(name)
 		end
 	end
 end
+-- (Studio test hook: player.SH_OpenWindow:Invoke(name) opens a window like its button does - for the UI sweep)
+if game:GetService("RunService"):IsStudio() then
+	local bf = Instance.new("BindableFunction")
+	bf.Name = "SH_OpenWindow"
+	bf.OnInvoke = function(name)
+		if name == nil then
+			for n, w in pairs(windows) do
+				if w.Frame.Visible then
+					toggleWindow(n)
+				end
+			end
+			return true
+		end
+		if not windows[name] then
+			local list = {}
+			for n in pairs(windows) do
+				table.insert(list, n)
+			end
+			return "no window " .. tostring(name) .. "; have: " .. table.concat(list, ", ")
+		end
+		if not windows[name].Frame.Visible then
+			toggleWindow(name)
+		end
+		return true
+	end
+	bf.Parent = Players.LocalPlayer
+end
 -- CONTROLLER: B closes the open window; the D-pad opens Shop (up), Index (left), Rebirth (right)
 -- (only while nothing in a window is selected: then the D-pad moves the selection instead)
 UserInputService.InputBegan:Connect(function(input)
@@ -1425,181 +1451,7 @@ refreshers["Daily Rewards"] = function()
 	end
 end
 
--- ---------------------------------------------------------------
--- QUESTS window (inside a do-block: Roblox allows max 200 locals per scope)
--- ---------------------------------------------------------------
-local QUEST_COLOR = Color3.fromRGB(60, 190, 180)
-local questResetAt = 0
-local questResetLabel
-local claimableQuests
-do
-	local questsW = makeWindow("Quests", "📜", QUEST_COLOR, UDim2.fromOffset(680, 470))
-	label({
-		Size = UDim2.new(1, 0, 0, 26),
-		Text = "Every quest you claim brings a bigger one! Claim 3 for a bonus.",
-		Font = BODY,
-		Parent = questsW.Body,
-	})
-	questResetLabel = label({
-		Size = UDim2.new(1, 0, 0, 20),
-		Position = UDim2.fromOffset(0, 28),
-		Text = "",
-		Font = BODY,
-		TextColor3 = Color3.fromRGB(180, 190, 220),
-		Parent = questsW.Body,
-	})
-	local questList = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 270),
-		Position = UDim2.fromOffset(0, 54),
-		BackgroundTransparency = 1,
-		Parent = questsW.Body,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	local questBonusRow = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 56),
-		Position = UDim2.new(0, 0, 1, -58),
-		BackgroundColor3 = darken(GOLD, 0.6),
-		Parent = questsW.Body,
-	}, { corner(14), stroke(GOLD, 2.5) })
-	local questBonusText = label({
-		Size = UDim2.new(1, -200, 0, 30),
-		Position = UDim2.fromOffset(16, 13),
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = questBonusRow,
-	})
-	local questBonusBtn
-	questBonusBtn = button3D({
-		Size = UDim2.fromOffset(170, 46),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 2),
-		Color = GREEN,
-		Text = "Claim!",
-		Parent = questBonusRow,
-		OnClick = function()
-			local ok, msg = QuestFn:InvokeServer("Bonus")
-			if msg then
-				toast(msg, ok and "coins" or "warn")
-			end
-		end,
-	})
-	local function rewardText(r)
-		if r.Egg and Config.Eggs[r.Egg] then
-			return "🥚 " .. Config.Eggs[r.Egg].DisplayName .. (r.EggToPen and " - hatch it in your pen!" or "")
-		end
-		if r.Potion and Config.Potions[r.Potion] then -- (potion quests: not "$0")
-			local pt = Config.Potions[r.Potion]
-			return pt.Icon .. " " .. pt.Name
-		end
-		return "💵 $" .. F(r.Coins or 0) -- the server already scaled it (wins + quest tier)
-	end
-
-	function claimableQuests()
-		if not data or not data.Quests then
-			return false
-		end
-		for _, q in ipairs(data.Quests.List) do
-			if not q.Claimed and q.Progress >= q.Target then
-				return true
-			end
-		end
-		return data.Quests.BonusReady == true
-	end
-
-	refreshers.Quests = function()
-		if not data or not data.Quests then
-			return
-		end
-		for _, c in ipairs(questList:GetChildren()) do
-			if c:IsA("Frame") then
-				c:Destroy()
-			end
-		end
-		local allClaimed = #data.Quests.List > 0
-		for i, q in ipairs(data.Quests.List) do
-			local done = q.Progress >= q.Target
-			if not q.Claimed then
-				allClaimed = false
-			end
-			local row = new(
-				"Frame",
-				{ Size = UDim2.new(1, 0, 0, 80), BackgroundColor3 = PANEL2, LayoutOrder = i, Parent = questList },
-				{ corner(14), stroke(q.Claimed and Color3.fromRGB(90, 95, 130) or done and GREEN or QUEST_COLOR, 2.5) }
-			)
-			label({
-				Size = UDim2.new(1, -220, 0, 28),
-				Position = UDim2.fromOffset(16, 8),
-				Text = (q.Claimed and "✅ " or "📜 ") .. q.Text,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = row,
-			})
-			local back = new("Frame", {
-				Size = UDim2.new(1, -220, 0, 22),
-				Position = UDim2.fromOffset(16, 46),
-				BackgroundColor3 = Color3.fromRGB(20, 20, 32),
-				Parent = row,
-			}, { round() })
-			new("Frame", {
-				Size = UDim2.fromScale(math.clamp(q.Progress / q.Target, 0, 1), 1),
-				BackgroundColor3 = done and GREEN or QUEST_COLOR,
-				Parent = back,
-			}, { round() })
-			label({
-				Size = UDim2.new(1, 0, 1, -2),
-				Position = UDim2.fromOffset(0, 1),
-				Text = F(q.Progress) .. " / " .. F(q.Target),
-				Font = BODY,
-				Parent = back,
-				ZIndex = 2,
-			})
-			label({
-				Size = UDim2.fromOffset(190, 24),
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -12, 0, 6),
-				Text = rewardText(q.Reward),
-				Font = BODY,
-				TextColor3 = GOLD,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				Parent = row,
-			})
-			local b = button3D({
-				Size = UDim2.fromOffset(170, 40),
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, -12, 0, 34),
-				Color = GREEN,
-				Text = "Claim!",
-				Parent = row,
-				OnClick = function()
-					local ok, msg = QuestFn:InvokeServer(i)
-					if msg then
-						toast(msg, ok and "coins" or "warn")
-					end
-				end,
-			})
-			if q.Claimed then
-				b.SetColor(Color3.fromRGB(110, 115, 140))
-				b.SetText("✓ Claimed")
-			elseif not done then
-				b.SetColor(Color3.fromRGB(110, 115, 140))
-				b.SetText("In progress")
-			end
-		end
-		local bonus = Config.QuestBonus
-		local claims = math.min(data.Quests.Claims or 0, 3)
-		questBonusText.Text = "🎁 Every 3 quests: +"
-			.. F(data.Quests.BonusCoins or 0)
-			.. " Cash"
-			.. (bonus.Egg and (" + " .. Config.Eggs[bonus.Egg].DisplayName) or "")
-			.. "  •  Tier "
-			.. ((data.Quests.Tier or 0) + 1)
-		if data.Quests.BonusReady then
-			questBonusBtn.SetColor(GREEN)
-			questBonusBtn.SetText("🎁 Claim!")
-		else
-			questBonusBtn.SetColor(Color3.fromRGB(110, 115, 140))
-			questBonusBtn.SetText(claims .. " / 3")
-		end
-	end
-end
+-- (the QUESTS window is gone - owner: "remove quests from the game")
 
 -- ---------------------------------------------------------------
 -- CODES window
@@ -1781,7 +1633,6 @@ local function menuButton(emoji, text, color, window, order)
 end
 local shopMenu = menuButton("🛒", "Shop", Color3.fromRGB(47, 211, 90), "Store", 1)
 menuButton("📖", "Index", Color3.fromRGB(58, 168, 255), "Index", 2)
-local questMenu = menuButton("📜", "Quests", Color3.fromRGB(255, 166, 32), "Quests", 3)
 local dailyMenu = shopMenu -- daily lives in the shop now: its "!" sits on the Shop button
 menuButton("⚙️", "Settings", Color3.fromRGB(140, 150, 175), "Settings", 4)
 local function menuBadge(btn)
@@ -1824,7 +1675,6 @@ local function menuBadge(btn)
 	return dot
 end
 local dailyDot = menuBadge(dailyMenu)
-local questDot = menuBadge(questMenu)
 -- "Low Graphics" checkbox under the menu (like the example's "Slow Mode" toggle)
 do
 	local row = new("TextButton", {
@@ -1880,9 +1730,6 @@ DataEvent.OnClientEvent:Connect(function(d)
 	local old = data
 	data = d
 	timeOffset = d.ServerTime - os.time()
-	if d.Quests then
-		questResetAt = os.clock() + (d.Quests.ResetIn or 0)
-	end
 	setCoins(d.Coins)
 	for _, h in ipairs(syncHooks) do
 		local ok, err = pcall(h, d, old)
@@ -1915,16 +1762,8 @@ task.spawn(function()
 	while true do
 		if data then
 			dailyDot.Visible = false -- (daily rewards are out of the shop)
-			questDot.Visible = claimableQuests()
 			if openWindow == "Daily Rewards" or openWindow == "Store" then
 				refreshers["Daily Rewards"]()
-			end
-			local left = math.max(0, math.floor(questResetAt - os.clock()))
-			questResetLabel.Text =
-				string.format("New quests in %02d:%02d:%02d", left // 3600, (left % 3600) // 60, left % 60)
-			if left <= 0 and data.Quests and openWindow == "Quests" then
-				SyncEvent:FireServer()
-				questResetAt = os.clock() + 30
 			end
 		end
 		task.wait(1)
@@ -2124,7 +1963,7 @@ end)();
 		Text = "Potions go to your hotbar - drink one when you want it!",
 		Font = BODY,
 		TextScaled = false,
-		TextSize = 14,
+		TextSize = 18,
 		TextColor3 = Color3.fromRGB(200, 200, 220),
 		NoStroke = true,
 		Parent = w.Body,
@@ -2216,7 +2055,7 @@ end)();
 			Text = pt.Desc,
 			Font = BODY,
 			TextScaled = false,
-			TextSize = 15,
+			TextSize = 20, -- (was 15: ~10 px on a laptop / phone)
 			TextWrapped = true,
 			Parent = card,
 		}, { new("UIStroke", { Thickness = 1.5 }) })
@@ -5292,12 +5131,14 @@ end)();
 				end
 				-- twinkling sparkles round the mythic
 				for k = 1, 6 do
-					local sp = UIKit.text({
-						Size = UDim2.fromOffset(22, 22),
+					-- (an image, not the "✦" character: the font has no ✦, so it drew as an empty box)
+					local sp = new("ImageLabel", {
+						Size = UDim2.fromOffset(26, 26),
 						AnchorPoint = Vector2.new(0.5, 0.5),
 						Position = UDim2.fromScale(0.15 + ((k * 0.37) % 0.7), 0.2 + ((k * 0.53) % 0.6)),
-						Text = "✦",
-						TextColor3 = Color3.fromRGB(255, 245, 170),
+						BackgroundTransparency = 1,
+						Image = "rbxasset://textures/particles/sparkles_main.dds",
+						ImageColor3 = Color3.fromRGB(255, 245, 170),
 						ZIndex = 5,
 						Parent = c,
 					})
@@ -5456,36 +5297,38 @@ end)();
 			UIKit.breathe(holder, 0.05, 4)
 		end
 		UIKit.text({
-			Size = UDim2.new(1, 0, 0, 20),
+			Size = UDim2.new(b.Was and 0.45 or 1, 0, 0, 20),
 			Position = UDim2.fromOffset(0, 57),
 			Text = b.Eggs .. (b.Eggs == 1 and " Egg" or " Eggs"),
 			FontFace = UIKit.FONT_BOLD,
+			TextXAlignment = b.Was and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center,
 			Parent = holder,
 		})
 		if b.Was then
-			-- struck-out old price above the big button, in red with the Robux glyph
+			-- struck-out old price UNDER the button, beside "50 Eggs" (it sat above the button, on top of the
+			-- pet cards), in red with the Robux glyph
 			local was = new("Frame", {
-				Size = UDim2.fromOffset(110, 22),
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, -10, 0, 2),
+				Size = UDim2.new(0.55, -6, 0, 20),
+				AnchorPoint = Vector2.new(0, 0),
+				Position = UDim2.new(0.45, 6, 0, 57),
 				BackgroundTransparency = 1,
 				ZIndex = 5,
 				Parent = holder,
 			}, {
 				new("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal,
-					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					HorizontalAlignment = Enum.HorizontalAlignment.Left,
 					VerticalAlignment = Enum.VerticalAlignment.Center,
 					Padding = UDim.new(0, 3),
 				}),
 			})
 			local g = ShopArt.new(
 				"robux",
-				{ Size = UDim2.fromOffset(18, 18), ImageColor3 = Color3.fromRGB(255, 70, 70), ZIndex = 5, Parent = was }
+				{ Size = UDim2.fromOffset(16, 16), ImageColor3 = Color3.fromRGB(255, 70, 70), ZIndex = 5, Parent = was }
 			)
 			g.LayoutOrder = 1
 			local t = UIKit.text({
-				Size = UDim2.fromOffset(80, 22),
+				Size = UDim2.fromOffset(62, 20),
 				Text = tostring(b.Was):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""),
 				TextColor3 = Color3.fromRGB(255, 70, 70),
 				LayoutOrder = 2,

@@ -1643,24 +1643,7 @@ Config.DailyRewards = { -- day 1..7, then repeats
 	{ Coins = 2500 },
 	{ Coins = 3000, Egg = "Storm" },
 }
--- Daily quests: 3 random quests every day (resets at midnight UTC).
--- Finish all 3 for the bonus. Coin rewards grow with your wins.
-Config.QuestsPerDay = 3
--- v17 quests (open world): bring eggs home, hatch, earn, train, sell, fuse...
-Config.Quests = {
-	{ Kind = "Steal", Target = 3, Text = "Bring %s eggs back to the SAFE ZONE", Reward = { Coins = 600 } },
-	{ Kind = "Steal", Target = 8, Text = "Bring %s eggs back to the SAFE ZONE", Reward = { Potion = "Speed" } },
-	{ Kind = "Hatch", Target = 5, Text = "Hatch %s eggs", Reward = { Coins = 500 } },
-	{ Kind = "Hatch", Target = 12, Text = "Hatch %s eggs", Reward = { Potion = "Luck" } },
-	{ Kind = "EarnCoins", Target = 2500, Text = "Earn $%s cash", Reward = { Coins = 600 } },
-	{ Kind = "Collect", Target = 5000, Text = "Collect $%s from your pen", Reward = { Coins = 900 } },
-	{ Kind = "Speed", Target = 100, Text = "Gain %s speed on your treadmill", Reward = { Coins = 800 } },
-	{ Kind = "Speed", Target = 500, Text = "Gain %s speed on your treadmill", Reward = { Potion = "Cash" } },
-	{ Kind = "Sell", Target = 3, Text = "Sell %s pets or eggs", Reward = { Coins = 700 } },
-	{ Kind = "Fuse", Target = 1, Text = "Fuse pets in the Fuse Machine", Reward = { Potion = "Luck" } },
-	{ Kind = "UpgradePen", Target = 1, Text = "Upgrade your pen", Reward = { Coins = 1500 } },
-}
-Config.QuestBonus = { Coins = 1500, Egg = "Storm" }
+-- (daily quests were removed - owner: "remove quests from the game")
 
 Config.Codes = { -- code = reward (case-insensitive)
 	SURVIVE = { Coins = 500 },

@@ -111,7 +111,6 @@ local SyncEvent = remote("RemoteEvent", "RequestSync")
 local EquipFn = remote("RemoteFunction", "EquipPet")
 local EquipBestFn = remote("RemoteFunction", "EquipBest")
 local DeletePetFn = remote("RemoteFunction", "DeletePet")
-local DailyFn = remote("RemoteFunction", "ClaimDaily")
 local CodeFn = remote("RemoteFunction", "RedeemCode")
 local ReviveFn = remote("RemoteFunction", "UseRevive")
 ReviveFn.OnServerInvoke = function() -- (old round-mode feature: nothing uses it now; answer instead of hanging)
@@ -1146,31 +1145,7 @@ end
 -- =====================================================================
 -- Daily reward & codes
 -- =====================================================================
-DailyFn.OnServerInvoke = function(plr)
-	local d = Data[plr]
-	if not d then
-		return false
-	end
-	local now = os.time()
-	if now - d.LastDaily < Config.DailyCooldown then
-		return false, "Come back later for your next reward!"
-	end
-	if now - d.LastDaily > Config.DailyCooldown * 2.4 then
-		d.DailyDay = 0
-	end
-	d.DailyDay += 1
-	d.LastDaily = now
-	local reward = Config.DailyRewards[((d.DailyDay - 1) % #Config.DailyRewards) + 1]
-	local coins = math.floor(reward.Coins * (1 + d.Wins / 50))
-	d.Coins += coins
-	sync(plr)
-	if reward.Egg then
-		task.delay(0.6, function()
-			giveEgg(plr, reward.Egg) -- (a real egg for your hotbar, like the reward says)
-		end)
-	end
-	return true, "Day " .. d.DailyDay .. " reward: +$" .. Format(coins) .. (reward.Egg and " and a free egg!" or "!")
-end
+-- (daily rewards are removed - nothing opened them any more. DailyDay / LastDaily stay in saved data.)
 
 CodeFn.OnServerInvoke = function(plr, code)
 	local d = Data[plr]
@@ -1465,27 +1440,14 @@ do
 	Ctx.refreshPen = refreshPen
 end
 
--- ---------------- RANKS (XP over your name) ----------------
+-- ---------------- XP ----------------
+-- (ranks are removed - owner: "remove anything that's not there". XP is still counted for later; no payouts.)
 addXP = function(plr, amount)
 	local d = Data[plr]
 	if not d or amount <= 0 then
 		return
 	end
-	local before = Config.RankFor(d.XP)
 	d.XP = (d.XP or 0) + math.floor(amount)
-	local after, rank = Config.RankFor(d.XP)
-	if after > before then
-		-- every rank passed pays out (a big XP grant can jump more than one)
-		local reward, gems = 0, 0
-		for r = before + 1, after do
-			reward += Config.RankReward(r)
-			gems += Config.RankDiamonds(r)
-		end
-		d.Coins += reward
-		d.Diamonds = (d.Diamonds or 0) + gems
-		plr:SetAttribute("Diamonds", d.Diamonds)
-		-- (owner: no RANK UP pop-ups or sound - the rank reward is just added quietly)
-	end
 	updateTag(plr)
 end
 

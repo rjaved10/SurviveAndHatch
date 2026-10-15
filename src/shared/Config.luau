@@ -1631,18 +1631,8 @@ Config.RarityColors = {
 }
 
 -- ---------------------------------------------------------------
--- Daily reward & codes
+-- Codes   (daily rewards were removed: nothing opened them any more)
 -- ---------------------------------------------------------------
-Config.DailyCooldown = 20 * 3600
-Config.DailyRewards = { -- day 1..7, then repeats
-	{ Coins = 250 },
-	{ Coins = 500 },
-	{ Coins = 800 },
-	{ Coins = 1200 },
-	{ Coins = 1800 },
-	{ Coins = 2500 },
-	{ Coins = 3000, Egg = "Storm" },
-}
 -- (daily quests were removed - owner: "remove quests from the game")
 
 Config.Codes = { -- code = reward (case-insensitive)
@@ -2342,12 +2332,7 @@ function Config.RankFor(xp)
 	end
 	return idx, Config.Ranks[idx]
 end
-function Config.RankDiamonds(idx) -- diamonds for reaching rank idx
-	return 10 * idx
-end
-function Config.RankReward(idx) -- cash for reaching rank idx
-	return math.floor(250 * idx ^ 2.6)
-end
+-- (rank rewards were removed with the ranks)
 
 -- =====================================================================
 -- v17: OPEN WORLD - stages, speed, egg sizes, day/night

@@ -183,6 +183,7 @@ return function(Ctx)
 				r
 				and inRaidStage(r, stage) -- (the safe zone / other stages are safe from the raid)
 				and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < radius
+				and not (raid and raid.Safe and raid.Safe[plr] and os.clock() < raid.Safe[plr]) -- (just arrived)
 			then
 				Ctx.Hazards.knock(plr, pos, 75, 45)
 				if hurtRaider then
@@ -456,6 +457,9 @@ return function(Ctx)
 		if not r or not r.Reg[plr] or r.Dead[plr] or plr:GetAttribute("God") then
 			return -- (admin God Mode: raids can't hurt you either)
 		end
+		if r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr] then
+			return -- (just arrived with GO!)
+		end
 		-- your weapon's SHIELD takes part of the hit (Item Shop: Config.Weapons)
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
 		amount = math.max(1, math.floor(amount * (1 - (w and w.Shield or 0)) + 0.5))
@@ -561,7 +565,7 @@ return function(Ctx)
 				.. (Config.RaidNames[key] or "A guardian")
 				.. " is rampaging in "
 				.. stage.Name
-				.. "! Tap GO!"
+				.. "! Hit GO!"
 				.. (
 					wounded and ("  It's still wounded: " .. Ctx.Format(hp) .. " / " .. Ctx.Format(full) .. " HP!")
 					or ""
@@ -1013,7 +1017,7 @@ return function(Ctx)
 						end
 					end,
 					knock = function(plr, from, power, up)
-						if raid == r then
+						if raid == r and not (r.Safe and r.Safe[plr] and os.clock() < r.Safe[plr]) then
 							Ctx.Hazards.knock(plr, from, power, up)
 						end
 					end,
@@ -1121,11 +1125,16 @@ return function(Ctx)
 		end
 		register(plr)
 		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
+		-- a moment to land: nothing in the raid hurts or flings you for 2.5 s after GO! (you used to land in the
+		-- boss's red circles and get thrown back to the hub before you could move)
+		r.Safe = r.Safe or {}
+		r.Safe[plr] = os.clock() + 2.5
+		plr:SetAttribute("FreedAt", os.clock() + 1.3) -- (Hazards.hitPlayer: no strike hits for 2.5 s)
 		-- (in front of the boss's EDGE: a fixed 40 from its middle put you inside the 87-stud-deep Shadow King)
+		-- and FACING it (you used to arrive looking back at the hub)
 		local front = math.max(40, (r.Radius or 0) + 25)
-		plr.Character:PivotTo(
-			CFrame.new(r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, front)) * CFrame.Angles(0, 0, 0)
-		)
+		local at = r.Pos + Vector3.new(rng:NextNumber(-12, 12), 4, front)
+		plr.Character:PivotTo(CFrame.lookAt(at, Vector3.new(r.Pos.X, at.Y, r.Pos.Z)))
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
 		if raid then

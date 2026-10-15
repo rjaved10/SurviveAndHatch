@@ -523,6 +523,8 @@ local function updateTag(plr)
 		tag.MaxDistance = 90
 		tag.LightInfluence = 0
 		tag.AlwaysOnTop = false
+		-- (everyone ELSE sees it: your own tag sat in the middle of your screen, over whatever you looked at)
+		tag.PlayerToHideFrom = plr
 		local list = Instance.new("UIListLayout")
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.VerticalAlignment = Enum.VerticalAlignment.Bottom

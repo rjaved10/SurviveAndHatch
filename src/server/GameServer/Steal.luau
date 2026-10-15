@@ -91,7 +91,7 @@ return function(Ctx)
 		l.BackgroundTransparency = 1
 		l.Font = Enum.Font.FredokaOne
 		l.TextScaled = true
-		l.Text = "🥷 THIEF!"
+		l.Text = "😈 THIEF!"
 		l.TextColor3 = Color3.fromRGB(255, 80, 80)
 		local st = Instance.new("UIStroke")
 		st.Thickness = 3
@@ -172,7 +172,7 @@ return function(Ctx)
 		thief:SetAttribute("CarryCount", 1)
 		Ctx.carrySlow[thief] = (Config.EggSizes[entry.Size] or Config.EggSizes.Small).Carry * 0.9
 		Ctx.applyStats(thief)
-		notify(thief, "🥷 Got it! Run to YOUR pen before " .. owner.DisplayName .. " tags you!", "legendary")
+		notify(thief, "😈 Got it! Run to YOUR pen before " .. owner.DisplayName .. " tags you!", "legendary")
 		notify(owner, "⚠️ " .. thief.DisplayName .. " is stealing your egg! Run into them to get it back!", "warn")
 		Ctx.FxEvent:FireClient(owner, "Sound", "Error")
 	end
@@ -361,7 +361,7 @@ return function(Ctx)
 						d.EggInv[key] = (d.EggInv[key] or 0) + 1
 						Ctx.sync(thief)
 					end
-					notify(thief, "🥷 You stole an egg! It's in your hotbar.", "legendary")
+					notify(thief, "😈 You stole an egg! It's in your hotbar.", "legendary")
 					notify(s.Owner, "😢 " .. thief.DisplayName .. " got away with your egg!", "warn")
 				end
 			end

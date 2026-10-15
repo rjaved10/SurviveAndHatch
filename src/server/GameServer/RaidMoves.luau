@@ -179,7 +179,7 @@ return function(Ctx)
 	-- ---------------------------------------------------------------- the moves
 	local MOVES = {}
 	local NAMES = {
-		Meadow = "🪨 ROCK RAIN! Get out of the red circles!",
+		Meadow = "💥 ROCK RAIN! Get out of the red circles!",
 		Desert = "🦂 TAIL STABS! Sidestep the lines!",
 		Frozen = "🧊 FROST WAVE! JUMP over the ring!",
 		Volcano = "🔥 FIRE BREATH! Get out of the cone!",

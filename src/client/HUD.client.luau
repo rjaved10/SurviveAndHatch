@@ -965,6 +965,19 @@ do
 	UIKit.press(goFace, goHolder, function()
 		if JoinEvent then
 			JoinEvent:FireServer()
+			-- once you land, the camera looks at the boss (it used to keep facing the hub, behind you)
+			task.delay(0.35, function()
+				local bossAt = GameState:GetAttribute("RaidPos")
+				local char = player.Character
+				local root = char and char:FindFirstChild("HumanoidRootPart")
+				local cam = workspace.CurrentCamera
+				if typeof(bossAt) == "Vector3" and root and cam then
+					local dir = (bossAt - root.Position) * Vector3.new(1, 0, 1)
+					dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, -1)
+					cam.CFrame =
+						CFrame.lookAt(root.Position - dir * 16 + Vector3.new(0, 7, 0), root.Position + dir * 20)
+				end
+			end)
 		end
 	end)
 	-- the ATTACK button

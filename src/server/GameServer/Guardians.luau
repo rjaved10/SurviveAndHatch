@@ -24,7 +24,8 @@ local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, ic
 local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 local SUMMON_TIME = 2.6 -- seconds from "!" to the disaster bursting out (the thief's camera watches)
 local RELEASE_AT = 2.2
-local WAKE_TIME = 2.0 -- before the dance: stirs (0.5) -> notices you, low, "!" (0.9) -> gets up (0.6)
+local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)
+-- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7
 local HOLD_TIME = 0.6 -- after bursting out, the disaster glares at you this long before it moves
@@ -188,6 +189,160 @@ local DANCE = {
 local function ease(k)
 	return 1 - (1 - math.clamp(k, 0, 1)) ^ 3
 end
+-- each guardian's OWN summon dance for its limbs (owner: "different summon animations, why are they all the
+-- same" - every guardian used to pump its fists in the same stomp). f(t) for the dance time t (0 .. SUMMON_TIME,
+-- the disaster bursts out at RELEASE_AT) -> { limb = CFrame }. Limbs: ArmN/ArmP (-X = raise forward/up,
+-- Z = out to the side: ArmN -Z, ArmP +Z), LegN/LegP (-X = lift), Head (-X = look up, Y = turn), Tail (Y = swing),
+-- TentN/TentP (Z = curl out).
+local SR = math.rad
+local function slam(t) -- 0 before the release, 1 on the slam, easing back after
+	if t < RELEASE_AT then
+		return 0
+	end
+	return math.max(0, 1 - (t - RELEASE_AT) / 0.4)
+end
+local function windup(t, from) -- 0 .. 1 from `from` up to the release
+	return math.clamp((t - from) / (RELEASE_AT - from), 0, 1)
+end
+local SUMMON_POSE = {
+	-- golem: alternating ground-pounds, then both fists high overhead... SLAM
+	Meadow = function(t)
+		local w, s = windup(t, 1.5), slam(t)
+		local a = t < 1.5 and math.max(0, math.sin(t * 7)) or 0
+		local b = t < 1.5 and math.max(0, -math.sin(t * 7)) or 0
+		return {
+			ArmN = CFrame.Angles(SR(-140) * a - SR(165) * w + SR(60) * s, 0, SR(-10)),
+			ArmP = CFrame.Angles(SR(-140) * b - SR(165) * w + SR(60) * s, 0, SR(10)),
+			LegN = CFrame.Angles(SR(-25) * b, 0, 0),
+			LegP = CFrame.Angles(SR(-25) * a, 0, 0),
+			Head = CFrame.Angles(SR(-15) * w + SR(20) * s, 0, 0),
+		}
+	end,
+	-- scorpion: claws snap open and shut, tail curls up over its head, legs skitter... STAB
+	Desert = function(t)
+		local snap = math.sin(t * 16)
+		local w, s = windup(t, 1.4), slam(t)
+		return {
+			ArmN = CFrame.Angles(SR(-30) - SR(30) * w, SR(25) * snap, SR(-20)),
+			ArmP = CFrame.Angles(SR(-30) - SR(30) * w, -SR(25) * snap, SR(20)),
+			LegN = CFrame.Angles(SR(14) * math.sin(t * 22), 0, 0),
+			LegP = CFrame.Angles(SR(14) * math.sin(t * 22 + 2), 0, 0),
+			Tail = CFrame.Angles(SR(-50) * math.min(1, t / 0.8) - SR(25) * w + SR(70) * s, SR(10) * math.sin(t * 9), 0),
+		}
+	end,
+	-- yeti: drums its chest left-right, throws its head back to roar, arms high... double-fist SLAM
+	Frozen = function(t)
+		local drum = t < 1.5 and math.sin(t * 14) or 0
+		local w, s = windup(t, 1.5), slam(t)
+		return {
+			ArmN = CFrame.Angles(SR(-70) - SR(100) * w + SR(80) * s, 0, SR(35) * math.max(0, drum) + SR(-15) * w),
+			ArmP = CFrame.Angles(SR(-70) - SR(100) * w + SR(80) * s, 0, SR(-35) * math.max(0, -drum) + SR(15) * w),
+			Head = CFrame.Angles(SR(-35) * w + SR(20) * s, 0, SR(6) * drum),
+			LegN = CFrame.Angles(SR(-10) * w, 0, 0),
+			LegP = CFrame.Angles(SR(-10) * w, 0, 0),
+		}
+	end,
+	-- fire komodo: crouches low, tail thrashing, then rears its head up SHAKING like an eruption
+	Volcano = function(t)
+		local w, s = windup(t, 1.0), slam(t)
+		local quake = math.sin(t * 50) * SR(4) * w
+		return {
+			LegN = CFrame.Angles(SR(25) * (1 - w) + SR(-20) * w, 0, 0),
+			LegP = CFrame.Angles(SR(25) * (1 - w) + SR(-20) * w, 0, 0),
+			ArmN = CFrame.Angles(SR(20) * math.sin(t * 9), 0, SR(-15)),
+			ArmP = CFrame.Angles(SR(-20) * math.sin(t * 9), 0, SR(15)),
+			Tail = CFrame.Angles(0, SR(45) * math.sin(t * 8), 0),
+			Head = CFrame.Angles(SR(-40) * w + quake + SR(30) * s, quake, 0),
+		}
+	end,
+	-- thundercloud: arms flung WIDE, crackling, head thrown back to the sky
+	Storm = function(t)
+		local w, s = windup(t, 0.3), slam(t)
+		local crack = (math.sin(t * 37) * math.sin(t * 23)) * SR(10)
+		return {
+			ArmN = CFrame.Angles(SR(-40) * w + crack, 0, SR(-85) * w + SR(60) * s),
+			ArmP = CFrame.Angles(SR(-40) * w - crack, 0, SR(85) * w - SR(60) * s),
+			Head = CFrame.Angles(SR(-30) * w + SR(25) * s, SR(8) * math.sin(t * 5), 0),
+		}
+	end,
+	-- void horror: tentacles unfurl wide and writhe faster and faster... then SNAP in
+	Cosmic = function(t)
+		local w, s = windup(t, 0), slam(t)
+		local wr = math.sin(t * (4 + t * 5))
+		return {
+			TentN = CFrame.Angles(SR(15) * wr, 0, SR(-60) * w + SR(20) * wr + SR(75) * s),
+			TentP = CFrame.Angles(-SR(15) * wr, 0, SR(60) * w - SR(20) * wr - SR(75) * s),
+		}
+	end,
+	-- venom serpent: hypnotic sway, tail rattling... then the head STRIKES forward
+	Jungle = function(t)
+		local w, s = windup(t, 1.6), slam(t)
+		local sway = t < 1.6 and math.sin(t * 4) or 0
+		return {
+			Head = CFrame.Angles(SR(-25) * w + SR(55) * s, SR(35) * sway, SR(10) * sway),
+			Tail = CFrame.Angles(SR(-25), SR(12) * math.sin(t * 40), 0),
+		}
+	end,
+	-- kraken: tentacles rise up high like a wave, arms beckoning you in
+	Abyss = function(t)
+		local w, s = windup(t, 0.4), slam(t)
+		local wave = math.sin(t * 3)
+		return {
+			TentN = CFrame.Angles(SR(-45) * w + SR(10) * wave + SR(55) * s, 0, SR(-25) * w),
+			TentP = CFrame.Angles(SR(-45) * w - SR(10) * wave + SR(55) * s, 0, SR(25) * w),
+			ArmN = CFrame.Angles(SR(-60) + SR(40) * math.sin(t * 6), 0, SR(-20)),
+			ArmP = CFrame.Angles(SR(-60) + SR(40) * math.sin(t * 6 + 1.5), 0, SR(20)),
+		}
+	end,
+	-- gingerbread: a silly kick-dance, arms flailing up and down
+	Candy = function(t)
+		local k = math.sin(t * 10)
+		local s = slam(t)
+		return {
+			LegN = CFrame.Angles(SR(-45) * math.max(0, k), 0, 0),
+			LegP = CFrame.Angles(SR(-45) * math.max(0, -k), 0, 0),
+			ArmN = CFrame.Angles(SR(-120) * (0.5 + 0.5 * math.sin(t * 12)), 0, SR(-30)),
+			ArmP = CFrame.Angles(SR(-120) * (0.5 - 0.5 * math.sin(t * 12)), 0, SR(30)),
+			Head = CFrame.Angles(SR(10) * s, 0, SR(15) * math.sin(t * 10)),
+		}
+	end,
+	-- crystal golem: arms rise SLOWLY overhead while it hums, head tilted up... SMASH
+	Crystal = function(t)
+		local w, s = windup(t, 0), slam(t)
+		local buzz = math.sin(t * 70) * SR(2)
+		return {
+			ArmN = CFrame.Angles(SR(-175) * w + SR(110) * s + buzz, 0, SR(-10)),
+			ArmP = CFrame.Angles(SR(-175) * w + SR(110) * s - buzz, 0, SR(10)),
+			Head = CFrame.Angles(SR(-25) * w + SR(30) * s + buzz, 0, 0),
+			LegN = CFrame.Angles(buzz, 0, 0),
+			LegP = CFrame.Angles(-buzz, 0, 0),
+		}
+	end,
+	-- mutant: twitchy, jerky spasms - every limb on its own broken beat
+	Wasteland = function(t)
+		local function jerk(seed)
+			return math.sin(math.floor(t * 9 + seed) * 12.9898) -- (steps, not smooth: a twitch)
+		end
+		local s = slam(t)
+		return {
+			ArmN = CFrame.Angles(SR(-60) + SR(50) * jerk(1), SR(20) * jerk(2), SR(-20)),
+			ArmP = CFrame.Angles(SR(-30) + SR(60) * jerk(3), SR(20) * jerk(4), SR(20)),
+			Head = CFrame.Angles(SR(20) * jerk(5) + SR(20) * s, SR(35) * jerk(6), SR(20) * jerk(7)),
+			LegN = CFrame.Angles(SR(-15) * math.max(0, jerk(8)), 0, 0),
+			LegP = CFrame.Angles(SR(-15) * math.max(0, jerk(9)), 0, 0),
+		}
+	end,
+	-- reaper: arms spread like casting a spell, the scythe arm raised high overhead... SWING
+	Shadow = function(t)
+		local w, s = windup(t, 0.2), slam(t)
+		return {
+			ArmN = CFrame.Angles(SR(-160) * w + SR(150) * s, 0, SR(-20) * w),
+			ArmP = CFrame.Angles(SR(-70) * w, 0, SR(70) * w + SR(5) * math.sin(t * 6)),
+			Head = CFrame.Angles(SR(25) * (1 - w) - SR(20) * w + SR(15) * s, 0, 0),
+		}
+	end,
+}
+
 local MOTION = {
 	-- scorpion: rears up, tail whipping faster and faster, then STABS forward as the sand bursts out
 	Desert = function(t)
@@ -622,7 +777,15 @@ return function(Ctx)
 		local sw = math.sin(e.Step)
 		local P = {}
 		local R = math.rad
-		if e.Notice then
+		if e.Notice and SUMMON_POSE[e.Key] then
+			-- NOTICED YOU: it snaps into the first pose of its OWN dance (no shared arms-up shock)
+			local k = math.clamp((now - (e.NoticeAt or now)) / 0.2, 0, 1)
+			local first = SUMMON_POSE[e.Key](0.15)
+			for limb, cf in pairs(first) do
+				local id = CFrame.new()
+				P[limb] = id:Lerp(cf, k)
+			end
+		elseif e.Notice then
 			-- NOTICED YOU: arms fly up in shock, head jerks back
 			local k = math.clamp((now - (e.NoticeAt or now)) / 0.25, 0, 1)
 			local shake = math.sin(now * 30) * R(3)
@@ -630,6 +793,9 @@ return function(Ctx)
 			P.ArmP = CFrame.Angles(R(-150) * k - shake, 0, R(25) * k)
 			P.Head = CFrame.Angles(R(-18) * k, 0, 0)
 			P.LegN, P.LegP = CFrame.identity, CFrame.identity
+		elseif e.SummonAt and SUMMON_POSE[e.Key] and (now - e.SummonAt) * SPEED < SUMMON_TIME then
+			-- SUMMONING: this guardian's own dance (SUMMON_POSE)
+			P = SUMMON_POSE[e.Key]((now - e.SummonAt) * SPEED)
 		elseif e.Awake and walk < 0.3 then
 			-- AWAKE + standing (summoning / guarding): an angry stomp, fists pumping, head bobbing
 			local st = now * 4.2
@@ -658,11 +824,12 @@ return function(Ctx)
 				P.Head = CFrame.Angles(R(10) + R(3) * math.sin(now * 1.6), 0, 0) -- (dozing: chin down)
 			end
 		end
-		P.Tail = CFrame.Angles(0, R(18) * math.sin(now * (e.Awake and 5 or 2.4)), 0)
+		P.Tail = P.Tail or CFrame.Angles(0, R(18) * math.sin(now * (e.Awake and 5 or 2.4)), 0)
 		-- tentacles (Void Horror, Kraken): each side writhes on its own beat, wilder when it's awake
 		local tw = e.Awake and 1.8 or 1
-		P.TentN = CFrame.Angles(R(6) * tw * math.sin(now * 2.2), 0, R(9) * tw * math.sin(now * 1.7))
-		P.TentP = CFrame.Angles(R(6) * tw * math.sin(now * 2.2 + 1.6), 0, -R(9) * tw * math.sin(now * 1.7 + 1.1))
+		P.TentN = P.TentN or CFrame.Angles(R(6) * tw * math.sin(now * 2.2), 0, R(9) * tw * math.sin(now * 1.7))
+		P.TentP = P.TentP
+			or CFrame.Angles(R(6) * tw * math.sin(now * 2.2 + 1.6), 0, -R(9) * tw * math.sin(now * 1.7 + 1.1))
 		for k, cf in pairs(e.PoseExtra or {}) do
 			P[k] = (P[k] or CFrame.identity) * cf
 		end
@@ -1104,7 +1271,7 @@ return function(Ctx)
 				--     up over its face (everyone sees it) and it glares for a moment
 				--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
 				local fromFace = g.Face or face
-				local STIR, NOTICE = 0.5, 0.9
+				local STIR, NOTICE = 0.25, 0.5
 				local lowSy, lowSxz = 1, 1 -- (it stays standing: just the eyes pop + the alert)
 				local noticed = false
 				while (os.clock() - t0) * SPEED < wake and g.Token == my do
@@ -1157,6 +1324,7 @@ return function(Ctx)
 				end
 				fromFace = face
 				g.Fx.Magic.Enabled = true
+				g.SummonAt = os.clock() -- (limbPose: its own SUMMON_POSE dance starts now)
 				while (os.clock() - t0) * SPEED < wake + SUMMON_TIME and g.Token == my do
 					local t = (os.clock() - t0) * SPEED - wake
 					-- it turns to look right at you in the first moments after waking
@@ -1489,6 +1657,13 @@ return function(Ctx)
 											0,
 											math.min(d.Pos.Z, Config.SafeZoneZ - 3)
 										)
+									end
+									-- it is never BEHIND the (invisible) wave front: the wave decides the catch, so the
+									-- disaster you see has to be the thing that gets you (owner: "im not even getting caught
+									-- by anything, its just booting me" - it lagged behind its speed cap while the wave hit)
+									if fz and d.Pos.Z < fz - d.Radius * 0.8 then
+										d.Pos =
+											Vector3.new(d.Pos.X, 0, math.min(fz - d.Radius * 0.8, Config.SafeZoneZ - 3))
 									end
 									place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
 									if landed then

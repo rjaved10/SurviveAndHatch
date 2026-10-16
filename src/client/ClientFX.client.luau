@@ -1786,6 +1786,15 @@ RunService.RenderStepped:Connect(function()
 	for _, g in ipairs(CollectionService:GetTagged("RarityShimmer")) do
 		g.Offset = Vector2.new(math.sin(t * 1.6) * 0.45, 0)
 	end
+	-- OMEGA: a glitch burst every so often - the word jumps sideways and flickers for a few frames
+	local burst = (t % 1.7) < 0.12
+	for _, l in ipairs(CollectionService:GetTagged("RarityGlitch")) do
+		local home = l:GetAttribute("Home")
+		if typeof(home) == "UDim2" then
+			l.Position = burst and (home + UDim2.fromOffset(math.random(-6, 6), math.random(-2, 2))) or home
+			l.TextTransparency = (burst and math.random() < 0.35) and 0.6 or 0
+		end
+	end
 end)
 
 local wasInStage = false
@@ -2452,9 +2461,13 @@ task.spawn(function()
 				g.Color = ColorSequence.new(kps)
 				g.Rotation = #grad > 2 and 0 or 90
 			end
-			if def.Rarity == "Eternal" or def.Rarity == "Cosmic" then
+			if def.Rarity == "Eternal" or def.Rarity == "Cosmic" or def.Rarity == "Omega" then
 				g:SetAttribute("Shimmer", true)
 				CollectionService:AddTag(g, "RarityShimmer")
+			end
+			if def.Rarity == "Omega" then -- OMEGA: the word glitches (jumps and flickers now and then)
+				first:SetAttribute("Home", first.Position)
+				CollectionService:AddTag(first, "RarityGlitch")
 			end
 			g.Parent = first
 		end

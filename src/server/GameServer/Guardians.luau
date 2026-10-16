@@ -26,8 +26,14 @@ local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 -- (owner: "wakes up, notices u, zoom in, it points to the middle of the stage and in 0.2 seconds a disaster comes
 -- out of the ground and chases u") - no long dance any more: it raises its arms to point (0.25 s), 0.2 s later
 -- the disaster bursts out of the ground
+-- (then: "it notices u, then wait a little, then point, switch camera - nothing there - then it comes out of the
+-- ground") after it notices you it glares POINT_DELAY, raises its arms to point (POINT_RAISE); the camera cuts to the
+-- empty middle of the stage, and EMPTY_BEAT later the disaster bursts out of the ground there
+local POINT_DELAY = 1.0 -- (all summon times run at SPEED: 1.0 = ~0.6 s real)
 local POINT_RAISE = 0.25
-local RELEASE_AT = POINT_RAISE + 0.2
+local CUT_AT = POINT_DELAY + POINT_RAISE -- the camera cuts to the spot when the point lands
+local EMPTY_BEAT = 0.7
+local RELEASE_AT = CUT_AT + EMPTY_BEAT
 local SUMMON_TIME = RELEASE_AT + 0.45 -- (holds the point a moment while it climbs out)
 local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
@@ -805,7 +811,7 @@ return function(Ctx)
 			-- spot in front of it where the disaster bursts out, with a jab on the release
 			local t = (now - e.SummonAt) * SPEED
 			P = {}
-			local pk = math.clamp(t / POINT_RAISE, 0, 1)
+			local pk = math.clamp((t - POINT_DELAY) / POINT_RAISE, 0, 1)
 			pk = pk * pk * (3 - 2 * pk)
 			local jab = (t >= RELEASE_AT and t < RELEASE_AT + 0.3) and math.sin((t - RELEASE_AT) / 0.3 * math.pi) or 0
 			local point = R(-78) - R(12) * jab -- forward, a little down toward the ground in front
@@ -820,15 +826,10 @@ return function(Ctx)
 				P[limb] = (P[limb] or CFrame.identity):Lerp(cf, pk)
 			end
 		elseif e.Awake and walk < 0.3 then
-			-- AWAKE + standing (summoning / guarding): an angry stomp, fists pumping, head bobbing
-			local st = now * 4.2
-			local up = math.max(0, math.sin(st))
-			local up2 = math.max(0, -math.sin(st))
-			P.LegN = CFrame.Angles(R(-22) * up, 0, 0)
-			P.LegP = CFrame.Angles(R(-22) * up2, 0, 0)
-			P.ArmN = CFrame.Angles(R(-55) - R(35) * math.sin(st * 2), 0, R(-12))
-			P.ArmP = CFrame.Angles(R(-55) + R(35) * math.sin(st * 2), 0, R(12))
-			P.Head = CFrame.Angles(R(8) * math.sin(st * 2), R(10) * math.sin(now * 1.3), 0)
+			-- AWAKE + standing (owner: "the little dance should be removed"): no stomp-dance, it stands and glares
+			P.ArmN = CFrame.Angles(R(-6) - R(3) * math.sin(now * 1.7), 0, R(-6))
+			P.ArmP = CFrame.Angles(R(-6) - R(3) * math.sin(now * 1.7), 0, R(6))
+			P.Head = CFrame.Angles(R(3) * math.sin(now * 1.7), 0, 0)
 		else
 			-- walking (legs stride, arms swing the other way) or breathing at rest
 			local legA = R(28) * walk * sw
@@ -1204,10 +1205,12 @@ return function(Ctx)
 	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
 	-- where its disaster climbs out (owner: "it should spawn in the middle of the stage"): the stage's centre
 	-- lane, just past the guardian's front edge - or further down the lane if the thief is standing right there
+	-- (owner: "it should be like in the middle middle" - the centre of the stage, not up near its front)
 	local function spawnSpot(g, plr, dRadius)
 		local r = plr and rootOf(plr)
 		local from = r and r.Position or g.Home
-		local z = g.Home.Z + (g.Radius or 10) * 0.8 + dRadius + 4
+		local st = g.Stage
+		local z = (st.Z0 + st.Z1) / 2
 		if math.abs(from.X) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
 			z = from.Z - dRadius - 12 -- (never on top of you: just behind you in the lane)
 		end
@@ -1298,7 +1301,15 @@ return function(Ctx)
 			-- it faces the spot in the middle of the stage where its disaster will climb out (it points at it);
 			-- the thief's camera zooms in on the guardian + that spot until the disaster is out of the ground
 			local spot = spawnSpot(g, plr, 8)
-			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, (wake + RELEASE_AT) / SPEED + EMERGE_TIME, spot)
+			-- (two shots: the guardian until its disaster comes out, then the disaster climbing out of the ground)
+			FxEvent:FireClient(
+				plr,
+				"Spotted",
+				g.Root,
+				g.Height + 3,
+				{ Cut = (wake + CUT_AT) / SPEED, Release = (wake + RELEASE_AT) / SPEED, Emerge = EMERGE_TIME },
+				spot
+			)
 			local f = (spot - g.Home) * Vector3.new(1, 0, 1)
 			if f.Magnitude > 0.1 then
 				face = f.Unit
@@ -1354,18 +1365,7 @@ return function(Ctx)
 						if g.Notice then
 							showFace(g, true) -- getting up: the shock turns to anger
 						end
-						local k = (t - STIR - NOTICE) / (wake - STIR - NOTICE)
-						local e = 1 - (1 - k) ^ 3
-						local over = math.sin(k * math.pi) * 0.08
-						place(
-							g,
-							g.Home,
-							face,
-							(G_FLOAT[g.Key] or 0) + math.sin(k * math.pi) * 1.2,
-							lowSy + (1 - lowSy) * e + over,
-							lowSxz + (1 - lowSxz) * e,
-							CFrame.identity
-						)
+						place(g, g.Home, face, G_FLOAT[g.Key] or 0, 1, 1, CFrame.identity) -- (no hop any more: it just stands)
 					end
 					task.wait()
 				end
@@ -1383,7 +1383,7 @@ return function(Ctx)
 					local lookF = fromFace:Lerp(face, turnK)
 					lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
 					-- (no dance any more) it stands tall and leans into the point, a jolt on the release
-					local lean = math.clamp(t / POINT_RAISE, 0, 1)
+					local lean = math.clamp((t - POINT_DELAY) / POINT_RAISE, 0, 1)
 					local jolt = (t >= RELEASE_AT and t < RELEASE_AT + 0.25)
 							and math.sin((t - RELEASE_AT) / 0.25 * math.pi)
 						or 0
@@ -1539,7 +1539,11 @@ return function(Ctx)
 			if (g.ReleaseTime or 0) - now > JOIN_WINDOW then
 				-- still early in the dance: this summon brings your disaster too
 				g.Pending[plr] = true
-				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, g.ReleaseTime - now + 0.35)
+				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, {
+					Cut = g.ReleaseTime - now - EMPTY_BEAT / SPEED,
+					Release = g.ReleaseTime - now,
+					Emerge = EMERGE_TIME,
+				}, spawnSpot(g, plr, 8))
 			else
 				-- too late for this one: you're next in line
 				table.insert(g.Queue, plr)

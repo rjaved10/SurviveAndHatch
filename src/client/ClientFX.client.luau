@@ -1412,57 +1412,71 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			end)
 		end
 	elseif kind == "Spotted" then
-		-- SPOTTED! (owner: "wakes up, notices u, then zoom in, it points to the middle of the stage...") the camera
-		-- zooms in on the guardian AND the spot in the middle of the stage it points at (d, sent by the server), and
-		-- holds while the disaster climbs out of the ground there (c = how long), then back to you
+		-- SPOTTED! (owner: "zoom in on the guardian, then when he points switch to the disaster going up off the
+		-- ground, and the chase starts") two shots: 1) close on the guardian while it wakes, notices you and points
+		-- (until c.Release), 2) cut to the spot in the middle of the stage (d) while the disaster climbs out of the
+		-- ground (c.Emerge), 3) back to you as the chase starts. (c may be a plain number: one shot on the guardian)
 		local target = typeof(a) == "Instance" and a or nil
 		local spot = typeof(d) == "Vector3" and d or nil
+		local releaseIn = type(c) == "table" and c.Release or tonumber(c) or 1.15
+		local cutIn = type(c) == "table" and c.Cut or releaseIn -- (the cut comes on the point, before it's out)
+		local emerge = type(c) == "table" and c.Emerge or 0
 		local cam = workspace.CurrentCamera
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if target and root and cam then
 			task.spawn(function()
 				local startCF = cam.CFrame
 				local size = b or 6
-				local function frame()
+				local RS = game:GetService("RunService")
+				-- shot 1: the guardian's face, 3/4, from the side it's pointing toward (so we see the point)
+				local function guardianShot()
 					local tp = target.Position
-					local mid = spot and tp:Lerp(spot, 0.5) or tp
-					local span = spot and ((spot - tp) * Vector3.new(1, 0, 1)).Magnitude or 0
-					-- a 3/4 shot of its FACE as it points: from the side of the guardian -> spot line (the side
-					-- toward the safe zone, +Z), shifted toward the spot so we look back at its face
-					local dir
-					local line = spot and (spot - tp) * Vector3.new(1, 0, 1)
-					if line and line.Magnitude > 1 then
-						local u = line.Unit
-						local perp = Vector3.new(-u.Z, 0, u.X)
-						if perp.Z < 0 then
-							perp = -perp
-						end
-						dir = (perp * 0.8 + u * 0.55).Unit
-					else
-						local flat = (root.Position - mid) * Vector3.new(1, 0, 1)
-						dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
+					local fwd = spot and ((spot - tp) * Vector3.new(1, 0, 1))
+						or ((root.Position - tp) * Vector3.new(1, 0, 1))
+					fwd = fwd.Magnitude > 0.1 and fwd.Unit or Vector3.new(0, 0, 1)
+					local side = Vector3.new(-fwd.Z, 0, fwd.X)
+					if side.Z < 0 then
+						side = -side
 					end
-					local back = math.max(30, size * 1.7, span * 1.15)
-					local up = math.max(11, size * 0.35, span * 0.3)
-					local look = mid + Vector3.new(0, size * 0.35, 0)
+					local dir = (fwd * 0.85 + side * 0.55).Unit
+					local back, up = math.max(22, size * 1.3), math.max(7, size * 0.3)
+					local look = tp + Vector3.new(0, size * 0.5, 0)
 					return CFrame.lookAt(look + dir * back + Vector3.new(0, up, 0), look)
+				end
+				-- shot 2: low on the ground by the spot, looking at the disaster climbing out
+				local function disasterShot()
+					local fwd = (root.Position - spot) * Vector3.new(1, 0, 1)
+					fwd = fwd.Magnitude > 0.1 and fwd.Unit or Vector3.new(0, 0, 1)
+					local look = spot + Vector3.new(0, size * 0.25, 0)
+					return CFrame.lookAt(
+						look + fwd * math.max(26, size * 1.6) + Vector3.new(0, math.max(5, size * 0.2), 0),
+						look
+					)
 				end
 				cam.CameraType = Enum.CameraType.Scriptable
 				player:SetAttribute("SpottedCam", true)
-				local holdT = tonumber(c) or 1.15
-				local tw = TweenService:Create(
-					cam,
-					TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ CFrame = frame() }
-				)
-				tw:Play()
-				shakeUntil = math.max(shakeUntil, os.clock() + 1.0)
+				TweenService:Create(cam, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					CFrame = guardianShot(),
+				}):Play()
+				shakeUntil = math.max(shakeUntil, os.clock() + 0.6)
 				local t1 = os.clock()
-				local RS = game:GetService("RunService")
 				task.wait(0.3)
-				while os.clock() - t1 < holdT and target.Parent do
-					cam.CFrame = cam.CFrame:Lerp(frame(), 0.2)
+				while os.clock() - t1 < (spot and cutIn or releaseIn) and target.Parent do
+					cam.CFrame = cam.CFrame:Lerp(guardianShot(), 0.2)
 					RS.RenderStepped:Wait()
+				end
+				if spot and emerge > 0 then
+					-- hard cut to the empty ground... a beat... then it bursts out
+					cam.CFrame = disasterShot()
+					local t2 = os.clock()
+					local wait2 = math.max(0, releaseIn - cutIn) + emerge
+					task.delay(math.max(0, releaseIn - cutIn), function()
+						shakeUntil = math.max(shakeUntil, os.clock() + emerge)
+					end)
+					while os.clock() - t2 < wait2 do
+						cam.CFrame = cam.CFrame:Lerp(disasterShot(), 0.15)
+						RS.RenderStepped:Wait()
+					end
 				end
 				local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				local backCF = r2 and CFrame.lookAt(r2.Position + (startCF.Position - root.Position), r2.Position)

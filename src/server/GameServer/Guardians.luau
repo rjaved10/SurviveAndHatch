@@ -34,13 +34,15 @@ local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise
 local CUT_AT = POINT_DELAY + POINT_RAISE -- the camera cuts to the spot when the point lands
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
-local SUMMON_TIME = RELEASE_AT + 0.45 -- (holds the point a moment while it climbs out)
 local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7
 local EMERGE_TIME = 0.7 -- (owner) the disaster climbs up out of the ground this long...
 local HOLD_TIME = EMERGE_TIME + 0.15 -- ...then it chases
+-- (owner: "the guardian should be pointing the whole time until the disaster starts chasing") it holds the point
+-- through the climb-out (HOLD_TIME, real seconds) until the chase starts
+local SUMMON_TIME = RELEASE_AT + HOLD_TIME * SPEED
 local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
 local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
 local JOIN_WINDOW = 0.8 -- a 2nd thief joins the running summon if it's at least this long before the slam

@@ -31,7 +31,7 @@ local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 -- empty middle of the stage, and EMPTY_BEAT later the disaster bursts out of the ground there
 local POINT_DELAY = 1.0 -- (all summon times run at SPEED: 1.0 = ~0.6 s real)
 local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise the arms
-local CUT_AT = POINT_DELAY + POINT_RAISE -- the camera cuts to the spot when the point lands
+local CUT_AT = POINT_DELAY + 0.15 -- (owner: "as soon as it points it should switch camera") the cut comes as the point starts
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
 local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)

@@ -2606,7 +2606,7 @@ end
 		for _, it in ipairs(w.Items or {}) do
 			if selected[it.Key] and not it.Locked then
 				total += it.Price
-				if it.Rarity and Config.RarityOrder[it.Rarity] >= 3 then
+				if it.Rarity and Config.RarityAtLeast(it.Rarity, "Rare") then
 					rare = rare or it.Rarity
 				end
 			end

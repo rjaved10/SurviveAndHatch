@@ -1012,11 +1012,22 @@ return function(Ctx)
 			lift += math.abs(math.sin(r.Gait or 0)) * 1.4
 			roll += math.sin(r.Gait or 0) * 0.05
 		end
+		-- SHOVED by a hit: knocked back fast, then it leans back in (0.25 s)
+		local shove = Vector3.zero
+		if r.Shove then
+			local k = (t - r.Shove.T0) / 0.25
+			if k >= 1 then
+				r.Shove = nil
+			else
+				local amt = k < 0.2 and k / 0.2 or 1 - (k - 0.2) / 0.8
+				shove = r.Shove.Dir * r.Shove.Amt * amt
+			end
+		end
 		local face = CFrame.Angles(0, r.Yaw, 0)
 		local wob = shake > 0 and Vector3.new(math.sin(t * 61), math.sin(t * 47) * 0.4, math.cos(t * 53)) * shake
 			or Vector3.zero
 		r.Boss:PivotTo(
-			CFrame.new(r.Pos + Vector3.new(0, r.Lift + lift, 0) + -face.LookVector * fwd + wob)
+			CFrame.new(r.Pos + Vector3.new(0, r.Lift + lift, 0) + -face.LookVector * fwd + wob + shove)
 				* face
 				* CFrame.Angles(0, yawX, 0)
 				* CFrame.Angles(pitch, 0, roll)
@@ -1177,9 +1188,20 @@ return function(Ctx)
 		if mine > r.Stage.Index then
 			dmg = math.min(dmg, math.max(1, math.ceil(r.Max * 0.02)))
 		end
+		local crit = dmg > powerOf(plr) * 1.5
 		r.HP -= dmg
 		r.Dmg[plr] = (r.Dmg[plr] or 0) + dmg
 		setHP()
+		-- HIT FEEL (owner: "hits feel like nothing"): which way the blow went and where it landed (the hitter's
+		-- client flashes / shakes / sparks / bounces off it: ClientFX "RaidHit"), and the boss is SHOVED back
+		local toBoss = (bcf.Position - root.Position) * Vector3.new(1, 0, 1)
+		local dir = toBoss.Magnitude > 0.1 and toBoss.Unit or root.CFrame.LookVector
+		local hitPos = root.Position + dir * (math.max(gap, 0) + 1.5) + Vector3.new(0, 1, 0)
+		if t - (r.Shove and r.Shove.T0 or 0) > 0.12 then
+			r.Shove = { Dir = dir, T0 = t, Amt = (crit and 3.2 or 1.8) * math.sqrt(math.max(1, (r.Radius or 8) / 12)) }
+		end
+		-- (the bounce back off the boss is a game force, not cheating)
+		plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 0.8))
 		if not r.Anim then
 			r.Anim = { Kind = "Flinch", T0 = t, Dur = DUR.Flinch }
 		end
@@ -1193,7 +1215,7 @@ return function(Ctx)
 				end
 			end)
 		end
-		Ctx.FxEvent:FireClient(plr, "RaidHit", dmg)
+		Ctx.FxEvent:FireClient(plr, "RaidHit", dmg, hitPos, dir, crit)
 		return dmg
 	end
 	-- (the old ATTACK button: gone - the bat does it now)

@@ -1720,8 +1720,8 @@ Config.Sounds = {
 	ArmourShatter = { Id = "rbxassetid://9118692568", Volume = 1 }, -- Rocks Rattle 2, Large Rubble (PSE)
 	GolemRoar = { Id = "rbxassetid://9113980319", Volume = 1, Speed = 0.75 }, -- (the boss roar, deeper: a stone giant)
 	-- YOUR hit on a raid boss: a sharp whack on the impact frame (ClientFX "RaidHit")
-	RaidWhack = { Id = "rbxassetid://9113524242", Volume = 1, Speed = 1.3 }, -- Body Impact 3 (PSE), quicker: a hard thump
-	RaidWhackCrack = { Id = "rbxassetid://9119577515", Volume = 0.55, Speed = 1.7 }, -- Stalk Snaps 1 (PSE), high: the crack on top
+	-- (owner: the first one - a sped-up body thump + a snap layered on - was "bad")
+	RaidWhack = { Id = "rbxassetid://9113502495", Volume = 1 }, -- Body Hits 7 (PSE): head hits with a 2x4 wood panel
 	-- the other raid bosses' own moves (RaidKits) - every attack has its own sound (all checked loading, 2026-10-15)
 	ScorpionHiss = { Id = "rbxassetid://9125475729", Volume = 0.9 }, -- creature hiss (the scorpion)
 	ClawSnap = { Id = "rbxassetid://9119577515", Volume = 1, Speed = 0.8 }, -- Stalk Snaps 1 (PSE): a crisp pincer snap

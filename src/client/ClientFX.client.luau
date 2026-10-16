@@ -1848,7 +1848,7 @@ end)
 
 -- =====================================================================
 --  RAID HIT FEEL (owner: "hits feel like nothing"). On the impact frame of YOUR hit on the boss:
---   1. the boss flashes WHITE for a few frames   2. a sharp whack (+ a crack on top)
+--   1. the boss flashes WHITE for a few frames   2. a sharp whack
 --   3. sparks + chips blast out the way the hit went   4. you bounce back off it (it's shoved: Raids)
 --   5. a tiny camera shake, and the swing + your animations freeze for a few frames (hit-stop)
 -- (the server's "RaidHit" arrives in step with the swing it drew: both come from the server)
@@ -1959,7 +1959,6 @@ do
 			color = core and core.Color or color
 		end
 		SoundFX.Play("RaidWhack", crit and 0.9 or 1)
-		SoundFX.Play("RaidWhackCrack", crit and 0.85 or 1)
 		burst(hitPos, dir, color, crit)
 		hitStop(crit and 0.11 or 0.07)
 		shakePower = math.max(shakePower, crit and 0.6 or 0.35)

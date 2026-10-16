@@ -355,42 +355,150 @@ function EggVisual.Dress(m, eggKey, mutKey)
 	if fx[2] then
 		sparkles(shell, fx[2], fx[3], math.clamp(h * 0.12, 0.25, 0.9))
 	end
-	-- THE BEST EGGS (owner: "10000x cooler"): light shafts streaming up, a glowing ring on the ground, dense
-	-- glitter and a light you can see from across the stage
+	-- THE BEST EGGS (owner: "10000x cooler" - and each DIFFERENT): every one its own effect
 	local epic = EPIC[eggKey]
 	if epic then
 		local pos = m:GetPivot().Position
-		local R = ext.X * 0.85
-		local ringPart = Instance.new("Part")
-		ringPart.Name = "EpicRing"
-		ringPart.Shape = Enum.PartType.Cylinder
-		ringPart.Size = Vector3.new(0.12, R * 2, R * 2)
-		ringPart.CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		ringPart.Color = epic
-		ringPart.Material = Enum.Material.Neon
-		ringPart.Transparency = 0.55
-		ringPart.Anchored = shell.Anchored
-		ringPart.CanCollide, ringPart.CanQuery, ringPart.CanTouch, ringPart.CastShadow = false, false, false, false
-		ringPart.Parent = m
-		local shafts = Instance.new("ParticleEmitter") -- streaks of light rising out of the ground ring
-		shafts.Name = "EpicShafts"
-		shafts.Texture = SPARK
-		shafts.Color = ColorSequence.new(Color3.new(1, 1, 1), epic)
-		shafts.LightEmission = 1
-		shafts.Shape = Enum.ParticleEmitterShape.Disc
-		shafts.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-		shafts.EmissionDirection = Enum.NormalId.Right -- (the cylinder's axis = up)
-		shafts.Speed = NumberRange.new(h * 1.2, h * 2)
-		shafts.Lifetime = NumberRange.new(0.8, 1.3)
-		shafts.Rate = 14
-		shafts.Squash = NumberSequence.new(2.5)
-		shafts.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, math.clamp(h * 0.12, 0.3, 1.2)),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		shafts.Transparency = NumberSequence.new(0.1, 1)
-		shafts.Parent = ringPart
-		sparkles(shell, epic, 22, math.clamp(h * 0.16, 0.3, 1.2))
+		local R = ext.X * 0.6
+		local function emitter(name, parent, props)
+			local e = Instance.new("ParticleEmitter")
+			e.Name = name
+			e.Texture = SPARK
+			for k, v in pairs(props) do
+				(e :: any)[k] = v
+			end
+			e.Parent = parent
+			return e
+		end
+		local function zone(name, size, cf) -- an invisible part the effect comes out of
+			local z = Instance.new("Part")
+			z.Name = name
+			z.Size, z.CFrame = size, cf
+			z.Transparency = 1
+			z.Anchored = shell.Anchored
+			z.CanCollide, z.CanQuery, z.CanTouch, z.CastShadow = false, false, false, false
+			z.Parent = m
+			return z
+		end
+		local px = math.clamp(h * 0.14, 0.3, 1.2)
+		if eggKey == "Candy" then -- rainbow sprinkles raining down
+			local top =
+				zone("SprinkleSky", Vector3.new(R * 3, 0.2, R * 3), CFrame.new(pos + Vector3.new(0, h * 1.3, 0)))
+			emitter("Sprinkles", top, {
+				Texture = "rbxasset://textures/particles/SquareParticle.png",
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 170)),
+					ColorSequenceKeypoint.new(0.33, Color3.fromRGB(120, 220, 255)),
+					ColorSequenceKeypoint.new(0.66, Color3.fromRGB(255, 220, 80)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 255, 120)),
+				}),
+				EmissionDirection = Enum.NormalId.Bottom,
+				Speed = NumberRange.new(h * 0.6, h),
+				Rotation = NumberRange.new(0, 360),
+				RotSpeed = NumberRange.new(-200, 200),
+				Lifetime = NumberRange.new(1.2, 1.6),
+				Rate = 30,
+				Size = NumberSequence.new(px * 0.35),
+				Squash = NumberSequence.new(1.6),
+				LightEmission = 0.3,
+			})
+		elseif eggKey == "Crystal" then -- rainbow prism sparkles + light shafts rising
+			local ground = zone(
+				"PrismGround",
+				Vector3.new(0.2, R * 2.4, R * 2.4),
+				CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			)
+			ground.Shape = Enum.PartType.Cylinder
+			emitter("Shafts", ground, {
+				Color = ColorSequence.new(Color3.new(1, 1, 1), epic),
+				Shape = Enum.ParticleEmitterShape.Disc,
+				EmissionDirection = Enum.NormalId.Right,
+				Speed = NumberRange.new(h * 1.2, h * 2),
+				Lifetime = NumberRange.new(0.8, 1.3),
+				Rate = 14,
+				Squash = NumberSequence.new(2.5),
+				Size = NumberSequence.new(px, 0),
+				Transparency = NumberSequence.new(0.1, 1),
+				LightEmission = 1,
+			})
+			emitter("Prism", shell, {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 200)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 230, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 140, 255)),
+				}),
+				SpreadAngle = Vector2.new(180, 180),
+				Speed = NumberRange.new(1, 3),
+				Lifetime = NumberRange.new(0.8, 1.4),
+				Rate = 20,
+				Size = NumberSequence.new(px, 0),
+				LightEmission = 1,
+			})
+		elseif eggKey == "Wasteland" then -- toxic bubbles rising + a low green fog
+			local ground =
+				zone("ToxicGround", Vector3.new(R * 2.4, 0.2, R * 2.4), CFrame.new(pos + Vector3.new(0, 0.3, 0)))
+			emitter("Bubbles", ground, {
+				Texture = "rbxasset://textures/particles/forcefield_glow_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(150, 255, 60)),
+				EmissionDirection = Enum.NormalId.Top,
+				Speed = NumberRange.new(h * 0.4, h * 0.8),
+				Lifetime = NumberRange.new(1.2, 2),
+				Rate = 12,
+				Size = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, px * 0.4),
+					NumberSequenceKeypoint.new(1, px * 0.9),
+				}),
+				Transparency = NumberSequence.new(0.2, 1),
+				LightEmission = 0.6,
+			})
+			emitter("Fog", ground, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(110, 200, 50)),
+				Speed = NumberRange.new(0.3, 0.8),
+				SpreadAngle = Vector2.new(80, 10),
+				Lifetime = NumberRange.new(2, 3),
+				Rate = 5,
+				Size = NumberSequence.new(px * 2.5, px * 4),
+				Transparency = NumberSequence.new(0.7, 1),
+			})
+		elseif eggKey == "Shadow" then -- dark smoke rising + purple embers pulled in
+			emitter("ShadowSmoke", shell, {
+				Texture = "rbxasset://textures/particles/smoke_main.dds",
+				Color = ColorSequence.new(Color3.fromRGB(30, 10, 45)),
+				EmissionDirection = Enum.NormalId.Top,
+				Speed = NumberRange.new(1, 2.5),
+				SpreadAngle = Vector2.new(25, 25),
+				Lifetime = NumberRange.new(1.5, 2.5),
+				Rate = 10,
+				Size = NumberSequence.new(px * 1.5, px * 3.5),
+				Transparency = NumberSequence.new(0.3, 1),
+			})
+			local field =
+				zone("EmberField", Vector3.new(R * 3.4, R * 3.4, R * 3.4), CFrame.new(pos + Vector3.new(0, h * 0.5, 0)))
+			field.Shape = Enum.PartType.Ball
+			emitter("Embers", field, {
+				Color = ColorSequence.new(Color3.fromRGB(220, 120, 255), Color3.fromRGB(90, 20, 160)),
+				Shape = Enum.ParticleEmitterShape.Sphere,
+				ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+				ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+				Speed = NumberRange.new(R * 1.6, R * 2.2),
+				Lifetime = NumberRange.new(0.7, 0.9),
+				Rate = 18,
+				Size = NumberSequence.new(px * 0.5, 0),
+				LightEmission = 1,
+			})
+		elseif eggKey == "Thunderstorm" then -- electric sparks crackling
+			emitter("Sparks", shell, {
+				Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 240, 110)),
+				SpreadAngle = Vector2.new(180, 180),
+				Speed = NumberRange.new(6, 12),
+				Lifetime = NumberRange.new(0.08, 0.18),
+				Rate = 40,
+				Squash = NumberSequence.new(3),
+				Size = NumberSequence.new(px * 0.6, 0),
+				LightEmission = 1,
+			})
+		end
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness, l.Shadows = epic, math.clamp(h * 5, 12, 30), 2.2, false
 		l.Parent = shell

@@ -31,7 +31,7 @@ P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # roblox 
 
 def baked(p):
     return p["tr"] < 0.5 and p["mat"] not in SKIP_MATS and "SurfaceGui" not in p["live"] and p["shape"] in (
-        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded")
+        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded", "Facet")
 
 
 def srgb2lin(v):
@@ -113,6 +113,14 @@ for p in parts:
         bev = 0
         for f in o.data.polygons:
             f.use_smooth = True
+    elif p["shape"] == "Facet":  # a LOW-POLY oval: big flat facets (the owner's reference pets / eggs), studded
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.5)
+        o = bpy.context.active_object
+        o.data.transform(Matrix.Rotation(math.radians(22.5), 4, "Z"))  # (a facet faces the front, not an edge)
+        o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
+        bev = 0
+        for f in o.data.polygons:
+            f.use_smooth = False
     elif p["shape"] == "Rounded":  # a block with big soft rounded edges
         bpy.ops.mesh.primitive_cube_add(size=1)
         o = bpy.context.active_object

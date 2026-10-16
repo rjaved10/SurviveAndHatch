@@ -810,21 +810,20 @@ return function(Ctx)
 		elseif e.SummonAt and SUMMON_POSE[e.Key] and (now - e.SummonAt) * SPEED < SUMMON_TIME then
 			-- SUMMONING: this guardian's own dance (SUMMON_POSE) starts it off, then (owner: "the guardian should
 			-- point to the middle where the disaster is with his hands") both arms swing forward and POINT at the
-			-- spot in front of it where the disaster bursts out, with a jab on the release
+			-- spot in front of it where the disaster bursts out, and holds it
 			local t = (now - e.SummonAt) * SPEED
 			P = {}
 			local pk = math.clamp((t - POINT_DELAY) / POINT_RAISE, 0, 1)
 			pk = pk * pk * (3 - 2 * pk)
-			local jab = (t >= RELEASE_AT and t < RELEASE_AT + 0.3) and math.sin((t - RELEASE_AT) / 0.3 * math.pi) or 0
-			local point = R(-78) - R(12) * jab -- forward, a little down toward the ground in front
+			-- (owner: "it's doing it twice" - no second jab on the release: one point, held)
+			local point = R(-78) -- forward, a little down toward the ground in front
 			local POINT = {
-				-- (owner: "its right hand only") the model faces +Z, so its right hand is ArmN (-X); the left one
-				-- hangs at its side
-				ArmN = CFrame.Angles(point, 0, R(-4)),
-				ArmP = CFrame.Angles(R(-4), 0, R(6)),
+				-- (owner: one hand - "it's the other hand": ArmP points, ArmN hangs at its side)
+				ArmP = CFrame.Angles(point, 0, R(4)),
+				ArmN = CFrame.Angles(R(-4), 0, R(-6)),
 				TentN = CFrame.Angles(point, 0, R(-10)),
 				TentP = CFrame.Angles(point, 0, R(10)),
-				Head = CFrame.Angles(R(8) + R(6) * jab, 0, 0), -- looking at the spot
+				Head = CFrame.Angles(R(8), 0, 0), -- looking at the spot
 			}
 			for limb, cf in pairs(POINT) do -- (a limb this creature doesn't have is simply never used)
 				P[limb] = (P[limb] or CFrame.identity):Lerp(cf, pk)
@@ -1388,11 +1387,9 @@ return function(Ctx)
 					lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
 					-- (no dance any more) it stands tall and leans into the point, a jolt on the release
 					local lean = math.clamp((t - POINT_DELAY) / POINT_RAISE, 0, 1)
-					local jolt = (t >= RELEASE_AT and t < RELEASE_AT + 0.25)
-							and math.sin((t - RELEASE_AT) / 0.25 * math.pi)
-						or 0
-					local lift, sy, sxz = 0, 1 + 0.04 * lean - 0.06 * jolt, 1 + 0.04 * jolt
-					local rot = CFrame.Angles(math.rad(6) * lean + math.rad(4) * jolt, 0, 0)
+					-- (one smooth point, no jolt on the release)
+					local lift, sy, sxz = 0, 1 + 0.04 * lean, 1
+					local rot = CFrame.Angles(math.rad(6) * lean, 0, 0)
 					-- the glowing circle grows and turns under it
 					local grow = math.min(1, t / RELEASE_AT)
 					local dia = 6 + grow * (g.Radius * 2.6)
@@ -1522,6 +1519,16 @@ return function(Ctx)
 		end
 		if not g then
 			return handle
+		end
+		-- (owner: "it's doing it twice") already being summoned for / chased in this stage? another egg keeps
+		-- that chase going - no second notice-point-cut all over again
+		if g.Pending[plr] or table.find(g.Queue, plr) then
+			return handle
+		end
+		for _, d in ipairs(Pools[stage.Key] or {}) do
+			if d.State == "Chase" and d.Target == plr then
+				return handle
+			end
 		end
 		API.release(plr) -- one chase per thief
 		if Hazards and Hazards.storm then

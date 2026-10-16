@@ -791,22 +791,11 @@ return function(Ctx)
 		local sw = math.sin(e.Step)
 		local P = {}
 		local R = math.rad
-		if e.Notice and SUMMON_POSE[e.Key] then
-			-- NOTICED YOU: it snaps into the first pose of its OWN dance (no shared arms-up shock)
+		if e.Notice then
+			-- NOTICED YOU: its head jerks up (eyes pop + the "!") - its arms stay DOWN (owner: "it does it twice,
+			-- when it notices and after": the old notice pose raised an arm, which looked like a first point)
 			local k = math.clamp((now - (e.NoticeAt or now)) / 0.2, 0, 1)
-			local first = SUMMON_POSE[e.Key](0.15)
-			for limb, cf in pairs(first) do
-				local id = CFrame.new()
-				P[limb] = id:Lerp(cf, k)
-			end
-		elseif e.Notice then
-			-- NOTICED YOU: arms fly up in shock, head jerks back
-			local k = math.clamp((now - (e.NoticeAt or now)) / 0.25, 0, 1)
-			local shake = math.sin(now * 30) * R(3)
-			P.ArmN = CFrame.Angles(R(-150) * k + shake, 0, R(-25) * k)
-			P.ArmP = CFrame.Angles(R(-150) * k - shake, 0, R(25) * k)
-			P.Head = CFrame.Angles(R(-18) * k, 0, 0)
-			P.LegN, P.LegP = CFrame.identity, CFrame.identity
+			P.Head = CFrame.Angles(R(-14) * k, 0, 0)
 		elseif e.SummonAt and SUMMON_POSE[e.Key] and (now - e.SummonAt) * SPEED < SUMMON_TIME then
 			-- SUMMONING: this guardian's own dance (SUMMON_POSE) starts it off, then (owner: "the guardian should
 			-- point to the middle where the disaster is with his hands") both arms swing forward and POINT at the

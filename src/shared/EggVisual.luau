@@ -462,16 +462,19 @@ function EggVisual.Dress(m, eggKey, mutKey)
 				Transparency = NumberSequence.new(0.7, 1),
 			})
 		elseif eggKey == "Shadow" then -- dark smoke rising + purple embers pulled in
-			emitter("ShadowSmoke", shell, {
+			-- (dark and unlit, rising from round its base: lit smoke showed pale grey and hid the whole egg)
+			local base = zone("SmokeBase", Vector3.new(R * 2.6, 0.2, R * 2.6), CFrame.new(pos + Vector3.new(0, 0.4, 0)))
+			emitter("ShadowSmoke", base, {
 				Texture = "rbxasset://textures/particles/smoke_main.dds",
-				Color = ColorSequence.new(Color3.fromRGB(30, 10, 45)),
+				Color = ColorSequence.new(Color3.fromRGB(14, 4, 24)),
+				LightInfluence = 0,
 				EmissionDirection = Enum.NormalId.Top,
-				Speed = NumberRange.new(1, 2.5),
-				SpreadAngle = Vector2.new(25, 25),
-				Lifetime = NumberRange.new(1.5, 2.5),
-				Rate = 10,
-				Size = NumberSequence.new(px * 1.5, px * 3.5),
-				Transparency = NumberSequence.new(0.3, 1),
+				Speed = NumberRange.new(0.8, 1.8),
+				SpreadAngle = Vector2.new(20, 20),
+				Lifetime = NumberRange.new(1.2, 2),
+				Rate = 6,
+				Size = NumberSequence.new(px * 1.2, px * 2.6),
+				Transparency = NumberSequence.new(0.5, 1),
 			})
 			local field =
 				zone("EmberField", Vector3.new(R * 3.4, R * 3.4, R * 3.4), CFrame.new(pos + Vector3.new(0, h * 0.5, 0)))

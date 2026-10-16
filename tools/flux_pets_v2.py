@@ -21,14 +21,14 @@ TIER = {
     "cute": "adorable little pet for a Roblox pet simulator game, {d}, " + STYLE
             + "simple chunky shapes, a simple happy face with round glossy eyes, bright cheerful colours, " + FRAME,
     "cool": "cool pet for a Roblox pet simulator game, {d}, " + STYLE
-            + "one standout feature, a few faceted gold gem accents, confident face, bright saturated colours, "
+            + "{pal}, one standout feature, confident face, bright saturated colours, "
               "bold silhouette, " + FRAME,
     "epic": "epic legendary pet creature for a Roblox pet simulator game, {d}, " + STYLE
-            + "faceted gold armour and gems, glowing neon accents, dynamic powerful pose, fierce glowing eyes, "
+            + "{pal}, glowing neon accents in those colours, dynamic powerful pose, fierce glowing eyes, "
               "dramatic rim light, bold iconic silhouette, " + FRAME,
     "mega": "colossal god-like boss creature for a top Roblox pet simulator game, {d}, " + STYLE
-            + "glowing neon energy zig-zags running along its body, a huge aura of light, floating glowing "
-              "particles, intricate faceted gold and gem details, towering majestic pose, glowing eyes, "
+            + "{pal}, glowing neon energy zig-zags running along its body in those colours, a huge aura of light, "
+              "floating glowing particles, intricate faceted details, towering majestic pose, glowing eyes, "
               "extremely epic and awe-inspiring, " + FRAME,
     "omega": "the single rarest most powerful creature in a Roblox pet simulator game, {d}, " + STYLE
              + "black and gold, cracks of blinding golden light across its body, a glitching distorted aura, "
@@ -37,6 +37,22 @@ TIER = {
 }
 TIER_OF = {"Common": "cute", "Uncommon": "cute", "Rare": "cool", "Epic": "cool", "Legendary": "epic",
            "Mythic": "epic", "Cosmic": "mega", "Secret": "mega", "Eternal": "mega", "Omega": "omega"}
+
+# each stage's own colours for its cool / epic / mega pets (so they don't all come out black + gold)
+PALETTE = {
+    "Meadow": "fresh grass green, sunny yellow and petal pink colours",
+    "Desert": "sand gold, terracotta and turquoise colours",
+    "Frozen": "ice blue, frost white and silver colours",
+    "Volcano": "obsidian black, lava orange and magma red colours",
+    "Storm": "storm grey-blue, cloud white and electric yellow colours",
+    "Cosmic": "deep space purple, nebula pink and starlight cyan colours",
+    "Jungle": "jungle green, jade and tropical orange colours",
+    "Abyss": "deep ocean blue, bioluminescent aqua and coral pink colours",
+    "Candy": "candy pink, mint green and frosting white colours",
+    "Crystal": "crystal lavender, prism cyan and rainbow sparkle colours",
+    "Wasteland": "rusty brown, hazard yellow and toxic green colours",
+    "Shadow": "void black, ghostly violet and soul-fire purple colours",
+}
 
 # egg -> [(name, rarity, idea)] in ladder order (NEW = a brand-new pet for the empty slot)
 PETS = {
@@ -85,7 +101,7 @@ PETS = {
         ("Storm Pup", "Uncommon", "a puppy with a little raincloud floating over its head, a lightning-bolt tail"),
         ("Puddle Duck", "Rare", "NEW: a duck in a yellow raincoat and boots, splashing a puddle"),
         ("Rain Owl", "Epic", "an owl with an umbrella-shaped wing and raindrop feathers"),
-        ("Tornado Ferret", "Legendary", "NEW: a ferret spinning so fast its body becomes a little tornado"),
+        ("Tornado Ferret", "Legendary", "NEW: a ferret with ONE head, its lower body spinning into a little tornado"),
         ("Storm Wolf", "Mythic", "a wolf of dark thunderclouds with crackling lightning running through its fur"),
         ("Thunder Ram", "Mythic", "NEW: a ram with tesla-coil horns sparking electricity between them"),
         ("Thunderbird", "Cosmic", "a colossal thunderbird whose wings are storm fronts, lightning bolts as feathers"),
@@ -179,5 +195,5 @@ if __name__ == "__main__":
             f = os.path.join(out, f"{egg}_{name.replace(' ', '_')}.png")
             if os.path.exists(f):
                 continue
-            flux.run(f, TIER[TIER_OF[rar]].format(d=idea), seed=base + i)
+            flux.run(f, TIER[TIER_OF[rar]].format(d=idea, pal=PALETTE[egg]), seed=base + i)
             print("done", egg, name, rar, flush=True)

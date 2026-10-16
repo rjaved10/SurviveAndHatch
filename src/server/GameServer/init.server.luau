@@ -438,8 +438,7 @@ local potionIncomeOf = function(_plr)
 end
 
 -- walk speed: your 👟 Speed stat (treadmill) + pet perks + VIP + potion, slower while carrying a big egg
-local carrySlow = {} -- [plr] = walk multiplier while carrying (worked out from carryDiv: setCarry below)
-local carryDiv = {} -- [plr] = SpeedDiv of the egg(s) you carry: your Speed counts as Speed / this
+local carrySlow = {} -- [plr] = multiplier while carrying (set by the Carry module)
 local TrailSpeed = {}
 for _, t in ipairs(Config.Trails) do
 	TrailSpeed[t.Key] = t.Speed or 0
@@ -891,7 +890,7 @@ local function rollPet(plr, egg, sizeKey)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
 		local w = p.Chance
-		if Config.RarityAtLeast(p.Rarity, "Rare") then
+		if Config.RarityOrder[p.Rarity] >= 3 then
 			w *= extraLuck
 		end
 		weights[i] = w
@@ -1024,14 +1023,14 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 			questProgress(plr, "Hatch", 1)
 		end
 		table.insert(names, def.Name)
-		if Config.RarityAtLeast(def.Rarity, "Legendary") then
+		if Config.RarityOrder[def.Rarity] >= 4 then
 			-- (a pen hatch: told once the egg has burst open in the hatch animation, not before - it spoiled it)
 			task.delay(source == "pen" and 2.2 or 0, function()
 				for _, other in ipairs(Players:GetPlayers()) do
 					notify(
 						other,
 						plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!",
-						Config.RarityAtLeast(def.Rarity, "Mythic") and "mythic" or "legendary"
+						def.Rarity == "Mythic" and "mythic" or "legendary"
 					)
 				end
 			end)
@@ -1358,22 +1357,6 @@ Ctx.applyStats = function(plr)
 	applyStats(plr, false)
 end
 Ctx.carrySlow = carrySlow
--- CARRYING an egg (Steal an Egg): your Speed counts as Speed / div - your run speed AND the chase's judgement
--- of you (Ctx.chaseSpeed) - so a Giant egg (div 2) needs twice the stage's speed. nil / 1 = not carrying.
-Ctx.setCarry = function(plr, div)
-	div = (div and div > 1) and div or nil
-	carryDiv[plr] = div
-	if div then
-		local spd = effSpeed(plr)
-		carrySlow[plr] = Config.WalkSpeedFor(spd / div) / math.max(Config.WalkSpeedFor(spd), 0.01)
-	else
-		carrySlow[plr] = nil
-	end
-	applyStats(plr, false)
-end
-Ctx.chaseSpeed = function(plr)
-	return effSpeed(plr) / (carryDiv[plr] or 1)
-end
 
 -- stages: nests with eggs, and each stage's disasters
 local NestsApi = require(script:WaitForChild("Nests"))(Ctx)

@@ -29,7 +29,7 @@ petFolder.Name = "ClientPets"
 petFolder.Parent = workspace
 
 local function addAura(model, def)
-	if not Config.RarityAtLeast(def.Rarity, "Legendary") then
+	if Config.RarityOrder[def.Rarity] < 4 then
 		return
 	end
 	local root = model.PrimaryPart
@@ -37,7 +37,7 @@ local function addAura(model, def)
 	p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	p.Color = ColorSequence.new(Config.RarityColors[def.Rarity])
 	p.LightEmission = 1
-	p.Rate = Config.RarityAtLeast(def.Rarity, "Mythic") and 10 or 5
+	p.Rate = def.Rarity == "Mythic" and 10 or 5
 	p.Lifetime = NumberRange.new(0.6, 1.2)
 	p.Speed = NumberRange.new(1, 2)
 	p.SpreadAngle = Vector2.new(180, 180)
@@ -246,7 +246,6 @@ end)
 -- Camera shake & flash
 -- =====================================================================
 local shakeUntil, shakePower = 0, 0
-local hitStopUntil = 0 -- (a raid hit: your swing holds still for a few frames - "hit-stop")
 RunService:BindToRenderStep("SFE_Shake", Enum.RenderPriority.Camera.Value + 1, function()
 	local now = os.clock()
 	if now < shakeUntil then
@@ -282,63 +281,6 @@ end
 -- caught / dead: cut every disaster sound right away, and ignore new disaster sounds for a moment
 local quietUntil = 0
 local DISASTER_SFX = {
-	GolemPound = true, -- (the Stone Golem's own moves)
-	GolemShock = true,
-	GolemStomp = true,
-	BoulderThrow = true,
-	BoulderRoll = true,
-	BoulderCrash = true,
-	RockSpikes = true,
-	RockfallHit = true,
-	ArmourShatter = true,
-	GolemRoar = true,
-	ScorpionHiss = true,
-	ClawSnap = true,
-	TailStab = true,
-	BurrowDig = true,
-	SandErupt = true,
-	YetiRoar = true,
-	IceSlide = true,
-	IceSpit = true,
-	FrostBreath = true,
-	TailWhoosh = true,
-	FireBreath = true,
-	DinoLand = true,
-	RexRoar = true,
-	LightningLine = true,
-	Thunderclap = true,
-	RainHit = true,
-	CloudSplit = true,
-	VoidBoom = true,
-	VoidBlink = true,
-	TentacleSwoosh = true,
-	SerpentHiss = true,
-	SerpentBite = true,
-	CoilSqueeze = true,
-	Spit = true,
-	TentacleSlam = true,
-	InkSpray = true,
-	Whirlpool = true,
-	Boing = true,
-	Flop = true,
-	CookieCrunch = true,
-	CandyRoll = true,
-	GumdropPop = true,
-	GingerRoar = true,
-	CrystalRise = true,
-	CrystalShatter = true,
-	LaserHum = true,
-	CrystalRoar = true,
-	MutantRoar = true,
-	MutantCharge = true,
-	BarrelClang = true,
-	BarrelBoom = true,
-	SludgeSplash = true,
-	ScytheSwoosh = true,
-	HandsGrab = true,
-	OrbLaunch = true,
-	OrbBoom = true,
-	ReaperSummon = true,
 	Thunder = true,
 	Rumble = true,
 	Crumble = true,
@@ -1060,7 +1002,6 @@ do
 		grip = grip and grip:IsA("JointInstance") and grip or nil
 		local baseC1 = grip and grip.C1
 		local t0 = os.clock()
-		local frozenEl
 		local conn
 		local tool = char:FindFirstChild("Bat")
 		local trail = tool and tool:FindFirstChild("SwingTrail", true)
@@ -1082,13 +1023,6 @@ do
 			local freeze = RunService:IsStudio() and who:GetAttribute("SH_SwingFreeze") -- (Studio: hold one moment)
 			if type(freeze) == "number" then
 				el = freeze
-			end
-			if who == player then -- HIT-STOP: your swing freezes on the impact for a few frames
-				if os.clock() < hitStopUntil and frozenEl then
-					el = frozenEl
-					t0 = os.clock() - el
-				end
-				frozenEl = el
 			end
 			local arm, tilt, twist = poseAt(keys, el)
 			if not arm or not joint.Parent then
@@ -1846,149 +1780,6 @@ task.spawn(function()
 	end)
 end)
 
--- =====================================================================
---  RAID HIT FEEL (owner: "hits feel like nothing"). On the impact frame of YOUR hit on the boss:
---   1. the boss flashes WHITE for a few frames   2. a sharp whack
---   3. sparks + chips blast out the way the hit went   4. you bounce back off it (it's shoved: Raids)
---   5. a tiny camera shake, and the swing + your animations freeze for a few frames (hit-stop)
--- (the server's "RaidHit" arrives in step with the swing it drew: both come from the server)
--- =====================================================================
-do
-	local function flash(boss, crit)
-		local saved = {}
-		for _, hl in ipairs(boss:GetChildren()) do
-			if hl:IsA("Highlight") then
-				saved[hl] = { hl.FillColor, hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency }
-				hl.FillColor, hl.FillTransparency = Color3.new(1, 1, 1), 0
-				hl.OutlineColor, hl.OutlineTransparency = Color3.new(1, 1, 1), 0
-			end
-		end
-		task.delay(crit and 0.1 or 0.07, function()
-			for hl, v in pairs(saved) do
-				if hl.Parent then
-					hl.FillColor, hl.OutlineColor, hl.OutlineTransparency = v[1], v[3], v[4]
-					-- (the HitFlash one fades out; any other glow - an enraged boss - goes straight back)
-					local back = hl.Name == "HitFlash" and 1 or v[2]
-					TweenService:Create(hl, TweenInfo.new(0.08), { FillTransparency = back }):Play()
-				end
-			end
-		end)
-	end
-	local function burst(pos, dir, color, crit)
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.Transparency = 1
-		p.Size = Vector3.new(1, 1, 1)
-		p.CFrame = CFrame.lookAt(pos, pos + dir + Vector3.new(0, 0.35, 0))
-		p.Parent = workspace
-		local sparks = Instance.new("ParticleEmitter")
-		sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		sparks.EmissionDirection = Enum.NormalId.Front
-		sparks.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 210, 80))
-		sparks.LightEmission = 1
-		sparks.Speed = NumberRange.new(35, 65)
-		sparks.SpreadAngle = Vector2.new(28, 28)
-		sparks.Lifetime = NumberRange.new(0.2, 0.4)
-		sparks.Drag = 6
-		sparks.Acceleration = Vector3.new(0, -40, 0)
-		sparks.Size =
-			NumberSequence.new({ NumberSequenceKeypoint.new(0, crit and 1.6 or 1.1), NumberSequenceKeypoint.new(1, 0) })
-		sparks.Rate = 0
-		sparks.Parent = p
-		local chips = Instance.new("ParticleEmitter") -- bits of the boss itself
-		chips.EmissionDirection = Enum.NormalId.Front
-		chips.Color = ColorSequence.new(color)
-		chips.Speed = NumberRange.new(20, 40)
-		chips.SpreadAngle = Vector2.new(35, 35)
-		chips.Lifetime = NumberRange.new(0.35, 0.6)
-		chips.Drag = 3
-		chips.Acceleration = Vector3.new(0, -60, 0)
-		chips.Rotation = NumberRange.new(0, 360)
-		chips.RotSpeed = NumberRange.new(-400, 400)
-		chips.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0.2) })
-		chips.Rate = 0
-		chips.Parent = p
-		local ring = Instance.new("ParticleEmitter") -- the impact "pop" right on the spot
-		ring.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		ring.Color = ColorSequence.new(Color3.new(1, 1, 1))
-		ring.LightEmission = 1
-		ring.Speed = NumberRange.new(0)
-		ring.Lifetime = NumberRange.new(0.12)
-		ring.Size =
-			NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, crit and 7 or 5) })
-		ring.Transparency = NumberSequence.new(0, 1)
-		ring.Rate = 0
-		ring.Parent = p
-		sparks:Emit(crit and 30 or 18)
-		chips:Emit(crit and 12 or 7)
-		ring:Emit(1)
-		task.delay(0.8, function()
-			p:Destroy()
-		end)
-	end
-	local function hitStop(secs)
-		hitStopUntil = os.clock() + secs
-		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		local animator = hum and hum:FindFirstChildOfClass("Animator")
-		if not animator then
-			return
-		end
-		local held = {}
-		for _, tr in ipairs(animator:GetPlayingAnimationTracks()) do
-			held[tr] = tr.Speed
-			tr:AdjustSpeed(0)
-		end
-		task.delay(secs, function()
-			for tr, sp in pairs(held) do
-				if tr.IsPlaying and tr.Speed == 0 then
-					tr:AdjustSpeed(sp)
-				end
-			end
-		end)
-	end
-	FxEvent.OnClientEvent:Connect(function(kind, _, hitPos, dir, crit)
-		if kind ~= "RaidHit" or typeof(hitPos) ~= "Vector3" or typeof(dir) ~= "Vector3" then
-			return
-		end
-		crit = crit == true
-		local boss = workspace:FindFirstChild("RaidBoss")
-		local color = Color3.fromRGB(200, 190, 170)
-		if boss then
-			flash(boss, crit)
-			local core = boss.PrimaryPart
-			color = core and core.Color or color
-		end
-		SoundFX.Play("RaidWhack", crit and 0.9 or 1)
-		burst(hitPos, dir, color, crit)
-		hitStop(crit and 0.11 or 0.07)
-		shakePower = math.max(shakePower, crit and 0.6 or 0.35)
-		shakeUntil = math.max(shakeUntil, os.clock() + (crit and 0.16 or 0.1))
-		-- you bounce back off it a bit
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root then
-			local v = root.AssemblyLinearVelocity
-			root.AssemblyLinearVelocity = Vector3.new(-dir.X * 26, math.max(v.Y, 14), -dir.Z * 26)
-		end
-	end)
-end
-
--- the Eternal / Cosmic rarity words shimmer (their gradient slides across, back and forth)
-RunService.RenderStepped:Connect(function()
-	local t = os.clock()
-	for _, g in ipairs(CollectionService:GetTagged("RarityShimmer")) do
-		g.Offset = Vector2.new(math.sin(t * 1.6) * 0.45, 0)
-	end
-	-- OMEGA: a glitch burst every so often - the word jumps sideways and flickers for a few frames
-	local burst = (t % 1.7) < 0.12
-	for _, l in ipairs(CollectionService:GetTagged("RarityGlitch")) do
-		local home = l:GetAttribute("Home")
-		if typeof(home) == "UDim2" then
-			l.Position = burst and (home + UDim2.fromOffset(math.random(-6, 6), math.random(-2, 2))) or home
-			l.TextTransparency = (burst and math.random() < 0.35) and 0.6 or 0
-		end
-	end
-end)
-
 local wasInStage = false
 local function updateMusic()
 	if os.clock() < flungUntil then
@@ -2547,11 +2338,6 @@ task.spawn(function()
 	local function tag(model, def, income, scale, mi, kg, gender)
 		local bb = Instance.new("BillboardGui")
 		local big = math.clamp(scale / 4, 0.8, 1.1) -- labels stay readable, never huge
-		-- (the top rarities get a bigger tag - the reference's Secret tag is huge)
-		big *= Config.RarityAtLeast(def.Rarity, "Secret") and 1.45 or Config.RarityAtLeast(def.Rarity, "Cosmic") and 1.3 or Config.RarityAtLeast(
-			def.Rarity,
-			"Mythic"
-		) and 1.15 or 1
 		bb.Size = UDim2.fromOffset(150 * big, 58 * big)
 		-- sit just above the top of the pet (not in the middle of its body)
 		local cf, ext = model:GetBoundingBox()
@@ -2626,41 +2412,15 @@ task.spawn(function()
 		hb.Transparency = 1
 		hb.Anchored, hb.CanCollide, hb.CanTouch, hb.CanQuery = true, false, false, true
 		hb.Parent = model
-		-- THE SPECIAL NAME TAGS: the rarity word wears its rarity's gradient (Config.RarityGradient). Secret is
-		-- white over grey with a heavy black outline, Eternal shimmers teal -> pink -> purple
+		-- Legendary = gold gradient, Mythic = red, for the rarity word
 		local first = bb:FindFirstChildOfClass("TextLabel")
-		local grad = Config.RarityGradient[def.Rarity]
-		if first and not mi and grad then
+		if first and not mi and (def.Rarity == "Legendary" or def.Rarity == "Mythic") then
 			first.TextColor3 = Color3.new(1, 1, 1)
 			local g = Instance.new("UIGradient")
-			if def.Rarity == "Secret" then -- (a hard split: the top half white, the bottom grey)
-				g.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, grad[1]),
-					ColorSequenceKeypoint.new(0.52, grad[2]),
-					ColorSequenceKeypoint.new(0.53, grad[3]),
-					ColorSequenceKeypoint.new(1, grad[3]),
-				})
-				g.Rotation = 90
-				local st = first:FindFirstChildOfClass("UIStroke")
-				if st then
-					st.Thickness = 3
-				end
-			else
-				local kps = {}
-				for i, col in ipairs(grad) do
-					table.insert(kps, ColorSequenceKeypoint.new((i - 1) / (#grad - 1), col))
-				end
-				g.Color = ColorSequence.new(kps)
-				g.Rotation = #grad > 2 and 0 or 90
-			end
-			if def.Rarity == "Eternal" or def.Rarity == "Cosmic" or def.Rarity == "Omega" then
-				g:SetAttribute("Shimmer", true)
-				CollectionService:AddTag(g, "RarityShimmer")
-			end
-			if def.Rarity == "Omega" then -- OMEGA: the word glitches (jumps and flickers now and then)
-				first:SetAttribute("Home", first.Position)
-				CollectionService:AddTag(first, "RarityGlitch")
-			end
+			g.Color = def.Rarity == "Legendary"
+					and ColorSequence.new(Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20))
+				or ColorSequence.new(Color3.fromRGB(255, 90, 90), Color3.fromRGB(200, 0, 30))
+			g.Rotation = 90
 			g.Parent = first
 		end
 		bb.Parent = model

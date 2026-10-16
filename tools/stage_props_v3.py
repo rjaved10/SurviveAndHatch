@@ -36,7 +36,7 @@ def kit(stage):
         R = mm(Ry, mm(Rx, Rz))
         P.setdefault(name, []).append(
             {"n": tag, "shape": shape, "size": list(size), "cf": [*pos, *[R[i][j] for i in range(3) for j in range(3)]],
-             "col": col, "tr": 0, "mat": mat, "stud": stud and shape in ("Block", "Rounded", "Ellipsoid", "Facet", "Soft"),
+             "col": col, "tr": 0, "mat": mat, "stud": stud and shape in ("Block", "Rounded", "Ellipsoid"),
              "tile": 1, "live": []})
 
     def spike(name, pos, length, width, cols, tilt=0.0, yaw=0.0, tiers=3, stud=False, lean=0.0):

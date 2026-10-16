@@ -30,7 +30,7 @@ P = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))  # roblox 
 
 def baked(p):
     return p["tr"] < 0.5 and p["mat"] not in SKIP_MATS and "SurfaceGui" not in p["live"] and p["shape"] in (
-        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded", "Pyramid", "Soft")
+        "Block", "Cylinder", "Ball", "Ellipsoid", "Rounded", "Pyramid")
 
 
 def srgb2lin(v):
@@ -115,13 +115,6 @@ for p in parts:
         o = bpy.context.active_object
         o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
         bev = 0
-        for f in o.data.polygons:
-            f.use_smooth = True
-    elif p["shape"] == "Soft":  # a proper block with gently rounded edges (torsos / legs: "Rounded" looked like a pillow)
-        bpy.ops.mesh.primitive_cube_add(size=1)
-        o = bpy.context.active_object
-        o.data.transform(Matrix.Diagonal((sx, sz, sy, 1)))
-        bev = -min(sx, sy, sz) * 0.16
         for f in o.data.polygons:
             f.use_smooth = True
     elif p["shape"] == "Rounded":  # a block with big soft rounded edges

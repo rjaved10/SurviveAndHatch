@@ -1809,8 +1809,7 @@ return function(Ctx)
 								local need = Config.WalkSpeedFor(stage.Speed) * carry
 								-- (judged on your SPEED number, not your walk speed: walk speed grows so slowly that
 								-- 9K speed in the 10K Frozen stage walks 99% as fast and used to count as "fast enough")
-								-- (carrying a big egg, your Speed counts as Speed / its SpeedDiv: Ctx.chaseSpeed)
-								local spd = Ctx.chaseSpeed and Ctx.chaseSpeed(plr) or plr:GetAttribute("Speed") or 0
+								local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or plr:GetAttribute("Speed") or 0
 								-- (only your Speed vs the sign: being slowed by caramel / a puddle isn't "too slow for the
 								-- stage" - that sent the x1.5 wave after a 100M runner in the 100M Candy)
 								local under = spd < stage.Speed
@@ -1916,7 +1915,7 @@ return function(Ctx)
 							-- (not for a runner who has outgrown the stage: they've left it behind - its strikes stay
 							-- back with the disaster)
 							local hs = huntedPlr
-								and (Ctx.chaseSpeed and Ctx.chaseSpeed(huntedPlr) or huntedPlr:GetAttribute("Speed"))
+								and (Ctx.effSpeed and Ctx.effSpeed(huntedPlr) or huntedPlr:GetAttribute("Speed"))
 							if huntedPlr and Config.OutgrewStage(stage, hs) then
 								who = nil
 							end

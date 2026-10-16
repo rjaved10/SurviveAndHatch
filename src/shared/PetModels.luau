@@ -146,25 +146,8 @@ local function legs(B, color, hipY, xs, zs, pawColor)
 	end
 end
 
--- (rarity rank - the same ladder as Config.Rarities; PetModels doesn't require Config)
-local RANK = {
-	Common = 1,
-	Uncommon = 2,
-	Rare = 3,
-	Epic = 4,
-	Legendary = 5,
-	Mythic = 6,
-	Cosmic = 7,
-	Secret = 8,
-	Eternal = 9,
-	Omega = 10,
-}
-local function atLeast(rarity, than)
-	return (RANK[rarity or ""] or 0) >= RANK[than]
-end
-
 local function accent(def)
-	if atLeast(def.Rarity, "Legendary") then
+	if def.Rarity == "Mythic" or def.Rarity == "Legendary" then
 		return Enum.Material.Neon
 	end
 	return Enum.Material.SmoothPlastic
@@ -1672,9 +1655,9 @@ function PetModels.BuildOld(def, scale)
 		extra(B, def)
 	elseif def.Egg and Themes[def.Egg] and B.top then
 		-- pets without their own extras get their egg's theme pieces
-		Themes[def.Egg](B, def, atLeast(def.Rarity, "Legendary"))
+		Themes[def.Egg](B, def, def.Rarity == "Legendary" or def.Rarity == "Mythic")
 	end
-	if atLeast(def.Rarity, "Mythic") then
+	if def.Rarity == "Mythic" then
 		local haloAt = def.Kind == "Dragon" and Vector3.new(0, 3.25, -1.5) or Vector3.new(0, 2.15, 0)
 		B.add(
 			"Halo",

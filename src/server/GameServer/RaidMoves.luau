@@ -685,23 +685,6 @@ return function(Ctx)
 	function API.name(key)
 		return NAMES[key]
 	end
-	-- (shared with RaidKits: the same warnings, hit checks and effects)
-	API.kit = {
-		part = part,
-		folder = folder,
-		flat = flat,
-		rootOf = rootOf,
-		warnCircle = warnCircle,
-		warnRect = warnRect,
-		boom = boom,
-		inCircle = inCircle,
-		inRect = inRect,
-		edge = edge,
-		nearestRaider = nearestRaider,
-		spots = spots,
-		BIG = BIG,
-		SMALL = SMALL,
-	}
 
 	return API
 end

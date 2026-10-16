@@ -1656,24 +1656,10 @@ return function(Ctx)
 									local st = d.Stage
 									local fz = Hazards and Hazards.frontOf and Hazards.frontOf(plr)
 									if fz then
-										-- right on your heels (owner: "the disaster guardian should be behind the person, it is way
-										-- too far away"): its body ends ~12 studs behind you, or at the wave front if that's
-										-- closer - its touch only reaches ~radius*0.75, so being this close never catches you itself
-										-- ...but too slow for the stage (Speed under the sign), or the wave has reached you: it
-										-- charges straight into you and catches you (owner: "it should catch u if ur too slow")
-										-- (not in the Meadow - owner: "remove on ur heels on meadow": the first stage keeps it
-										-- back at the wave front)
-										-- (and not when you're WAY faster than the stage - owner: "if ur too fast the heel rule
-										-- should not apply": then it just follows the wave, 12-18 studs behind you)
+										-- (owner: "remove the heel thing" - no more riding ~12 studs behind you: it leads the wave
+										-- front everywhere, like the Meadow always did; the wave decides the catch)
 										local tooFast = Config.OutgrewStage(st, plr:GetAttribute("Speed"))
-										-- (the faster you are than the sign, the further back: 12 studs at the sign, ~70 at the
-										-- next stage's sign - then you've outgrown it and pull away with the wave)
-										local over = Config.OverSpeed(st, plr:GetAttribute("Speed"))
-										-- (under the sign: it rides the wave front, which is paced to catch you at the
-										-- right point of the run - charging straight in caught 810 in the Desert at once)
-										local underSign = (plr:GetAttribute("Speed") or 0) < st.Speed
-										local heel = (st.Key == "Meadow" or tooFast or underSign) and -math.huge
-											or r.Position.Z - d.Radius - 12 - 58 * over
+										local heel = -math.huge
 										local slow = fz >= r.Position.Z - 3
 										if slow then
 											d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)

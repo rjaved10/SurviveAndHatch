@@ -818,8 +818,10 @@ return function(Ctx)
 			local jab = (t >= RELEASE_AT and t < RELEASE_AT + 0.3) and math.sin((t - RELEASE_AT) / 0.3 * math.pi) or 0
 			local point = R(-78) - R(12) * jab -- forward, a little down toward the ground in front
 			local POINT = {
+				-- (owner: "its right hand only") the model faces +Z, so its right hand is ArmN (-X); the left one
+				-- hangs at its side
 				ArmN = CFrame.Angles(point, 0, R(-4)),
-				ArmP = CFrame.Angles(point, 0, R(4)),
+				ArmP = CFrame.Angles(R(-4), 0, R(6)),
 				TentN = CFrame.Angles(point, 0, R(-10)),
 				TentP = CFrame.Angles(point, 0, R(10)),
 				Head = CFrame.Angles(R(8) + R(6) * jab, 0, 0), -- looking at the spot

@@ -24,6 +24,14 @@ end
 
 -- LIVE EGG FX: glow + sparkles per egg (later eggs shine more), and the SECRET egg's mutation aura:
 -- a shimmering energy shell, a glowing ring round its base, sparks - all in its mutation's colour
+-- the best eggs' colour for their extra-epic dressing (EggVisual.Dress)
+local EPIC = {
+	Candy = Color3.fromRGB(255, 120, 210),
+	Crystal = Color3.fromRGB(140, 230, 255),
+	Wasteland = Color3.fromRGB(150, 255, 60),
+	Shadow = Color3.fromRGB(190, 80, 255),
+	Thunderstorm = Color3.fromRGB(255, 240, 110),
+}
 local FX = { -- [eggKey] = { light colour (or nil), sparkle colour (or nil), sparkle rate }
 	Frozen = { nil, Color3.fromRGB(210, 240, 255), 2 },
 	Volcano = { Color3.fromRGB(255, 120, 40), Color3.fromRGB(255, 150, 60), 3 },
@@ -346,6 +354,46 @@ function EggVisual.Dress(m, eggKey, mutKey)
 	end
 	if fx[2] then
 		sparkles(shell, fx[2], fx[3], math.clamp(h * 0.12, 0.25, 0.9))
+	end
+	-- THE BEST EGGS (owner: "10000x cooler"): light shafts streaming up, a glowing ring on the ground, dense
+	-- glitter and a light you can see from across the stage
+	local epic = EPIC[eggKey]
+	if epic then
+		local pos = m:GetPivot().Position
+		local R = ext.X * 0.85
+		local ringPart = Instance.new("Part")
+		ringPart.Name = "EpicRing"
+		ringPart.Shape = Enum.PartType.Cylinder
+		ringPart.Size = Vector3.new(0.12, R * 2, R * 2)
+		ringPart.CFrame = CFrame.new(pos + Vector3.new(0, 0.08, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		ringPart.Color = epic
+		ringPart.Material = Enum.Material.Neon
+		ringPart.Transparency = 0.55
+		ringPart.Anchored = shell.Anchored
+		ringPart.CanCollide, ringPart.CanQuery, ringPart.CanTouch, ringPart.CastShadow = false, false, false, false
+		ringPart.Parent = m
+		local shafts = Instance.new("ParticleEmitter") -- streaks of light rising out of the ground ring
+		shafts.Name = "EpicShafts"
+		shafts.Texture = SPARK
+		shafts.Color = ColorSequence.new(Color3.new(1, 1, 1), epic)
+		shafts.LightEmission = 1
+		shafts.Shape = Enum.ParticleEmitterShape.Disc
+		shafts.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		shafts.EmissionDirection = Enum.NormalId.Right -- (the cylinder's axis = up)
+		shafts.Speed = NumberRange.new(h * 1.2, h * 2)
+		shafts.Lifetime = NumberRange.new(0.8, 1.3)
+		shafts.Rate = 14
+		shafts.Squash = NumberSequence.new(2.5)
+		shafts.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, math.clamp(h * 0.12, 0.3, 1.2)),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		shafts.Transparency = NumberSequence.new(0.1, 1)
+		shafts.Parent = ringPart
+		sparkles(shell, epic, 22, math.clamp(h * 0.16, 0.3, 1.2))
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = epic, math.clamp(h * 5, 12, 30), 2.2, false
+		l.Parent = shell
 	end
 end
 

@@ -147,8 +147,18 @@ local function legs(B, color, hipY, xs, zs, pawColor)
 end
 
 -- (rarity rank - the same ladder as Config.Rarities; PetModels doesn't require Config)
-local RANK =
-	{ Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Cosmic = 7, Secret = 8, Eternal = 9 }
+local RANK = {
+	Common = 1,
+	Uncommon = 2,
+	Rare = 3,
+	Epic = 4,
+	Legendary = 5,
+	Mythic = 6,
+	Cosmic = 7,
+	Secret = 8,
+	Eternal = 9,
+	Omega = 10,
+}
 local function atLeast(rarity, than)
 	return (RANK[rarity or ""] or 0) >= RANK[than]
 end

@@ -24,19 +24,20 @@ LADDER = {
     "Candy": "E L M M Co S S Et",
     "Crystal": "L M M Co Co S Et Et",
     "Wasteland": "L M Co Co S S Et Et",
-    "Shadow": "M Co Co S S Et Et Et",
+    "Shadow": "M Co Co S S Et Et Om",  # (the one OMEGA: the final crazy rarity)
 }
 NAMES = {"C": "Common", "U": "Uncommon", "R": "Rare", "E": "Epic", "L": "Legendary", "M": "Mythic",
-         "Co": "Cosmic", "S": "Secret", "Et": "Eternal"}
+         "Co": "Cosmic", "S": "Secret", "Et": "Eternal", "Om": "Omega"}
 # which ladder slots today's pets take (the 3 left over are for the new pets)
 PICK5 = [0, 2, 4, 6, 7]
 PICK6 = [0, 2, 3, 5, 6, 7]
 
 RARITY_BASE = {"Common": 1.5, "Uncommon": 6, "Rare": 30, "Epic": 150, "Legendary": 1200, "Mythic": 8000,
-               "Cosmic": 60000, "Secret": 600000, "Eternal": 5000000}
+               "Cosmic": 60000, "Secret": 600000, "Eternal": 5000000,
+               "Omega": 40000000}
 GROWTH = 1.3
 WEIGHT = {"Common": 50, "Uncommon": 30, "Rare": 15, "Epic": 8, "Legendary": 3, "Mythic": 1, "Cosmic": 0.25,
-          "Secret": 0.05, "Eternal": 0.008}
+          "Secret": 0.05, "Eternal": 0.008, "Omega": 0.0015}
 
 
 def income(rarity, tier):
@@ -70,8 +71,11 @@ def main():
             continue
         if key in LADDER:
             slots = LADDER[key].split()
-            pick = PICK6 if len(pets) == 6 else PICK5
-            rar = [NAMES[slots[i]] for i in pick[: len(pets)]]
+            if len(pets) >= 8:  # the full 8-pet lineup, in ladder order (tools/add_new_pets.py)
+                rar = [NAMES[x] for x in slots] + [p.group(2) for p in pets[8:]]
+            else:
+                pick = PICK6 if len(pets) == 6 else PICK5
+                rar = [NAMES[slots[i]] for i in pick[: len(pets)]]
         else:  # special eggs keep their rarities; only their income follows the curve
             rar = [p.group(2) for p in pets]
         tot = sum(WEIGHT[r] for r in rar)

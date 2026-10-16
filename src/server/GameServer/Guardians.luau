@@ -29,9 +29,9 @@ local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 -- (then: "it notices u, then wait a little, then point, switch camera - nothing there - then it comes out of the
 -- ground") after it notices you it glares POINT_DELAY, raises its arms to point (POINT_RAISE); the camera cuts to the
 -- empty middle of the stage, and EMPTY_BEAT later the disaster bursts out of the ground there
-local POINT_DELAY = 1.0 -- (all summon times run at SPEED: 1.0 = ~0.6 s real)
+local POINT_DELAY = 0 -- (owner: "right after the notice should be the arm point") no glare pause
 local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise the arms
-local CUT_AT = POINT_DELAY + POINT_RAISE + 0.6 -- (owner: "the point needs to be longer") the full point + a held beat on camera, then the cut
+local CUT_AT = POINT_DELAY + POINT_RAISE -- (owner: "as soon as he does the arm point it should switch") cut when the arm is up
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
 local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)

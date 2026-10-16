@@ -890,7 +890,7 @@ local function rollPet(plr, egg, sizeKey)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
 		local w = p.Chance
-		if Config.RarityOrder[p.Rarity] >= 3 then
+		if Config.RarityAtLeast(p.Rarity, "Rare") then
 			w *= extraLuck
 		end
 		weights[i] = w
@@ -1023,14 +1023,14 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 			questProgress(plr, "Hatch", 1)
 		end
 		table.insert(names, def.Name)
-		if Config.RarityOrder[def.Rarity] >= 4 then
+		if Config.RarityAtLeast(def.Rarity, "Legendary") then
 			-- (a pen hatch: told once the egg has burst open in the hatch animation, not before - it spoiled it)
 			task.delay(source == "pen" and 2.2 or 0, function()
 				for _, other in ipairs(Players:GetPlayers()) do
 					notify(
 						other,
 						plr.DisplayName .. " hatched a " .. string.upper(def.Rarity) .. " " .. def.Name .. "!",
-						def.Rarity == "Mythic" and "mythic" or "legendary"
+						Config.RarityAtLeast(def.Rarity, "Mythic") and "mythic" or "legendary"
 					)
 				end
 			end)

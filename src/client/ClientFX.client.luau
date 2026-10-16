@@ -29,7 +29,7 @@ petFolder.Name = "ClientPets"
 petFolder.Parent = workspace
 
 local function addAura(model, def)
-	if Config.RarityOrder[def.Rarity] < 4 then
+	if not Config.RarityAtLeast(def.Rarity, "Legendary") then
 		return
 	end
 	local root = model.PrimaryPart
@@ -37,7 +37,7 @@ local function addAura(model, def)
 	p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	p.Color = ColorSequence.new(Config.RarityColors[def.Rarity])
 	p.LightEmission = 1
-	p.Rate = def.Rarity == "Mythic" and 10 or 5
+	p.Rate = Config.RarityAtLeast(def.Rarity, "Mythic") and 10 or 5
 	p.Lifetime = NumberRange.new(0.6, 1.2)
 	p.Speed = NumberRange.new(1, 2)
 	p.SpreadAngle = Vector2.new(180, 180)
@@ -1780,6 +1780,14 @@ task.spawn(function()
 	end)
 end)
 
+-- the Eternal / Cosmic rarity words shimmer (their gradient slides across, back and forth)
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for _, g in ipairs(CollectionService:GetTagged("RarityShimmer")) do
+		g.Offset = Vector2.new(math.sin(t * 1.6) * 0.45, 0)
+	end
+end)
+
 local wasInStage = false
 local function updateMusic()
 	if os.clock() < flungUntil then
@@ -2338,6 +2346,11 @@ task.spawn(function()
 	local function tag(model, def, income, scale, mi, kg, gender)
 		local bb = Instance.new("BillboardGui")
 		local big = math.clamp(scale / 4, 0.8, 1.1) -- labels stay readable, never huge
+		-- (the top rarities get a bigger tag - the reference's Secret tag is huge)
+		big *= Config.RarityAtLeast(def.Rarity, "Secret") and 1.45 or Config.RarityAtLeast(def.Rarity, "Cosmic") and 1.3 or Config.RarityAtLeast(
+			def.Rarity,
+			"Mythic"
+		) and 1.15 or 1
 		bb.Size = UDim2.fromOffset(150 * big, 58 * big)
 		-- sit just above the top of the pet (not in the middle of its body)
 		local cf, ext = model:GetBoundingBox()
@@ -2412,15 +2425,37 @@ task.spawn(function()
 		hb.Transparency = 1
 		hb.Anchored, hb.CanCollide, hb.CanTouch, hb.CanQuery = true, false, false, true
 		hb.Parent = model
-		-- Legendary = gold gradient, Mythic = red, for the rarity word
+		-- THE SPECIAL NAME TAGS: the rarity word wears its rarity's gradient (Config.RarityGradient). Secret is
+		-- white over grey with a heavy black outline, Eternal shimmers teal -> pink -> purple
 		local first = bb:FindFirstChildOfClass("TextLabel")
-		if first and not mi and (def.Rarity == "Legendary" or def.Rarity == "Mythic") then
+		local grad = Config.RarityGradient[def.Rarity]
+		if first and not mi and grad then
 			first.TextColor3 = Color3.new(1, 1, 1)
 			local g = Instance.new("UIGradient")
-			g.Color = def.Rarity == "Legendary"
-					and ColorSequence.new(Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20))
-				or ColorSequence.new(Color3.fromRGB(255, 90, 90), Color3.fromRGB(200, 0, 30))
-			g.Rotation = 90
+			if def.Rarity == "Secret" then -- (a hard split: the top half white, the bottom grey)
+				g.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, grad[1]),
+					ColorSequenceKeypoint.new(0.52, grad[2]),
+					ColorSequenceKeypoint.new(0.53, grad[3]),
+					ColorSequenceKeypoint.new(1, grad[3]),
+				})
+				g.Rotation = 90
+				local st = first:FindFirstChildOfClass("UIStroke")
+				if st then
+					st.Thickness = 3
+				end
+			else
+				local kps = {}
+				for i, col in ipairs(grad) do
+					table.insert(kps, ColorSequenceKeypoint.new((i - 1) / (#grad - 1), col))
+				end
+				g.Color = ColorSequence.new(kps)
+				g.Rotation = #grad > 2 and 0 or 90
+			end
+			if def.Rarity == "Eternal" or def.Rarity == "Cosmic" then
+				g:SetAttribute("Shimmer", true)
+				CollectionService:AddTag(g, "RarityShimmer")
+			end
 			g.Parent = first
 		end
 		bb.Parent = model

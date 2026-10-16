@@ -1621,14 +1621,50 @@ Config.PerkInfo = {
 	Shield = { Icon = "🛡️", Text = "Blocks %s damage each round" },
 }
 
-Config.RarityOrder = { Common = 1, Uncommon = 2, Rare = 3, Legendary = 4, Mythic = 5 }
+-- THE RARITY LADDER (owner's reference game: 9 rarities, each egg's 8 pets slide up it stage by stage, with
+-- Secrets and Eternals in the late eggs). Compare rarities by Config.RarityOrder, never by name.
+Config.Rarities = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Cosmic", "Secret", "Eternal" }
+Config.RarityOrder = {}
+for i, r in ipairs(Config.Rarities) do
+	Config.RarityOrder[r] = i
+end
 Config.RarityColors = {
-	Common = Color3.fromRGB(190, 195, 205),
-	Uncommon = Color3.fromRGB(90, 220, 100),
-	Rare = Color3.fromRGB(70, 150, 255),
-	Legendary = Color3.fromRGB(255, 185, 40),
-	Mythic = Color3.fromRGB(255, 70, 210),
+	Common = Color3.fromRGB(190, 195, 205), -- grey
+	Uncommon = Color3.fromRGB(90, 220, 100), -- green
+	Rare = Color3.fromRGB(60, 140, 255), -- blue
+	Epic = Color3.fromRGB(235, 70, 235), -- pink
+	Legendary = Color3.fromRGB(255, 195, 35), -- gold
+	Mythic = Color3.fromRGB(245, 50, 60), -- red
+	Cosmic = Color3.fromRGB(135, 60, 235), -- deep purple
+	Secret = Color3.fromRGB(240, 240, 240), -- white (on black)
+	Eternal = Color3.fromRGB(90, 235, 225), -- teal (-> pink)
 }
+-- the special name-tag look for the rarer ones: a gradient on the rarity word (Secret: white over grey, split
+-- like the reference; Eternal: teal -> pink -> purple, and it shimmers - ClientFX)
+Config.RarityGradient = {
+	Epic = { Color3.fromRGB(255, 140, 255), Color3.fromRGB(200, 40, 210) },
+	Legendary = { Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20) },
+	Mythic = { Color3.fromRGB(255, 110, 110), Color3.fromRGB(200, 0, 30) },
+	Cosmic = { Color3.fromRGB(110, 140, 255), Color3.fromRGB(150, 60, 240), Color3.fromRGB(255, 90, 210) },
+	Secret = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150) },
+	Eternal = { Color3.fromRGB(90, 245, 230), Color3.fromRGB(255, 120, 230), Color3.fromRGB(165, 90, 255) },
+}
+-- how much a pet of each rarity earns, x its stage's base (Common): the early rarities barely change, the top
+-- ones explode (a big mutated Eternal in the last stage makes ~$2B/s, like the reference)
+Config.RarityIncome = {
+	Common = 1,
+	Uncommon = 1.6,
+	Rare = 2.6,
+	Epic = 4.5,
+	Legendary = 8,
+	Mythic = 18,
+	Cosmic = 45,
+	Secret = 120,
+	Eternal = 350,
+}
+function Config.RarityAtLeast(rarity, than)
+	return (Config.RarityOrder[rarity or ""] or 0) >= (Config.RarityOrder[than] or 99)
+end
 
 -- ---------------------------------------------------------------
 -- Codes   (daily rewards were removed: nothing opened them any more)
@@ -2815,12 +2851,31 @@ Config.OnlineHatchSpeed = 1
 Config.EggTapSeconds = 2
 Config.EggTapMax = 0.25
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
-Config.RarityKG =
-	{ Common = { 1, 6 }, Uncommon = { 3, 12 }, Rare = { 8, 30 }, Legendary = { 25, 90 }, Mythic = { 80, 300 } }
+Config.RarityKG = {
+	Common = { 1, 6 },
+	Uncommon = { 3, 12 },
+	Rare = { 8, 30 },
+	Epic = { 15, 55 },
+	Legendary = { 25, 90 },
+	Mythic = { 80, 300 },
+	Cosmic = { 200, 800 },
+	Secret = { 500, 2000 },
+	Eternal = { 1500, 6000 },
+}
 -- pets get BIG: rarer pets are bigger, and heavier (KG) pets are bigger still.
 -- A heavy mythic towers over the pen fence (pens look packed, like Steal an Egg).
 Config.MaxPetScale = 9
-Config.RaritySize = { Common = 1, Uncommon = 1.3, Rare = 1.8, Legendary = 2.5, Mythic = 3.4, Secret = 3.8 }
+Config.RaritySize = {
+	Common = 1,
+	Uncommon = 1.3,
+	Rare = 1.8,
+	Epic = 2.1,
+	Legendary = 2.5,
+	Mythic = 3.4,
+	Cosmic = 4,
+	Secret = 4.6,
+	Eternal = 5.5,
+}
 -- how big a pet looks in its pen: grows smoothly with KG (a 1 kg pet is ~3 studs tall,
 -- 20 kg ~5, 100 kg ~7, 1000 kg ~9, never more than ~13); rarer pets are a little bigger
 -- NIGHT GROWTH: an egg left sitting on your pen floor grows every night (x1.6 KG per night, up to x25)
@@ -2839,11 +2894,21 @@ function Config.PetSizeMult(kg, rarity)
 	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
 	return math.clamp(math.floor(math.sqrt(math.max(0, kg or 1) / r[1]) + 0.5), 1, 100)
 end
-Config.RarityLook =
-	{ Common = 1, Uncommon = 1.03, Rare = 1.06, Epic = 1.1, Legendary = 1.15, Mythic = 1.22, Secret = 1.25 }
+Config.RarityLook = {
+	Common = 1,
+	Uncommon = 1.03,
+	Rare = 1.06,
+	Epic = 1.1,
+	Legendary = 1.15,
+	Mythic = 1.22,
+	Cosmic = 1.24,
+	Secret = 1.27,
+	Eternal = 1.3,
+}
 -- a MYTHIC hatches already BIG (owner): never shorter than this, growing gently with its weight
 -- until the weight curve takes over
-Config.RarityMinHeight = { Mythic = 7, Secret = 8 }
+-- (owner: "the mythic and legendaries actually need to look like it" - the reference's top pets tower over you)
+Config.RarityMinHeight = { Legendary = 6, Mythic = 8, Cosmic = 10, Secret = 12, Eternal = 15 }
 -- PET SIZE LADDER (studs tall; a player is ~5). Balanced so the pen never fills with giants: (owner: 1K, 30K,
 -- 50K and 59K kg pets were all too big) big sizes are saved for the real record pets.
 --   1 kg ~ a small pet, 1,000 kg ~ a bit taller than you, 50,000 kg ~ 2 players, 1M kg ~ 3 players,

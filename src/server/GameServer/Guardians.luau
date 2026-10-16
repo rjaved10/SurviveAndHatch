@@ -1289,6 +1289,7 @@ return function(Ctx)
 			showFace(g, true)
 		end
 		local face = Vector3.new(0, 0, 1)
+		local lookAtThief = nil
 		for plr in pairs(g.Pending) do
 			-- it faces the spot in the middle of the stage where its disaster will climb out (it points at it);
 			-- the thief's camera zooms in on the guardian + that spot until the disaster is out of the ground
@@ -1305,6 +1306,13 @@ return function(Ctx)
 			local f = (spot - g.Home) * Vector3.new(1, 0, 1)
 			if f.Magnitude > 0.1 then
 				face = f.Unit
+			end
+			-- (owner: "when it notices me it doesn't look at me") it looks at YOU while it notices you, then turns
+			-- to the spot as it points
+			local r = rootOf(plr)
+			local fp = r and (r.Position - g.Home) * Vector3.new(1, 0, 1)
+			if fp and fp.Magnitude > 0.1 then
+				lookAtThief = fp.Unit
 			end
 		end
 		local my = {}
@@ -1348,9 +1356,10 @@ return function(Ctx)
 						-- eyes POP: shoot out big with a springy wobble, then settle a bit bulged
 						local pt = t - STIR
 						g.PopK = 1 + 0.45 * (1 - math.exp(-pt * 9)) + 0.35 * math.exp(-pt * 4) * math.sin(pt * 22)
-						local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round
-						local f2 = fromFace:Lerp(face, k)
-						f2 = f2.Magnitude > 0.01 and f2.Unit or face
+						local k = math.clamp((t - STIR) / 0.25, 0, 1) -- snap the head round - to look right at you
+						local tf = lookAtThief or face
+						local f2 = fromFace:Lerp(tf, k)
+						f2 = f2.Magnitude > 0.01 and f2.Unit or tf
 						local bob = math.abs(math.sin((t - STIR) * 9)) * 0.25 * (1 - k)
 						place(g, g.Home, f2, (G_FLOAT[g.Key] or 0) + bob, lowSy, lowSxz, CFrame.identity)
 					else
@@ -1365,13 +1374,14 @@ return function(Ctx)
 				if g.Token == my and g.Notice then
 					showFace(g, true)
 				end
-				fromFace = face
+				fromFace = (wasAsleep and lookAtThief) or fromFace -- (it was looking at you)
 				g.Fx.Magic.Enabled = true
 				g.SummonAt = os.clock() -- (limbPose: its own SUMMON_POSE dance starts now)
 				while (os.clock() - t0) * SPEED < wake + SUMMON_TIME and g.Token == my do
 					local t = (os.clock() - t0) * SPEED - wake
 					-- it turns to look right at you in the first moments after waking
-					local turnK = math.clamp(t / 0.3, 0, 1)
+					local turnK = math.clamp((t - POINT_DELAY) / POINT_RAISE, 0, 1) -- turns to the spot as the arm rises
+					turnK = turnK * turnK * (3 - 2 * turnK)
 					local lookF = fromFace:Lerp(face, turnK)
 					lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
 					-- (no dance any more) it stands tall and leans into the point, a jolt on the release

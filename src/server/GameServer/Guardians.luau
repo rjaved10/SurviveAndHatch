@@ -1198,31 +1198,25 @@ return function(Ctx)
 
 	-- SLAM: a disaster bursts out in front of its guardian (behind the thief),
 	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
+	-- where its disaster climbs out (owner: "it should spawn in the middle of the stage"): the stage's centre
+	-- lane, just past the guardian's front edge - or further down the lane if the thief is standing right there
+	local function spawnSpot(g, plr, dRadius)
+		local r = plr and rootOf(plr)
+		local from = r and r.Position or g.Home
+		local z = g.Home.Z + (g.Radius or 10) * 0.8 + dRadius + 4
+		if math.abs(from.X) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
+			z = from.Z - dRadius - 12 -- (never on top of you: just behind you in the lane)
+		end
+		return Vector3.new(0, 0, math.min(z, Config.SafeZoneZ - dRadius - 10))
+	end
+
 	local function releaseFor(g, plr)
 		if Hazards and Hazards.hold then
 			Hazards.hold(g.Stage, false) -- its disaster is out: the stage's sounds and strikes start now
 		end
 		local d = getDisaster(g.Stage)
-		local r = rootOf(plr)
-		local from = r and r.Position or g.Home
 		local now = os.clock()
-		-- it bursts out right IN FRONT OF ITS GUARDIAN (owner: "make sure the disaster guardian gets summoned in
-		-- front of the boss" - it used to appear at the chase wave, wherever that was): just past the guardian's
-		-- front edge (~0.8 x its size), still behind the thief. If you're standing right there, it comes out at
-		-- the guardian's front side instead, never on top of you.
-		local front = g.Home.Z + (g.Radius or 10) * 0.8 + d.Radius + 4
-		local x = math.clamp(from.X, -Config.PathHalfWidth + 8, Config.PathHalfWidth - 8)
-		local z = front
-		if front > from.Z - d.Radius - 10 then
-			local side = from.X >= g.Home.X and -1 or 1
-			x = math.clamp(
-				g.Home.X + side * ((g.Radius or 10) * 0.8 + d.Radius + 6),
-				-Config.PathHalfWidth + 8,
-				Config.PathHalfWidth - 8
-			)
-		end
-		z = math.min(z, Config.SafeZoneZ - d.Radius - 10)
-		d.Pos = Vector3.new(x, 0, z)
+		d.Pos = spawnSpot(g, plr, d.Radius)
 		d.Face = Vector3.new(0, 0, 1)
 		d.Target = plr
 		d.HoldUntil = now + HOLD_TIME
@@ -1298,11 +1292,10 @@ return function(Ctx)
 		local dn = DANCE[g.Key] or DANCE.Meadow
 		local face = Vector3.new(0, 0, 1)
 		for plr in pairs(g.Pending) do
-			-- the thief's camera stays on the guardian until the disaster comes out
 			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, (wake + RELEASE_AT) / SPEED + 0.35)
-			local r = rootOf(plr)
-			local f = r and (r.Position - g.Home) * Vector3.new(1, 0, 1)
-			if f and f.Magnitude > 0.1 then
+			-- it faces the spot in the middle of the stage where its disaster will climb out (it points at it)
+			local f = (spawnSpot(g, plr, 8) - g.Home) * Vector3.new(1, 0, 1)
+			if f.Magnitude > 0.1 then
 				face = f.Unit
 			end
 		end

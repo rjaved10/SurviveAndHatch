@@ -30,7 +30,7 @@ local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
 -- ground") after it notices you it glares POINT_DELAY, raises its arms to point (POINT_RAISE); the camera cuts to the
 -- empty middle of the stage, and EMPTY_BEAT later the disaster bursts out of the ground there
 local POINT_DELAY = 1.0 -- (all summon times run at SPEED: 1.0 = ~0.6 s real)
-local POINT_RAISE = 0.25
+local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise the arms
 local CUT_AT = POINT_DELAY + POINT_RAISE -- the camera cuts to the spot when the point lands
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
@@ -1210,7 +1210,7 @@ return function(Ctx)
 		local r = plr and rootOf(plr)
 		local from = r and r.Position or g.Home
 		local st = g.Stage
-		local z = (st.Z0 + st.Z1) / 2
+		local z = st.Z0 + (st.Z1 - st.Z0) * 0.7 -- (then: "upper middle" - up the stage, past the middle, not so close)
 		if math.abs(from.X) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
 			z = from.Z - dRadius - 12 -- (never on top of you: just behind you in the lane)
 		end

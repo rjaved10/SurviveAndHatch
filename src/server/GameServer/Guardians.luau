@@ -18,6 +18,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, icicles, meteors...)
@@ -28,7 +29,8 @@ local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7
-local HOLD_TIME = 0.6 -- after bursting out, the disaster glares at you this long before it moves
+local EMERGE_TIME = 1.0 -- (owner) the disaster climbs up out of the ground this long...
+local HOLD_TIME = EMERGE_TIME + 0.3 -- ...then glares at you a moment before it moves
 local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
 local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
 local JOIN_WINDOW = 0.8 -- a 2nd thief joins the running summon if it's at least this long before the slam
@@ -794,8 +796,25 @@ return function(Ctx)
 			P.Head = CFrame.Angles(R(-18) * k, 0, 0)
 			P.LegN, P.LegP = CFrame.identity, CFrame.identity
 		elseif e.SummonAt and SUMMON_POSE[e.Key] and (now - e.SummonAt) * SPEED < SUMMON_TIME then
-			-- SUMMONING: this guardian's own dance (SUMMON_POSE)
-			P = SUMMON_POSE[e.Key]((now - e.SummonAt) * SPEED)
+			-- SUMMONING: this guardian's own dance (SUMMON_POSE) starts it off, then (owner: "the guardian should
+			-- point to the middle where the disaster is with his hands") both arms swing forward and POINT at the
+			-- spot in front of it where the disaster bursts out, with a jab on the release
+			local t = (now - e.SummonAt) * SPEED
+			P = SUMMON_POSE[e.Key](t)
+			local pk = math.clamp((t - 0.6) / 0.35, 0, 1)
+			pk = pk * pk * (3 - 2 * pk)
+			local jab = (t >= RELEASE_AT and t < RELEASE_AT + 0.3) and math.sin((t - RELEASE_AT) / 0.3 * math.pi) or 0
+			local point = R(-78) - R(12) * jab -- forward, a little down toward the ground in front
+			local POINT = {
+				ArmN = CFrame.Angles(point, 0, R(-4)),
+				ArmP = CFrame.Angles(point, 0, R(4)),
+				TentN = CFrame.Angles(point, 0, R(-10)),
+				TentP = CFrame.Angles(point, 0, R(10)),
+				Head = CFrame.Angles(R(8) + R(6) * jab, 0, 0), -- looking at the spot
+			}
+			for limb, cf in pairs(POINT) do -- (a limb this creature doesn't have is simply never used)
+				P[limb] = (P[limb] or CFrame.identity):Lerp(cf, pk)
+			end
 		elseif e.Awake and walk < 0.3 then
 			-- AWAKE + standing (summoning / guarding): an angry stomp, fists pumping, head bobbing
 			local st = now * 4.2
@@ -1218,8 +1237,33 @@ return function(Ctx)
 		d.LastP = 0
 		d.Model.Parent = g.Folder
 		showFace(d, true)
-		poof(d, 60)
-		d.Fx.Dust:Emit(30)
+		d.Fx.Dust:Emit(40)
+		-- (owner: "the disaster comes from the ground and climbs up") a glowing crack splits the ground where it
+		-- climbs out (fades once it's up)
+		do
+			local crack = Instance.new("Part")
+			crack.Name = "EmergeCrack"
+			crack.Shape = Enum.PartType.Cylinder
+			crack.Size = Vector3.new(0.2, d.Radius * 2.4, d.Radius * 2.4)
+			crack.CFrame = CFrame.new(d.Pos + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			crack.Color = Color3.fromRGB(25, 18, 14)
+			crack.Material = Enum.Material.Slate
+			crack.Anchored, crack.CanCollide, crack.CanQuery, crack.CanTouch, crack.CastShadow =
+				true, false, false, false, false
+			local glow = crack:Clone()
+			glow.Size = Vector3.new(0.25, d.Radius * 1.5, d.Radius * 1.5)
+			glow.Color = Color3.fromRGB(255, 120, 40)
+			glow.Material = Enum.Material.Neon
+			glow.Parent = crack
+			crack.Parent = g.Folder
+			task.delay(HOLD_TIME + 0.4, function()
+				for _, x in ipairs({ crack, glow }) do
+					TweenService:Create(x, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+				end
+				task.wait(0.9)
+				crack:Destroy()
+			end)
+		end
 		for _, f in pairs(d.Trail) do
 			f.Enabled = true
 		end
@@ -1600,9 +1644,23 @@ return function(Ctx)
 								local grow = 0.25 + 0.75 * (1 - (1 - gk) ^ 3) + math.sin(gk * math.pi) * 0.12
 								local look = (dist > 0.1) and to.Unit or nil
 								if now < (d.HoldUntil or 0) then
-									-- HOLD: it bursts out and glares at you before it moves
-									local k = math.sin(now * 14) * 0.03
-									place(d, d.Pos, look, 0, (1 + k) * grow, (1 - k) * grow, CFrame.identity)
+									-- EMERGE (owner: "the disaster comes from the ground and climbs up and chases u"):
+									-- it starts buried, hauls itself up out of the ground leaning forward with dirt
+									-- spraying, straightens up, then glares at you a moment before it moves
+									local ek = math.clamp((now - (d.GrowStart or now)) / EMERGE_TIME, 0, 1)
+									local e = 1 - (1 - ek) ^ 3
+									local heave = math.abs(math.sin(ek * math.pi * 3)) * (1 - ek) * 0.6 -- pulls, pulls, out
+									local lift = -(d.Height or 12) * 1.05 * (1 - e) + heave
+									local lean = CFrame.Angles(
+										math.rad(28) * (1 - e) * math.sin(math.min(1, ek * 1.4) * math.pi),
+										0,
+										0
+									)
+									local k = ek >= 1 and math.sin(now * 14) * 0.03 or 0
+									if ek < 1 and math.random() < 0.35 then
+										d.Fx.Dust:Emit(3)
+									end
+									place(d, d.Pos, look, lift, 1 + k, 1 - k, lean)
 								else
 									local t = now - (d.ChaseStart or now)
 									local lift, sy, sxz, rot, mult, landed = STYLE[d.Key](d, t)

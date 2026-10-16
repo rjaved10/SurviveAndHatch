@@ -1412,56 +1412,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			end)
 		end
 	elseif kind == "Spotted" then
-		-- SPOTTED! camera zooms onto the guardian and its red "!" and stays there while it
-		-- summons its disaster (c = how long to hold, sent by the server), then back to you
-		local target = typeof(a) == "Instance" and a or nil
-		local cam = workspace.CurrentCamera
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if target and root and cam then
-			task.spawn(function()
-				local startCF = cam.CFrame
-				local tp = target.Position
-				local flat = (root.Position - tp) * Vector3.new(1, 0, 1)
-				local dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
-				-- frame the disaster AND the "!" above it, from a little above (over trees)
-				-- (giant guardians: pull back far enough that the whole creature is in the shot)
-				local size = b or 6
-				local back, up = math.max(30, size * 1.7), math.max(11, size * 0.35)
-				local look = tp + Vector3.new(0, size * 0.45, 0)
-				local eye = look + dir * back + Vector3.new(0, up, 0)
-				cam.CameraType = Enum.CameraType.Scriptable
-				player:SetAttribute("SpottedCam", true)
-				local holdT = tonumber(c) or 1.15
-				local tw = TweenService:Create(
-					cam,
-					TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ CFrame = CFrame.lookAt(eye, look) }
-				)
-				tw:Play()
-				shakeUntil = math.max(shakeUntil, os.clock() + 1.2)
-				-- keep framing it (it jumps, rises and spins while summoning)
-				local t1 = os.clock()
-				local RS = game:GetService("RunService")
-				task.wait(0.35)
-				while os.clock() - t1 < holdT and target.Parent do
-					local look2 = target.Position + Vector3.new(0, (b or 6) * 0.45, 0)
-					cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(look2 + dir * back + Vector3.new(0, up, 0), look2), 0.2)
-					RS.RenderStepped:Wait()
-				end
-				local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-				local back = r2 and CFrame.lookAt(r2.Position + (startCF.Position - root.Position), r2.Position)
-					or startCF
-				local tw2 = TweenService:Create(
-					cam,
-					TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ CFrame = back }
-				)
-				tw2:Play()
-				tw2.Completed:Wait()
-				cam.CameraType = Enum.CameraType.Custom
-				player:SetAttribute("SpottedCam", nil)
-			end)
-		end
+		-- SPOTTED! (owner: no camera zoom on the alert any more) - your camera stays with you; the guardian's
+		-- red "!", its point at the disaster and a short rumble tell you it's coming
+		shakeUntil = math.max(shakeUntil, os.clock() + 0.6)
 	elseif kind == "Knock" then
 		-- a disaster hit you: fly back a bit, wobble, get up
 		local char = player.Character

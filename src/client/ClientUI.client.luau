@@ -3739,16 +3739,18 @@ end)();
 	end
 
 	-- pet cards
+	-- (owner: 8 pets an egg = 4 on top + 4 on the bottom, not one row running off the side)
 	local grid = new("Frame", {
 		Name = "PetGrid",
-		Size = UDim2.new(1, 0, 0, 228),
+		Size = UDim2.new(1, 0, 1, -164 - 52),
 		Position = UDim2.fromOffset(0, 164),
 		BackgroundTransparency = 1,
 		Parent = main,
 	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
+		new("UIGridLayout", {
+			CellSize = UDim2.new(0.25, -6, 0.5, -4),
+			CellPadding = UDim2.fromOffset(8, 8),
+			FillDirectionMaxCells = 4,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -3756,10 +3758,9 @@ end)();
 	-- tip
 	local tip = new(
 		"Frame",
-		{ Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 0, 402), BackgroundColor3 = DARK, Parent = main },
+		{ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundColor3 = DARK, Parent = main },
 		{ corner(12) }
 	)
-	tip.Size = UDim2.new(1, 0, 1, -402)
 	local tipL = label({
 		Size = UDim2.new(1, -20, 1, -10),
 		Position = UDim2.fromOffset(10, 5),
@@ -4069,9 +4070,6 @@ end)();
 				c:Destroy()
 			end
 		end
-		local n = #egg.Pets
-		local cw = math.floor((472 - (n - 1) * 8) / math.max(n, 1)) -- Main is 472 wide
-		cw = math.clamp(cw, 70, 120)
 		if not sel then
 			sel = egg.Pets[1]
 		end
@@ -4081,7 +4079,6 @@ end)();
 			local isSel = sel == def
 			local card = new("TextButton", {
 				Name = def.Name,
-				Size = UDim2.fromOffset(cw, 228),
 				BackgroundColor3 = WHITE,
 				AutoButtonColor = false,
 				Text = "",
@@ -4097,14 +4094,14 @@ end)();
 					90
 				),
 			})
-			new("Frame", {
-				Size = UDim2.fromOffset(cw - 6, cw - 6),
+			new("Frame", { -- the round backdrop behind the pet (fits the card's free height)
+				Size = UDim2.new(1, -10, 1, -82),
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 34),
+				Position = UDim2.new(0.5, 0, 0, 24),
 				BackgroundColor3 = WHITE,
 				BackgroundTransparency = has and 0.7 or 0.94,
 				Parent = card,
-			}, { round() })
+			}, { round(), new("UIAspectRatioConstraint", { AspectRatio = 1 }) })
 			new("Frame", {
 				Size = UDim2.fromOffset(24, 320),
 				Position = UDim2.new(1, -30, 0, -40),
@@ -4142,7 +4139,7 @@ end)();
 			local _, ccam, cm = viewport(
 				has and skinned(def, variant) or WIN.silhouette(def),
 				card,
-				{ Size = UDim2.fromOffset(cw + 10, cw + 10), Position = UDim2.fromOffset(-7, 26) }
+				{ Size = UDim2.new(1, 4, 1, -76), Position = UDim2.fromOffset(-2, 22) }
 			)
 			do -- fill the card: front 3/4 view, close up
 				local cf, ext = cm:GetBoundingBox()
@@ -4153,14 +4150,14 @@ end)();
 				ccam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k, cf.Position)
 			end
 			label({
-				Size = UDim2.new(1, -8, 0, 20),
-				Position = UDim2.new(0, 4, 0, 136),
+				Size = UDim2.new(1, -8, 0, 18),
+				Position = UDim2.new(0, 4, 1, -54),
 				Text = has and def.Name or "???",
 				Parent = card,
 			})
 			local pips = new("Frame", {
 				Size = UDim2.new(1, 0, 0, 10),
-				Position = UDim2.fromOffset(0, 164),
+				Position = UDim2.new(0, 0, 1, -35),
 				BackgroundTransparency = 1,
 				Parent = card,
 			}, {
@@ -4180,15 +4177,15 @@ end)();
 				}, { round(), stroke(INK, 1.5) })
 			end
 			local rib = new("Frame", {
-				Size = UDim2.new(1, 0, 0, 30),
-				Position = UDim2.new(0, 0, 1, -30),
+				Size = UDim2.new(1, 0, 0, 22),
+				Position = UDim2.new(0, 0, 1, -22),
 				BackgroundColor3 = has and darken(rc, 0.3) or Color3.fromRGB(26, 30, 58),
 				BorderSizePixel = 0,
 				Parent = card,
 			})
 			label({
-				Size = UDim2.new(1, -8, 1, -10),
-				Position = UDim2.fromOffset(4, 5),
+				Size = UDim2.new(1, -8, 1, -6),
+				Position = UDim2.fromOffset(4, 3),
 				Text = string.upper(def.Rarity),
 				TextColor3 = has and WHITE or rc,
 				Parent = rib,

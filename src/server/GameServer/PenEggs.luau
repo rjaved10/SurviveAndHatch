@@ -324,6 +324,10 @@ return function(Ctx)
 		lastTick[plr] = now
 		local quick = d and type(d.Potions) == "table" and (d.Potions.Hatch or 0) > now
 		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1)
+		-- NIGHT (the egg reset): eggs hatch NightHatchSpeed x faster (Steal an Egg)
+		if workspace:GetAttribute("Resetting") then
+			rate *= Config.NightHatchSpeed or 1
+		end
 		if dt > 0 and rate > 1 then
 			for _, e in ipairs(d.PenEggs or {}) do
 				if e.Ready and e.Ready > now then

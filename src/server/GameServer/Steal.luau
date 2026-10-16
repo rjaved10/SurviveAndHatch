@@ -113,9 +113,8 @@ return function(Ctx)
 		end
 		thief:SetAttribute("Stealing", nil)
 		thief:SetAttribute("CarryCount", 0)
-		Ctx.carrySlow[thief] = nil
 		if thief.Parent then
-			Ctx.applyStats(thief)
+			Ctx.setCarry(thief, nil)
 		end
 		return s
 	end
@@ -170,8 +169,7 @@ return function(Ctx)
 		Stolen[thief].Model = attach(thief, entry)
 		thief:SetAttribute("Stealing", true)
 		thief:SetAttribute("CarryCount", 1)
-		Ctx.carrySlow[thief] = (Config.EggSizes[entry.Size] or Config.EggSizes.Small).Carry * 0.9
-		Ctx.applyStats(thief)
+		Ctx.setCarry(thief, Config.CarryDiv({ entry.Size or "Small" }) * 1.1)
 		notify(thief, "😈 Got it! Run to YOUR pen before " .. owner.DisplayName .. " tags you!", "legendary")
 		notify(owner, "⚠️ " .. thief.DisplayName .. " is stealing your egg! Run into them to get it back!", "warn")
 		Ctx.FxEvent:FireClient(owner, "Sound", "Error")

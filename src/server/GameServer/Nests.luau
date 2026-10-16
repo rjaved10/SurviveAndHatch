@@ -1,8 +1,9 @@
 -- =====================================================================
 --  NESTS  (GameServer > Nests)
---  Every stage has nests with an egg in them (all eggs are the same size).
---  Press E "Take" to pick one up. Taken eggs stay gone until the egg is
---  dropped (it flies back) or the night reset refills every nest.
+--  Every stage has nests with an egg in them, each rolled Small / Medium / Giant (Config.NestSizeOdds;
+--  deeper stages roll Giants more often). Press E "Take" to pick one up. Once a taken egg is safe home, its
+--  nest refills Config.NestRespawn seconds later with a NEW roll (Steal an Egg: clear the small ones to
+--  reroll); a dropped egg flies back, and the night reset refills every nest.
 -- =====================================================================
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -17,7 +18,11 @@ return function(Ctx)
 
 	-- what egg a nest gets this night
 	local function roll(stage)
-		local sizeKey = "Small" -- every egg is the same size
+		-- the size: Small / Medium / Giant, Giants a little likelier the deeper the stage
+		local odds = Config.NestSizeOdds
+		local giant = odds.Giant + (odds.GiantPerStage or 0) * ((stage.Index or 1) - 1)
+		local r = rng:NextNumber() * (odds.Small + odds.Medium + giant)
+		local sizeKey = r < giant and "Giant" or (r < giant + odds.Medium and "Medium" or "Small")
 		local eggKey = stage.Egg
 		-- lucky nest: 4% chance of the next stage's egg
 		local nextStage = Config.Stages[stage.Index + 1]
@@ -264,28 +269,27 @@ return function(Ctx)
 		nest.Taken = false
 		nest.TakenBy = nil
 		nest.Dropped = nil
+		nest.BankedAt = nil
 		showEgg(nest)
 	end
 
-	-- the first stage never stays empty: new players (and the tutorial's "steal an egg in the Meadow")
-	-- always have one to take. If every Meadow nest is empty, one gets a new egg (others wait for night).
+	-- RESPAWN (Steal an Egg): once a nest's egg is safe home (taken, nobody carrying it, not dropped), the nest
+	-- gets a new egg - a new size roll - Config.NestRespawn seconds later. (Replaces "the Meadow never stays
+	-- empty": every nest comes back now.)
 	task.spawn(function()
 		while true do
-			task.wait(10)
+			task.wait(2)
 			if not workspace:GetAttribute("Resetting") then
-				local first = Config.Stages[1]
-				local any, spare = false, nil
+				local now = os.clock()
 				for _, nest in ipairs(Nests) do
-					if nest.Stage == first or nest.Stage.Key == first.Key then
-						if not nest.Taken and nest.EggKey then
-							any = true
-						elseif nest.Taken and not nest.TakenBy and not nest.Dropped then
-							spare = spare or nest -- (its egg was banked: nobody is carrying it)
+					if nest.Taken and not nest.TakenBy and not nest.Dropped then
+						nest.BankedAt = nest.BankedAt or now
+						if now - nest.BankedAt >= (Config.NestRespawn or 20) then
+							API.fill(nest)
 						end
+					else
+						nest.BankedAt = nil
 					end
-				end
-				if not any and spare then
-					API.fill(spare)
 				end
 			end
 		end

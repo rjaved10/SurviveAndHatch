@@ -2765,31 +2765,84 @@ function Config.ChaseWalk(stage, carry)
 	return math.min(Config.WalkSpeedFor(stage.Speed) * Config.ChasePace, Config.MaxWalkSpeed * carry / 1.03)
 end
 -- the Speed stat you need to outrun this stage's disaster with an egg of this size
+-- (your Speed counts as Speed / SpeedDiv while you carry it: a Giant egg needs 2x the stage's speed)
 function Config.SpeedNeeded(stage, sizeKey)
-	local carry = (Config.EggSizes[sizeKey] or Config.EggSizes.Small).Carry
-	local w = math.min(Config.ChaseWalk(stage, carry) * 1.03 / carry, Config.MaxWalkSpeed)
-	if sizeKey == "Small" or carry >= 1 then
+	local div = (Config.EggSizes[sizeKey] or Config.EggSizes.Small).SpeedDiv or 1
+	if div <= 1 then
 		return stage.Speed
 	end
-	local s = Config.SpeedForWalk(w)
-	return s < 1 and 0 or math.ceil(s / 10) * 10
+	return math.ceil(stage.Speed * div / 10) * 10
+end
+-- carrying several eggs at once: the heaviest one's SpeedDiv, x1.1
+function Config.CarryDiv(sizeKeys)
+	local div = 1
+	for _, k in ipairs(sizeKeys) do
+		div = math.max(div, (Config.EggSizes[k] or Config.EggSizes.Small).SpeedDiv or 1)
+	end
+	return #sizeKeys > 1 and div * 1.1 or div
 end
 
--- Egg sizes: bigger eggs give more KG (and cash) but you carry them slower
+-- NESTS (Steal an Egg): each egg rolls its size (weights; Giant +GiantPerStage per stage deeper), and a nest
+-- whose egg got home safe refills NestRespawn seconds later with a new roll
+Config.NestSizeOdds = { Small = 80, Medium = 16, Giant = 4, GiantPerStage = 0.5 }
+Config.NestRespawn = 20
+
+-- Egg sizes: bigger eggs give more KG (and cash) but you carry them slower.
+-- SpeedDiv (like Steal an Egg): while you carry it, your Speed counts as Speed / SpeedDiv - for your run AND for
+-- the chase - so a Giant egg needs 2x the stage's speed to get home safe, the same at every stage.
+-- (Carry is the old walk-speed factor, no longer used for the chase.)
 Config.EggSizes = {
-	Small = { Name = "Small", Scale = 1, KG = 1, Carry = 1, Hatch = 1, Icon = "" },
-	Medium = { Name = "Medium", Scale = 1.4, KG = 2.5, Carry = 0.92, Hatch = 1.5, Icon = "⬆️" },
-	Giant = { Name = "Giant", Scale = 2.1, KG = 6, Carry = 0.8, Hatch = 2.2, Icon = "🔥" },
+	Small = { Name = "Small", Scale = 1, KG = 1, Carry = 1, SpeedDiv = 1, Hatch = 1, Icon = "" },
+	Medium = { Name = "Medium", Scale = 1.4, KG = 2.5, Carry = 0.92, SpeedDiv = 1.4, Hatch = 1.5, Icon = "⬆️" },
+	Giant = { Name = "Giant", Scale = 2.1, KG = 6, Carry = 0.8, SpeedDiv = 2, Hatch = 2.2, Icon = "🔥" },
 	-- STORM EGG: only during a stage's Disaster Forecast. Heavier (you need more speed), bigger pets,
 	-- and Luck / MutLuck = x2 chance of rare pets and of mutations when it hatches
-	Storm = { Name = "Storm", Scale = 1.25, KG = 2, Carry = 0.9, Hatch = 1.2, Icon = "⚡", Luck = 2, MutLuck = 2 },
+	Storm = {
+		Name = "Storm",
+		Scale = 1.25,
+		KG = 2,
+		Carry = 0.9,
+		SpeedDiv = 1.5,
+		Hatch = 1.2,
+		Icon = "⚡",
+		Luck = 2,
+		MutLuck = 2,
+	},
 	-- SECRET EGG (one may appear in a stage's nest each night): twice the size, x10 the weight, heavy to carry
-	Secret = { Name = "Secret", Scale = 3.6, KG = 10, Carry = 0.85, Hatch = 1, Icon = "🥚", Luck = 1.5, MutLuck = 2 },
+	Secret = {
+		Name = "Secret",
+		Scale = 3.6,
+		KG = 10,
+		Carry = 0.85,
+		SpeedDiv = 1.8,
+		Hatch = 1,
+		Icon = "🥚",
+		Luck = 1.5,
+		MutLuck = 2,
+	},
 	-- BIOME EGGS (Config.BiomeEggs): the stage's own egg in gold / rainbow / void - its pet is guaranteed
 	-- that mutation. A little heavier (and slower to carry) the rarer it is.
-	Golden = { Name = "Golden", Scale = 1.15, KG = 1.5, Carry = 0.96, Hatch = 1, Icon = "⭐", Mut = "Golden" },
-	Rainbow = { Name = "Rainbow", Scale = 1.25, KG = 2, Carry = 0.93, Hatch = 1, Icon = "🌈", Mut = "Rainbow" },
-	Void = { Name = "Void", Scale = 1.35, KG = 3, Carry = 0.9, Hatch = 1, Icon = "🌌", Mut = "Void" },
+	Golden = {
+		Name = "Golden",
+		Scale = 1.15,
+		KG = 1.5,
+		Carry = 0.96,
+		SpeedDiv = 1.15,
+		Hatch = 1,
+		Icon = "⭐",
+		Mut = "Golden",
+	},
+	Rainbow = {
+		Name = "Rainbow",
+		Scale = 1.25,
+		KG = 2,
+		Carry = 0.93,
+		SpeedDiv = 1.3,
+		Hatch = 1,
+		Icon = "🌈",
+		Mut = "Rainbow",
+	},
+	Void = { Name = "Void", Scale = 1.35, KG = 3, Carry = 0.9, SpeedDiv = 1.5, Hatch = 1, Icon = "🌌", Mut = "Void" },
 }
 -- each night reset, EVERY stage rolls for one special egg in one of its nests (rarest checked first)
 Config.BiomeEggs = { { "Void", 0.015 }, { "Rainbow", 0.05 }, { "Golden", 0.12 } }
@@ -2910,6 +2963,8 @@ Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new pla
 -- OnlineHatchSpeed (eggs hatching x faster while you play) is OFF (1): the owner removed the free x2 -
 -- the Faster Hatching game pass is the 2x (and the Quick Hatch Potion still doubles the speed)
 Config.OnlineHatchSpeed = 1
+-- NIGHT (the egg reset): eggs on your pen floor hatch NightHatchSpeed x faster (Steal an Egg: "up to 30x")
+Config.NightHatchSpeed = 30
 Config.EggTapSeconds = 2
 Config.EggTapMax = 0.25
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG

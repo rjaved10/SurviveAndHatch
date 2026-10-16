@@ -101,20 +101,16 @@ return function(Ctx)
 	local function updateSlow(plr)
 		local c = Carrying[plr]
 		if not c or #c.Eggs == 0 then
-			Ctx.carrySlow[plr] = nil
 			plr:SetAttribute("CarryCount", 0)
+			Ctx.setCarry(plr, nil)
 		else
-			local m = 1
+			local keys = {}
 			for _, e in ipairs(c.Eggs) do
-				m = math.min(m, Config.EggSizes[e.SizeKey].Carry)
+				table.insert(keys, e.SizeKey)
 			end
-			if #c.Eggs > 1 then
-				m *= 0.9
-			end
-			Ctx.carrySlow[plr] = m
 			plr:SetAttribute("CarryCount", #c.Eggs)
+			Ctx.setCarry(plr, Config.CarryDiv(keys)) -- (your Speed counts as Speed / this while you carry)
 		end
-		Ctx.applyStats(plr)
 	end
 
 	local function clear(plr)

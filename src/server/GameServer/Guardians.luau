@@ -34,7 +34,7 @@ local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise
 local CUT_AT = POINT_DELAY + POINT_RAISE -- (owner: "as soon as he does the arm point it should switch") cut when the arm is up
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
-local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)
+local WAKE_TIME = 0.75 -- stirs (0.25) -> notices you, "!" (0.5) -> straight into the point (no get-up hop any more)
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7

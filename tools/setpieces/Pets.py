@@ -21,8 +21,9 @@ def build(box, spike, c, rng):
     # legs + cream paws
     for sx in (-1, 1):
         for sz, h in ((-1, 1.25), (1, 1.15)):
-            box(n, (sx * 0.85, h / 2, sz * 1.05), (0.95, h, 0.95), GOLD2)
-            box(n, (sx * 0.85, 0.2, sz * 1.05 - 0.1), (1.05, 0.4, 1.15), CREAM)
+            leg = "Leg" + ("F" if sz < 0 else "B") + ("N" if sx < 0 else "P")  # (its own moving part: it walks)
+            box(n, (sx * 0.85, h / 2, sz * 1.05), (0.95, h, 0.95), GOLD2, tag=leg)
+            box(n, (sx * 0.85, 0.2, sz * 1.05 - 0.1), (1.05, 0.4, 1.15), CREAM, tag=leg)
     box(n, (0, 2.0, 0.15), (2.7, 1.9, 3.4), GOLD)  # body
     box(n, (0, 1.75, -1.35), (1.7, 1.3, 0.6), CREAM)  # chest
     box(n, (0, 2.85, 0.4), (2.3, 0.4, 2.6), GOLD2, tilt=0)  # back stripe (a darker saddle)

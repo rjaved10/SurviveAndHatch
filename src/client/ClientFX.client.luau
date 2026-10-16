@@ -1412,9 +1412,72 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			end)
 		end
 	elseif kind == "Spotted" then
-		-- SPOTTED! (owner: no camera zoom on the alert any more) - your camera stays with you; the guardian's
-		-- red "!", its point at the disaster and a short rumble tell you it's coming
-		shakeUntil = math.max(shakeUntil, os.clock() + 0.6)
+		-- SPOTTED! (owner: "wakes up, notices u, then zoom in, it points to the middle of the stage...") the camera
+		-- zooms in on the guardian AND the spot in the middle of the stage it points at (d, sent by the server), and
+		-- holds while the disaster climbs out of the ground there (c = how long), then back to you
+		local target = typeof(a) == "Instance" and a or nil
+		local spot = typeof(d) == "Vector3" and d or nil
+		local cam = workspace.CurrentCamera
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if target and root and cam then
+			task.spawn(function()
+				local startCF = cam.CFrame
+				local size = b or 6
+				local function frame()
+					local tp = target.Position
+					local mid = spot and tp:Lerp(spot, 0.5) or tp
+					local span = spot and ((spot - tp) * Vector3.new(1, 0, 1)).Magnitude or 0
+					-- a 3/4 shot of its FACE as it points: from the side of the guardian -> spot line (the side
+					-- toward the safe zone, +Z), shifted toward the spot so we look back at its face
+					local dir
+					local line = spot and (spot - tp) * Vector3.new(1, 0, 1)
+					if line and line.Magnitude > 1 then
+						local u = line.Unit
+						local perp = Vector3.new(-u.Z, 0, u.X)
+						if perp.Z < 0 then
+							perp = -perp
+						end
+						dir = (perp * 0.8 + u * 0.55).Unit
+					else
+						local flat = (root.Position - mid) * Vector3.new(1, 0, 1)
+						dir = flat.Magnitude > 0.1 and flat.Unit or Vector3.new(0, 0, 1)
+					end
+					local back = math.max(30, size * 1.7, span * 1.15)
+					local up = math.max(11, size * 0.35, span * 0.3)
+					local look = mid + Vector3.new(0, size * 0.35, 0)
+					return CFrame.lookAt(look + dir * back + Vector3.new(0, up, 0), look)
+				end
+				cam.CameraType = Enum.CameraType.Scriptable
+				player:SetAttribute("SpottedCam", true)
+				local holdT = tonumber(c) or 1.15
+				local tw = TweenService:Create(
+					cam,
+					TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ CFrame = frame() }
+				)
+				tw:Play()
+				shakeUntil = math.max(shakeUntil, os.clock() + 1.0)
+				local t1 = os.clock()
+				local RS = game:GetService("RunService")
+				task.wait(0.3)
+				while os.clock() - t1 < holdT and target.Parent do
+					cam.CFrame = cam.CFrame:Lerp(frame(), 0.2)
+					RS.RenderStepped:Wait()
+				end
+				local r2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local backCF = r2 and CFrame.lookAt(r2.Position + (startCF.Position - root.Position), r2.Position)
+					or startCF
+				local tw2 = TweenService:Create(
+					cam,
+					TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+					{ CFrame = backCF }
+				)
+				tw2:Play()
+				tw2.Completed:Wait()
+				cam.CameraType = Enum.CameraType.Custom
+				player:SetAttribute("SpottedCam", nil)
+			end)
+		end
 	elseif kind == "Knock" then
 		-- a disaster hit you: fly back a bit, wobble, get up
 		local char = player.Character

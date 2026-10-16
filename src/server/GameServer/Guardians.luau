@@ -23,14 +23,18 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, icicles, meteors...)
 local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
-local SUMMON_TIME = 2.6 -- seconds from "!" to the disaster bursting out (the thief's camera watches)
-local RELEASE_AT = 2.2
+-- (owner: "wakes up, notices u, zoom in, it points to the middle of the stage and in 0.2 seconds a disaster comes
+-- out of the ground and chases u") - no long dance any more: it raises its arms to point (0.25 s), 0.2 s later
+-- the disaster bursts out of the ground
+local POINT_RAISE = 0.25
+local RELEASE_AT = POINT_RAISE + 0.2
+local SUMMON_TIME = RELEASE_AT + 0.45 -- (holds the point a moment while it climbs out)
 local WAKE_TIME = 1.1 -- before the dance: stirs (0.25) -> notices you, "!" (0.5) -> gets up (0.35)
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7
-local EMERGE_TIME = 1.0 -- (owner) the disaster climbs up out of the ground this long...
-local HOLD_TIME = EMERGE_TIME + 0.3 -- ...then glares at you a moment before it moves
+local EMERGE_TIME = 0.7 -- (owner) the disaster climbs up out of the ground this long...
+local HOLD_TIME = EMERGE_TIME + 0.15 -- ...then it chases
 local GRACE_TIME = 0.6 -- ...and can't catch anyone for this long after that
 local MAX_FREEZE = 7 -- safety net: a thief is never kept frozen longer than this
 local JOIN_WINDOW = 0.8 -- a 2nd thief joins the running summon if it's at least this long before the slam
@@ -800,8 +804,8 @@ return function(Ctx)
 			-- point to the middle where the disaster is with his hands") both arms swing forward and POINT at the
 			-- spot in front of it where the disaster bursts out, with a jab on the release
 			local t = (now - e.SummonAt) * SPEED
-			P = SUMMON_POSE[e.Key](t)
-			local pk = math.clamp((t - 0.6) / 0.35, 0, 1)
+			P = {}
+			local pk = math.clamp(t / POINT_RAISE, 0, 1)
 			pk = pk * pk * (3 - 2 * pk)
 			local jab = (t >= RELEASE_AT and t < RELEASE_AT + 0.3) and math.sin((t - RELEASE_AT) / 0.3 * math.pi) or 0
 			local point = R(-78) - R(12) * jab -- forward, a little down toward the ground in front
@@ -1289,12 +1293,13 @@ return function(Ctx)
 			poof(g)
 			showFace(g, true)
 		end
-		local dn = DANCE[g.Key] or DANCE.Meadow
 		local face = Vector3.new(0, 0, 1)
 		for plr in pairs(g.Pending) do
-			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, (wake + RELEASE_AT) / SPEED + 0.35)
-			-- it faces the spot in the middle of the stage where its disaster will climb out (it points at it)
-			local f = (spawnSpot(g, plr, 8) - g.Home) * Vector3.new(1, 0, 1)
+			-- it faces the spot in the middle of the stage where its disaster will climb out (it points at it);
+			-- the thief's camera zooms in on the guardian + that spot until the disaster is out of the ground
+			local spot = spawnSpot(g, plr, 8)
+			FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, (wake + RELEASE_AT) / SPEED + EMERGE_TIME, spot)
+			local f = (spot - g.Home) * Vector3.new(1, 0, 1)
 			if f.Magnitude > 0.1 then
 				face = f.Unit
 			end
@@ -1305,7 +1310,6 @@ return function(Ctx)
 			local okS, errS = pcall(function()
 				local base = G_FLOAT[g.Key] or 0
 				local released = false
-				local riseEnd = dn.Hop + dn.Rise
 				FxEvent:FireAllClients("Shake", 0.5, 0.3, g.Home)
 				stageSound(g.Stage, "Rumble")
 				-- the alert plays the INSTANT you're spotted (not after it stirs) - EVERY time, also when the guardian
@@ -1378,34 +1382,15 @@ return function(Ctx)
 					local turnK = math.clamp(t / 0.3, 0, 1)
 					local lookF = fromFace:Lerp(face, turnK)
 					lookF = lookF.Magnitude > 0.01 and lookF.Unit or face
-					local lift, sy, sxz, rot = 0, 1, 1, CFrame.identity
-					local motion = MOTION[g.Key]
-					if motion then -- this creature's own summon (lift grows with the creature's size)
-						lift, sy, sxz, rot = motion(t)
-						lift *= math.max(1, (g.Height or 18) / 20)
-					elseif t < dn.Hop then -- (the golem's dance) jumps up in surprise
-						lift = math.sin(t / dn.Hop * math.pi) * dn.HopHeight
-					elseif t < riseEnd then -- the dance: rises, spins faster and faster, wobbles
-						local k = (t - dn.Hop) / dn.Rise
-						lift = k * dn.Height + math.sin(t * 24) * dn.Jitter
-						rot = CFrame.Angles(
-							math.sin(t * dn.WobbleSpeed) * dn.Wobble,
-							k * k * math.pi * 2 * dn.Spins,
-							math.cos(t * dn.WobbleSpeed) * dn.Wobble
-						)
-						sy, sxz = 1 + k * dn.Stretch, 1 - k * dn.Stretch * 0.4
-					elseif t < RELEASE_AT then -- drops and winds up
-						local k = (t - riseEnd) / (RELEASE_AT - riseEnd)
-						lift = dn.Height * (1 - k * k)
-						sy, sxz =
-							1 + dn.Stretch - k * (dn.Stretch + dn.Squash),
-							1 - dn.Stretch * 0.4 + k * (dn.Stretch * 0.4 + dn.Squash * 0.65)
-					else -- SLAM! then bounce back to normal
-						local k = math.min(1, (t - RELEASE_AT) / 0.4)
-						sy, sxz = 1 - dn.Squash * (1 - k) + math.sin(k * math.pi) * 0.12, 1 + dn.Squash * 0.65 * (1 - k)
-					end
+					-- (no dance any more) it stands tall and leans into the point, a jolt on the release
+					local lean = math.clamp(t / POINT_RAISE, 0, 1)
+					local jolt = (t >= RELEASE_AT and t < RELEASE_AT + 0.25)
+							and math.sin((t - RELEASE_AT) / 0.25 * math.pi)
+						or 0
+					local lift, sy, sxz = 0, 1 + 0.04 * lean - 0.06 * jolt, 1 + 0.04 * jolt
+					local rot = CFrame.Angles(math.rad(6) * lean + math.rad(4) * jolt, 0, 0)
 					-- the glowing circle grows and turns under it
-					local grow = math.min(1, t / 1.6)
+					local grow = math.min(1, t / RELEASE_AT)
 					local dia = 6 + grow * (g.Radius * 2.6)
 					g.Circle.Size = Vector3.new(0.3, dia, dia)
 					g.Circle.CFrame = CFrame.new(g.Home + Vector3.new(0, 0.2, 0))
@@ -1414,7 +1399,7 @@ return function(Ctx)
 					g.Circle.Transparency = t < RELEASE_AT and (0.6 - grow * 0.35 + math.sin(t * 18) * 0.08)
 						or math.min(1, 0.25 + (t - RELEASE_AT) * 2.5)
 					g.CircleLight.Brightness = t < RELEASE_AT and grow * 4 or 0
-					if t >= riseEnd then
+					if t >= RELEASE_AT then
 						g.Fx.Magic.Enabled = false
 					end
 					if not released and t >= RELEASE_AT then

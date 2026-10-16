@@ -29,7 +29,20 @@ local DT = 5
 local TRIPS = 0.4 -- (the share of your time spent running to stages for eggs; the rest is the treadmill)
 
 for _, a in ipairs(process.args) do
-	local k, v = string.match(a, "^(%w+)=([%d%.]+)$")
+	local k, v = string.match(a, "^(%w+)=([%d%.e%+]+)$")
+	if k == "cost" then -- cost=K: every treadmill / pen / +1 slot price x K (try a price scale before writing it)
+		local kk = tonumber(v)
+		for _, lv in ipairs(Config.TreadLevels) do
+			lv.Cost *= kk
+		end
+		for _, lv in ipairs(Config.PenLevels) do
+			lv.Cost *= kk
+		end
+		local slot = Config.ExtraSlotCost
+		Config.ExtraSlotCost = function(n)
+			return slot(n) * kk
+		end
+	end
 	local egg = k and Config.Eggs[k]
 	if egg then
 		for _, p in ipairs(egg.Pets) do

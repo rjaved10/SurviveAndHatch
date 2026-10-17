@@ -87,3 +87,7 @@ bits, nothing poking through, feet on the floor (walkers), symmetric, proportion
   styledEye(style, parent, at, normal, r, glowHex, browMat) with the style that MATCHES the creature
   (owner: "different styles matching what they are"): 'cat' (cats), 'reptile' (snakes, lizards, turtles),
   'almond' (deer, dogs, ferrets), 'deep' (shaggy giants), 'orb' (deep-sea / alien), 'slit' (beasts, dragons).
+
+## ETERNAL (between Secret and Omega)
+Eternal pets are legendary bosses just below The Omega: Secret-level showpieces pushed further - mythic scale,
+divine/cosmic/ancient themes, 6 fx, budget <= 35k triangles. Each must be unmistakably different from the others.

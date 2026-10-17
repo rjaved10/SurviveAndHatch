@@ -119,10 +119,13 @@ m:SetAttribute("BodyDesignH", %.4f)
 m:SetAttribute("FX", %s)
 local old = p3:FindFirstChild(m.Name)
 if old then
-	local b = game.ServerStorage:FindFirstChild("Backup_" .. m.Name)
-	if b then b:Destroy() end
-	old.Name = "Backup_" .. m.Name
-	old.Parent = game.ServerStorage
+	-- keep the ORIGINAL model as the backup (never overwrite it with a later Claude Design version)
+	if game.ServerStorage:FindFirstChild("Backup_" .. m.Name) or old:GetAttribute("RootDesign") then
+		old:Destroy()
+	else
+		old.Name = "Backup_" .. m.Name
+		old.Parent = game.ServerStorage
+	end
 end
 m.Parent = p3
 src:Destroy()

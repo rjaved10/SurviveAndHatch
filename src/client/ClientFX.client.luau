@@ -5287,12 +5287,13 @@ do
 		},
 		-- wasteland: sickly yellow-green haze
 		Wasteland = { Atm = { 0.6, 0.5, 3.5, 0, C(180, 200, 90), C(90, 90, 40) }, Tint = C(235, 240, 190), Sat = -0.15 },
-		-- the shadow realm: almost black, purple glow
+		-- the shadow realm: dark purple dusk - spooky, but you can see the path and the boss
+		-- (owner: "lighting here is way too dark u cant even see the boss" - was exposure -0.9 + 3.5 haze)
 		Shadow = {
-			Atm = { 0.7, 0.6, 3.5, 0, C(60, 30, 90), C(10, 4, 20) },
-			Tint = C(170, 140, 210),
-			Sat = -0.2,
-			Exp = -0.9,
+			Atm = { 0.42, 0.35, 1.6, 0, C(120, 80, 170), C(45, 25, 80) },
+			Tint = C(215, 200, 245),
+			Sat = -0.05,
+			Exp = -0.2,
 		},
 	}
 	local stageMix, wasNight, nightMix = {}, false, 0

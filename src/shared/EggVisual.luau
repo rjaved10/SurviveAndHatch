@@ -436,6 +436,26 @@ function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
 	return m
 end
 
+-- the scaleMul that makes this egg Config.EggHeightForKG(kg) tall (x its size tier): every egg type's model has
+-- its own height, so it's measured once per type
+local nativeH = {}
+function EggVisual.KGScale(eggKey, sizeKey, kg)
+	if not kg then
+		return 1
+	end
+	local key = tostring(eggKey) .. "|" .. tostring(sizeKey or "Small")
+	local h = nativeH[key]
+	if not h then
+		local m = EggVisual.Build(eggKey, sizeKey, 1)
+		local _, ext = m:GetBoundingBox()
+		h = math.max(0.5, ext.Y)
+		m:Destroy()
+		nativeH[key] = h
+	end
+	local tier = (Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small).Scale
+	return Config.EggHeightForKG(kg) * tier / h
+end
+
 -- unanchored + welded to one root part (for carrying in your arms)
 function EggVisual.BuildWelded(eggKey, sizeKey, scaleMul, mutKey)
 	local m = EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)

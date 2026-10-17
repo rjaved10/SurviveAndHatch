@@ -74,8 +74,12 @@ return function(Ctx)
 		local y = 0
 		for _, e in ipairs(c.Eggs) do
 			if not e.Model or not e.Model.Parent then
-				local m, eroot =
-					EggVisual.BuildWelded(e.EggKey, e.SizeKey, 0.62 * Config.EggWeightScale(e.EggF), e.SecretMut)
+				local m, eroot = EggVisual.BuildWelded(
+					e.EggKey,
+					e.SizeKey,
+					0.62 * EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG),
+					e.SecretMut
+				)
 				m.Name = "CarriedEgg"
 				local _, ext = m:GetBoundingBox()
 				-- held against the chest: welded to the torso so it bobs and leans with the run
@@ -279,7 +283,8 @@ return function(Ctx)
 			-- (never right at the safe line, where someone could grab it from safety and be home at once)
 			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
 			local spot = groundAt(at + Vector3.new((i - 1) * 3.5, 0, 0))
-			local m = EggVisual.Build(e.EggKey, e.SizeKey, 0.9 * Config.EggWeightScale(e.EggF), e.SecretMut)
+			local m =
+				EggVisual.Build(e.EggKey, e.SizeKey, 0.9 * EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG), e.SecretMut)
 			m.Name = "DroppedEgg"
 			m:PivotTo(CFrame.new(spot) * CFrame.Angles(0, math.random() * 6, 0.35))
 			local anchor = Instance.new("Part")

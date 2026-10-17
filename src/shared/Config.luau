@@ -3097,10 +3097,11 @@ function Config.EggSpeedNeeded(stage, factor: number?): number
 	local mag = 10 ^ math.max(0, math.floor(math.log10(need)) - 1)
 	return math.ceil(need / mag) * mag
 end
--- how much bigger a heavier egg LOOKS (owner: "it should show the size of the egg ... physically"):
--- x1 = normal, x2 = 1.09x, x3 = 1.14x, x5 = 1.21x (owner: "a little smaller", then "more smaller")
-function Config.EggWeightScale(factor: number?): number
-	return math.max(1, factor or 1) ^ 0.12
+-- how tall a nest egg of that weight is, in studs - ONE scale for the whole game, whatever the egg type
+-- (owner: "it should show the size of the egg ... physically", then "479 kg [Shadow] eggs look smaller than 6 kg"):
+-- 2 kg ~5.4, 10 kg ~6.4, 50 kg ~7.4, 500 kg ~9.4, 1,200 kg ~10.5. (Egg size tiers - Secret, biome - stay on top.)
+function Config.EggHeightForKG(kg: number?): number
+	return 5.4 * (math.max(2, kg or 2) / 2) ^ 0.11
 end
 -- carry speed multiplier for an egg of that factor (1 = no slowdown)
 function Config.EggCarrySlow(factor: number?): number

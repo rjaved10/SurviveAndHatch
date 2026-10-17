@@ -2564,6 +2564,69 @@ task.spawn(function()
 		end
 		ent.Design = D
 		ent.FootOff = rootD.Y * U -- (design y = 0 is the floor: feet ON the ground, never floating)
+		-- ITS VFX (pet_lib.js fx(): the same numbers as its board): particles + lights, sized to the pet
+		local fxJson = m:GetAttribute("FX")
+		if fxJson and fxJson ~= "[]" then
+			local ok, list = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(fxJson)
+			end)
+			if ok and type(list) == "table" then
+				local TEX = {
+					spark = "rbxasset://textures/particles/sparkles_main.dds",
+					fire = "rbxasset://textures/particles/fire_main.dds",
+					smoke = "rbxasset://textures/particles/smoke_main.dds",
+				}
+				local function col(h)
+					return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256)
+				end
+				for i, f in ipairs(list) do
+					if i > 6 then
+						break -- (phones: never more than 6 effects on one pet)
+					end
+					local part = (f.part ~= "body" and (m:FindFirstChild(f.part) or m:FindFirstChild("Glow" .. f.part)))
+						or body
+					local holder = part
+					if not f.onPart then
+						local at = Instance.new("Attachment")
+						at.Name = "FX_" .. f.preset
+						local world = rootCF * ((Vector3.new(f.pos[1], f.pos[2], f.pos[3]) - rootD) * U)
+						at.Position = part.CFrame:PointToObjectSpace(world)
+						at.Parent = part
+						holder = at
+					end
+					local e = Instance.new("ParticleEmitter")
+					e.Name = "FX_" .. f.preset
+					e.Texture = TEX[f.tex] or TEX.spark
+					e.Color = ColorSequence.new(col(f.color), col(f.color2 or f.color))
+					local a0 = f.alpha and f.alpha[1] or 0
+					e.Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, a0),
+						NumberSequenceKeypoint.new(1, 1),
+					})
+					e.Size = NumberSequence.new(math.max(f.size[1] * U, 0.01), math.max(f.size[2] * U, 0))
+					e.Lifetime = NumberRange.new(f.life[1], f.life[2])
+					e.Rate = f.rate
+					e.Speed = NumberRange.new(f.speed[1] * U, f.speed[2] * U)
+					e.SpreadAngle = Vector2.new(f.spread or 0, f.spread or 0)
+					e.Acceleration = Vector3.new(f.accel[1], f.accel[2], f.accel[3]) * U
+					e.LightEmission = f.tex == "smoke" and 0 or 1
+					e.Rotation = NumberRange.new(0, 360)
+					e.RotSpeed = NumberRange.new(-90, 90)
+					if f.onPart then
+						e.Shape = Enum.ParticleEmitterShape.Box
+						e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+					end
+					e.Parent = holder
+					if f.light and holder:IsA("Attachment") then
+						local l = Instance.new("PointLight")
+						l.Color = col(f.color)
+						l.Range = f.light * U
+						l.Brightness = 1.6
+						l.Parent = holder
+					end
+				end
+			end
+		end
 		ent.RestMin, ent.RestMax = mn, mx
 		ent.DesignHC = (mn.Y + mx.Y) / 2
 		local ownActs = m:GetAttribute("OwnActs")

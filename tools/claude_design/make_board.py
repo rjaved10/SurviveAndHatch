@@ -105,8 +105,12 @@ class Component extends DCLogic {
     const S = (hex) => cache['S' + hex] || (cache['S' + hex] = studify(new T.MeshStandardMaterial({ color: lin(hex), roughness: 0.45, metalness: 0.08 })));
     const P = (hex) => cache['P' + hex] || (cache['P' + hex] = new T.MeshStandardMaterial({ color: lin(hex), roughness: 0.25, metalness: 0.0, flatShading: false }));
     const G = (hex) => cache['G' + hex] || (cache['G' + hex] = new T.MeshBasicMaterial({ color: lin(hex) }));
+    // (the pet's own code runs in its own scope: its names never clash with the board's)
+    const { root, parts, acts, actEnv, fxs } = (() => {
 %(lib)s
 %(model)s
+      return { root, parts, acts, actEnv, fxs };
+    })();
     const turn = new T.Group(); scene.add(turn); turn.add(root);
     const bb = new T.Box3().setFromObject(root); const hc = (bb.min.y + bb.max.y) / 2;
     // a soft round floor shadow + rarity ring
@@ -115,6 +119,63 @@ class Component extends DCLogic {
     const ring = new T.Mesh(new T.TorusGeometry(4.0, 0.05, 6, 90), new T.MeshBasicMaterial({ color: '%(rc)s' }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
     parts.forEach((p) => { p.rest = p.g.rotation.clone(); p.restPos = p.g.position.clone(); });
+    // ---- VFX: the same numbers the game turns into ParticleEmitters (pet_lib.js fx / FX_PRESETS)
+    const dotTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
+    })();
+    const systems = (fxs || []).map((f) => {
+      const holder = f.part === 'body' ? root : (parts.find((p) => p.name === f.part) || {}).g || root;
+      const jp = holder.userData.joint || [0, 0, 0];
+      const local = new T.Vector3(f.pos[0] - jp[0], f.pos[1] - jp[1], f.pos[2] - jp[2]);
+      let box = null;
+      if (f.onPart) { box = new T.Box3(); holder.updateMatrixWorld(true); const inv = new T.Matrix4().copy(holder.matrixWorld).invert(); holder.traverse((o) => { if (o.isMesh) { const b = new T.Box3().setFromObject(o).applyMatrix4(inv); box.union(b); } }); }
+      const N = Math.min(120, Math.ceil(f.rate * f.life[1]) + 3);
+      const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      const smoke = f.tex === 'smoke';
+      const mat = new T.PointsMaterial({ map: dotTex, size: Math.max(f.size[0], f.size[1]) * 2.6 + 0.08, vertexColors: true, transparent: true, depthWrite: false, opacity: smoke ? 0.45 : 1, blending: smoke ? T.NormalBlending : T.AdditiveBlending });
+      const pts = new T.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+      const ps = []; for (let i = 0; i < N; i++) ps.push({ age: 1e9, life: 1, p: new T.Vector3(), v: new T.Vector3() });
+      return { f, holder, local, box, N, pos, col, geo, ps, acc: 0, c1: new T.Color(f.color), c2: new T.Color(f.color2 ?? f.color) };
+    });
+    this.systems = systems;
+    const tmpV = new T.Vector3(), tmpC = new T.Color();
+    const stepFx = (dt) => {
+      systems.forEach((s) => {
+        const f = s.f;
+        s.acc += f.rate * dt;
+        while (s.acc >= 1) {
+          s.acc -= 1;
+          const q = s.ps.find((x) => x.age >= x.life); if (!q) break;
+          if (s.box) tmpV.set(s.box.min.x + Math.random() * (s.box.max.x - s.box.min.x), s.box.min.y + Math.random() * (s.box.max.y - s.box.min.y), s.box.min.z + Math.random() * (s.box.max.z - s.box.min.z));
+          else tmpV.copy(s.local);
+          q.p.copy(tmpV).applyMatrix4(s.holder.matrixWorld);
+          const sp = f.speed[0] + Math.random() * (f.speed[1] - f.speed[0]);
+          const a = (f.spread || 0) * Math.PI / 180;
+          const th = Math.random() * a, ph = Math.random() * Math.PI * 2;
+          q.v.set(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)).multiplyScalar(sp);
+          q.age = 0; q.life = f.life[0] + Math.random() * (f.life[1] - f.life[0]);
+        }
+        s.ps.forEach((q, i) => {
+          if (q.age < q.life) {
+            q.age += dt;
+            q.v.x += f.accel[0] * dt; q.v.y += f.accel[1] * dt; q.v.z += f.accel[2] * dt;
+            q.p.addScaledVector(q.v, dt);
+            const u = Math.min(1, q.age / q.life);
+            const fade = (1 - u) * (1 - (f.alpha ? f.alpha[0] : 0));
+            tmpC.copy(s.c1).lerp(s.c2, u).multiplyScalar(Math.max(0, fade));
+            s.pos[i * 3] = q.p.x; s.pos[i * 3 + 1] = q.p.y; s.pos[i * 3 + 2] = q.p.z;
+            s.col[i * 3] = tmpC.r; s.col[i * 3 + 1] = tmpC.g; s.col[i * 3 + 2] = tmpC.b;
+          } else { s.pos[i * 3 + 1] = -999; }
+        });
+        s.geo.attributes.position.needsUpdate = true; s.geo.attributes.color.needsUpdate = true;
+      });
+    };
+    let lastT = 0;
     let dragging = false, lastX = 0; this.yaw = -0.5; this.vel = 0;
     cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; this.yaw += dx * 0.008; this.vel = dx * 0.008; });
@@ -166,6 +227,8 @@ class Component extends DCLogic {
         g.position.set(p.restPos.x, p.restPos.y + pl, p.restPos.z);
       });
       ring.rotation.z = t * 0.2;
+      turn.updateMatrixWorld(true);
+      { let left = Math.min(0.5, t - lastT); while (left > 1e-4) { const d = Math.min(0.05, left); stepFx(d); left -= d; } } lastT = t; // (sub-steps: a slow frame still looks right)
       r.render(scene, cam);
       this.raf = requestAnimationFrame(tick);
     };

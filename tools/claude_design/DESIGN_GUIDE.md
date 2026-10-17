@@ -63,3 +63,20 @@ node tools/claude_design/pet_export.js tools/claude_design/pets/X.js tools/claud
 ```
 Read render.png (front 3/4, side, back 3/4, top). Check: matches the mockup's idea, cute face reads, no floating
 bits, nothing poking through, feet on the floor (walkers), symmetric, proportions chunky + cute, rarity flair right.
+
+## STRONG PETS (Mythic, Cosmic, Secret, Omega) - owner, 2026-10-16: "it looks too cute ... i need it menacing",
+## "vfx effects everything ... looking super good 100000000x better"
+- MENACING, not cute. No big round googly eyes, no blush cheeks, no smiles. Instead:
+  - narrow, angled, GLOWING eyes (G material slits / angry brow plates over them), several eyes for the highest tiers;
+  - fangs, tusks, mandibles, open snarling jaws with a glowing throat; heavy brows, horns, spikes, jagged crests;
+  - armour plates, chunky claws, spiked tails; aggressive stance (head low and forward, shoulders up, wide feet);
+  - dark, rich palettes (blacks, deep purples, obsidian, rust, deep navy) with INTENSE glow accents (G) in 1-2 colours.
+  - Still chunky, studded and readable (Roblox style), just scary-cool: think boss monster, not plush toy.
+- Tricks are aggressive: roars, charges, slams, lunges, rising up, spinning halo blades.
+- VFX on every strong pet with fx() (pet_lib.js FX_PRESETS: embers, sparks, stars, smoke, bubbles, drip, souls,
+  flame, glitter, aura, lightning). Mythic 3-4 effects, Cosmic 4-5, Secret 5-6, Omega 6. Attach them to the part
+  that makes sense (fx('Head', mouth position, 'flame'), fx('body', ..., 'aura', { onPart: true }), drips off jaws,
+  embers off cracks, lightning on horns, souls off wings) and give the key ones a light: { light: 6 }.
+  Colour them to the pet (color / color2). Keep rates modest (<= 20) - phones.
+- The board shows the effects as particles (check them in the preview page:
+  python tools/claude_design/make_board.py pets/X.js <dir>/X.dc.html -> X.preview.html).

@@ -1377,11 +1377,11 @@ Config.Eggs = {
 				ResistValue = 40,
 			},
 			{
-				Name = "Toxic Hydra",
+				Name = "Mutant Behemoth", -- (2026-10-16: replaced the Toxic Hydra - old saves: Config.PetRenamed)
 				Rarity = "Secret",
 				Chance = 1.08,
 				Boost = 83000000,
-				Kind = "Cobra",
+				Kind = "Titan",
 				C1 = Color3.fromRGB(60, 90, 40),
 				C2 = Color3.fromRGB(150, 255, 60),
 			},
@@ -2194,6 +2194,7 @@ Config.PetRenamed = {
 	["Crystal Dragon"] = "Prism Titan",
 	["Nuclear Dragon"] = "Sludge Serpent",
 	["Eclipse Dragon"] = "Eclipse Reaper",
+	["Toxic Hydra"] = "Mutant Behemoth", -- (2026-10-16: one hydra was enough)
 }
 function Config.GetPetDef(name)
 	return petIndex[name] or petIndex[Config.PetRenamed[name] or ""]

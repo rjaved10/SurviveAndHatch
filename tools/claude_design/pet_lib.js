@@ -94,4 +94,28 @@ const sphereDirs = (n) => {
   }
   return out;
 };
+// VFX (one spec -> the board's particles AND real Roblox ParticleEmitters / lights in the game):
+// fx(part | 'body', [x,y,z] design position, preset, { color, color2, rate, size, speed, light, onPart, ... })
+//   onPart: true = emit from the whole part's surface (auras, soul flames off a body) instead of one point.
+// Sizes / speeds / accel are in design units (the game converts). Keep <= 6 fx per pet (phones).
+const FX_PRESETS = {
+  embers:   { tex: 'spark', rate: 12, life: [0.8, 1.6], size: [0.18, 0], speed: [0.6, 1.4], spread: 25, accel: [0, 1.2, 0], color: 0xff8a2a, color2: 0xffd36b, alpha: [0, 1] },
+  sparks:   { tex: 'spark', rate: 10, life: [0.25, 0.5], size: [0.14, 0], speed: [2.5, 4], spread: 180, accel: [0, -3, 0], color: 0xffe34d, color2: 0xffffff, alpha: [0, 1] },
+  stars:    { tex: 'spark', rate: 6, life: [1.2, 2.2], size: [0.26, 0], speed: [0.15, 0.45], spread: 180, accel: [0, 0, 0], color: 0xffffff, color2: 0x9fd8ff, alpha: [0, 1] },
+  smoke:    { tex: 'smoke', rate: 5, life: [1.5, 2.5], size: [0.4, 1.4], speed: [0.5, 1.0], spread: 15, accel: [0, 0.6, 0], color: 0x55505a, color2: 0x2a282e, alpha: [0.35, 1] },
+  bubbles:  { tex: 'spark', rate: 5, life: [1.5, 2.5], size: [0.16, 0.22], speed: [0.4, 0.8], spread: 30, accel: [0, 0.8, 0], color: 0xbff4ff, color2: 0xffffff, alpha: [0.2, 1] },
+  drip:     { tex: 'spark', rate: 4, life: [0.6, 1.0], size: [0.16, 0.1], speed: [0, 0.2], spread: 5, accel: [0, -6, 0], color: 0x7dff4a, color2: 0x3dbb1f, alpha: [0, 0.6] },
+  souls:    { tex: 'spark', rate: 8, life: [1.0, 2.0], size: [0.35, 0], speed: [0.5, 1.0], spread: 20, accel: [0, 1.5, 0], color: 0xb46bff, color2: 0x5a2aff, alpha: [0, 1] },
+  flame:    { tex: 'fire', rate: 20, life: [0.4, 0.8], size: [0.5, 0.1], speed: [1.0, 2.0], spread: 10, accel: [0, 2.0, 0], color: 0xff6a1a, color2: 0xffd34a, alpha: [0, 1] },
+  glitter:  { tex: 'spark', rate: 10, life: [0.5, 1.0], size: [0.15, 0], speed: [0.3, 0.6], spread: 180, accel: [0, 0, 0], color: 0xffffff, color2: 0xffc8f0, alpha: [0, 1] },
+  aura:     { tex: 'spark', rate: 4, life: [1.5, 2.0], size: [1.4, 2.2], speed: [0, 0.1], spread: 180, accel: [0, 0.3, 0], color: 0xff3a5a, color2: 0x8a0a2a, alpha: [0.75, 1] },
+  lightning:{ tex: 'spark', rate: 14, life: [0.08, 0.18], size: [0.32, 0.1], speed: [4, 7], spread: 180, accel: [0, 0, 0], color: 0xfff27a, color2: 0xffffff, alpha: [0, 1] },
+};
+const fxs = [];
+const fx = (part, pos, preset, o) => {
+  const base = FX_PRESETS[preset];
+  const r = Object.assign({}, base, o || {}, { part, pos, preset });
+  fxs.push(r);
+  return r;
+};
 // ==== LIB END

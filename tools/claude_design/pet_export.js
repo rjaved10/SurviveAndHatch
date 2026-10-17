@@ -17,8 +17,8 @@ const hx = (h) => h.toString(16).padStart(6, '0');
 const cache = {};
 const mk = (k, hex) => cache[k + hex] || (cache[k + hex] = Object.assign(new T.MeshStandardMaterial(), { name: k + '_' + hx(hex), userData: { hex } }));
 const S = (h) => mk('S', h), P = (h) => mk('P', h), G = (h) => mk('G', h);
-const fn = new Function('T', 'S', 'P', 'G', lib + '\n' + model + '\nreturn { root, parts, acts };');
-const { root, parts, acts } = fn(T, S, P, G);
+const fn = new Function('T', 'S', 'P', 'G', lib + '\n' + model + '\nreturn { root, parts, acts, fxs };');
+const { root, parts, acts, fxs } = fn(T, S, P, G);
 root.updateMatrixWorld(true);
 
 const partOf = (o) => {
@@ -77,6 +77,7 @@ const info = {
   parts: parts.map((p) => ({ name: p.name, joint: p.g.userData.joint, motion: p.motion })),
   glow: glowCol,
   acts,
+  fx: fxs,
   bodyMin: bodyBox.min.toArray(),
   bodyMax: bodyBox.max.toArray(),
   tris: counts,

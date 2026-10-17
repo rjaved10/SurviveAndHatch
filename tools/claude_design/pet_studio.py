@@ -116,6 +116,7 @@ m:ScaleTo(%.4f / size.Y)
 m:SetAttribute("Anim", "%s")
 m:SetAttribute("OwnActs", %s)
 m:SetAttribute("BodyDesignH", %.4f)
+m:SetAttribute("FX", %s)
 local old = p3:FindFirstChild(m.Name)
 if old then
 	local b = game.ServerStorage:FindFirstChild("Backup_" .. m.Name)
@@ -126,5 +127,5 @@ end
 m.Parent = p3
 src:Destroy()
 local _, s2 = m:GetBoundingBox()
-return m.Name .. " parts " .. n .. " size " .. tostring(s2)''' % (height, info["meta"].get("anim", "Dog"), lstr(json.dumps(info["acts"], separators=(",", ":"))), bmax[1] - bmin[1]))
+return m.Name .. " parts " .. n .. " size " .. tostring(s2)''' % (height, info["meta"].get("anim", "Dog"), lstr(json.dumps(info["acts"], separators=(",", ":"))), bmax[1] - bmin[1], lstr(json.dumps(info.get("fx", []), separators=(",", ":")))))
 print("\n".join(L))

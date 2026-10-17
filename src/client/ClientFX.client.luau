@@ -2508,6 +2508,60 @@ task.spawn(function()
 	-- the hub showcase model, moved by the showcase's own animation (WyrmAnim) instead of the generic pet code.
 	-- It stands its ground like the showcase (no roaming, no aura, no fire puffs, glows left as built).
 	-- Joints come from each part's OwnJoint attribute (point in the part's space / its size).
+	-- CLAUDE DESIGN PETS (tools/claude_design): moved by their OWN code, the same as their board - the idle sway,
+	-- the walk cycle, each part round its design joint, and their tricks. Design units -> studs: U (from the Body).
+	local function setupDesign(ent, m, rootCF)
+		local body = m:FindFirstChild("Body")
+		local U = body.Size.Y / (m:GetAttribute("BodyDesignH") or body.Size.Y)
+		local rootD = m:GetAttribute("RootDesign")
+		local D = { U = U, Parts = {} }
+		local mn, mx = Vector3.new(math.huge, math.huge, math.huge), -Vector3.new(math.huge, math.huge, math.huge)
+		for _, b in ipairs(ent.Body) do
+			local part = b.Part
+			local key = part.Name
+			if string.sub(key, 1, 4) == "Glow" and m:FindFirstChild(string.sub(key, 5)) then
+				key = string.sub(key, 5) -- (a glow rides on its part)
+			end
+			local owner = m:FindFirstChild(key)
+			local mt = owner and owner:GetAttribute("MType")
+			local e = { Part = part, Base = b.Base, Key = key }
+			if mt then
+				e.Type = mt
+				e.Pivot = (owner:GetAttribute("DJoint") - rootD) * U
+				e.Ph = owner:GetAttribute("MPh") or 0
+				e.Sd = owner:GetAttribute("MSd") or 1
+				e.Ax = owner:GetAttribute("MAx") or Vector3.xAxis
+				e.A = owner:GetAttribute("MA") or 0
+				e.Sp = owner:GetAttribute("MSp") or 1
+			end
+			table.insert(D.Parts, e)
+			if part.Material ~= Enum.Material.Neon then
+				local h = part.Size / 2
+				for _, sx in ipairs({ -1, 1 }) do
+					for _, sy in ipairs({ -1, 1 }) do
+						for _, sz in ipairs({ -1, 1 }) do
+							local w = b.Base * Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)
+							mn, mx = mn:Min(w), mx:Max(w)
+						end
+					end
+				end
+			end
+		end
+		ent.Design = D
+		ent.FootOff = rootD.Y * U -- (design y = 0 is the floor: feet ON the ground, never floating)
+		ent.RestMin, ent.RestMax = mn, mx
+		ent.DesignHC = (mn.Y + mx.Y) / 2
+		local ownActs = m:GetAttribute("OwnActs")
+		if ownActs then
+			local ok, list = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(ownActs)
+			end)
+			if ok and type(list) == "table" and #list > 0 then
+				ent.OwnActs = list
+				ent.DesignU = U
+			end
+		end
+	end
 	local function setupOwn(ent, m, rootCF)
 		local body = m:FindFirstChild("Body")
 		ent.Own = {}
@@ -2975,6 +3029,8 @@ task.spawn(function()
 				local body = m:FindFirstChild("Body")
 				if m:GetAttribute("OwnAnim") then
 					setupOwn(ent, m, rootCF)
+				elseif m:GetAttribute("RootDesign") and body then
+					setupDesign(ent, m, rootCF)
 				elseif body and body:IsA("MeshPart") then
 					ent.Mesh, ent.MeshSize, ent.Egg = body, body.Size, def.Egg
 					ent.Follow = {}
@@ -3917,6 +3973,64 @@ task.spawn(function()
 		return lift * (p.DesignU or 1), bodyRot, rots
 	end
 	local NOROT = {}
+	-- the board's own motion, in studs (make_board.py tick): the body breathes + bobs as it walks, legs swing,
+	-- wing / shell halves lift, swinging parts sway, and its own trick plays on top
+	local function animateDesign(p, rootCF, now)
+		local D = p.Design
+		local U = D.U
+		local t = now + p.Seed
+		local w = p.Amp
+		local wt = (p.WalkT or 0) + math.clamp(now - (p.LastT or now), 0, 0.1) * 7 * (0.6 + 0.4 * w)
+		p.WalkT, p.LastT = wt, now
+		local lift, bodyRot, rots = 0, CFrame.identity, NOROT
+		if p.OAct then
+			local l, r, rr = ownActPose(p, now)
+			if l then
+				lift, bodyRot, rots = l, r, rr
+			end
+		end
+		local bob = (math.abs(math.sin(wt * 6 / 7)) * 0.08 * w + math.sin(t * 1.6) * 0.03) * U
+		local hc = p.DesignHC
+		local cf = rootCF * CFrame.new(0, hc + lift + bob, 0) * bodyRot * CFrame.new(0, -hc, 0)
+		-- a trick that tips it (rolls, rearing) never pushes it into the floor
+		if bodyRot ~= CFrame.identity then
+			local o = rootCF:ToObjectSpace(cf)
+			local a, b = p.RestMin, p.RestMax
+			local low = math.huge
+			for _, x in ipairs({ a.X, b.X }) do
+				for _, y in ipairs({ a.Y, b.Y }) do
+					for _, z in ipairs({ a.Z, b.Z }) do
+						low = math.min(low, (o * Vector3.new(x, y, z)).Y)
+					end
+				end
+			end
+			if low < a.Y then
+				cf = rootCF * CFrame.new(0, a.Y - low, 0) * o
+			end
+		end
+		local parts, cfs = { p.Model.PrimaryPart }, { rootCF }
+		for _, e in ipairs(D.Parts) do
+			local rot
+			if e.Type == "leg" then
+				rot = CFrame.Angles(math.sin(wt + e.Ph * math.pi / 2) * 0.45 * w, 0, 0)
+			elseif e.Type == "wing" then
+				rot = CFrame.Angles(0, 0, -e.Sd * (0.06 + 0.06 * math.sin(t * 3 * (1 + w))))
+			elseif e.Type == "move" then
+				rot = CFrame.fromAxisAngle(e.Ax, math.sin(t * e.Sp + e.Ph) * e.A)
+			end
+			local extra = rots[e.Key]
+			if extra then
+				rot = (rot or CFrame.identity) * extra
+			end
+			parts[#parts + 1] = e.Part
+			if rot and e.Pivot then
+				cfs[#cfs + 1] = cf * CFrame.new(e.Pivot) * rot * CFrame.new(-e.Pivot) * e.Base
+			else
+				cfs[#cfs + 1] = cf * e.Base
+			end
+		end
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	local function animateMesh(p, rootCF, now)
 		local sc, amp, c = p.Scale, p.Amp, p.Cycle
 		local t = now + p.Seed * p.Tempo
@@ -4042,6 +4156,9 @@ task.spawn(function()
 	local function animate(p, rootCF, now)
 		if p.Own then
 			return animateOwn(p, rootCF, now)
+		end
+		if p.Design then
+			return animateDesign(p, rootCF, now)
 		end
 		if p.Mesh then
 			return animateMesh(p, rootCF, now)

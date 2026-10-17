@@ -79,6 +79,22 @@ for nm, p in moves.items():
 		part:SetAttribute("JointRel", part.CFrame:PointToObjectSpace(W(%s)) / part.Size)
 	end
 end''' % (nm, lv(ax), mo.get("amp", 0), mo.get("speed", 1), mo.get("phase", 0), lv(p["joint"])))
+# every moving part: its design joint + how the board moves it (ClientFX animateDesign plays the same)
+for p in info["parts"]:
+    mo = p["motion"]
+    L.append('''do
+	local part = m:FindFirstChild("%s")
+	if part then
+		part:SetAttribute("DJoint", %s)
+		part:SetAttribute("MType", "%s")
+		part:SetAttribute("MPh", %.4f)
+		part:SetAttribute("MSd", %.4f)
+		part:SetAttribute("MAx", %s)
+		part:SetAttribute("MA", %.4f)
+		part:SetAttribute("MSp", %.4f)
+	end
+end''' % (p["name"], lv(p["joint"]), mo.get("type", "move"), mo.get("phase", 0), mo.get("sd", 1), lv(mo.get("axis", [1, 0, 0])),
+          mo.get("amp", 0), mo.get("speed", 1)))
 L.append('''local cf, size = m:GetBoundingBox()
 local root = Instance.new("Part")
 root.Name = "Root"
@@ -87,6 +103,7 @@ root.Transparency = 1
 root.Anchored, root.CanCollide, root.CanQuery, root.CanTouch = true, false, false, false
 root.CFrame = CFrame.new(cf.Position)
 root.Parent = m
+m:SetAttribute("RootDesign", (cf.Position - off) / s0) -- (where the root sits in design units: design y = 0 is the floor)
 m.PrimaryPart = root
 m:PivotTo(CFrame.new())
 m:ScaleTo(%.4f / size.Y)

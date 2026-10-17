@@ -97,9 +97,10 @@ for p in info["parts"]:
 		part:SetAttribute("MAx", %s)
 		part:SetAttribute("MA", %.4f)
 		part:SetAttribute("MSp", %.4f)
+		part:SetAttribute("MSpin", %.4f)
 	end
 end''' % (p["name"], lv(p["joint"]), mo.get("type", "move"), mo.get("phase", 0), mo.get("sd", 1), lv(mo.get("axis", [1, 0, 0])),
-          mo.get("amp", 0), mo.get("speed", 1)))
+          mo.get("amp", 0), mo.get("speed", 1), mo.get("spin", 0)))
 L.append('''local cf, size = m:GetBoundingBox()
 local root = Instance.new("Part")
 root.Name = "Root"

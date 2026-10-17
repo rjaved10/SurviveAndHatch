@@ -2533,6 +2533,7 @@ task.spawn(function()
 				e.Ax = owner:GetAttribute("MAx") or Vector3.xAxis
 				e.A = owner:GetAttribute("MA") or 0
 				e.Sp = owner:GetAttribute("MSp") or 1
+				e.Spin = owner:GetAttribute("MSpin") or 0
 			end
 			table.insert(D.Parts, e)
 			if part.Material ~= Enum.Material.Neon then
@@ -4029,7 +4030,7 @@ task.spawn(function()
 			elseif e.Type == "wing" then
 				rot = CFrame.Angles(0, 0, -e.Sd * (0.06 + 0.06 * math.sin(t * 3 * (1 + w))))
 			elseif e.Type == "move" then
-				rot = CFrame.fromAxisAngle(e.Ax, math.sin(t * e.Sp + e.Ph) * e.A)
+				rot = CFrame.fromAxisAngle(e.Ax, math.sin(t * e.Sp + e.Ph) * e.A + t * e.Spin)
 			end
 			local extra = rots[e.Key]
 			if extra then

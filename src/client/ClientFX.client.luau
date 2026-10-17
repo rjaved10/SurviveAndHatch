@@ -3979,8 +3979,21 @@ task.spawn(function()
 		local D = p.Design
 		local U = D.U
 		local t = now + p.Seed
-		local w = p.Amp
-		local wt = (p.WalkT or 0) + math.clamp(now - (p.LastT or now), 0, 0.1) * 7 * (0.6 + 0.4 * w)
+		-- steps follow the ground it actually covers (turning on the spot / nudged off a wall = no walking in place):
+		-- one full stride every ~1.6x its hip height
+		local dt = math.clamp(now - (p.LastT or now), 0, 0.1)
+		local pos = rootCF.Position
+		local dist = p.DLastPos and Vector2.new(pos.X - p.DLastPos.X, pos.Z - p.DLastPos.Z).Magnitude or 0
+		if dist > 3 then
+			dist = 0 -- (a teleport / pen rebuild, not a step)
+		end
+		p.DLastPos = pos
+		local spd = dt > 0 and dist / dt or 0
+		local want = math.clamp(spd / math.max(0.5, p.Speed * 0.45), 0, 1)
+		p.DW = (p.DW or 0) + (want - (p.DW or 0)) * math.clamp(dt * 8, 0, 1)
+		local w = p.DW
+		local stride = math.max(0.3, (p.FootOff or 1) * 1.6)
+		local wt = (p.WalkT or 0) + dist / stride * math.pi * 2
 		p.WalkT, p.LastT = wt, now
 		local lift, bodyRot, rots = 0, CFrame.identity, NOROT
 		if p.OAct then

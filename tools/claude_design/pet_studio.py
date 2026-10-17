@@ -46,7 +46,12 @@ L.append('''-- design -> loaded space, measured on the Body (it loads unrotated)
 local body = mesh.Body
 local dMin, dMax = %s, %s
 local s0 = body.Size.Y / (dMax.Y - dMin.Y)
-local off = body.Position - (dMin + dMax) / 2 * s0
+-- (Roblox loads the FBX turned 180 degrees: design (x, y, z) arrives at (-x, y, -z). Turn every part back round
+-- the origin below, after which design v sits at off + v * s0 with no rotation.)
+local R = CFrame.Angles(0, math.pi, 0)
+local c = (dMin + dMax) / 2
+local off = R * (body.Position - Vector3.new(-c.X, c.Y, -c.Z) * s0)
+for _, part in pairs(mesh) do part.CFrame = R * part.CFrame end
 local function W(v) return off + v * s0 end''' % (lv(bmin), lv(bmax)))
 L.append('''local n = 0
 for nm, part in pairs(mesh) do

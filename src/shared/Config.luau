@@ -721,11 +721,11 @@ Config.Eggs = {
 				ResistValue = 40,
 			},
 			{
-				Name = "Snow Seal",
+				Name = "Frost Lemming", -- (2026-10-17: was "Snow Seal" - one per animal per egg)
 				Rarity = "Uncommon",
 				Chance = 27.21,
 				Boost = 100,
-				Kind = "Penguin",
+				Kind = "Rat",
 				C1 = Color3.fromRGB(240, 245, 255),
 				C2 = Color3.fromRGB(170, 200, 230),
 			},
@@ -809,11 +809,11 @@ Config.Eggs = {
 		Spots = Color3.fromRGB(255, 235, 90),
 		Pets = {
 			{
-				Name = "Storm Pup",
+				Name = "Breezy Hamster", -- (2026-10-17: was "Storm Pup" - one per animal per egg)
 				Rarity = "Uncommon",
 				Chance = 51.46,
 				Boost = 170,
-				Kind = "Dog",
+				Kind = "Rat",
 				C1 = Color3.fromRGB(110, 120, 150),
 				C2 = Color3.fromRGB(255, 235, 90),
 				Perk = "Health",
@@ -1180,11 +1180,11 @@ Config.Eggs = {
 				C2 = Color3.fromRGB(220, 50, 80),
 			},
 			{
-				Name = "Shadow Jaguar",
+				Name = "Shadow Basilisk", -- (2026-10-17: was "Shadow Jaguar" - one per animal per egg)
 				Rarity = "Secret",
 				Chance = 0.177,
 				Boost = 29000000,
-				Kind = "Cat",
+				Kind = "Cobra",
 				C1 = Color3.fromRGB(40, 36, 30),
 				C2 = Color3.fromRGB(230, 190, 60),
 				Perk = "Speed",
@@ -1272,11 +1272,11 @@ Config.Eggs = {
 				C2 = Color3.fromRGB(230, 190, 70),
 			},
 			{
-				Name = "Reef Shark",
+				Name = "Abyssal Manta", -- (2026-10-17: was "Reef Shark" - one per animal per egg)
 				Rarity = "Cosmic",
 				Chance = 1.61,
 				Boost = 3800000,
-				Kind = "Wolf",
+				Kind = "Shark",
 				C1 = Color3.fromRGB(70, 110, 150),
 				C2 = Color3.fromRGB(230, 240, 250),
 				Perk = "Speed",
@@ -1515,7 +1515,7 @@ Config.Eggs = {
 				ResistValue = 45,
 			},
 			{
-				Name = "Shadow Reaper",
+				Name = "Shadow Manticore", -- (2026-10-17: was "Shadow Reaper" - one per animal per egg)
 				Rarity = "Eternal",
 				Chance = 0.495,
 				Boost = 900000000,
@@ -1845,7 +1845,7 @@ Config.Eggs = {
 				PerkValue = 2,
 			},
 			{
-				Name = "Volt Wolf",
+				Name = "Volt Raptor", -- (2026-10-17: was "Volt Wolf" - one per animal per egg)
 				Rarity = "Legendary",
 				Chance = 3,
 				Boost = 130000,
@@ -1867,11 +1867,11 @@ Config.Eggs = {
 				PerkValue = 3,
 			},
 			{
-				Name = "Supercharged Dragon",
+				Name = "Tesla Mantis", -- (2026-10-17: was "Supercharged Dragon" - one per animal per egg)
 				Rarity = "Mythic",
 				Chance = 1,
 				Boost = 850000,
-				Kind = "Dragon",
+				Kind = "Scorpion",
 				Chase = true,
 				C1 = Color3.fromRGB(255, 240, 120),
 				C2 = Color3.fromRGB(80, 200, 255),
@@ -2196,6 +2196,13 @@ Config.PetRenamed = {
 	["Eclipse Dragon"] = "Eclipse Reaper",
 	["Toxic Hydra"] = "Mutant Behemoth", -- (2026-10-16: one hydra was enough)
 	["Shadow King"] = "Abyss Warlord", -- (2026-10-17: the Kingslayer pet; the raid boss is still the Shadow King)
+	["Reef Shark"] = "Abyssal Manta", -- (2026-10-17: no repeated animals in one egg)
+	["Supercharged Dragon"] = "Tesla Mantis", -- (2026-10-17: no repeated animals in one egg)
+	["Volt Wolf"] = "Volt Raptor", -- (2026-10-17: no repeated animals in one egg)
+	["Storm Pup"] = "Breezy Hamster", -- (2026-10-17: no repeated animals in one egg)
+	["Shadow Jaguar"] = "Shadow Basilisk", -- (2026-10-17: no repeated animals in one egg)
+	["Snow Seal"] = "Frost Lemming", -- (2026-10-17: no repeated animals in one egg)
+	["Shadow Reaper"] = "Shadow Manticore", -- (2026-10-17: no repeated animals in one egg)
 }
 function Config.GetPetDef(name)
 	return petIndex[name] or petIndex[Config.PetRenamed[name] or ""]

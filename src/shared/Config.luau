@@ -1436,7 +1436,7 @@ Config.Eggs = {
 			},
 			{
 				-- KINGSLAYER: only for the fighters who bring down the 1B Shadow King (never rolled)
-				Name = "Shadow King",
+				Name = "Abyss Warlord", -- (2026-10-17: the pet was "Shadow King"; the raid BOSS keeps that name)
 				Rarity = "Mythic",
 				Chance = 0,
 				Boost = 150000,
@@ -2195,6 +2195,7 @@ Config.PetRenamed = {
 	["Nuclear Dragon"] = "Sludge Serpent",
 	["Eclipse Dragon"] = "Eclipse Reaper",
 	["Toxic Hydra"] = "Mutant Behemoth", -- (2026-10-16: one hydra was enough)
+	["Shadow King"] = "Abyss Warlord", -- (2026-10-17: the Kingslayer pet; the raid boss is still the Shadow King)
 }
 function Config.GetPetDef(name)
 	return petIndex[name] or petIndex[Config.PetRenamed[name] or ""]
@@ -3099,7 +3100,7 @@ Config.RaidKeepWounds = { Shadow = true }
 -- KINGSLAYER: everyone who really fought when the Shadow King falls gets the exclusive Shadow King pet
 -- (once), the "KINGSLAYER" name tag and the badge (make the badge on the Creator Dashboard and put
 -- its id here - 0 = no badge yet)
-Config.KingslayerPet = "Shadow King"
+Config.KingslayerPet = "Abyss Warlord"
 Config.KingslayerBadgeId = 0
 -- joining a raid always pays a little (win or not): this many seconds of your own pets' income
 Config.RaidJoinSeconds = 300

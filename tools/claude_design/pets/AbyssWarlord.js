@@ -1,4 +1,4 @@
-// META {"name":"Shadow King","rarity":"Mythic","egg":"Raid","anim":"Bear","accent":"#ff2a3a","bg":"#0a0610","cam":[0,6.4,30],"look":[0,5.0,-0.6]}
+// META {"name":"Abyss Warlord","rarity":"Mythic","egg":"Raid","anim":"Bear","accent":"#ff2a3a","bg":"#0a0610","cam":[0,6.4,30],"look":[0,5.0,-0.6]}
 // ==== MODEL START
 // SHADOW KING (MYTHIC RAID BOSS): a tyrant beast-king of the dark. A towering black lion-bear with high hunched
 // shoulders and its head thrust low and forward, wreathed in a huge mane of shadow tendrils tipped with crimson

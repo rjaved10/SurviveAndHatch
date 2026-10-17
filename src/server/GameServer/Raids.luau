@@ -229,7 +229,9 @@ return function(Ctx)
 		end
 		Ctx.notify(
 			plr,
-			"👑 KINGSLAYER! " .. (owns and "" or "The exclusive Shadow King pet is yours! ") .. "(name tag unlocked)",
+			"👑 KINGSLAYER! "
+				.. (owns and "" or "The exclusive Abyss Warlord pet is yours! ")
+				.. "(name tag unlocked)",
 			"legendary"
 		)
 	end

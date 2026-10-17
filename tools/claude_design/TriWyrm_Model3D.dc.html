@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tempest Tri-Wyrm 3D model</title>
+<script src="./support.js"></script>
+<script src="/_blob/b9c8a47b0fa71237546442a6b93157b6"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Nunito:wght@600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#ffe34d}a:hover{color:#fff3a6}
+</style>
+</helmet>
+<div style="width: 1200px; height: 800px; position: relative; overflow: hidden; background: #070b16; font-family: 'Nunito', sans-serif; color: #e8ecf7">
+<canvas ref="{{setCanvas}}" aria-label="Tempest Tri-Wyrm 3D model - drag to turn it" role="img" style="position: absolute; inset: 0; width: 1200px; height: 800px; display: block; cursor: grab; touch-action: none"></canvas>
+<div style="position: absolute; left: 32px; top: 26px; display: flex; flex-direction: column; gap: 6px; pointer-events: none">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-size: 48px; line-height: 1; color: #ffffff">Tempest Tri-Wyrm</h1>
+<span style="font-family: 'Lilita One', sans-serif; font-size: 18px; color: #ffe34d">SECRET · STORM EGG · drag to turn</span>
+</div>
+<div style="position: absolute; right: 28px; bottom: 24px; display: flex; gap: 10px">
+<button type="button" onClick="{{toggleSpin}}" style="all: unset; cursor: pointer; min-height: 44px; padding: 0 18px; display: flex; align-items: center; border-radius: 999px; background: #ffe34d; color: #141414; font-family: 'Lilita One', sans-serif; font-size: 18px">{{spinLabel}}</button>
+<button type="button" onClick="{{toggleRoar}}" style="all: unset; cursor: pointer; min-height: 44px; padding: 0 18px; display: flex; align-items: center; border-radius: 999px; background: #1b2a4a; border: 2px solid #ffe34d; color: #ffe34d; font-family: 'Lilita One', sans-serif; font-size: 18px">Roar</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"glowColor":{"editor":"color","default":"#ffe34d","options":["#ffe34d","#7fd8ff","#c77dff","#7dffb2"]},"studSize":{"editor":"range","default":2.4,"min":1.2,"max":4,"step":0.1},"$preview":{"width":1200,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { spin: true };
+    this.spin = true;
+    this.roarAt = -10;
+    this.setCanvas = (el) => {
+      if (el && el !== this.canvas) {
+        this.canvas = el;
+        this.tryInit();
+      }
+    };
+  }
+  componentDidMount() { this.tryInit(); }
+  componentWillUnmount() {
+    this.dead = true;
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.renderer) this.renderer.dispose();
+  }
+  componentDidUpdate() {
+    if (this.glowMats) {
+      const c = new THREE.Color(this.props.glowColor || '#ffe34d');
+      this.glowMats.forEach((m) => m.color.copy(c));
+    }
+    if (this.studU) this.studU.value = this.props.studSize ?? 2.4;
+  }
+  tryInit() {
+    if (this.ready || !this.canvas) return;
+    if (!window.THREE) { setTimeout(() => this.tryInit(), 100); return; }
+    this.ready = true;
+    this.build();
+  }
+  build() {
+    const T = window.THREE;
+    const cv = this.canvas;
+    const W = 1200, H = 800;
+    const r = new T.WebGLRenderer({ canvas: cv, antialias: true });
+    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    r.setSize(W, H, false);
+    r.outputEncoding = T.sRGBEncoding;
+    r.toneMapping = T.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.0;
+    this.renderer = r;
+    const scene = new T.Scene();
+    scene.background = new T.Color(0x070b16);
+    scene.fog = new T.Fog(0x070b16, 30, 70);
+    const cam = new T.PerspectiveCamera(36, W / H, 0.1, 200);
+    cam.position.set(0, 8, 25);
+    cam.lookAt(0, 6.4, 0);
+
+    scene.add(new T.HemisphereLight(0xa9bce6, 0x10142a, 0.75));
+    const key = new T.DirectionalLight(0xffffff, 1.25); key.position.set(7, 14, 12); scene.add(key);
+    const fill = new T.DirectionalLight(0x8fb0ff, 0.45); fill.position.set(-10, 6, 8); scene.add(fill);
+    const rimA = new T.PointLight(0xffe34d, 2.2, 32); rimA.position.set(-7, 10, -6); scene.add(rimA);
+    const rimB = new T.PointLight(0x6fa8ff, 1.6, 32); rimB.position.set(8, 7, -7); scene.add(rimB);
+
+    // ---- THE STUD LOOK: every facet gets crisp, evenly tiled Roblox studs (same size everywhere), drawn by
+    // the shader from each facet's own flat plane - no stretching on curves
+    this.studU = { value: this.props.studSize ?? 2.4 };
+    const studU = this.studU;
+    const studify = (mat) => {
+      mat.flatShading = true;
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uStud = studU;
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vSP;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSP = position;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vSP;\nuniform float uStud;')
+          .replace('#include <color_fragment>', [
+            '#include <color_fragment>',
+            'vec3 fnS = normalize(cross(dFdx(vSP), dFdy(vSP)));',
+            'vec3 anS = abs(fnS);',
+            'vec2 suv = (anS.x > anS.y && anS.x > anS.z) ? vSP.zy : ((anS.y > anS.z) ? vSP.xz : vSP.xy);',
+            'suv *= uStud;',
+            'vec2 fc = fract(suv);',
+            'vec2 cell = fc - 0.5;',
+            'float dS = length(cell);',
+            'float disk = 1.0 - smoothstep(0.26, 0.30, dS);',
+            'float edge = smoothstep(0.17, 0.27, dS) * disk;',
+            'float lit = dot(cell / max(dS, 0.001), vec2(-0.707, 0.707));',
+            'float seam = 1.0 - smoothstep(0.0, 0.035, min(min(fc.x, 1.0 - fc.x), min(fc.y, 1.0 - fc.y)));',
+            'float shadeS = 1.0 + disk * 0.07 + edge * lit * 0.42 - seam * 0.16;',
+            'diffuseColor.rgb *= shadeS;',
+          ].join('\n'));
+      };
+      return mat;
+    };
+    const lin = (hex) => new T.Color(hex).convertSRGBToLinear(); // (hex colours are sRGB: without this they wash out)
+    const std = (color, rough, metal) => studify(new T.MeshStandardMaterial({ color: lin(color), roughness: rough ?? 0.5, metalness: metal ?? 0.15 }));
+    const SKIN = std(0x2a3550, 0.45, 0.2);
+    const SKIN2 = std(0x1d2539, 0.5, 0.2);
+    const BELLY = std(0x3a5aa0, 0.4, 0.15);
+    const HORN = std(0x9a7550, 0.45, 0.05);
+    const MEM = std(0x222c46, 0.6, 0.1); MEM.side = T.DoubleSide;
+    const CLAW = new T.MeshStandardMaterial({ color: lin(0xece4d2), roughness: 0.35, flatShading: true });
+    const TOOTH = new T.MeshStandardMaterial({ color: lin(0xf4f0e8), roughness: 0.3, flatShading: true });
+    const DARK = new T.MeshStandardMaterial({ color: 0x07080d, roughness: 0.6, flatShading: true });
+    const glowCol = new T.Color(this.props.glowColor || '#ffe34d');
+    const GLOW = new T.MeshBasicMaterial({ color: glowCol });
+    const GLOW2 = new T.MeshBasicMaterial({ color: glowCol, transparent: true, opacity: 0.85 });
+    this.glowMats = [GLOW, GLOW2];
+
+    const gc = document.createElement('canvas'); gc.width = gc.height = 64;
+    const g2 = gc.getContext('2d');
+    const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.3, 'rgba(255,240,150,0.8)'); grd.addColorStop(1, 'rgba(255,220,60,0)');
+    g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
+    const glowTex = new T.CanvasTexture(gc);
+    const halo = (size) => {
+      const s = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: glowCol, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+      s.scale.set(size, size, size);
+      this.glowMats.push(s.material);
+      return s;
+    };
+
+    // helpers: low-poly faceted pieces, sizes baked INTO the geometry (so the studs stay one size)
+    const V = (x, y, z) => new T.Vector3(x, y, z);
+    const put = (parent, geo, mat, p, rot) => {
+      const m = new T.Mesh(geo, mat);
+      if (p) m.position.set(p[0], p[1], p[2]);
+      if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
+      parent.add(m);
+      return m;
+    };
+    const blob = (sx, sy, sz, det) => { const g = new T.IcosahedronGeometry(1, det ?? 1); g.scale(sx, sy, sz); return g; };
+    const box = (sx, sy, sz) => new T.BoxGeometry(sx, sy, sz);
+    const cone = (rad, h, seg) => new T.ConeGeometry(rad, h, seg || 5);
+    const spike = (parent, p, dir, len, rad, mat) => { // a cone pointing along dir
+      const m = new T.Mesh(cone(rad, len, 5), mat);
+      const d = V(dir[0], dir[1], dir[2]).normalize();
+      m.quaternion.setFromUnitVectors(V(0, 1, 0), d);
+      m.position.set(p[0], p[1], p[2]).add(d.clone().multiplyScalar(len / 2));
+      parent.add(m);
+      return m;
+    };
+    const limb = (parent, a, b, r1, r2, mat, seg) => { // a faceted tapering segment from a to b
+      const A = V(a[0], a[1], a[2]), B = V(b[0], b[1], b[2]);
+      const d = B.clone().sub(A);
+      const m = new T.Mesh(new T.CylinderGeometry(r2, r1, d.length(), seg || 7), mat);
+      m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+      m.position.copy(A).add(d.multiplyScalar(0.5));
+      parent.add(m);
+      return m;
+    };
+    const chain = (parent, pts, r1, r2, mats, seg) => { // a faceted serpent tube with knuckle joints
+      for (let i = 0; i < pts.length - 1; i++) {
+        const t0 = i / (pts.length - 1), t1 = (i + 1) / (pts.length - 1);
+        const ra = r1 + (r2 - r1) * t0, rb = r1 + (r2 - r1) * t1;
+        limb(parent, pts[i], pts[i + 1], ra, rb, mats[i % mats.length], seg);
+        if (i > 0) put(parent, blob(ra * 1.02, ra * 1.02, ra * 1.02, 1), mats[i % mats.length], pts[i]);
+      }
+    };
+    const curvePts = (arr, n) => new T.CatmullRomCurve3(arr.map((a) => V(a[0], a[1], a[2]))).getPoints(n).map((v) => [v.x, v.y, v.z]);
+
+    const root = new T.Group(); scene.add(root);
+
+    // ground: a faceted stone dais with a glowing storm sigil
+    put(root, new T.CylinderGeometry(9.5, 10.2, 0.6, 12), std(0x141b2e, 0.8, 0.05), [0, -0.3, 0]);
+    const ring = put(root, new T.TorusGeometry(7.6, 0.09, 6, 120), GLOW2, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+    const ring2 = put(root, new T.TorusGeometry(8.7, 0.05, 6, 120), GLOW2, [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      put(root, box(0.16, 0.06, 0.7), GLOW2, [Math.cos(a) * 8.15, 0.04, Math.sin(a) * 8.15], [0, -a, 0]);
+    }
+
+    // ---- BODY (v2): a sculpted, armoured warrior torso - one faceted hull lofted through cross-sections (broad
+    // V chest, pinched waist, heavy hips) with plate armour, glowing lightning seams and a collar for the three necks
+    const loft = (rings, seg) => { // rings: [y, halfWidth, frontDepth, backDepth, zOffset]
+      const P = [];
+      const ringPts = rings.map(([y, w, df, db, zo]) => {
+        const pts = [];
+        for (let k = 0; k < seg; k++) {
+          const a = (k / seg) * Math.PI * 2;
+          const c = Math.cos(a), sn = Math.sin(a);
+          // a squarish-octagon section: flatter front + back, strong corners
+          const sq = 1 / Math.max(Math.abs(c), Math.abs(sn) * 0.92, 0.72);
+          const x = c * w * Math.min(sq, 1.18);
+          const z = (sn < 0 ? sn * df : sn * db) * Math.min(sq, 1.18) + zo;
+          pts.push([x, y, z]);
+        }
+        return pts;
+      });
+      for (let r = 0; r < ringPts.length - 1; r++) {
+        const A = ringPts[r], B = ringPts[r + 1];
+        for (let k = 0; k < seg; k++) {
+          const k2 = (k + 1) % seg;
+          P.push(...A[k], ...B[k], ...B[k2], ...A[k], ...B[k2], ...A[k2]);
+        }
+      }
+      const capTop = ringPts[ringPts.length - 1], capBot = ringPts[0];
+      const cTop = capTop.reduce((s, p) => [s[0] + p[0] / seg, s[1] + p[1] / seg, s[2] + p[2] / seg], [0, 0, 0]);
+      const cBot = capBot.reduce((s, p) => [s[0] + p[0] / seg, s[1] + p[1] / seg, s[2] + p[2] / seg], [0, 0, 0]);
+      for (let k = 0; k < seg; k++) {
+        const k2 = (k + 1) % seg;
+        P.push(...capTop[k], ...cTop, ...capTop[k2]);
+        P.push(...capBot[k], ...capBot[k2], ...cBot);
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    //            y    halfW frontD backD  zOff
+    const hull = [
+      [2.9, 1.25, 0.95, 1.15, 0.45], // under the hips
+      [3.6, 1.65, 1.15, 1.35, 0.4], // heavy hips
+      [4.4, 1.35, 1.0, 1.15, 0.25], // pinched waist
+      [5.2, 1.6, 1.25, 1.2, 0.1], // lower ribs
+      [6.1, 2.05, 1.5, 1.25, -0.05], // broad chest
+      [6.9, 2.35, 1.45, 1.3, 0.0], // shoulders - widest
+      [7.5, 1.75, 1.15, 1.2, 0.05], // collar
+      [7.9, 1.2, 0.85, 0.95, 0.05], // neck base
+    ];
+    put(root, loft(hull, 12), SKIN);
+    // V-shaped chest plates (pecs) meeting at a ridge, the storm gem between them
+    [-1, 1].forEach((sd) => {
+      put(root, box(1.55, 1.15, 0.32), SKIN2, [sd * 0.82, 6.35, -1.42], [0.18, sd * 0.32, sd * 0.28]);
+      put(root, box(1.3, 0.16, 0.12), GLOW, [sd * 0.82, 5.82, -1.6], [0.18, sd * 0.32, sd * 0.28]); // lit seam under each pec
+    });
+    put(root, box(0.62, 0.62, 0.16), GLOW, [0, 6.45, -1.62], [0, 0, Math.PI / 4]); // storm gem
+    put(root, box(0.95, 0.95, 0.14), SKIN2, [0, 6.45, -1.52], [0, 0, Math.PI / 4]); // its setting
+    const gemHalo = halo(2.0); gemHalo.position.set(0, 6.45, -1.8); root.add(gemHalo);
+    // abs: two columns of armour plates tapering into the waist, glowing seams between them
+    for (let i = 0; i < 4; i++) {
+      const y = 5.35 - i * 0.48, w = 0.62 - i * 0.05, z = -1.32 + i * 0.1;
+      [-1, 1].forEach((sd) => put(root, box(w, 0.38, 0.22), BELLY, [sd * (w / 2 + 0.05), y, z], [-0.1, 0, 0]));
+      put(root, box(0.06, 0.4, 0.1), GLOW, [0, y, z - 0.08]);
+    }
+    // rib bands sweeping round the flanks
+    [-1, 1].forEach((sd) => {
+      for (let k = 0; k < 3; k++) {
+        put(root, box(0.22, 0.24, 1.6), SKIN2, [sd * (1.72 - k * 0.12), 5.85 - k * 0.42, 0.15], [0, sd * 0.25, sd * -0.15]);
+      }
+      // a lightning crack running down the side
+      const pts = [[sd * 1.98, 6.7, 0.5], [sd * 1.86, 6.1, 0.85], [sd * 1.72, 5.55, 0.55], [sd * 1.5, 4.9, 0.9], [sd * 1.55, 4.3, 0.6]];
+      for (let i = 0; i < pts.length - 1; i++) limb(root, pts[i], pts[i + 1], 0.07, 0.05, GLOW, 4);
+    });
+    // big angular shoulder pauldrons with a fan of spikes
+    [-1, 1].forEach((sd) => {
+      put(root, blob(0.95, 0.65, 1.0, 0), SKIN2, [sd * 2.15, 7.0, 0.05], [0, 0, sd * -0.35]);
+      put(root, box(1.2, 0.18, 1.3), BELLY, [sd * 2.2, 6.55, 0.05], [0, 0, sd * -0.45]); // trim plate
+      for (let k = 0; k < 4; k++) spike(root, [sd * (2.3 + k * 0.08), 7.35 - k * 0.12, -0.45 + k * 0.33], [sd * 0.75, 1, 0.15 + k * 0.1], 1.05 - k * 0.12, 0.2, k % 2 ? SKIN : SKIN2);
+    });
+    // the collar: a ring of upturned plates where the three necks rise out
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2;
+      const x = Math.cos(a) * 1.25, z = Math.sin(a) * 0.95 + 0.05;
+      const pl = put(root, box(0.62, 0.55, 0.16), k % 2 ? SKIN2 : BELLY, [x, 7.85, z]);
+      pl.lookAt(x * 3, 7.6, z * 3);
+      pl.rotateX(-0.45);
+    }
+    // back: overlapping dorsal plates down the spine, a spike on each
+    for (let i = 0; i < 7; i++) {
+      const y = 7.4 - i * 0.7, z = 1.18 + Math.sin(i * 0.5) * 0.15 + (i > 3 ? 0.2 : 0);
+      put(root, box(1.2 - i * 0.06, 0.5, 0.26), SKIN2, [0, y, z], [-0.35, 0, 0]);
+      spike(root, [0, y + 0.1, z + 0.15], [0, 0.55, 1], 1.0 - i * 0.07, 0.24, i % 2 ? SKIN : SKIN2);
+      if (i < 5) put(root, box(0.08, 0.06, 0.3), GLOW, [0, y - 0.3, z + 0.05]);
+    }
+    // a belt of heavy hip plates
+    [-1, 1].forEach((sd) => put(root, box(1.0, 0.7, 0.3), SKIN2, [sd * 0.75, 3.55, -1.2], [0.15, sd * 0.35, 0]));
+
+    // ---- LEGS: thick thighs, armoured knees, digitigrade shins, big taloned feet
+    [-1, 1].forEach((sd) => {
+      put(root, blob(1.0, 1.35, 1.15, 1), SKIN, [sd * 1.15, 3.1, 0.35]); // big haunch
+      put(root, blob(0.7, 0.5, 0.8, 1), SKIN2, [sd * 1.35, 3.7, 0.6]); // hip plate
+      put(root, blob(0.45, 0.4, 0.45, 0), SKIN2, [sd * 1.25, 2.2, -0.35]); // knee plate
+      limb(root, [sd * 1.2, 2.3, 0.3], [sd * 1.25, 0.8, 0.85], 0.62, 0.46, SKIN, 7);
+      limb(root, [sd * 1.25, 0.85, 0.85], [sd * 1.25, 0.35, 0.2], 0.46, 0.42, SKIN, 7);
+      put(root, blob(0.5, 0.45, 0.5, 0), SKIN2, [sd * 1.25, 0.9, 0.9]); // heel plate
+      put(root, box(1.25, 0.5, 1.7), SKIN2, [sd * 1.25, 0.25, -0.05]);
+      for (let k = -1; k <= 1; k++) spike(root, [sd * 1.25 + k * 0.32, 0.25, -0.75], [0, -0.35, -1], 0.6, 0.12, CLAW);
+      spike(root, [sd * 1.25, 0.3, 0.7], [0, -0.2, 1], 0.45, 0.1, CLAW); // dew claw
+    });
+
+    // ---- TAIL (lashes): segmented, spiked, a glowing lightning-bolt blade
+    const tail = new T.Group(); tail.position.set(0, 3.4, 1.1); root.add(tail);
+    const tp = curvePts([[0, 0, 0], [0.3, -1.2, 1.9], [1.2, -2.4, 3.7], [2.6, -2.7, 4.9], [3.9, -2.2, 5.5]], 10);
+    chain(tail, tp, 0.42, 0.14, [SKIN, SKIN2], 6);
+    for (let i = 1; i < tp.length - 1; i += 2) spike(tail, [tp[i][0], tp[i][1] + 0.25, tp[i][2]], [0, 1, 0.4], 0.45, 0.12, SKIN2);
+    const blade = new T.Shape();
+    blade.moveTo(0, 0); blade.lineTo(0.5, 0.35); blade.lineTo(0.25, 0.4); blade.lineTo(0.9, 0.9); blade.lineTo(0.15, 0.55); blade.lineTo(0.3, 0.5); blade.lineTo(-0.2, 0.2);
+    const bm = put(tail, new T.ExtrudeGeometry(blade, { depth: 0.1, bevelEnabled: false }), GLOW, [tp[tp.length - 1][0] - 0.1, tp[tp.length - 1][1] - 0.05, tp[tp.length - 1][2]], [0, -0.6, 0]);
+    bm.scale.setScalar(1.5);
+
+    // ---- THREE NECKS + DETAILED HEADS (each sways on its own)
+    this.heads = [];
+    const neckDefs = [
+      { base: [-0.8, 7.1, -0.2], mid: [-2.3, 9.3, -0.7], top: [-2.8, 10.7, -1.4], ph: 0, turn: 0.35 },
+      { base: [0, 7.5, -0.3], mid: [0.1, 10.1, -1.0], top: [0, 11.9, -1.7], ph: 2.1, turn: 0 },
+      { base: [0.8, 7.1, -0.2], mid: [2.3, 9.3, -0.7], top: [2.8, 10.7, -1.4], ph: 4.2, turn: -0.35 },
+    ];
+    neckDefs.forEach((d) => {
+      const pivot = new T.Group(); pivot.position.set(d.base[0], d.base[1], d.base[2]); root.add(pivot);
+      const rel = (a) => [a[0] - d.base[0], a[1] - d.base[1], a[2] - d.base[2]];
+      const np = curvePts([rel(d.base), rel(d.mid), rel(d.top)], 9);
+      chain(pivot, np, 0.48, 0.34, [SKIN, SKIN, SKIN2], 7);
+      for (let i = 1; i < np.length - 1; i++) { // throat plates + neck spines
+        put(pivot, box(0.42, 0.2, 0.22), BELLY, [np[i][0], np[i][1], np[i][2] - 0.38]);
+        if (i % 2 === 0) spike(pivot, [np[i][0], np[i][1] + 0.2, np[i][2] + 0.3], [0, 0.6, 1], 0.5, 0.13, SKIN2);
+      }
+      const head = new T.Group(); head.position.set(...rel(d.top)); pivot.add(head);
+      // skull, long wedge snout, brow ridges, jaw dropped open
+      put(head, blob(0.72, 0.6, 0.82, 1), SKIN, [0, 0.05, 0.1]);
+      put(head, box(0.78, 0.42, 1.3), SKIN, [0, 0.0, -0.95], [0.12, 0, 0]);
+      put(head, box(0.6, 0.3, 0.5), SKIN, [0, 0.12, -1.7], [0.25, 0, 0]); // snout tip
+      put(head, box(0.95, 0.22, 0.55), SKIN2, [0, 0.42, -0.35], [-0.15, 0, 0]); // heavy brow
+      put(head, box(0.7, 0.24, 1.35), SKIN2, [0, -0.5, -0.85], [-0.35, 0, 0]); // lower jaw
+      put(head, box(0.56, 0.12, 1.1), GLOW, [0, -0.28, -0.85], [-0.18, 0, 0]); // storm glow in the open mouth
+      const mh = halo(0.9); mh.position.set(0, -0.3, -1.1); head.add(mh);
+      [-1, 1].forEach((sd) => {
+        put(head, box(0.1, 0.06, 0.1), DARK, [sd * 0.14, 0.18, -1.95]); // nostrils
+        // eye: dark socket, glowing slit iris, white glint, angry lid
+        put(head, box(0.12, 0.3, 0.42), DARK, [sd * 0.4, 0.2, -0.45]);
+        put(head, box(0.06, 0.2, 0.32), GLOW, [sd * 0.46, 0.2, -0.46]);
+        put(head, box(0.05, 0.06, 0.06), TOOTH, [sd * 0.49, 0.26, -0.55]);
+        put(head, box(0.18, 0.08, 0.5), SKIN2, [sd * 0.4, 0.38, -0.45], [0, 0, -sd * 0.35]);
+        const eh = halo(0.6); eh.position.set(sd * 0.5, 0.2, -0.46); head.add(eh);
+        // rows of teeth, top and bottom
+        for (let k = 0; k < 5; k++) {
+          spike(head, [sd * 0.3, -0.2, -0.45 - k * 0.27], [0, -1, -0.1], 0.24 - k * 0.02, 0.05, TOOTH);
+          spike(head, [sd * 0.26, -0.55 - k * 0.07, -0.5 - k * 0.24], [0, 1, 0.1], 0.18, 0.045, TOOTH);
+        }
+        // curled ram horn, built from tapering ridged segments
+        const hp = [];
+        for (let k = 0; k <= 9; k++) {
+          const a = (k / 9) * Math.PI * 1.45;
+          const rr = 0.5 - k * 0.025;
+          hp.push([sd * (0.6 + k * 0.04), 0.35 + Math.sin(a) * rr, 0.3 + (1 - Math.cos(a)) * rr * 0.9 - 0.2]);
+        }
+        chain(head, hp, 0.17, 0.05, [HORN, HORN], 6);
+        for (let k = 1; k < hp.length - 1; k += 2) put(head, new T.TorusGeometry(0.15 - k * 0.01, 0.025, 4, 10), std(0x6e5236, 0.5, 0.05), hp[k], [0, sd * Math.PI / 2, 0]);
+        // cheek fins
+        spike(head, [sd * 0.55, -0.1, 0.25], [sd * 1, -0.2, 0.7], 0.7, 0.14, SKIN2);
+        spike(head, [sd * 0.5, -0.3, 0.1], [sd * 1, -0.6, 0.6], 0.5, 0.11, SKIN2);
+      });
+      for (let k = 0; k < 5; k++) { // spiked crest with glowing tips
+        const s = spike(head, [0, 0.5 - k * 0.05, 0.05 + k * 0.24], [0, 1, 0.8], 0.62 - k * 0.07, 0.12, k % 2 ? SKIN2 : SKIN);
+        if (k < 3) spike(head, [0, 0.5 - k * 0.05 + 0.4, 0.05 + k * 0.24 + 0.32], [0, 1, 0.8], 0.16, 0.05, GLOW);
+      }
+      head.rotation.y = d.turn;
+      head.rotation.x = 0.18;
+      this.heads.push({ pivot, ph: d.ph });
+    });
+
+    // ---- TATTERED STORM WINGS: faceted membrane panels between finger bones, glowing lightning veins
+    const WS = 1.45;
+    this.wings = [];
+    [-1, 1].forEach((sd) => {
+      const pivot = new T.Group(); pivot.position.set(sd * 1.15, 7.3, 0.75); root.add(pivot);
+      const wing = new T.Group(); wing.scale.set(sd, 1, 1); pivot.add(wing);
+      const P = (x, y) => [x * WS, y * WS, 0];
+      const sh = P(0, 0), el = P(2.2, 1.7), wr = P(4.4, 2.9);
+      const tips = [P(6.8, 2.7), P(6.3, 0.4), P(5.2, -1.5), P(3.5, -2.7), P(1.6, -3.0)];
+      const panel = (a, b, c) => {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute([...a, ...b, ...c], 3));
+        g.computeVertexNormals();
+        put(wing, g, MEM);
+      };
+      // fan of panels: wrist -> tips, each with a tattered notch between fingers
+      const notch = (a, b, k) => [(a[0] + b[0]) / 2 * 0.86, (a[1] + b[1]) / 2 * 0.86 - 0.15 * k, 0];
+      for (let i = 0; i < tips.length - 1; i++) {
+        const n = notch(tips[i], tips[i + 1], 1);
+        panel(wr, tips[i], n); panel(wr, n, tips[i + 1]);
+      }
+      panel(sh, el, wr); panel(sh, wr, tips[tips.length - 1]); panel(sh, tips[tips.length - 1], P(0.2, -1.2));
+      limb(wing, sh, el, 0.2, 0.17, SKIN, 6); limb(wing, el, wr, 0.17, 0.13, SKIN, 6);
+      put(wing, blob(0.24, 0.24, 0.24, 0), SKIN2, el); put(wing, blob(0.22, 0.22, 0.22, 0), SKIN2, wr);
+      spike(wing, wr, [0.2, 1, 0], 0.55, 0.11, CLAW); // wrist talon
+      tips.forEach((t) => {
+        limb(wing, wr, t, 0.08, 0.04, SKIN2, 5);
+        const dir = [t[0] - wr[0], t[1] - wr[1], 0];
+        spike(wing, t, dir, 0.4, 0.06, CLAW);
+      });
+      const vein = (pts) => { // zig-zag lightning, front + back
+        for (let i = 0; i < pts.length - 1; i++) {
+          [0.07, -0.07].forEach((z) => limb(wing, [pts[i][0] * WS, pts[i][1] * WS, z], [pts[i + 1][0] * WS, pts[i + 1][1] * WS, z], 0.05, 0.04, GLOW, 4));
+        }
+      };
+      vein([[0.9, 0.5], [1.7, 0.0], [2.4, 0.5], [3.2, -0.4], [3.9, 0.0], [5.0, -0.9]]);
+      vein([[2.5, 1.7], [3.1, 1.1], [3.8, 1.5], [4.7, 0.9], [5.8, 1.4]]);
+      vein([[1.2, -0.7], [1.6, -1.4], [2.3, -1.1], [2.7, -2.0]]);
+      vein([[3.9, -0.1], [4.2, -0.9], [4.0, -1.3]]);
+      pivot.rotation.y = sd * 0.35;
+      this.wings.push({ pivot, sd });
+    });
+
+    // sparks orbiting
+    const N = 80;
+    const spGeo = new T.BufferGeometry();
+    const pos = new Float32Array(N * 3);
+    this.sparkSeed = [];
+    for (let i = 0; i < N; i++) this.sparkSeed.push({ a: Math.random() * 6.28, r: 4 + Math.random() * 5.5, y: 0.5 + Math.random() * 12, s: 0.3 + Math.random() * 0.7 });
+    spGeo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const spMat = new T.PointsMaterial({ map: glowTex, color: glowCol, size: 0.45, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+    this.glowMats.push(spMat);
+    root.add(new T.Points(spGeo, spMat));
+
+    // drag to turn
+    let dragging = false, lastX = 0;
+    this.yaw = -0.35; this.vel = 0;
+    cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+    cv.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; this.yaw += dx * 0.008; this.vel = dx * 0.008; });
+    const up = () => { dragging = false; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+    const t0 = performance.now();
+    this.t0 = t0;
+    const tick = () => {
+      if (this.dead) return;
+      const t = (performance.now() - t0) / 1000;
+      if (!dragging) { this.yaw += this.spin ? 0.004 : 0; this.yaw += this.vel; this.vel *= 0.92; }
+      root.rotation.y = this.yaw;
+      const roar = Math.max(0, 1 - (t - this.roarAt) / 1.6);
+      this.wings.forEach((w) => { w.pivot.rotation.z = w.sd * (0.22 * Math.sin(t * 2.2) + 0.12 + roar * 0.35); });
+      this.heads.forEach((h) => {
+        h.pivot.rotation.z = 0.1 * Math.sin(t * 1.3 + h.ph);
+        h.pivot.rotation.x = 0.07 * Math.sin(t * 1.7 + h.ph * 0.7) - roar * 0.35;
+      });
+      tail.rotation.y = 0.18 * Math.sin(t * 1.6);
+      const pulse = 0.75 + 0.25 * Math.sin(t * 6) + roar * 0.6;
+      GLOW2.opacity = Math.min(1, 0.5 + 0.3 * pulse);
+      rimA.intensity = 1.6 + pulse + roar * 3;
+      for (let i = 0; i < N; i++) {
+        const s = this.sparkSeed[i];
+        const a = s.a + t * s.s * (i % 2 ? 1 : -1);
+        pos[i * 3] = Math.cos(a) * s.r; pos[i * 3 + 1] = s.y + Math.sin(t * 2 + i) * 0.3; pos[i * 3 + 2] = Math.sin(a) * s.r;
+      }
+      spGeo.attributes.position.needsUpdate = true;
+      ring.rotation.z = t * 0.3; ring2.rotation.z = -t * 0.2;
+      r.render(scene, cam);
+      this.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  renderVals() {
+    return {
+      setCanvas: this.setCanvas,
+      spinLabel: this.state.spin ? 'Stop spin' : 'Spin',
+      toggleSpin: () => { this.spin = !this.state.spin; this.setState({ spin: !this.state.spin }); },
+      toggleRoar: () => { if (this.t0) this.roarAt = (performance.now() - this.t0) / 1000; },
+    };
+  }
+}
+</script>
+</body>
+</html>

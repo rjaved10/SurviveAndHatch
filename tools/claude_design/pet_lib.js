@@ -12,7 +12,16 @@ const parts = []; // { name, g, motion }
 //   a: amount (radians, or design units for lift), c: 'bump' | 'hold' | 'wave' | 'ramp', f: waves per second,
 //   t0, t1: when (seconds) }
 const acts = [];
-const act = (name, dur, tracks) => acts.push({ name, dur, tracks });
+const act = (name, dur, tracks) => {
+  // a spin / flip ('ramp' over half a turn) always finishes on a WHOLE turn: anything else snapped back at the end of
+  // the trick (owner: "glitching" - Lava Turtle's half flip popped back upside-down)
+  tracks.forEach((t) => {
+    if (t.c === 'ramp' && t.k === 'rot' && Math.abs(t.a) > Math.PI * 0.75) {
+      t.a = Math.sign(t.a) * Math.max(1, Math.round(Math.abs(t.a) / (2 * Math.PI))) * 2 * Math.PI;
+    }
+  });
+  acts.push({ name, dur, tracks });
+};
 const actEnv = (tr, t) => {
   const u = (t - (tr.t0 || 0)) / ((tr.t1 ?? 1e9) - (tr.t0 || 0));
   if (u < 0 || u > 1) return 0;

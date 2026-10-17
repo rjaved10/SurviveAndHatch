@@ -1142,6 +1142,82 @@ task.spawn(function()
 	end)
 end)
 
+-- PRELOAD THE 3D MODELS (owner: "why is it not loading same with the pets like its not pre loaded"): Roblox only
+-- downloads a mesh / texture the first time it's drawn, so pets, eggs and the disaster emergence sites popped in
+-- blank. Fetch them in the background, most-needed first - eggs + emergence sites right away (small, seen all the
+-- time), then the pets in the pens round you and your stage's egg, then everything else in small batches (phones:
+-- never one huge download)
+task.spawn(function()
+	local CP = game:GetService("ContentProvider")
+	local assets = ReplicatedStorage:WaitForChild("V17Assets", 30)
+	if not assets then
+		return
+	end
+	local done = {}
+	local function load(list)
+		local todo = {}
+		for _, inst in ipairs(list) do
+			if inst and not done[inst] then
+				done[inst] = true
+				table.insert(todo, inst)
+			end
+		end
+		if #todo > 0 then
+			pcall(function()
+				CP:PreloadAsync(todo)
+			end)
+		end
+	end
+	task.wait(3) -- (after the first screen has loaded)
+	for _, folder in ipairs({ "Eggs3D", "EmergeSites" }) do
+		local f = assets:FindFirstChild(folder)
+		if f then
+			load(f:GetChildren())
+		end
+	end
+	local p3 = assets:WaitForChild("Pets3D", 30)
+	if not p3 then
+		return
+	end
+	local function petModel(name)
+		return p3:FindFirstChild("Pet_" .. string.gsub(name, " ", ""))
+	end
+	-- the pets you can see in the pens
+	local near = {}
+	local pens = workspace:FindFirstChild("PenPets")
+	if pens then
+		for _, m in ipairs(pens:GetDescendants()) do
+			if m:IsA("Model") and m:FindFirstChild("Body") then
+				table.insert(near, petModel(m.Name))
+			end
+		end
+	end
+	load(near)
+	-- the pets of the egg in the stage you're standing in (and the next one)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local st = root and Config.StageAt and Config.StageAt(root.Position.Z)
+	local eggPets = {}
+	for _, s in ipairs(Config.Stages) do
+		if not st or s.Index == st.Index or s.Index == st.Index + 1 then
+			local egg = Config.Eggs[s.Egg]
+			for _, def in ipairs(egg and egg.Pets or {}) do
+				table.insert(eggPets, petModel(def.Name))
+			end
+		end
+	end
+	load(eggPets)
+	-- everything else, a few at a time
+	local rest = p3:GetChildren()
+	for i = 1, #rest, 6 do
+		local batch = {}
+		for k = i, math.min(i + 5, #rest) do
+			table.insert(batch, rest[k])
+		end
+		load(batch)
+		task.wait(0.4)
+	end
+end)
+
 -- TAP YOUR EGG (GameServer > PenEggs): the egg wiggles and "-2s" pops out, so you can see each tap worked
 local eggWiggles = setmetatable({}, { __mode = "k" })
 FxEvent.OnClientEvent:Connect(function(kind, model, cut)
@@ -2563,6 +2639,8 @@ task.spawn(function()
 			end
 		end
 		ent.Design = D
+		-- a FLYER hovers: its lowest resting point is well above the floor (moths, birds, jellies, ghosts)
+		D.Flyer = (mn.Y + rootD.Y * U) > 0.6 * U
 		ent.FootOff = rootD.Y * U -- (design y = 0 is the floor: feet ON the ground, never floating)
 		-- ITS VFX (pet_lib.js fx(): the same numbers as its board): particles + lights, sized to the pet
 		local fxJson = m:GetAttribute("FX")
@@ -2883,12 +2961,16 @@ task.spawn(function()
 						0.45 * math.sqrt(area.Size.X * area.Size.Z / nPets)
 					)
 					if reach > cap then
-						local k = cap / reach
+						-- a SOFT fit (owner: "i dont think kg sizing is working"): a hard cut made every heavy pet the
+						-- exact same size (the wide new designs all hit it). Squeezed gently instead, a heavier pet is
+						-- still visibly bigger - 3x over the cap ends at ~1.3x it.
+						local target = cap * (1 + 0.25 * math.log(reach / cap))
+						local k = target / reach
 						pcall(function()
 							m:ScaleTo(m:GetScale() * k)
 						end)
 						scale *= k
-						reach = cap
+						reach = target
 					end
 					petReach = reach
 				end
@@ -4075,7 +4157,9 @@ task.spawn(function()
 		local want = math.clamp(spd / math.max(0.5, p.Speed * 0.45), 0, 1)
 		p.DW = (p.DW or 0) + (want - (p.DW or 0)) * math.clamp(dt * 8, 0, 1)
 		local w = p.DW
-		local stride = math.max(0.3, (p.FootOff or 1) * 1.6)
+		-- (owner: "the legs aren't moving naturally - shouldn't they swing when walking": one stride per 1.6x hip
+		-- height was so long that a big pet ambling round its pen took a step every 2-4 s and looked like it glided)
+		local stride = math.max(0.3, (p.FootOff or 1) * 0.8)
 		local wt = (p.WalkT or 0) + dist / stride * math.pi * 2
 		p.WalkT, p.LastT = wt, now
 		local lift, bodyRot, rots = 0, CFrame.identity, NOROT
@@ -4088,8 +4172,12 @@ task.spawn(function()
 		local bob = (math.abs(math.sin(wt * 6 / 7)) * 0.08 * w + math.sin(t * 1.6) * 0.03) * U
 		local hc = p.DesignHC
 		local cf = rootCF * CFrame.new(0, hc + lift + bob, 0) * bodyRot * CFrame.new(0, -hc, 0)
-		-- a trick that tips it (rolls, rearing) never pushes it into the floor
-		if bodyRot ~= CFrame.identity then
+		-- NEVER INTO THE FLOOR (owner: "stuck there going through the floor some of them"): whatever a trick does -
+		-- tips, rolls, crouches, dives, burrows - the lowest corner of its resting box stays on or above the floor.
+		-- (Checked every frame: it used to run only for tips/rolls, so 35 tricks that LOWER the body sank pets in.)
+		-- Flyers / floaters may dive right down to the floor, but not through it.
+		do
+			local floor = -(p.FootOff or 0)
 			local o = rootCF:ToObjectSpace(cf)
 			local a, b = p.RestMin, p.RestMax
 			local low = math.huge
@@ -4100,17 +4188,21 @@ task.spawn(function()
 					end
 				end
 			end
-			if low < a.Y then
-				cf = rootCF * CFrame.new(0, a.Y - low, 0) * o
+			if low < floor then
+				cf = rootCF * CFrame.new(0, floor - low, 0) * o
 			end
 		end
 		local parts, cfs = { p.Model.PrimaryPart }, { rootCF }
 		for _, e in ipairs(D.Parts) do
 			local rot
 			if e.Type == "leg" then
-				rot = CFrame.Angles(math.sin(wt + e.Ph * math.pi / 2) * 0.45 * w, 0, 0)
+				rot = CFrame.Angles(math.sin(wt + e.Ph * math.pi / 2) * 0.6 * w, 0, 0)
 			elseif e.Type == "wing" then
-				rot = CFrame.Angles(0, 0, -e.Sd * (0.06 + 0.06 * math.sin(t * 3 * (1 + w))))
+				-- FLYERS really flap (owner: "the wings on this moth are like glitching its not flapping" - a 0.06 rad
+				-- drift read as a twitch); walkers with folded wings just breathe them. Same as the board.
+				local flap = D.Flyer and (0.18 + 0.42 * math.sin(t * 7.5 + e.Ph))
+					or (0.06 + 0.08 * math.sin(t * 2.4 * (1 + w)))
+				rot = CFrame.Angles(0, 0, -e.Sd * flap)
 			elseif e.Type == "move" then
 				rot = CFrame.fromAxisAngle(e.Ax, math.sin(t * e.Sp + e.Ph) * e.A + t * e.Spin)
 			end
@@ -4123,6 +4215,28 @@ task.spawn(function()
 				cfs[#cfs + 1] = cf * CFrame.new(e.Pivot) * rot * CFrame.new(-e.Pivot) * e.Base
 			else
 				cfs[#cfs + 1] = cf * e.Base
+			end
+		end
+		-- ...and no swinging leg / head / tail dips through the floor either: if any (not wings, not glow) does, the
+		-- whole pet rises by that much this frame
+		local floorY = rootCF.Position.Y - (p.FootOff or 0)
+		local low = math.huge
+		for i = 2, #parts do
+			local e = D.Parts[i - 1]
+			if e.Type ~= "wing" and e.Part.Material ~= Enum.Material.Neon then
+				local c, h = cfs[i], e.Part.Size / 2
+				-- (the box's lowest corner, from its up-axis: cheap, and exact for an unrotated part)
+				local y = c.Position.Y
+					- math.abs(c.RightVector.Y) * h.X
+					- math.abs(c.UpVector.Y) * h.Y
+					- math.abs(c.LookVector.Y) * h.Z
+				low = math.min(low, y)
+			end
+		end
+		if low < floorY - 0.05 then
+			local up = CFrame.new(0, floorY - low, 0)
+			for i = 1, #cfs do
+				cfs[i] = up * cfs[i]
 			end
 		end
 		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)

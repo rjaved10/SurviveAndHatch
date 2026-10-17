@@ -113,6 +113,7 @@ class Component extends DCLogic {
     })();
     const turn = new T.Group(); scene.add(turn); turn.add(root);
     const bb = new T.Box3().setFromObject(root); const hc = (bb.min.y + bb.max.y) / 2;
+    const flyer = bb.min.y > 0.6; // (hovers: moths, birds, jellies, ghosts)
     // a soft round floor shadow + rarity ring
     const fl = new T.Mesh(new T.CircleGeometry(4.2, 40), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
     fl.rotation.x = -Math.PI / 2; fl.position.y = 0.005; scene.add(fl);
@@ -215,8 +216,8 @@ class Component extends DCLogic {
       parts.forEach((p) => {
         const m = p.motion, g = p.g;
         eu.copy(p.rest);
-        if (m.type === 'leg') eu.x = p.rest.x + Math.sin(t * 7 + (m.phase || 0) * Math.PI / 2) * 0.45 * w;
-        else if (m.type === 'wing') eu.z = p.rest.z - (m.sd || 1) * (0.06 + 0.06 * Math.sin(t * 3 * (1 + w)));
+        if (m.type === 'leg') eu.x = p.rest.x + Math.sin(t * 7 + (m.phase || 0) * Math.PI / 2) * 0.6 * w;
+        else if (m.type === 'wing') eu.z = p.rest.z - (m.sd || 1) * (flyer ? 0.18 + 0.42 * Math.sin(t * 7.5 + (m.phase || 0)) : 0.06 + 0.08 * Math.sin(t * 2.4 * (1 + w))); // (flyers really flap - same as the game)
         else if (m.type === 'move') {
           const a = Math.sin(t * (m.speed || 1) + (m.phase || 0)) * (m.amp || 0) + t * (m.spin || 0);
           eu.set(p.rest.x + a * (m.axis[0] || 0), p.rest.y + a * (m.axis[1] || 0), p.rest.z + a * (m.axis[2] || 0));

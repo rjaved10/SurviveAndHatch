@@ -97,7 +97,7 @@ for (let k = 0; k < 8; k++) {
 put(root, new T.CylinderGeometry(0.2, 0.24, 0.22, 8), STEEL, [0, 3.55, 0]);
 put(root, new T.TorusGeometry(0.2, 0.06, 4, 10), RUST, [0, 3.83, 0]);
 // warning stripes on the bottom cage ring
-for (let k = 0; k < 10; k++) face(box(0.12, 0.2, 0.05), YEL, 0.2, (k + 0.5) * Math.PI / 5, CO + 0.09, 0.6);
+for (let k = 0; k < 10; k++) { const th = (k + 0.5) * Math.PI / 5; put(root, box(0.12, 0.16, 0.05), YEL, cp(0.2, th, CO + 0.09), [0, -th, 0.6]); }
 
 // ================= TOXIC CANISTERS + HOSES =================
 [-1, 1].forEach((sd) => {

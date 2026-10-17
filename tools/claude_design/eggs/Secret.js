@@ -86,7 +86,8 @@ for (let k = 0; k < 8; k++) {
   const th = Math.PI / 8 + k * Math.PI / 4;
   path(CY.map((y) => cp(y, th, CO)), 0.055, GD, 4);
   [0.6, 2.4].forEach((y) => put(root, box(0.08, 0.14, 0.08), k % 2 ? GM : GC, cp(y, th, CO + 0.05), [0, -th, 0]));
-  // rune tablet on the bar, riding the energy ring
+  // rune tablet on the bar, riding the energy ring (the two in front of the rune are left off)
+  if (k === 0 || k === 7) continue;
   const t = new T.Group(); const p = cp(1.6, th, CO + 0.06);
   t.position.set(p[0], p[1], p[2]); t.rotation.y = -th; root.add(t);
   put(t, box(0.34, 0.46, 0.08), OB2, [0, 0, 0]);
@@ -95,6 +96,28 @@ for (let k = 0; k < 8; k++) {
   glyphs[k % 4].forEach(([x, y, w, h, rz]) => put(t, box(w, h, 0.06), k % 2 ? GM : GC, [x, y, -0.05], [0, 0, rz]));
   if (k % 2 === 0) limb(root, cp(2.95, th, CO), [0, 3.3, 0], 0.045, 0.04, GD2, 4);
 }
+
+// forbidden glow cracks in the obsidian (cyan, magenta kinks) radiating from the rune
+[
+  [[2.3, 0.4], [2.5, 0.62], [2.62, 0.45]],
+  [[2.3, -0.42], [2.48, -0.6], [2.62, -0.5]],
+  [[1.0, 0.4], [0.82, 0.6], [0.62, 0.48]],
+  [[1.0, -0.42], [0.8, -0.58], [0.6, -0.45]],
+  [[2.4, 2.6], [2.1, 2.8], [1.85, 2.55], [1.55, 2.75], [1.25, 2.5], [0.95, 2.7]],
+  [[1.9, 1.45], [1.65, 1.62], [1.4, 1.45]],
+  [[1.9, -1.45], [1.65, -1.62], [1.4, -1.48]],
+].forEach((c) => path(onShell(c, 0.02), 0.04, GC, 4, GM));
+// a second, tilted energy ring (magenta) threading through the cage bars
+const tr = new T.TorusGeometry(1.55, 0.04, 3, 28); tr.rotateX(Math.PI / 2);
+put(root, tr, GM, [0, 1.65, 0], [0.3, 0, 0.18]);
+// obsidian shards erupting from the base ring between the bars
+for (let k = 0; k < 8; k++) {
+  const th = k * Math.PI / 4, d = cp(0.1, th, CO);
+  if (k === 0) continue;
+  spike(root, [d[0] * 0.92, 0.15, d[2] * 0.92], [Math.sin(th) * 0.45, 1, -Math.cos(th) * 0.45], 0.7 + (k % 3) * 0.15, 0.17, OB2, 4);
+  spike(root, [d[0] * 0.92, 0.15, d[2] * 0.92], [Math.sin(th) * 0.45, 1, -Math.cos(th) * 0.45], 0.45 + (k % 3) * 0.1, 0.07, k % 2 ? GM : GC, 4);
+}
+
 // ================= SPIRE + HOVERING DIAMOND =================
 put(root, new T.CylinderGeometry(0.16, 0.26, 0.24, 8), GD, [0, 3.2, 0]);
 spike(root, [0, 3.3, 0], [0, 1, 0], 0.5, 0.1, GD, 5);

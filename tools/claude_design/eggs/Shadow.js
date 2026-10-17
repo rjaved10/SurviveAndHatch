@@ -102,9 +102,9 @@ spike(root, [0, 3.1, 0], [0, 1, 0], 0.55, 0.12, GW, 4);
 
 // ================= TALONS gripping the foot =================
 [0.75, -0.75, 2.35, -2.35].forEach((th) => {
-  const tp = [cp(0.1, th, 0.3), sp(0.45, th, 0.12), sp(0.9, th, 0.08), sp(1.3, th, 0.05)];
+  const tp = [cp(0.16, th, 0.3), sp(0.45, th, 0.12), sp(0.9, th, 0.08), sp(1.3, th, 0.05)];
   for (let i = 0; i < tp.length - 1; i++) limb(root, tp[i], tp[i + 1], 0.15 - i * 0.04, 0.11 - i * 0.04, i === 1 ? DK : BK2, 5);
-  spike(root, tp[0], [tp[0][0], -0.05, tp[0][2]], 0.4, 0.12, BK2, 4);
+  spike(root, tp[0], [tp[0][0], 0.02, tp[0][2]], 0.4, 0.12, BK2, 4);
   const a = tp[2], b = tp[3];
   spike(root, b, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], 0.35, 0.07, GV, 4);
 });

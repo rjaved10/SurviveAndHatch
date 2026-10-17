@@ -85,6 +85,29 @@ const eye = (parent, at, n, r, irisHex) => {
   m(blob(r * 0.13, r * 0.13, r * 0.08, 1), P(0xffffff), r * 0.42, -r * 0.24, -r * 0.3);
   return g;
 };
+// a FIERCE eye (Legendary and up - owner: "legendary and up should not have them cutesy eyes"): a dark socket, a
+// narrow glowing slit (white-hot core) and a heavy brow plate, slanting down toward the middle of the face.
+const fierceEye = (parent, at, n, r, glowHex, browMat) => {
+  const g = new T.Group();
+  const q = loc(parent, at);
+  g.position.set(q[0], q[1], q[2]);
+  parent.add(g);
+  parent.updateMatrixWorld(true);
+  const wp = new T.Vector3(); g.getWorldPosition(wp);
+  const N = V(n[0], n[1], n[2]).normalize();
+  g.lookAt(wp.clone().add(N));
+  // which local-x side faces the middle of the face (x = 0): its end of the slit + brow sits lower
+  g.updateMatrixWorld(true);
+  const xw = V(1, 0, 0).applyQuaternion(g.getWorldQuaternion(new T.Quaternion()));
+  const inner = Math.sign(-at[0] * xw.x) || 1;
+  const tilt = -inner * 0.38;
+  const m = (geo, mat, x, y, z, rz) => { const k = new T.Mesh(geo, mat); k.position.set(x, y, z); k.rotation.z = rz; g.add(k); return k; };
+  m(blob(r * 1.2, r * 0.62, r * 0.28, 1), P(0x0b0710), 0, 0, 0, tilt);
+  m(box(r * 1.3, r * 0.28, r * 0.16), G(glowHex ?? 0xff3a3a), 0, -r * 0.02, r * 0.3, tilt);
+  m(box(r * 0.62, r * 0.1, r * 0.16), G(0xffffff), 0, -r * 0.02, r * 0.36, tilt);
+  m(box(r * 1.6, r * 0.3, r * 0.45), browMat || S(0x1a1420), 0, r * 0.45, r * 0.22, tilt * 1.35);
+  return g;
+};
 // points spread evenly over a sphere (Fibonacci): [x,y,z] unit vectors
 const sphereDirs = (n) => {
   const out = [];

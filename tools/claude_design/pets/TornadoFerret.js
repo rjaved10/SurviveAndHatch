@@ -59,9 +59,7 @@ smile.rotateZ(Math.PI);
 [-1, 1].forEach((sd) => put(head, smile, P(0x4a2b33), [sd * 0.09, 2.8, -3.8]));
 [-1, 1].forEach((sd) => {
   const n = V(sd * 0.45, 0.05, -1).normalize();
-  eye(head, [sd * 0.4, 3.3, -3.18], [n.x, n.y, n.z], 0.35);
-  const ck = put(head, flat(0.16, 0.05, 0.12, 1), P(0xff8fa6), [sd * 0.72, 2.9, -2.98]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.7, -0.1, -0.7).normalize());
+  fierceEye(head, [sd * 0.4, 3.3, -3.18], [n.x, n.y, n.z], 0.35, 0x6ff0ff, S(0x2b2f45));
   // whiskers
   [0.06, -0.08].forEach((dy) => limb(head, [sd * 0.4, 2.93 + dy, -3.38], [sd * 1.05, 2.98 + dy * 2.5, -3.3], 0.018, 0.012, WHT2, 3));
   // big round ears, coral inside

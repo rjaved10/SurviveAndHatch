@@ -80,3 +80,8 @@ bits, nothing poking through, feet on the floor (walkers), symmetric, proportion
   Colour them to the pet (color / color2). Keep rates modest (<= 20) - phones.
 - The board shows the effects as particles (check them in the preview page:
   python tools/claude_design/make_board.py pets/X.js <dir>/X.dc.html -> X.preview.html).
+
+## Eyes by rarity (owner, 2026-10-17: "legendary and up should not have them cutesy eyes")
+- Common-Epic: cute eye() is fine.
+- Legendary and up: NEVER eye() and no blush cheeks. Use fierceEye(parent, at, normal, r, glowHex, browMat)
+  (narrow glowing slit + white-hot core + angry brow) or your own glowing slit eyes.

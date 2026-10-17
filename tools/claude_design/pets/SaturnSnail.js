@@ -62,9 +62,7 @@ const head = joint('Head', [0, 1.9, -1.85], { type: 'move', axis: [0, 0, 1], amp
 const HC = [0, 2.45, -2.05];
 put(head, blob(0.88, 0.8, 0.8, 2), BOD, HC);
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.38, 2.55, -2.77], [sd * 0.45, 0.08, -1], 0.37, 0x1d3a5e);
-  const ck = put(head, flat(0.17, 0.05, 0.12, 1), P(0xff8fb0), [sd * 0.66, 2.2, -2.6]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.7, -0.1, -0.7).normalize());
+  fierceEye(head, [sd * 0.38, 2.55, -2.77], [sd * 0.45, 0.08, -1], 0.37, 0xff7af0, S(0x3a1f5a));
   [[0.1, 0.05], [0.18, -0.06]].forEach(([dx, dy]) => put(head, ball(0.025, 1), P(0x7a4aa0), [sd * dx, 2.26 + dy, -2.82]));
 });
 const smile = new T.TorusGeometry(0.09, 0.025, 4, 10, Math.PI);

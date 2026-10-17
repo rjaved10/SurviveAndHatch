@@ -51,11 +51,10 @@ onSurf(root, blob(1.3, 0.5, 1.5, 2), BELLY, BC, BR, [0, -1, 0.15], -0.46);
 // ---- FACE: huge eyes, rosy cheeks, the grin's upper lip with little teeth
 [-1, 1].forEach((sd) => {
   const e = surf(BC, BR, [sd * 0.48, 0.28, -1], -0.08);
-  eye(root, e.p, [e.n[0] * 0.9, e.n[1], e.n[2]], 0.52, 0x0f2a6a);
+  fierceEye(root, e.p, [e.n[0] * 0.9, e.n[1], e.n[2]], 0.52, 0x6ff8ff, S(0x15204a));
   // gold ring round each eye
   const ring = put(root, new T.TorusGeometry(0.56, 0.06, 4, 16), GOLD, e.p);
   ring.quaternion.setFromUnitVectors(V(0, 0, 1), V(e.n[0] * 0.9, e.n[1], e.n[2]).normalize());
-  onSurf(root, flat(0.24, 0.05, 0.16, 1), P(0xff86c0), BC, BR, [sd * 0.85, -0.12, -0.9], -0.01);
 });
 // a wide happy grin: a dark line over the jaw that curls up at the corners, with little fangs
 const onBody = (x, y, out) => [x, y, BC[2] - BR[2] * Math.sqrt(Math.max(0, 1 - (x / BR[0]) ** 2 - ((y - BC[1]) / BR[1]) ** 2)) - (out || 0)];

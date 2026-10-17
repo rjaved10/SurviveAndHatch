@@ -78,8 +78,7 @@ put(head, ball(0.045, 1), P(0xffffff), [nose.p[0] + 0.05, nose.p[1] + 0.05, nose
 });
 [-1, 1].forEach((sd) => {
   const e = surf(HC, HR, [sd * 0.45, 0.2, -1], -0.06);
-  eye(head, e.p, [e.n[0] * 0.8, e.n[1], e.n[2]], 0.42, 0x6a2fa0);
-  onSurf(head, flat(0.22, 0.05, 0.15, 1), P(0xff86b0), HC, HR, [sd * 0.75, -0.25, -1], -0.01);
+  fierceEye(head, e.p, [e.n[0] * 0.8, e.n[1], e.n[2]], 0.42, 0xff4fa8, S(0x5a2a1a));
   // whiskers
   const wb = surf(MZ, MR, [sd * 0.8, 0.1, -0.6], -0.05).p;
   [0.08, -0.08].forEach((dy) => limb(head, wb, [wb[0] + sd * 0.85, wb[1] + dy * 2.5 + 0.05, wb[2] + 0.12], 0.025, 0.018, P(0x7a4a3a), 4));

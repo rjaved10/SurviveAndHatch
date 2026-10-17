@@ -89,9 +89,7 @@ const head = joint('Head', [0, 4.3, -2.0], { type: 'move', axis: [1, 0, 0], amp:
 put(head, blob(1.45, 1.4, 1.3, 2), FUR, [0, 4.55, -2.5]);
 put(head, blob(1.05, 1.0, 0.6, 2), SKIN, [0, 4.35, -3.25]); // the bare face
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.5, 4.75, -3.72], [sd * 0.4, 0.1, -1], 0.4, 0x14325a);
-  const ck = put(head, flat(0.22, 0.05, 0.15, 1), P(0xff98a8), [sd * 0.82, 4.2, -3.5]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.6, 0, -1).normalize());
+  fierceEye(head, [sd * 0.5, 4.75, -3.72], [sd * 0.4, 0.1, -1], 0.4, 0x7fd8ff, S(0x3a2414));
   // tusks: down, forward, out and up
   const tp = curvePts([[sd * 0.55, 3.75, -3.45], [sd * 0.72, 3.1, -3.95], [sd * 1.15, 2.65, -4.55], [sd * 1.75, 2.85, -4.85], [sd * 2.05, 3.55, -4.6]], 9);
   chain(head, tp, 0.3, 0.07, TUSK, 8);

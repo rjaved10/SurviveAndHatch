@@ -1,0 +1,107 @@
+"""python pet_studio.py <game dir with pet.json + upload.txt> [height]  -> prints a Luau script (run in Studio Edit)
+Builds ReplicatedStorage.V17Assets.Pets3D.Pet_<Name> from the uploaded FBX: textures per part, Glow* parts Neon in
+their colour, Root at the centre, the pet scaled to `height` studs (default 2.8, like the other pen pets), and the
+data ClientFX needs: Anim (gait), MAxis/MAmp/MSpeed/MPhase/JointRel on swinging parts, OwnActs (its own tricks, the
+same curves as the Claude Design board) + BodyDesignH (design units -> studs for lifts).
+An older model of the same name is kept as ServerStorage.Backup_Pet_<Name>."""
+import json
+import os
+import sys
+
+d = sys.argv[1]
+height = float(sys.argv[2]) if len(sys.argv) > 2 else 2.8
+info = json.load(open(os.path.join(d, "pet.json"), encoding="utf-8"))
+ids = {}
+for line in open(os.path.join(d, "upload.txt"), encoding="utf-8"):
+    f = line.strip().split("\t")
+    if len(f) == 3:
+        ids[f[0]] = f[2]
+model_id = ids["pet.fbx"]
+tex = {k[4:-4]: v for k, v in ids.items() if k.startswith("tex_")}
+name = info["meta"]["name"]
+key = "Pet_" + name.replace(" ", "")
+moves = {p["name"]: p for p in info["parts"] if p["motion"].get("type") == "move"}
+bmin, bmax = info["bodyMin"], info["bodyMax"]
+
+
+def lv(v):
+    return "Vector3.new(%s)" % ", ".join("%.4f" % x for x in v)
+
+
+def lstr(s):
+    return "[==[" + s + "]==]"
+
+
+L = []
+L.append('local IS = game:GetService("InsertService")')
+L.append('local p3 = game.ReplicatedStorage.V17Assets.Pets3D')
+L.append('local src = IS:LoadAsset(%s)' % model_id)
+L.append('local mesh = {}')
+L.append('for _, d in ipairs(src:GetDescendants()) do if d:IsA("MeshPart") then mesh[d.Name] = d end end')
+L.append('local m = Instance.new("Model")')
+L.append('m.Name = "%s"' % key)
+L.append('local TEX = {%s}' % ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in tex.items()))
+L.append('local GLOW = {%s}' % ", ".join('["%s"] = "%s"' % (k, v) for k, v in info["glow"].items()))
+L.append('''-- design -> loaded space, measured on the Body (it loads unrotated)
+local body = mesh.Body
+local dMin, dMax = %s, %s
+local s0 = body.Size.Y / (dMax.Y - dMin.Y)
+local off = body.Position - (dMin + dMax) / 2 * s0
+local function W(v) return off + v * s0 end''' % (lv(bmin), lv(bmax)))
+L.append('''local n = 0
+for nm, part in pairs(mesh) do
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.CastShadow = true
+	if GLOW[nm] then
+		part.Material = Enum.Material.Neon
+		local h = GLOW[nm]
+		part.Color = Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16))
+		part.TextureID = ""
+		part.CastShadow = false
+	else
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = Color3.new(1, 1, 1)
+		part.TextureID = TEX[nm] or ""
+	end
+	part.Parent = m
+	n += 1
+end''')
+for nm, p in moves.items():
+    mo = p["motion"]
+    ax = mo.get("axis", [1, 0, 0])
+    L.append('''do
+	local part = m:FindFirstChild("%s")
+	if part then
+		part:SetAttribute("MAxis", %s)
+		part:SetAttribute("MAmp", %.4f)
+		part:SetAttribute("MSpeed", %.4f)
+		part:SetAttribute("MPhase", %.4f)
+		part:SetAttribute("JointRel", part.CFrame:PointToObjectSpace(W(%s)) / part.Size)
+	end
+end''' % (nm, lv(ax), mo.get("amp", 0), mo.get("speed", 1), mo.get("phase", 0), lv(p["joint"])))
+L.append('''local cf, size = m:GetBoundingBox()
+local root = Instance.new("Part")
+root.Name = "Root"
+root.Size = Vector3.new(0.2, 0.2, 0.2)
+root.Transparency = 1
+root.Anchored, root.CanCollide, root.CanQuery, root.CanTouch = true, false, false, false
+root.CFrame = CFrame.new(cf.Position)
+root.Parent = m
+m.PrimaryPart = root
+m:PivotTo(CFrame.new())
+m:ScaleTo(%.4f / size.Y)
+m:SetAttribute("Anim", "%s")
+m:SetAttribute("OwnActs", %s)
+m:SetAttribute("BodyDesignH", %.4f)
+local old = p3:FindFirstChild(m.Name)
+if old then
+	local b = game.ServerStorage:FindFirstChild("Backup_" .. m.Name)
+	if b then b:Destroy() end
+	old.Name = "Backup_" .. m.Name
+	old.Parent = game.ServerStorage
+end
+m.Parent = p3
+src:Destroy()
+local _, s2 = m:GetBoundingBox()
+return m.Name .. " parts " .. n .. " size " .. tostring(s2)''' % (height, info["meta"].get("anim", "Dog"), lstr(json.dumps(info["acts"], separators=(",", ":"))), bmax[1] - bmin[1]))
+print("\n".join(L))

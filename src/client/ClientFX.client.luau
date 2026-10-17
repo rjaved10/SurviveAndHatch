@@ -2997,15 +2997,22 @@ task.spawn(function()
 							local phase = (side == "N") and 1 or -1
 							-- (a cartoon pace: front + back on one side move together, so the feet never clash)
 							local piv = Vector3.new(b.Base.X, b.Base.Y + b.Part.Size.Y * 0.42, b.Base.Z) -- the hip / shoulder
-							table.insert(
-								ent.Legs,
-								{ Part = b.Part, Base = b.Base, Pivot = piv, Phase = phase, Front = fb ~= "B" }
-							)
+							table.insert(ent.Legs, {
+								Part = b.Part,
+								Key = nm,
+								Base = b.Base,
+								Pivot = piv,
+								Phase = phase,
+								Front = fb ~= "B",
+							})
 							table.remove(ent.Body, i)
 						elseif b.Part:IsA("MeshPart") and string.sub(nm, 1, 4) == "Wing" then
 							local side = b.Base.X >= 0 and 1 or -1
 							local piv = Vector3.new(b.Base.X - side * b.Part.Size.X * 0.45, b.Base.Y, b.Base.Z)
-							table.insert(ent.Wings, { Part = b.Part, Base = b.Base, Side = side, Pivot = piv })
+							table.insert(
+								ent.Wings,
+								{ Part = b.Part, Key = nm, Base = b.Base, Side = side, Pivot = piv }
+							)
 							table.remove(ent.Body, i)
 						end
 					end
@@ -3019,6 +3026,7 @@ task.spawn(function()
 							local rel = b.Part:GetAttribute("JointRel") or Vector3.zero
 							table.insert(ent.Moves, {
 								Part = b.Part,
+								Key = b.Part.Name,
 								Base = b.Base,
 								Pivot = (b.Base * CFrame.new(rel * b.Part.Size)).Position,
 								Axis = axis.Unit,
@@ -3063,7 +3071,7 @@ task.spawn(function()
 						local nm = b.Part.Name
 						if string.sub(nm, 1, 4) == "Glow" and #nm > 4 then
 							local owner = string.sub(nm, 5)
-							for _, list in ipairs({ ent.Legs, ent.Wings }) do
+							for _, list in ipairs({ ent.Legs, ent.Wings, ent.Moves }) do
 								for _, o in ipairs(list) do
 									if o.Part.Name == owner then
 										local cp = table.clone(o)
@@ -3077,6 +3085,16 @@ task.spawn(function()
 									break
 								end
 							end
+						end
+					end
+					local ownActs = m:GetAttribute("OwnActs")
+					if ownActs then
+						local ok, list = pcall(function()
+							return game:GetService("HttpService"):JSONDecode(ownActs)
+						end)
+						if ok and type(list) == "table" and #list > 0 then
+							ent.OwnActs = list
+							ent.DesignU = body.Size.Y / (m:GetAttribute("BodyDesignH") or body.Size.Y)
 						end
 					end
 					if
@@ -3852,6 +3870,53 @@ task.spawn(function()
 			p.Crazy.OutlineColor, p.Crazy.FillColor = c, c
 		end
 	end
+	-- A CLAUDE DESIGN PET'S OWN TRICK: tracks of curves (bump / hold / wave / ramp) turning the body or one part
+	-- round its joint, exactly as on its board (tools/claude_design/pet_lib.js: act / actEnv)
+	local function ownActEnv(tr, t)
+		local t0, t1 = tr.t0 or 0, tr.t1 or 1e9
+		local u = (t - t0) / (t1 - t0)
+		if u < 0 or u > 1 then
+			return 0
+		end
+		local function ss(x)
+			x = math.clamp(x, 0, 1)
+			return x * x * (3 - 2 * x)
+		end
+		if tr.c == "bump" then
+			return math.sin(math.pi * u)
+		elseif tr.c == "ramp" then
+			return ss(u)
+		end
+		local hold = ss(u / 0.2) * ss((1 - u) / 0.2)
+		if tr.c == "wave" then
+			return hold * math.sin(2 * math.pi * (tr.f or 1) * (t - t0))
+		end
+		return hold
+	end
+	local function ownActPose(p, now)
+		local a = p.OAct
+		local at = now - p.OActT0
+		if at > a.dur then
+			p.OAct = nil
+			return nil
+		end
+		local rots, lift, bodyRot = {}, 0, CFrame.identity
+		for _, tr in ipairs(a.tracks) do
+			local v = (tr.a or 0) * ownActEnv(tr, at)
+			if tr.k == "lift" then
+				lift += v
+			elseif v ~= 0 then
+				local r = CFrame.fromAxisAngle(Vector3.new(tr.ax[1], tr.ax[2], tr.ax[3]).Unit, v)
+				if tr.p == "body" then
+					bodyRot = bodyRot * r
+				else
+					rots[tr.p] = (rots[tr.p] or CFrame.identity) * r
+				end
+			end
+		end
+		return lift * (p.DesignU or 1), bodyRot, rots
+	end
+	local NOROT = {}
 	local function animateMesh(p, rootCF, now)
 		local sc, amp, c = p.Scale, p.Amp, p.Cycle
 		local t = now + p.Seed * p.Tempo
@@ -3869,6 +3934,15 @@ task.spawn(function()
 			cf = cf * o2
 			sy *= sy2
 			sxz *= sxz2
+		end
+		local oRots = NOROT
+		if p.OAct then
+			local oLift, oRot, rots = ownActPose(p, now)
+			if oLift then
+				local hc = p.RestMin and (p.RestMin.Y + p.RestMax.Y) / 2 or 0
+				cf = cf * CFrame.new(0, hc + oLift, 0) * oRot * CFrame.new(0, -hc, 0)
+				oRots = rots
+			end
 		end
 		-- never into the ground: if a trick / lean tips a corner of its resting box below the floor, lift it
 		if p.RestMin then
@@ -3924,6 +3998,7 @@ task.spawn(function()
 					* CFrame.new(0, (l.Pivot.Y + sc) * (sy - 1), 0)
 					* CFrame.new(l.Pivot)
 					* CFrame.Angles(a, 0, 0)
+					* (oRots[l.Key] or CFrame.identity)
 					* CFrame.new(-l.Pivot)
 					* l.Base
 			end
@@ -3936,6 +4011,7 @@ task.spawn(function()
 					* CFrame.new(0, (w.Pivot.Y + sc) * (sy - 1), 0)
 					* CFrame.new(w.Pivot)
 					* CFrame.Angles(0, 0, a * w.Side)
+					* (oRots[w.Key] or CFrame.identity)
 					* CFrame.new(-w.Pivot)
 					* w.Base
 			end
@@ -3950,6 +4026,7 @@ task.spawn(function()
 					* CFrame.new(0, (mv.Pivot.Y + sc) * (sy - 1), 0)
 					* CFrame.new(mv.Pivot)
 					* CFrame.fromAxisAngle(mv.Axis, a)
+					* (oRots[mv.Key] or CFrame.identity)
 					* CFrame.new(-mv.Pivot)
 					* mv.Base
 			end
@@ -4150,7 +4227,11 @@ task.spawn(function()
 					-- pick an idle act now and then while standing still
 					if not moving and now >= p.NextAct then
 						p.NextAct = now + rng:NextNumber(6, 14)
-						if p.Mesh then
+						if p.OwnActs then
+							local a = p.OwnActs[rng:NextInteger(1, #p.OwnActs)]
+							p.OAct, p.OActT0 = a, now
+							p.Wait = math.max(p.Wait, a.dur + 0.3)
+						elseif p.Mesh then
 							startMeshAct(p, now)
 						else
 							local acts = {

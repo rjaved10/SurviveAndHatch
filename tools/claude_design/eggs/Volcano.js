@@ -98,3 +98,4 @@ put(root, ball(0.08, 1), LAVA, [0.55, 0.06, -0.48]);
 put(root, ball(0.07, 1), LAVA, [-0.62, 0.06, 0.35]);
 // ---- 1 gentle fx: embers drifting up out of the crater
 fx('body', [0, CR + 0.15, 0], 'embers', { rate: 6, color: 0xff7a2a, color2: 0xffd36b });
+// ==== MODEL END

@@ -88,3 +88,4 @@ crk([[2.2, 3.0], [2.0, 3.25], [1.8, 3.05], [1.6, 3.3]], 0.05);
 });
 // ---- 1 fx: lightning sparks crackling off the thundercloud crown
 fx('body', [0, TOP + 0.2, 0], 'lightning', { rate: 6, color: 0xfff27a, color2: 0xffffff, light: 4 });
+// ==== MODEL END

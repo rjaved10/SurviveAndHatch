@@ -187,6 +187,40 @@ test("pet display size: up to 2x bigger from its rarity's lightest to heaviest K
 	end
 end)
 
+test("egg weight: rolled per nest, mostly light, x1-x5 pet KG, mild carry slowdown", function()
+	math.randomseed(7)
+	local n, light, heavy = 20000, 0, 0
+	for _ = 1, n do
+		local kg, f = Config.RollEggKG(1, math.random())
+		ok(f >= 1 and f <= Config.EggKGMaxFactor, "factor in x1..x5")
+		ok(math.abs(kg - Config.EggKGBase(1) * f) < 0.06, "kg = stage base x factor")
+		if f < 1.7 then
+			light += 1
+		elseif f > 4 then
+			heavy += 1
+		end
+	end
+	ok(light / n > 0.45 and light / n < 0.56, "about half the eggs are light (" .. light / n .. ")")
+	ok(heavy / n > 0.07 and heavy / n < 0.13, "about 1 in 10 is heavy (" .. heavy / n .. ")")
+	ok(Config.EggCarrySlow(1) == 1, "the lightest egg doesn't slow you")
+	ok(math.abs(Config.EggCarrySlow(Config.EggKGMaxFactor) - 0.85) < 1e-9, "the heaviest = 15% slower")
+	for i, st in Config.Stages do
+		eq(Config.EggSpeedNeeded(st, 1), st.Speed, st.Key .. ": a light egg needs the sign")
+		local hv = Config.EggSpeedNeeded(st, Config.EggKGMaxFactor)
+		local nx = Config.Stages[i + 1]
+		ok(
+			hv > st.Speed and (not nx or hv < nx.Speed),
+			st.Key .. ": the heaviest needs more, but less than the next sign"
+		)
+	end
+	local last = 0
+	for i = 1, #Config.Stages do
+		local b = Config.EggKGBase(i)
+		ok(b > last, "deeper stages lay heavier eggs")
+		last = b
+	end
+end)
+
 test("too fast for a stage = you reached the next stage's sign, the same everywhere", function()
 	for i, st in ipairs(Config.Stages) do
 		local nxt = Config.Stages[i + 1]

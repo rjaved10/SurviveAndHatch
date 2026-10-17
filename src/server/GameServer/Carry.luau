@@ -103,16 +103,19 @@ return function(Ctx)
 		if not c or #c.Eggs == 0 then
 			Ctx.carrySlow[plr] = nil
 			plr:SetAttribute("CarryCount", 0)
+			plr:SetAttribute("CarryEggF", nil)
 		else
-			local m = 1
+			local m, heavy = 1, 1
 			for _, e in ipairs(c.Eggs) do
-				m = math.min(m, Config.EggSizes[e.SizeKey].Carry)
+				heavy = math.max(heavy, e.EggF or 1)
+				m = math.min(m, Config.EggSizes[e.SizeKey].Carry * Config.EggCarrySlow(e.EggF))
 			end
 			if #c.Eggs > 1 then
 				m *= 0.9
 			end
 			Ctx.carrySlow[plr] = m
 			plr:SetAttribute("CarryCount", #c.Eggs)
+			plr:SetAttribute("CarryEggF", heavy > 1 and heavy or nil) -- (the wave: heavy eggs need more Speed)
 		end
 		Ctx.applyStats(plr)
 	end
@@ -146,7 +149,7 @@ return function(Ctx)
 			local from = (e.Model and e.Model.PrimaryPart and e.Model.PrimaryPart.Position)
 				or (rootOf(plr) and rootOf(plr).Position)
 			if e.Nest.TakenBy == plr then
-				Nests.giveBack(e.Nest, from)
+				Nests.giveBack(e.Nest, from, e.NestSeq)
 			end
 		end
 		clear(plr)
@@ -186,6 +189,10 @@ return function(Ctx)
 			gems += (e.Stage and e.Stage.Index or 1) * (e.SizeKey == "Giant" and 2 or 1)
 			local key = e.SizeKey == "Small" and e.EggKey or (e.EggKey .. "|" .. e.SizeKey)
 			d.EggInv[key] = (d.EggInv[key] or 0) + 1
+			-- its weight goes along: placed on the pen floor it starts at x EggF KG (oldest brought home first)
+			d.EggKG = type(d.EggKG) == "table" and d.EggKG or {}
+			d.EggKG[key] = d.EggKG[key] or {}
+			table.insert(d.EggKG[key], e.EggF or 1)
 			if e.EggKey == "Secret" then -- (its mutation + stage strength wait for the hatch, oldest first)
 				d.SecretMeta = d.SecretMeta or {}
 				table.insert(d.SecretMeta, { Mut = e.SecretMut, Power = e.SecretPower })
@@ -315,7 +322,7 @@ return function(Ctx)
 					m:Destroy()
 					if not e.Nest.TakenBy then
 						setAlert(e.Nest, false)
-						Nests.giveBack(e.Nest, spot + Vector3.new(0, 2, 0))
+						Nests.giveBack(e.Nest, spot + Vector3.new(0, 2, 0), e.NestSeq)
 					end
 				end
 			end)
@@ -417,6 +424,9 @@ return function(Ctx)
 			Stage = nest.Stage,
 			SecretMut = info.SecretMut,
 			SecretPower = info.SecretPower,
+			EggKG = info.EggKG, -- (its weight: x EggF pet KG, and a little slower to carry)
+			EggF = info.EggF,
+			NestSeq = info.Seq,
 		})
 		-- the deepest stage you took from chases you
 		local newStage = not c.Stage or nest.Stage.Index > c.Stage.Index

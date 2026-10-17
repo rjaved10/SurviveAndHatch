@@ -1,11 +1,15 @@
 -- =====================================================================
 --  NESTS  (GameServer > Nests)
---  Every stage has nests with an egg in them (all eggs are the same size).
---  Press E "Take" to pick one up. Taken eggs stay gone until the egg is
---  dropped (it flies back) or the night reset refills every nest.
+--  Every stage has nests with an egg in them (all eggs are the same size, but
+--  each rolls its own KG - shown over it - which multiplies the pet's KG).
+--  Press E "Take" to pick one up. A taken nest grows a new egg after
+--  Config.NestRespawn seconds; the night reset refills every nest.
+--  Nests are the models tagged "Nest" (CollectionService); stage = the
+--  stage folder it sits in, or its "Stage" attribute outside one.
 -- =====================================================================
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
 
@@ -252,12 +256,55 @@ return function(Ctx)
 		nest.Prompt.ObjectText = (lucky and "🍀 Lucky " or "") .. (egg and egg.DisplayName or "Egg")
 		nest.Model:SetAttribute("HasEgg", true)
 		-- (a raid is on in this stage: the egg waits out of sight until it's over - API.setRaid)
+		-- its weight, floating over it (heavier = warmer colour)
+		if nest.EggKG then
+			local k = math.clamp(((nest.EggF or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
+			local kg = Instance.new("BillboardGui")
+			kg.Name = "KGTag"
+			kg.Size = UDim2.fromOffset(110, 34)
+			kg.StudsOffsetWorldSpace = Vector3.new(0, bext.Y / 2 + 1.6, 0)
+			kg.LightInfluence = 0
+			kg.MaxDistance = 80
+			local l = Instance.new("TextLabel")
+			l.Size = UDim2.fromScale(1, 1)
+			l.BackgroundTransparency = 1
+			l.Font = Enum.Font.FredokaOne
+			l.TextScaled = true
+			l.Text = string.format(
+				"⚖️ %s kg",
+				nest.EggKG >= 100 and string.format("%.0f", nest.EggKG) or string.format("%.1f", nest.EggKG)
+			)
+			l.TextColor3 = Color3.fromRGB(255, 255, 255):Lerp(Color3.fromRGB(255, 120, 40), k)
+			local need = Config.EggSpeedNeeded(nest.Stage, nest.EggF)
+			if need > nest.Stage.Speed then
+				-- (heavier than light: it needs more Speed than the stage's sign)
+				kg.Size = UDim2.fromOffset(120, 54)
+				l.Size = UDim2.fromScale(1, 0.6)
+				local sub = l:Clone()
+				sub.Position = UDim2.fromScale(0, 0.6)
+				sub.Size = UDim2.fromScale(1, 0.4)
+				sub.Text = "⚡ needs " .. (Config.Format and Config.Format(need) or tostring(need))
+				sub.TextColor3 = Color3.fromRGB(255, 220, 90)
+				local sst = Instance.new("UIStroke")
+				sst.Thickness = 2.5
+				sst.Parent = sub
+				sub.Parent = kg
+			end
+			local st = Instance.new("UIStroke")
+			st.Thickness = 2.5
+			st.Parent = l
+			l.Parent = kg
+			kg.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+		end
 		m.Parent = not nest.RaidHidden and nest.Model or nil
 		nest.Prompt.Enabled = not nest.RaidHidden
 	end
 
 	function API.fill(nest)
 		nest.EggKey, nest.SizeKey = roll(nest.Stage)
+		nest.EggKG, nest.EggF = Config.RollEggKG(nest.Stage.Index, rng:NextNumber())
+		nest.Model:SetAttribute("EggKG", nest.EggKG)
+		nest.Seq = (nest.Seq or 0) + 1
 		if workspace:GetAttribute("Forecast") == nest.Stage.Key then
 			nest.SizeKey = "Storm"
 		end
@@ -413,7 +460,21 @@ return function(Ctx)
 		nest.TakenBy = plr
 		clearEgg(nest)
 		nest.Model:SetAttribute("HasEgg", false)
-		local info = { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest }
+		local info = { EggKey = nest.EggKey, SizeKey = nest.SizeKey, Nest = nest, EggKG = nest.EggKG, EggF = nest.EggF }
+		-- a new egg grows here after Config.NestRespawn s (unless the night reset / a give-back refills it first)
+		nest.Seq = (nest.Seq or 0) + 1
+		local seq = nest.Seq
+		info.Seq = seq
+		task.delay(Config.NestRespawn, function()
+			while workspace:GetAttribute("Resetting") and nest.Seq == seq do
+				task.wait(1)
+			end
+			if nest.Seq == seq and nest.Taken then
+				-- (still being carried: the carrier keeps that egg, the nest just gets a new one - like the night refill)
+				nest.TakenBy = nil
+				API.fill(nest)
+			end
+		end)
 		if nest.EggKey ~= nest.Stage.Egg and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret" and Ctx.notify then
 			local egg = Config.Eggs[nest.EggKey]
 			Ctx.notify(plr, "🍀 Lucky nest! A " .. (egg and egg.DisplayName or "rare egg") .. "!", "good")
@@ -425,13 +486,15 @@ return function(Ctx)
 	end
 
 	-- the egg flies back to its nest (dropped or the carrier got caught)
-	function API.giveBack(nest, fromPos)
-		if not nest.Taken then
+	function API.giveBack(nest, fromPos, seq)
+		-- (seq: the egg's own take - if the nest has refilled since, it already has a new egg)
+		if not nest.Taken or (seq and nest.Seq ~= seq) then
 			return
 		end
 		nest.Taken = false
 		nest.TakenBy = nil
 		nest.Dropped = nil
+		nest.Seq = (nest.Seq or 0) + 1
 		if fromPos then
 			local flyer =
 				EggVisual.Build(nest.EggKey, nest.SizeKey, nil, nest.EggKey == "Secret" and nest.SecretMut or nil)
@@ -463,45 +526,75 @@ return function(Ctx)
 		end
 	end
 
+	-- NESTS = models tagged "Nest". The map's nest models (workspace.Stages/<stage>/Nests/*) get the tag here,
+	-- so a nest added later (or by hand in Studio with the tag + a Stage attribute) just works.
+	local function stageOf(m)
+		-- (the stage folder it sits in wins: nests copied between stages kept a stale "Stage" attribute)
+		local folder = m.Parent
+		local sf = folder and folder.Name == "Nests" and folder.Parent
+		local st = sf and Config.StageIndex[sf.Name]
+		return st or Config.StageIndex[m:GetAttribute("Stage") or ""]
+	end
+	local function register(m)
+		if not m:IsA("Model") or m:FindFirstChild("PromptPoint") then -- (already a nest)
+			return nil
+		end
+		local stage = stageOf(m)
+		if not stage then
+			return nil
+		end
+		local center = m:GetPivot().Position
+		local anchor = Instance.new("Part")
+		anchor.Name = "PromptPoint"
+		anchor.Size = Vector3.new(4, 3, 4)
+		anchor.Transparency = 1
+		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+		anchor.CFrame = CFrame.new(center + Vector3.new(0, 1.5, 0))
+		anchor.Parent = m
+		local pp = Instance.new("ProximityPrompt")
+		pp.Name = "TakePrompt"
+		pp.ActionText = "Pick Up Egg"
+		pp.ObjectText = "Egg"
+		pp.HoldDuration = 0.35
+		pp.MaxActivationDistance = 10
+		pp.RequiresLineOfSight = false
+		pp.Enabled = false
+		pp.Parent = anchor
+		local nest = {
+			Model = m,
+			Stage = stage,
+			Center = center,
+			Prompt = pp,
+			Id = m:GetAttribute("Id") or m.Name,
+		}
+		pp.Triggered:Connect(function(plr)
+			if Ctx.onTake then
+				Ctx.onTake(plr, nest)
+			end
+		end)
+		table.insert(Nests, nest)
+		ById[nest.Id] = nest
+		return nest
+	end
 	for _, sf in ipairs(workspace:WaitForChild("Stages"):GetChildren()) do
-		local stage = Config.StageIndex[sf.Name]
 		local folder = sf:FindFirstChild("Nests")
-		if stage and folder then
+		if folder then
 			for _, m in ipairs(folder:GetChildren()) do
-				local center = m:GetPivot().Position
-				local anchor = Instance.new("Part")
-				anchor.Name = "PromptPoint"
-				anchor.Size = Vector3.new(4, 3, 4)
-				anchor.Transparency = 1
-				anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
-				anchor.CFrame = CFrame.new(center + Vector3.new(0, 1.5, 0))
-				anchor.Parent = m
-				local pp = Instance.new("ProximityPrompt")
-				pp.Name = "TakePrompt"
-				pp.ActionText = "Pick Up Egg"
-				pp.ObjectText = "Egg"
-				pp.HoldDuration = 0.35
-				pp.MaxActivationDistance = 10
-				pp.RequiresLineOfSight = false
-				pp.Enabled = false
-				pp.Parent = anchor
-				local nest = {
-					Model = m,
-					Stage = stage,
-					Center = center,
-					Prompt = pp,
-					Id = m:GetAttribute("Id") or m.Name,
-				}
-				pp.Triggered:Connect(function(plr)
-					if Ctx.onTake then
-						Ctx.onTake(plr, nest)
-					end
-				end)
-				table.insert(Nests, nest)
-				ById[nest.Id] = nest
+				if m:IsA("Model") then
+					CollectionService:AddTag(m, "Nest")
+				end
 			end
 		end
 	end
+	for _, m in ipairs(CollectionService:GetTagged("Nest")) do
+		register(m)
+	end
+	CollectionService:GetInstanceAddedSignal("Nest"):Connect(function(m)
+		local nest = register(m)
+		if nest then
+			API.fill(nest)
+		end
+	end)
 	for _, nest in ipairs(Nests) do
 		API.fill(nest)
 	end

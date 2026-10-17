@@ -218,6 +218,7 @@ local function defaultData()
 		IndexClaims = {},
 		ExtraSlots = 0,
 		Rebirths = 0,
+		EggKG = {}, -- brought-home eggs' weights ("Egg|Size" -> {factor, ...}, oldest first): x pet KG on the pen floor
 		SecretMeta = {}, -- brought-home Secret eggs waiting to hatch: their {Mut, Power}, oldest first
 		PenSlotsMoved = false, -- (see loadData: old pen slots -> +1 EQUIP slots, once)
 		V17 = 0,

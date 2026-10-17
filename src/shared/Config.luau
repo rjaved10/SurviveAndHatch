@@ -3061,6 +3061,47 @@ Config.EggSizes = {
 	Rainbow = { Name = "Rainbow", Scale = 1.25, KG = 2, Carry = 0.93, Hatch = 1, Icon = "🌈", Mut = "Rainbow" },
 	Void = { Name = "Void", Scale = 1.35, KG = 3, Carry = 0.9, Hatch = 1, Icon = "🌌", Mut = "Void" },
 }
+-- EGG WEIGHT (owner, 2026-10-17): every nest egg rolls its own KG when it appears, so you can see how heavy it
+-- is before you take it. Its weight is a x1 .. x5 multiplier on the hatched pet's KG (the pet still rolls its
+-- rarity KG at hatch), most eggs are light, and a heavy egg slows you down a little while you carry it.
+Config.EggKGMaxFactor = 5 -- the heaviest egg = x5 pet KG
+Config.EggKGSkew = 2.6 -- higher = more light eggs (factor = 1 + 4 * u ^ skew: half the eggs under x1.7, 1 in 10 over x4)
+Config.EggCarryPenalty = 0.15 -- the heaviest egg = 15% slower to carry; the lightest = no slowdown
+Config.NestRespawn = 60 -- seconds until a taken nest grows a new egg (the night reset still refills every nest)
+-- the lightest egg of a stage, in kg (deeper stages lay heavier eggs): Meadow 2 kg ... Shadow ~250 kg
+function Config.EggKGBase(stageIndex: number): number
+	return math.floor(2 * 1.55 ^ ((stageIndex or 1) - 1) * 10 + 0.5) / 10
+end
+-- one egg's weight: returns its kg and its pet-KG factor (u = a random 0..1)
+function Config.RollEggKG(stageIndex: number, u: number): (number, number)
+	local f = 1 + (Config.EggKGMaxFactor - 1) * math.clamp(u, 0, 1) ^ Config.EggKGSkew
+	f = math.floor(f * 100 + 0.5) / 100
+	return math.floor(Config.EggKGBase(stageIndex) * f * 10 + 0.5) / 10, f
+end
+-- the Speed you need to bring an egg of that factor home: a light egg = the stage's sign, the heaviest = a quarter
+-- of the way up the speed ladder to the next stage's sign (the last stage uses its own step). Under it the wave
+-- catches you near the end of the run, like being just under the sign. (The wave paces itself to stay behind
+-- anyone at the sign, so walking slower alone would never make a heavy egg riskier - this does.)
+Config.EggSpeedLadder = 0.25
+function Config.EggSpeedNeeded(stage, factor: number?): number
+	local k = math.clamp(((factor or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
+	if not stage or not stage.Speed or k <= 0 then
+		return stage and stage.Speed or 0
+	end
+	local nextStage = stage.Index and Config.Stages[stage.Index + 1]
+	local prevStage = stage.Index and Config.Stages[stage.Index - 1]
+	local top = nextStage and nextStage.Speed
+		or stage.Speed * (prevStage and stage.Speed / math.max(1, prevStage.Speed) or 10)
+	local need = stage.Speed * (top / stage.Speed) ^ (Config.EggSpeedLadder * k)
+	-- (rounded to a readable number: 2 significant digits)
+	local mag = 10 ^ math.max(0, math.floor(math.log10(need)) - 1)
+	return math.ceil(need / mag) * mag
+end
+-- carry speed multiplier for an egg of that factor (1 = no slowdown)
+function Config.EggCarrySlow(factor: number?): number
+	local k = math.clamp(((factor or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
+	return 1 - Config.EggCarryPenalty * k
+end
 -- each night reset, EVERY stage rolls for one special egg in one of its nests (rarest checked first)
 Config.BiomeEggs = { { "Void", 0.015 }, { "Rainbow", 0.05 }, { "Golden", 0.12 } }
 

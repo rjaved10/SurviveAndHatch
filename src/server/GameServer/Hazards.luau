@@ -1864,7 +1864,8 @@ return function(Ctx)
 								local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or plr:GetAttribute("Speed") or 0
 								-- (only your Speed vs the sign: being slowed by caramel / a puddle isn't "too slow for the
 								-- stage" - that sent the x1.5 wave after a 100M runner in the 100M Candy)
-								local under = spd < stage.Speed
+								-- (a heavy egg needs more: Config.EggSpeedNeeded - the heaviest egg you carry counts)
+								local under = spd < Config.EggSpeedNeeded(stage, plr:GetAttribute("CarryEggF"))
 								if under then
 									-- it catches you at Config.CatchPoint of the way home: 810 in the 900 Desert near the
 									-- end (~88%), halfway down to the last stage's sign halfway, at it right away. It

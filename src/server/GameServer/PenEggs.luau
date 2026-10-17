@@ -406,6 +406,19 @@ return function(Ctx)
 		d.NextEggId = (d.NextEggId or 0) + 1
 		-- a Secret egg takes its mutation + stage strength along (oldest brought home first)
 		local meta = eggKey == "Secret" and type(d.SecretMeta) == "table" and table.remove(d.SecretMeta, 1) or nil
+		-- its weight from the nest (Config.RollEggKG): it starts growing from x that KG. (The list is trimmed to the
+		-- eggs still owned, so eggs sold / used another way don't leave old weights behind.)
+		local kgF = 1
+		local kl = type(d.EggKG) == "table" and d.EggKG[key]
+		if type(kl) == "table" then
+			while #kl > (d.EggInv[key] or 0) + 1 do -- (+1: this egg was just taken off the count)
+				table.remove(kl, 1)
+			end
+			kgF = math.clamp(tonumber(table.remove(kl, 1)) or 1, 1, Config.EggKGMaxFactor)
+			if #kl == 0 then
+				d.EggKG[key] = nil
+			end
+		end
 		local e = {
 			Id = d.NextEggId,
 			Egg = eggKey,
@@ -415,6 +428,7 @@ return function(Ctx)
 			Ready = (plr:GetAttribute("InstantEggs") or (d.QuickHatchCredit or 0) > 0) and os.time() -- (admin toggle / a saved Hatch Now)
 				or (os.time() + growTime(plr, eggKey, sizeKey)),
 			GrownAt = os.time(),
+			Growth = kgF > 1 and kgF or nil,
 			Total = growTime(plr, eggKey, sizeKey), -- (taps can take up to EggTapMax of this off)
 			X = spot.X,
 			Z = spot.Z,

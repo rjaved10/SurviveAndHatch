@@ -1,0 +1,340 @@
+<title>Egg Run Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a control rail on the left; verdict, the two plans, the chart and the weight ladder on the right. One column on phones. */
+:root{
+  --bg:#eef3ea; --surface:#ffffff; --ink:#18241b; --muted:#5a6a5d; --line:#d6e0d0;
+  --accent:#e4a01a; --a:#2f74d8; --b:#d98b00;
+  --good:#2b8a3e; --good-bg:#e3f4e6; --bad:#c2410c; --bad-bg:#fde8dc; --pill-ink:#2a1a00;
+  --display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1512; --surface:#18211c; --ink:#e6efe8; --muted:#9db0a2; --line:#2a3830;
+  --accent:#f2b632; --a:#74a9ff; --b:#f2b632;
+  --good:#5fd47a; --good-bg:#16301e; --bad:#ff8f5e; --bad-bg:#3a1e14; --pill-ink:#2a1a00; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --surface:#18211c; --ink:#e6efe8; --muted:#9db0a2; --line:#2a3830;
+  --accent:#f2b632; --a:#74a9ff; --b:#f2b632;
+  --good:#5fd47a; --good-bg:#16301e; --bad:#ff8f5e; --bad-bg:#3a1e14; --pill-ink:#2a1a00; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:22px}
+header h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:68ch}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.rail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:18px}
+.field{display:grid;gap:6px}
+.field label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+select,input[type=text],input[type=number]{font:inherit;font-family:var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select:focus-visible,input:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.thr output{font-family:var(--mono);font-weight:500;min-width:5ch;text-align:right}
+details summary{cursor:pointer;font-weight:600;font-size:14px}
+details[open] summary{margin-bottom:12px}
+.adv{display:grid;gap:12px}
+.adv button{font:inherit;font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.main{display:grid;gap:22px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:560px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;align-content:start}
+.card.win{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.card h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+.pill{font-family:var(--body);font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--accent);color:var(--pill-ink)}
+.big{font-family:var(--display);font-weight:700;font-size:34px;line-height:1.05}
+.big small{font-family:var(--body);font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+dt{color:var(--muted);font-size:13.5px}
+dd{margin:0;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13.5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px;min-width:0}
+.panel h3{font-family:var(--display);font-weight:600;font-size:18px;margin:0;text-wrap:balance}
+canvas{width:100%;height:260px;display:block}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:600px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td{font-family:var(--mono)}
+th:first-child,td:first-child{text-align:left}
+.ok,.no{border-radius:6px;padding:1px 7px;font-family:var(--body);font-weight:600;font-size:12.5px;white-space:nowrap}
+.ok{color:var(--good);background:var(--good-bg)}
+.no{color:var(--bad);background:var(--bad-bg)}
+.verdict{font-size:15.5px;max-width:78ch;margin:0}
+.verdict b{font-weight:600}
+.notes{font-size:13px;color:var(--muted);max-width:80ch;display:grid;gap:6px}
+.notes p{margin:0}
+.notes b{color:var(--ink);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Egg Run Planner</h1>
+    <p>Survive &amp; Hatch: is it worth hunting heavy eggs, or should you grab whatever is in the nest? Pick a stage and a Speed to compare both plans with the game's real numbers.</p>
+  </header>
+
+  <div class="grid">
+    <aside class="rail" aria-label="Run settings">
+      <div class="field">
+        <label for="stage">Stage</label>
+        <select id="stage"></select>
+        <div class="hint" id="stageHint"></div>
+      </div>
+      <div class="field">
+        <label for="speed">Your Speed</label>
+        <input id="speed" type="text" inputmode="decimal" value="1.2K" autocomplete="off">
+        <input id="speedSlider" type="range" min="0" max="1000" step="1" aria-label="Speed slider">
+        <div class="hint" id="speedHint"></div>
+      </div>
+      <div class="field">
+        <label for="thresh">Heavy hunter only takes eggs of at least</label>
+        <div class="thr">
+          <input id="thresh" type="range" min="1.25" max="4.75" step="0.05" value="3">
+          <output id="threshOut" for="thresh"></output>
+        </div>
+        <div class="hint" id="threshHint"></div>
+      </div>
+      <details>
+        <summary>Game settings</summary>
+        <div class="adv">
+          <div class="row2">
+            <div class="field"><label for="respawn">Nest respawn (s)</label><input id="respawn" type="number" min="5" max="600" step="5"></div>
+            <div class="field"><label for="nests">Nests per stage</label><input id="nests" type="number" min="1" max="20" step="1"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="night">Night cycle (s)</label><input id="night" type="number" min="60" max="1800" step="10"></div>
+            <div class="field"><label for="penalty">Time lost when caught (s)</label><input id="penalty" type="number" min="0" max="60" step="1"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="carry">Heaviest egg slowdown</label><input id="carry" type="number" min="0" max="0.6" step="0.01"></div>
+            <div class="field"><label for="skew">Light-egg skew</label><input id="skew" type="number" min="0.5" max="6" step="0.1"></div>
+          </div>
+          <button id="reset" type="button">Reset to the game's values</button>
+        </div>
+      </details>
+    </aside>
+
+    <main class="main">
+      <p class="verdict" id="verdict"></p>
+      <div class="cards">
+        <section class="card" id="cardA" aria-labelledby="hA">
+          <h2 id="hA"><span class="sw" style="background:var(--a)"></span>Take any egg you can carry <span class="pill" id="winA" hidden>Better</span></h2>
+          <div class="big" id="evA"></div>
+          <dl id="dlA"></dl>
+        </section>
+        <section class="card" id="cardB" aria-labelledby="hB">
+          <h2 id="hB"><span class="sw" style="background:var(--b)"></span><span id="titleB">Hunt heavy eggs</span> <span class="pill" id="winB" hidden>Better</span></h2>
+          <div class="big" id="evB"></div>
+          <dl id="dlB"></dl>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="hChart">
+        <h3 id="hChart">Pet income gained per hour, by the lightest egg you'll take</h3>
+        <canvas id="chart" role="img" aria-label="Pet income gained per hour for each minimum egg weight"></canvas>
+        <div class="hint" id="chartHint"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="hLadder">
+        <h3 id="hLadder">Egg weights on this stage</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Weight</th><th>KG</th><th>Eggs this heavy</th><th>Speed needed</th><th>Carry speed</th><th>Pet $/s</th><th>You</th></tr></thead>
+          <tbody id="ladder"></tbody>
+        </table></div>
+      </section>
+
+      <div class="notes">
+        <p><b>How weight works.</b> Every nest egg rolls a weight from x1 to x5, and most are light. The weight multiplies the hatched pet's KG and slows you while you carry it. A light egg needs the stage's recommended Speed; the heaviest needs a quarter of the way up to the next stage's. Short of that, the wave catches you near the end of the run.</p>
+        <p><b>Egg supply.</b> A taken nest grows a new egg after the respawn time, and every nest re-rolls each night. A heavy hunter leaves light eggs sitting in their nests, so only the nests that keep rolling heavy keep producing.</p>
+        <p><b>Not counted.</b> Other players taking eggs, time spent dodging strikes, pen floor space, hatch time, and the KG eggs gain while they sit on the pen floor. Pet $/s is the stage egg's average at level 1 with no mutation.</p>
+        <p>Numbers come from the game's Config (tools/egg_sim_data.json); nest distances were measured in Studio.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const DATA = {"baseWalk":16,"carryPenalty":0.15,"chasePace":0.97,"maxFactor":5,"maxWalk":210,"night":310,"respawn":60,"skew":2.6,"stages":[{"dist":52,"hatch":60,"income":[86.01,89.63,91.85,94.9,100.28,103.71,105.95,108.1,109.63,110.78,113.66,116.94,119.2,121.28,122.79,125.65,126.05],"key":"Meadow","kgBase":2,"length":160,"name":"Meadow","need":[20,22,23,24,26,27,29,31,33,35,37,39,41,44,46,49,52],"nests":5,"speed":20},{"dist":212,"hatch":180,"income":[185.08,193.27,198.04,204.27,216,223.37,228.19,232.84,236.47,238.96,244.89,252.05,256.95,261.55,265.18,271.06,272.3],"key":"Desert","kgBase":3.1,"length":180,"name":"Desert","need":[900,940,980,1100,1100,1100,1200,1200,1300,1300,1400,1400,1500,1500,1600,1600,1700],"nests":5,"speed":900},{"dist":485,"hatch":600,"income":[575.01,598.85,613.65,637.63,670.79,693.21,708.01,722.53,731.87,746.14,762.94,785.06,796.7,811.17,823.92,837.27,842.64],"key":"Frozen","kgBase":4.8,"length":240,"name":"Frozen","need":[10000,11000,11000,11000,11000,12000,12000,12000,12000,13000,13000,13000,13000,14000,14000,14000,15000],"nests":5,"speed":10000},{"dist":742,"hatch":900,"income":[2052.76,2133.33,2185.86,2277.8,2393.01,2473,2525.53,2576.87,2606.1,2662.19,2723.08,2801.85,2840.66,2891.98,2936.12,2982.09,2999.98],"key":"Volcano","kgBase":7.4,"length":270,"name":"Volcano","need":[40000,41000,42000,43000,44000,45000,46000,47000,48000,50000,51000,52000,53000,54000,55000,57000,58000],"nests":5,"speed":40000},{"dist":1031,"hatch":1200,"income":[3813.1,3961.84,4059.25,4235.74,4445.38,4592.38,4689.79,4786.32,4838.53,4953.22,5062.81,5208.9,5274.18,5370.7,5455.89,5532.48,5568.99],"key":"Storm","kgBase":11.5,"length":300,"name":"Storm","need":[170000,180000,180000,190000,190000,190000,200000,200000,210000,210000,220000,220000,230000,230000,240000,240000,250000],"nests":5,"speed":170000},{"dist":1348,"hatch":1800,"income":[10897.52,11328.04,11606.22,12118.35,12703.49,13122.96,13401.14,13677.12,13831.67,14186.97,14480.68,14897.95,15070.22,15346.2,15608.85,15794.45,15918.02],"key":"Cosmic","kgBase":17.9,"length":330,"name":"Cosmic","need":[700000,720000,740000,750000,770000,790000,810000,830000,840000,860000,880000,900000,920000,950000,970000,990000,1100000],"nests":5,"speed":700000},{"dist":1697,"hatch":2700,"income":[21246.79,22068.71,22610.51,23630.19,24765.43,25581.17,26122.97,26661.72,26944.89,27648.21,28232.42,29045.12,29373.76,29912.5,30411.89,30779.89,31008.37],"key":"Jungle","kgBase":27.7,"length":360,"name":"Jungle","need":[3000000,3100000,3200000,3300000,3400000,3500000,3500000,3600000,3700000,3800000,3900000,4000000,4100000,4200000,4300000,4400000,4500000],"nests":5,"speed":3000000},{"dist":2114,"hatch":3600,"income":[55121.19,57272.08,58677.08,61344.85,64246.46,66361.21,67766.21,69163.97,69917.1,71826.89,73280.12,75387.62,76196.23,77593.98,78950.76,79800.34,80454.61],"key":"Abyss","kgBase":43,"length":480,"name":"Abyss","need":[15000000,16000000,16000000,17000000,17000000,18000000,18000000,19000000,20000000,20000000,21000000,21000000,22000000,23000000,23000000,24000000,25000000],"nests":5,"speed":15000000},{"dist":2573,"hatch":5400,"income":[97793.99,101564.93,104056.88,108817.94,113980.9,117729.61,120221.57,122702.74,123992.51,127350.77,129988.76,133726.7,135173.29,137654.46,140000.37,141582.23,142682.16],"key":"Candy","kgBase":66.6,"length":520,"name":"Candy","need":[100000000,110000000,110000000,110000000,120000000,120000000,130000000,130000000,130000000,140000000,140000000,140000000,150000000,150000000,160000000,160000000,170000000],"nests":5,"speed":100000000},{"dist":3111,"hatch":7200,"income":[359375.19,373210.77,382364.42,400003.31,418873.92,432604.4,441758.05,450911.7,455593.62,468197.49,477809.35,491539.82,496679.95,505833.6,514529.05,520127.39,524246.01],"key":"Crystal","kgBase":103.3,"length":560,"name":"Crystal","need":[700000000,730000000,750000000,770000000,800000000,820000000,850000000,870000000,900000000,930000000,960000000,990000000,1100000000,1100000000,1100000000,1200000000,1200000000],"nests":5,"speed":700000000},{"dist":3735,"hatch":10800,"income":[639918.99,664514.68,680801.32,712685.74,745782.15,770212.12,786498.76,802785.4,811094.45,834478.14,851122.18,875552.14,884218.6,900505.24,916434.48,925458.34,933244.25],"key":"Wasteland","kgBase":160.1,"length":600,"name":"Wasteland","need":[5000000000,5200000000,5400000000,5600000000,5800000000,6000000000,6300000000,6500000000,6700000000,7000000000,7200000000,7500000000,7700000000,8000000000,8300000000,8600000000,8900000000],"nests":5,"speed":5000000000},{"dist":4567,"hatch":14400,"income":[3145747.65,3265762.11,3345771.75,3514536.54,3675854,3795868.46,3875878.1,3945844.04,3995892.56,4113310.66,4194618.48,4314632.94,4355935.94,4435945.58,4514657.04,4557258.22,4606008.56],"key":"Shadow","kgBase":248.1,"length":640,"name":"Shadow","need":[50000000000,52000000000,54000000000,56000000000,58000000000,60000000000,63000000000,65000000000,67000000000,70000000000,72000000000,75000000000,77000000000,80000000000,83000000000,86000000000,89000000000],"nests":5,"speed":50000000000}]};
+const $ = (id) => document.getElementById(id);
+const S = DATA.stages;
+const trim = (s) => s.includes(".") ? s.replace(/\.?0+$/, "") : s;
+function fmt(n) {
+  if (!isFinite(n)) return "–";
+  const a = Math.abs(n);
+  for (const [v, s] of [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]]) {
+    if (a >= v) { const x = n / v; return trim(x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + s; }
+  }
+  return trim(a >= 100 ? n.toFixed(0) : a >= 10 ? n.toFixed(1) : n.toFixed(2));
+}
+const fx = (f) => "x" + trim(f.toFixed(2));
+function parseSpeed(t) {
+  const m = String(t).trim().replace(/,/g, "").match(/^([0-9]*\.?[0-9]+(?:e[0-9]+)?)\s*([kmbt]?)$/i);
+  return m ? parseFloat(m[1]) * { "": 1, k: 1e3, m: 1e6, b: 1e9, t: 1e12 }[m[2].toLowerCase()] : NaN;
+}
+const walk = (s) => Math.min(DATA.maxWalk, DATA.baseWalk + 6 * Math.log2(1 + Math.max(0, s) / 25)); // Config.WalkSpeedFor
+function settings() {
+  const num = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
+  return {
+    respawn: Math.max(5, num("respawn", DATA.respawn)), nests: Math.max(1, Math.round(num("nests", 5))),
+    night: Math.max(60, num("night", DATA.night)), penalty: Math.max(0, num("penalty", 8)),
+    carry: Math.min(0.9, Math.max(0, num("carry", DATA.carryPenalty))), skew: Math.max(0.2, num("skew", DATA.skew)),
+  };
+}
+const kOf = (f) => Math.min(1, Math.max(0, (f - 1) / (DATA.maxFactor - 1)));
+function need(i, f) { // Config.EggSpeedNeeded
+  const st = S[i], k = kOf(f);
+  if (k <= 0) return st.speed;
+  const top = S[i + 1] ? S[i + 1].speed : st.speed * (S[i - 1] ? st.speed / Math.max(1, S[i - 1].speed) : 10);
+  const n = st.speed * Math.pow(top / st.speed, 0.25 * k);
+  const mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1));
+  return Math.ceil(n / mag) * mag;
+}
+function income(i, f) { // between the exported steps x1, x1.25 ... x5
+  const a = S[i].income, x = (Math.min(DATA.maxFactor, Math.max(1, f)) - 1) / 0.25, j = Math.min(a.length - 2, Math.floor(x));
+  return a[j] + (a[j + 1] - a[j]) * (x - j);
+}
+function catchPoint(i, spd) { // Config.CatchPoint; at the sign but short of a heavy egg's need = near the end
+  const st = S[i];
+  if (spd >= st.speed) return 0.9;
+  let low = S[i - 1] ? S[i - 1].speed : st.speed / 10;
+  if (low >= st.speed) low = st.speed / 10;
+  return 0.9 - 0.75 * Math.min(1, Math.max(0, Math.log(st.speed / Math.max(1, spd)) / Math.log(st.speed / low)));
+}
+const fOfU = (u, skew) => 1 + (DATA.maxFactor - 1) * Math.pow(u, skew);
+const uOf = (f, skew) => Math.pow(kOf(f), 1 / skew);
+const pAtLeast = (T, skew) => T <= 1 ? 1 : 1 - uOf(T, skew);
+// the heaviest egg this Speed brings home (the nest tag shows what each egg needs)
+function maxCarry(i, spd) {
+  if (spd < S[i].speed) return 0;
+  let f = 1;
+  for (let t = 1; t <= DATA.maxFactor + 1e-9; t += 0.01) { if (need(i, t) <= spd) f = t; else break; }
+  return f;
+}
+
+function plan(i, spd, T, cfg) {
+  // both plans skip eggs too heavy for their Speed; the hunter also skips eggs lighter than T
+  const st = S[i], W = walk(spd), N = 240, fmax = maxCarry(i, spd);
+  const under = spd < st.speed;
+  const lo = Math.max(1, T), hi = under ? DATA.maxFactor : fmax;
+  if (!under && lo > hi + 1e-9) return { runT: 0, success: 0, avgF: lo, triesH: 0, homeH: 0, gainH: 0, supplyLimited: true, tooHeavy: true, fmax };
+  const u0 = uOf(lo, cfg.skew), u1 = uOf(hi, cfg.skew);
+  let tSum = 0, okN = 0, vSum = 0, fSum = 0;
+  for (let n = 0; n < N; n++) {
+    const f = fOfU(u0 + (u1 - u0) * (n + 0.5) / N, cfg.skew);
+    const tOut = st.dist / W, tHome = st.dist / (W * (1 - cfg.carry * kOf(f)));
+    if (!under) { tSum += tOut + 1.5 + tHome; okN++; vSum += income(i, f); }
+    else { const cp = catchPoint(i, spd); tSum += tOut + 1.5 + cp * tHome + cfg.penalty + cp * st.dist / W; }
+    fSum += f;
+  }
+  const runT = tSum / N, success = okN / N, value = vSum / N;
+  // supply per night: every nest re-rolls; a nest you empty regrows after the respawn time and keeps producing while
+  // it rolls an egg you'd take (one you skip sits there until the night re-roll)
+  const p = Math.max(0, u1 - u0), m = Math.floor(cfg.night / cfg.respawn);
+  const perNight = p >= 0.999 ? cfg.nests * (m + 1) : cfg.nests * p * (1 - Math.pow(p, m + 1)) / (1 - p);
+  const supplyH = perNight * 3600 / cfg.night, runsH = 3600 / runT, triesH = Math.min(runsH, supplyH);
+  return { runT, success, avgF: fSum / N, triesH, homeH: triesH * success, gainH: triesH * value, supplyLimited: supplyH < runsH, fmax, p };
+}
+function bestT(i, spd, cfg) {
+  let bt = 1, bv = plan(i, spd, 1, cfg).gainH;
+  for (let t = 1.05; t <= 4.751; t += 0.05) { const v = plan(i, spd, t, cfg).gainH; if (v > bv * 1.0001) { bv = v; bt = +t.toFixed(2); } }
+  return bt;
+}
+
+function drawChart(i, spd, T, cfg, best) {
+  const cv = $("chart"), dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (!r.width) return;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cs = getComputedStyle(document.documentElement), col = (v) => cs.getPropertyValue(v).trim();
+  const w = r.width, h = r.height, L = 62, R = 16, Tp = 14, B = 30;
+  const xs = []; for (let t = 1; t <= 4.751; t += 0.05) xs.push(+t.toFixed(2));
+  const ys = xs.map((t) => plan(i, spd, t, cfg).gainH);
+  const ymax = Math.max(1, ...ys) * 1.12;
+  const X = (t) => L + (t - 1) / 3.75 * (w - L - R), Y = (v) => Tp + (1 - v / ymax) * (h - Tp - B);
+  g.clearRect(0, 0, w, h);
+  g.font = "12px " + col("--mono"); g.fillStyle = col("--muted"); g.strokeStyle = col("--line"); g.lineWidth = 1;
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let k = 0; k <= 4; k++) { const v = ymax * k / 4, y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(w - R, y); g.stroke(); g.fillText("$" + fmt(v), L - 8, y); }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const t of [1, 2, 3, 4, 4.75]) g.fillText(fx(t), X(t), h - B + 8);
+  g.beginPath(); g.moveTo(X(xs[0]), Y(0)); xs.forEach((t, k) => g.lineTo(X(t), Y(ys[k]))); g.lineTo(X(xs[xs.length - 1]), Y(0)); g.closePath();
+  g.fillStyle = col("--b"); g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
+  g.beginPath(); xs.forEach((t, k) => k ? g.lineTo(X(t), Y(ys[k])) : g.moveTo(X(t), Y(ys[k]))); g.strokeStyle = col("--b"); g.lineWidth = 2.2; g.stroke();
+  const yA = Y(ys[0]); g.setLineDash([5, 4]); g.strokeStyle = col("--a"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(L, yA); g.lineTo(w - R, yA); g.stroke(); g.setLineDash([]);
+  const dot = (t, c, rad) => { g.beginPath(); g.arc(X(t), Y(plan(i, spd, t, cfg).gainH), rad, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = col("--surface"); g.lineWidth = 2; g.stroke(); };
+  if (best > 1.001) dot(best, col("--good"), 5);
+  dot(T, col("--b"), 6);
+}
+
+function render() {
+  const i = +$("stage").value, st = S[i], cfg = settings();
+  let spd = parseSpeed($("speed").value);
+  const bad = !(spd > 0);
+  if (bad) spd = st.speed;
+  const T = +$("thresh").value, W = walk(spd);
+  $("threshOut").textContent = fx(T);
+  $("stageHint").textContent = `Recommended Speed ${fmt(st.speed)} · nests ${fmt(st.dist)} studs out · eggs ${fmt(st.kgBase)} to ${fmt(st.kgBase * DATA.maxFactor)} kg`;
+  $("speedHint").textContent = bad ? "Type a number like 950, 1.2K, 40M or 5B." : `Runs at ${W.toFixed(1)} studs/s` + (spd < st.speed ? ` · under this stage's ${fmt(st.speed)}` : "");
+  $("threshHint").textContent = `${(pAtLeast(T, cfg.skew) * 100).toFixed(0)}% of eggs are this heavy (${fmt(st.kgBase * T)} kg or more). They need ${fmt(need(i, T))} Speed.`;
+  $("titleB").textContent = `Hunt ${fx(T)}+ eggs`;
+
+  const A = plan(i, spd, 1, cfg), Bp = plan(i, spd, T, cfg);
+  const card = (P, ev, dl) => {
+    $(ev).innerHTML = P.tooHeavy ? "Too heavy<small>for your Speed</small>" : "$" + fmt(P.gainH) + "<small>of pet $/s per hour</small>";
+    $(dl).innerHTML = [
+      ["Eggs brought home per hour", fmt(P.homeH)],
+      ["Eggs in nests you'd take", P.tooHeavy ? "none yet" : ((P.p ?? 0) * 100).toFixed(0) + "%"],
+      ["Average egg weight", fx(P.avgF)],
+      ["Average run", P.tooHeavy ? "–" : P.runT.toFixed(1) + " s"],
+      ["Held back by", P.supplyLimited ? "eggs in nests" : "run time"],
+    ].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+  };
+  card(A, "evA", "dlA"); card(Bp, "evB", "dlB");
+  const aWins = A.gainH >= Bp.gainH;
+  $("winA").hidden = !aWins; $("winB").hidden = aWins;
+  $("cardA").classList.toggle("win", aWins); $("cardB").classList.toggle("win", !aWins);
+  const best = bestT(i, spd, cfg), bp = plan(i, spd, best, cfg);
+  const ratio = aWins ? A.gainH / Math.max(1e-9, Bp.gainH) : Bp.gainH / Math.max(1e-9, A.gainH);
+  let v;
+  const fm = A.fmax;
+  if (spd < st.speed) v = `<b>You're under ${st.name}'s recommended Speed of ${fmt(st.speed)}.</b> Every run gets caught on the way home, so neither plan brings eggs back. Train to ${fmt(st.speed)} first.`;
+  else if (Bp.tooHeavy) v = `<b>Take any egg you can carry.</b> At ${fmt(spd)} Speed the heaviest egg you can bring home from ${st.name} is ${fx(fm)}; ${fx(T)} eggs need ${fmt(need(i, T))} Speed.`;
+  else if (aWins) v = `<b>Take any egg you can carry.</b> At ${fmt(spd)} Speed in ${st.name} it earns ${ratio.toFixed(1)}x more pet income per hour than hunting ${fx(T)}+ eggs, because heavy eggs are rare and you'd wait for them.`;
+  else v = `<b>Hunt heavy eggs.</b> At ${fmt(spd)} Speed in ${st.name}, taking only ${fx(T)}+ eggs earns ${ratio.toFixed(1)}x more than taking anything.`;
+  if (spd >= st.speed) v += (Bp.tooHeavy ? "" : fm < DATA.maxFactor - 1e-9 ? ` You can carry eggs up to ${fx(fm)}.` : " You can carry every egg here.") + (best > 1.001 ? ` Best cut-off: ${fx(best)}, worth $${fmt(bp.gainH)} of pet $/s per hour.` : " Taking every egg you can carry is your best plan.");
+  $("verdict").innerHTML = v;
+  $("chartHint").textContent = `Blue dashed line: take any egg you can carry ($${fmt(A.gainH)}). Orange dot: your cut-off.` + (best > 1.001 ? " Green dot: the best cut-off." : "");
+
+  $("ladder").innerHTML = [1, 1.5, 2, 3, 4, 5].map((f) => {
+    const n = need(i, f), ok = spd >= n;
+    const pct = f <= 1 ? "100%" : (pAtLeast(f, cfg.skew) * 100).toFixed(f >= 4 ? 1 : 0) + "%";
+    const you = ok ? `<span class="ok">Can carry</span>` : `<span class="no">Caught at ${(catchPoint(i, spd) * 100).toFixed(0)}%</span>`;
+    return `<tr><td>${fx(f)}</td><td>${fmt(st.kgBase * f)}</td><td>${pct}</td><td>${fmt(n)}</td><td>${(W * (1 - cfg.carry * kOf(f))).toFixed(1)}</td><td>$${fmt(income(i, f))}</td><td>${you}</td></tr>`;
+  }).join("");
+  drawChart(i, spd, T, cfg, best);
+}
+
+const sMin = Math.log10(5), sMax = Math.log10(5e11);
+const toSlider = (s) => Math.round((Math.log10(Math.max(5, s)) - sMin) / (sMax - sMin) * 1000);
+function fromSlider(v) { const s = Math.pow(10, sMin + (sMax - sMin) * v / 1000), m = Math.pow(10, Math.floor(Math.log10(s)) - 1); return Math.round(s / m) * m; }
+S.forEach((st, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `${st.name} (${fmt(st.speed)} Speed)`; $("stage").appendChild(o); });
+function resetGame() { $("respawn").value = DATA.respawn; $("nests").value = 5; $("night").value = DATA.night; $("penalty").value = 8; $("carry").value = DATA.carryPenalty; $("skew").value = DATA.skew; }
+resetGame();
+$("stage").value = 1; $("speedSlider").value = toSlider(1200);
+$("stage").addEventListener("change", () => { const s = S[+$("stage").value].speed * 1.3; $("speed").value = fmt(s); $("speedSlider").value = toSlider(s); render(); });
+$("speed").addEventListener("input", () => { const s = parseSpeed($("speed").value); if (s > 0) $("speedSlider").value = toSlider(s); render(); });
+$("speedSlider").addEventListener("input", () => { $("speed").value = fmt(fromSlider(+$("speedSlider").value)); render(); });
+["thresh", "respawn", "nests", "night", "penalty", "carry", "skew"].forEach((id) => $(id).addEventListener("input", render));
+$("reset").addEventListener("click", () => { resetGame(); render(); });
+window.addEventListener("resize", render);
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+render();
+</script>

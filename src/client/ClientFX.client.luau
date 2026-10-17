@@ -4312,6 +4312,29 @@ task.spawn(function()
 						-- the pet walks the way it FACES so it curves round instead of sliding sideways,
 						-- and it slows right down for sharp turns
 						local want = flat.Unit
+						-- another pet in the way: walk AROUND it (steer to the side away from it) instead of
+						-- bumping into it and being shoved
+						local steer = Vector3.zero
+						for _, q in ipairs(st.Pets) do
+							if q ~= p then
+								local d = Vector3.new(q.Pos.X - p.Pos.X, 0, q.Pos.Z - p.Pos.Z)
+								local dist = d.Magnitude
+								local room = ((p.Radius or 2) + (q.Radius or 2)) * 0.75
+								if dist > 0.05 and dist < room + 3 then
+									local ahead = (d / dist):Dot(want)
+									if ahead > 0.1 then
+										local side = Vector3.new(-want.Z, 0, want.X)
+										if side:Dot(d) > 0 then
+											side = -side
+										end
+										steer += side * ahead * math.clamp((room + 3 - dist) / 3, 0, 1.5)
+									end
+								end
+							end
+						end
+						if steer.Magnitude > 0.01 then
+							want = (want + steer * 1.4).Unit
+						end
 						local cur = math.atan2(p.Dir.X, p.Dir.Z)
 						local goal = math.atan2(want.X, want.Z)
 						local diff = (goal - cur + math.pi) % (math.pi * 2) - math.pi

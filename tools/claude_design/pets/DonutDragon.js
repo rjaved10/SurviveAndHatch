@@ -1,25 +1,21 @@
-// META {"name":"Donut Dragon","rarity":"Mythic","egg":"Candy","anim":"Dragon","accent":"#ff6fb5","bg":"#2a1622","cam":[0,4.6,19],"look":[0,3.6,0]}
+// META {"name":"Donut Dragon","rarity":"Mythic","egg":"Candy","anim":"Dragon","accent":"#ff2a7a","bg":"#1c0a14","cam":[0,4.4,20],"look":[0,3.4,-0.3]}
 // ==== MODEL START
-// DONUT DRAGON (MYTHIC): a chunky golden-dough baby dragon dripping with strawberry glaze and glowing sprinkles,
-// huge candy-cane horns, hard-candy armour plates with glowing jam seams, a crest of glowing jam flames down its
-// spine, pink glaze wings with glowing tips, and a giant glazed donut floating and spinning over its back.
-const DOUGH = S(0xe6a157), DOUGH2 = S(0xc98340), CREAM = S(0xfbe2bd), CREAM2 = S(0xeec997);
-const GLAZE = S(0xff7fbf), GLAZE2 = S(0xf0569f), MEM = S(0xff9bd0), MEM2 = S(0xf27ab8);
-const CANE = S(0xff3b5c), WHITE = S(0xfff7f2), CANDY = S(0xff4f8b), CANDY2 = S(0x56d9c8);
-const JAM = G(0xff4f8b), JAMO = G(0xff9a4a);
-const SPR = [G(0xff5ad1), G(0x6af2ff), G(0xfff15a), G(0x8dff6a), G(0xb07bff)];
-// (local helpers: a point ON an ellipsoid surface in direction d + its outward normal; a thing lying on it)
+// DONUT DRAGON (MYTHIC, menacing): a sugar-crazed candy beast. Dark-chocolate hide under black licorice armour,
+// dripping raspberry glaze studded with glowing sprinkles, a spine of jagged candy-glass shards glowing pink and
+// sour-blue, twisted red-and-black licorice horns, narrow sour-blue slit eyes under licorice brow plates, a gaping
+// maw of sugar fangs with a glowing jam throat drooling jam, tattered raspberry wings veined with glowing jam,
+// sugar-glass claws, a rock-candy mace on its tail, and a spiked glazed donut spinning over its back like a saw.
+const CHOC = S(0x4a2618), CHOC2 = S(0x2e170f), LIC = S(0x1c1219), LIC2 = S(0x2e1b28), RLIC = S(0xa0122e);
+const GLZ = S(0x8e1248), GLZ2 = S(0x6a0c36), MEM = S(0x4e0c2a), MEM2 = S(0x2c0718), SUGAR = S(0xf2e6d8), DOUGH = S(0x7a4422);
+const DARK = P(0x080406);
+const JAM = G(0xff2a7a), JAM2 = G(0xff9ccb), SOUR = G(0x5af2ff);
+const SPR = [JAM, SOUR, G(0xfff15a), G(0x9dff5a), JAM2];
+// (local helpers: a point ON an ellipsoid surface in direction d + its outward normal)
 const surf = (C, R, d, out) => {
   const u = V(d[0], d[1], d[2]).normalize();
   const n = V(u.x / R[0], u.y / R[1], u.z / R[2]).normalize();
   const p = V(C[0] + u.x * R[0], C[1] + u.y * R[1], C[2] + u.z * R[2]).add(n.clone().multiplyScalar(out || 0));
   return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z] };
-};
-const onSurf = (parent, geo, mat, C, R, d, out) => {
-  const s = surf(C, R, d, out);
-  const m = put(parent, geo, mat, s.p);
-  m.quaternion.setFromUnitVectors(V(0, 1, 0), V(...s.n));
-  return m;
 };
 // a wing membrane: a fan of triangles from pts[0] round the outline, two-sided (front + back, a hair apart)
 const membrane = (parent, pts, mat) => {
@@ -43,168 +39,211 @@ const sprinkles = (parent, C, R, n, yMin, seed) => {
     m.rotation.set(i * 0.9 + seed, i * 1.7, i * 0.5);
   });
 };
-// ---- BODY: a round dough belly-bean, cream tummy with ridges, a glaze blanket over the back
-const BC = [0, 2.6, 0.35], BR = [1.55, 1.45, 1.95];
-put(root, blob(BR[0], BR[1], BR[2], 2), DOUGH, BC);
-const CH = [0, 3.0, -0.95], CHR = [1.25, 1.35, 1.05];
-put(root, blob(CHR[0], CHR[1], CHR[2], 2), DOUGH, CH);
-put(root, blob(0.95, 1.2, 0.6, 2), CREAM, [0, 2.65, -1.45]);
-for (let k = 0; k < 4; k++) { // tummy ridges
-  const r = new T.TorusGeometry(0.62 - Math.abs(k - 1.5) * 0.08, 0.06, 3, 12, Math.PI); r.rotateZ(Math.PI); r.rotateX(-0.3);
-  put(root, r, CREAM2, [0, 3.35 - k * 0.42, -1.85 + Math.abs(k - 1.5) * 0.12]);
-}
-// strawberry glaze over the back: a cap hugging the top, wavy drips hanging off its edge
+// a jagged candy-glass shard: a tall faceted spike + a short side shard, glowing
+const shard = (parent, at, dir, len, rad, mat) => {
+  spike(parent, at, dir, len, rad, mat, 4);
+  spike(parent, at, [dir[0] + 0.35, dir[1] * 0.7, dir[2] + 0.25], len * 0.5, rad * 0.6, mat, 4);
+};
+// raspberry glaze over a dome: a cap hugging the top, wavy drips hanging off its edge
 const glazeCap = (parent, C, R, th, n, seed) => {
-  const g = new T.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, th);
+  const g = new T.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, th);
   g.scale(R[0] * 1.04, R[1] * 1.04, R[2] * 1.04);
-  put(parent, g, GLAZE, C);
+  put(parent, g, GLZ, C);
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + seed;
-    const len = 0.22 + ((k * 7 + seed * 3) % 4) * 0.08;
+    const len = 0.24 + ((k * 7 + seed * 3) % 4) * 0.09;
     const t = th + len * 0.35;
     const p = [C[0] + Math.sin(t) * Math.cos(a) * R[0] * 1.03, C[1] + Math.cos(t) * R[1] * 1.03, C[2] + Math.sin(t) * Math.sin(a) * R[2] * 1.03];
-    const m = put(parent, blob(0.2, len, 0.09, 1), k % 2 ? GLAZE2 : GLAZE, p);
-    const Yd = V(-Math.cos(t) * Math.cos(a) * R[0], Math.sin(t) * R[1], -Math.cos(t) * Math.sin(a) * R[2]).normalize(); // down the slope
+    const m = put(parent, blob(0.2, len, 0.09, 1), k % 2 ? GLZ2 : GLZ, p);
+    const Yd = V(-Math.cos(t) * Math.cos(a) * R[0], Math.sin(t) * R[1], -Math.cos(t) * Math.sin(a) * R[2]).normalize();
     const Zd = V(Math.sin(t) * Math.cos(a) / R[0], Math.cos(t) / R[1], Math.sin(t) * Math.sin(a) / R[2]).normalize();
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(Yd, Zd), Yd, Zd));
-    put(parent, ball(0.13, 1), GLAZE, [p[0] + Yd.x * len * 0.85, p[1] + Yd.y * len * 0.85, p[2] + Yd.z * len * 0.85]);
+    put(parent, ball(0.13, 1), GLZ, [p[0] + Yd.x * len * 0.85, p[1] + Yd.y * len * 0.85, p[2] + Yd.z * len * 0.85]);
   }
 };
-glazeCap(root, BC, BR, 1.3, 16, 0.2);
-sprinkles(root, BC, BR, 70, 0.55, 0);
-// HARD-CANDY ARMOUR: shoulder + hip plates with glowing jam seams
-[[CH, CHR, [1, 0.25, -0.1], CANDY2]].forEach(([C, R, d, mat]) => {
-  [-1, 1].forEach((sd) => {
-    const s = surf(C, R, [sd * d[0], d[1], d[2]], 0.02);
-    const pl = put(root, blob(0.55, 0.2, 0.55, 1), mat, s.p);
-    pl.quaternion.setFromUnitVectors(V(0, 1, 0), V(...s.n));
-    const s2 = surf(C, R, [sd * d[0], d[1], d[2]], 0.14);
-    const sm = put(root, new T.TorusGeometry(0.36, 0.05, 3, 6), JAM, s2.p);
-    sm.quaternion.setFromUnitVectors(V(0, 0, 1), V(...s2.n));
-    const x1 = put(root, box(0.06, 0.06, 0.5), JAM, s2.p);
-    x1.quaternion.setFromUnitVectors(V(0, 0, 1), V(...s2.n));
-    x1.rotateZ(0.6);
-  });
-});
-// SPINE CREST: glowing jam flames
-const crest = curvePts([[0, 4.3, -1.15], [0, 4.15, -0.2], [0, 4.05, 0.7], [0, 3.6, 1.7], [0, 3.0, 2.35]], 7);
-crest.forEach((p, i) => {
-  const L = 0.75 - Math.abs(i - 2.5) * 0.08;
-  spike(root, [p[0], p[1] - 0.15, p[2]], [0, 1, 0.45], L, 0.24, i % 2 ? JAM : JAMO, 5);
-  spike(root, [p[0], p[1] - 0.1, p[2] + 0.18], [0, 1, 0.9], L * 0.55, 0.15, JAMO, 5);
-});
-// NECK
-chain(root, curvePts([[0, 3.6, -1.3], [0, 4.4, -1.75], [0, 5.0, -2.0]], 4), 0.72, 0.58, DOUGH, 8);
-put(root, blob(0.45, 0.7, 0.32, 1), CREAM, [0, 4.25, -2.08], [0.45, 0, 0]);
-// ---- HEAD (nods): round dough head, glaze cap with sprinkles, candy-cane horns, big shiny eyes
-const head = joint('Head', [0, 4.9, -1.95], { type: 'move', axis: [1, 0, 0], amp: 0.08, speed: 1.6 });
-const HC = [0, 5.55, -2.25], HR = [1.2, 1.05, 1.12];
-put(head, blob(HR[0], HR[1], HR[2], 2), DOUGH, HC);
-const SN = [0, 5.2, -3.05], SNR = [0.8, 0.58, 0.72];
-put(head, blob(SNR[0], SNR[1], SNR[2], 2), DOUGH, SN);
-put(head, blob(0.66, 0.26, 0.6, 1), CREAM, [0, 4.82, -2.95]); // pale lower jaw
+// ---- BODY: a heavy chocolate barrel, deep chest, licorice belly plates, raspberry glaze over the back
+const BC = [0, 2.6, 0.35], BR = [1.55, 1.4, 1.95];
+put(root, blob(BR[0], BR[1], BR[2], 2), CHOC, BC);
+const CH = [0, 3.0, -0.95], CHR = [1.3, 1.35, 1.05];
+put(root, blob(CHR[0], CHR[1], CHR[2], 2), CHOC, CH);
+for (let k = 0; k < 4; k++) { // licorice belly plates with glowing jam seams
+  const y = 3.55 - k * 0.5, w = 0.9 - Math.abs(k - 1.2) * 0.12, z = -1.82 + Math.abs(k - 1.4) * 0.1;
+  put(root, blob(w, 0.24, 0.32, 1), k % 2 ? LIC2 : LIC, [0, y, z], [-0.25 + k * 0.12, 0, 0]);
+  put(root, box(w * 1.3, 0.05, 0.1), JAM, [0, y - 0.25, z - 0.12], [-0.25 + k * 0.12, 0, 0]);
+}
+glazeCap(root, BC, BR, 1.25, 14, 0.2);
+sprinkles(root, BC, BR, 46, 0.6, 0);
+// licorice shoulder pauldrons, each with candy-glass shards
 [-1, 1].forEach((sd) => {
-  onSurf(head, blob(0.09, 0.05, 0.07, 1), P(0x5a2a14), SN, SNR, [sd * 0.35, 0.45, -1], -0.01); // nostrils
-  const e = surf(HC, HR, [sd * 0.55, 0.12, -1], -0.07);
-  eye(head, e.p, [e.n[0] * 0.8, e.n[1], e.n[2]], 0.44, 0x4a1a3a);
-  onSurf(head, flat(0.2, 0.05, 0.15, 1), P(0xff7fa8), HC, HR, [sd * 0.85, -0.4, -0.65], -0.01);
-  // candy-cane horns: big, curling back
-  const hp = curvePts([surf(HC, HR, [sd * 0.5, 0.85, 0.1], -0.15).p, [sd * 0.95, 6.9, -1.75], [sd * 1.25, 7.45, -1.2], [sd * 1.2, 7.6, -0.6]], 8);
-  for (let i = 0; i < hp.length - 1; i++) limb(head, hp[i], hp[i + 1], 0.26 - i * 0.025, 0.24 - i * 0.025, i % 2 ? WHITE : CANE, 7);
-  for (let i = 1; i < hp.length - 1; i++) put(head, ball(0.245 - i * 0.025, 1), i % 2 ? CANE : WHITE, hp[i]);
-  put(head, ball(0.1, 1), JAM, hp[hp.length - 1]);
-  // little ear frills
-  spike(head, surf(HC, HR, [sd * 1, 0.1, 0.35], -0.1).p, [sd * 1, 0.2, 0.6], 0.6, 0.18, GLAZE2, 5);
+  const s = surf(CH, CHR, [sd, 0.35, -0.1], 0.05);
+  const pl = put(root, blob(0.7, 0.28, 0.7, 0), LIC, s.p);
+  pl.quaternion.setFromUnitVectors(V(0, 1, 0), V(...s.n));
+  const rr = put(root, new T.TorusGeometry(0.62, 0.07, 3, 8), RLIC, s.p);
+  rr.quaternion.setFromUnitVectors(V(0, 0, 1), V(...s.n));
+  shard(root, s.p, [s.n[0] + sd * 0.2, s.n[1] + 0.7, s.n[2] + 0.2], 0.85, 0.16, sd < 0 ? JAM : SOUR);
 });
-const smile = new T.TorusGeometry(0.28, 0.045, 4, 10, Math.PI); smile.rotateZ(Math.PI);
-put(head, smile, P(0x6a2a1a), surf(SN, SNR, [0, -0.2, -1], -0.02).p);
-// glaze cap with drips + sprinkles
-glazeCap(head, [HC[0], HC[1], HC[2] + 0.05], HR, 0.95, 8, 0.5);
-sprinkles(head, [HC[0], HC[1] + 0.12, HC[2]], [HR[0], HR[1], HR[2]], 40, 0.6, 2);
-// ---- WINGS (flap): dough bones, glaze membrane with scalloped edges, glowing tips
+// SPINE: jagged candy-glass shards, pink and sour-blue
+const crest = curvePts([[0, 4.25, -1.2], [0, 4.1, -0.2], [0, 3.95, 0.7], [0, 3.5, 1.7], [0, 2.9, 2.35]], 7);
+crest.forEach((p, i) => {
+  const L = 1.0 - Math.abs(i - 2.5) * 0.1;
+  spike(root, [p[0], p[1] - 0.2, p[2]], [0, 1, 0.45], L, 0.24, i % 2 ? SOUR : JAM, 4);
+  spike(root, [p[0], p[1] - 0.15, p[2] + 0.2], [0, 1, 1.0], L * 0.5, 0.14, LIC, 4);
+});
+// NECK: arched, licorice throat plates
+const np = curvePts([[0, 3.6, -1.3], [0, 4.25, -1.85], [0, 4.7, -2.15]], 4);
+chain(root, np, 0.75, 0.6, CHOC, 8);
+np.slice(1, 4).forEach((p, i) => put(root, box(0.75, 0.24, 0.28), i % 2 ? LIC2 : LIC, [p[0], p[1] - 0.15, p[2] - 0.55], [0.6, 0, 0]));
+// ---- HEAD (low + forward): wedge skull, gaping maw of sugar fangs, jam throat, slit eyes, licorice horns
+const head = joint('Head', [0, 4.55, -2.0], { type: 'move', axis: [1, 0, 0], amp: 0.07, speed: 1.5 });
+const HC = [0, 4.95, -2.55], HR = [1.02, 0.85, 0.95];
+put(head, blob(HR[0], HR[1], HR[2], 2), CHOC, HC);
+const sn = limb(head, [0, 4.92, -2.75], [0, 4.72, -4.25], 0.6, 0.34, CHOC, 6); // long tapering snout
+sn.scale.set(1, 1, 0.72); // (flattened: the cylinder's local z is the snout's height)
+put(head, box(0.42, 0.18, 1.3), LIC, [0, 5.12, -3.55], [-0.14, 0, 0]); // licorice nose plate
+spike(head, [0, 5.05, -4.1], [0, 1, -0.35], 0.5, 0.13, LIC2, 4); // nose horn
+const jw = limb(head, [0, 4.1, -2.65], [0, 3.62, -3.9], 0.5, 0.3, CHOC2, 6); // dropped lower jaw
+jw.scale.set(1, 1, 0.5);
+put(head, box(0.62, 0.1, 1.05), JAM, [0, 4.28, -3.25], [-0.25, 0, 0]); // glowing jam in the open maw
+put(head, blob(0.42, 0.28, 0.36, 1), JAM2, [0, 4.42, -2.75]); // glowing throat
+put(head, box(1.25, 0.24, 0.6), LIC, [0, 5.4, -3.0], [-0.15, 0, 0]); // licorice brow ridge
+[-1, 1].forEach((sd) => {
+  // rows of sugar fangs, top and bottom (long ones at the front)
+  for (let k = 0; k < 5; k++) {
+    spike(head, [sd * (0.48 - k * 0.02), 4.56 - k * 0.04, -2.85 - k * 0.27], [0, -1, -0.1], k === 3 ? 0.5 : 0.28, k === 3 ? 0.09 : 0.06, SUGAR, 4);
+    spike(head, [sd * (0.42 - k * 0.02), 4.15 - k * 0.13, -2.85 - k * 0.24], [0, 1, 0.1], k === 2 ? 0.4 : 0.22, 0.06, SUGAR, 4);
+  }
+  put(head, box(0.16, 0.06, 0.12), DARK, [sd * 0.2, 4.85, -4.38], [0.25, 0, -sd * 0.5]); // nostril slits
+  // EYE: dark socket, narrow sour-blue slit (inner end low), a heavy licorice brow plate over it
+  put(head, box(0.54, 0.28, 0.14), DARK, [sd * 0.55, 5.18, -3.3], [0, -sd * 0.5, sd * 0.3]);
+  put(head, box(0.48, 0.11, 0.1), SOUR, [sd * 0.56, 5.17, -3.36], [0, -sd * 0.5, sd * 0.32]);
+  put(head, box(0.74, 0.22, 0.46), LIC2, [sd * 0.55, 5.4, -3.25], [-0.2, -sd * 0.5, sd * 0.45]);
+  // twisted red + black licorice horns sweeping back, a sharp sugar-glass point
+  const hp = curvePts([[sd * 0.5, 5.55, -2.65], [sd * 0.95, 6.15, -2.25], [sd * 1.25, 6.55, -1.55], [sd * 1.3, 6.65, -0.85]], 7);
+  for (let i = 0; i < hp.length - 1; i++) limb(head, hp[i], hp[i + 1], 0.27 - i * 0.03, 0.25 - i * 0.03, i % 2 ? LIC : RLIC, 6);
+  for (let i = 1; i < hp.length - 1; i++) put(head, ball(0.255 - i * 0.03, 1), i % 2 ? RLIC : LIC, hp[i]);
+  const hd = V(hp[7][0] - hp[6][0], hp[7][1] - hp[6][1], hp[7][2] - hp[6][2]).normalize();
+  spike(head, hp[7], [hd.x, hd.y, hd.z], 0.5, 0.06, JAM, 4);
+  // licorice cheek frills
+  spike(head, [sd * 0.85, 4.75, -2.35], [sd * 1, -0.15, 0.7], 0.75, 0.2, LIC, 4);
+  spike(head, [sd * 0.8, 4.45, -2.45], [sd * 1, -0.5, 0.6], 0.55, 0.15, LIC2, 4);
+});
+// a crest of candy-glass shards behind the horns
+[[0, 5.65, -2.35, 0.7], [0, 5.55, -1.95, 0.6], [0, 5.3, -1.6, 0.5]].forEach(([x, y, z, l], i) => spike(head, [x, y, z], [0, 1, 0.7], l, 0.16, i % 2 ? SOUR : JAM, 4));
+glazeCap(head, [HC[0], HC[1] + 0.05, HC[2] + 0.25], [HR[0] * 0.95, HR[1], HR[2] * 0.9], 0.85, 7, 0.5);
+// ---- WINGS (flap): chocolate bones, tattered raspberry membrane, glowing jam veins, sugar talons
 [-1, 1].forEach((sd) => {
   const sh = [sd * 1.0, 3.95, -0.55];
   const w = joint(sd < 0 ? 'WingN' : 'WingP', sh, { type: 'wing', sd });
-  const elbow = [sd * 2.1, 5.3, -0.2], wrist = [sd * 3.2, 6.3, 0.15];
-  const tips = [[sd * 4.6, 5.5, 0.6], [sd * 4.3, 4.3, 1.1], [sd * 3.4, 3.55, 1.25], [sd * 2.2, 3.4, 0.9]];
-  limb(w, sh, elbow, 0.24, 0.19, DOUGH, 7);
-  put(w, ball(0.2, 1), DOUGH2, elbow);
-  limb(w, elbow, wrist, 0.19, 0.15, DOUGH, 7);
-  put(w, ball(0.2, 1), DOUGH2, wrist);
-  spike(w, wrist, [sd * 0.2, 1, 0.1], 0.45, 0.12, CREAM, 5); // thumb claw
-  tips.forEach((t, i) => { limb(w, wrist, t, 0.12, 0.07, DOUGH2, 5); put(w, ball(0.15, 1), JAM, t); });
-  // membrane: from the shoulder round wrist, tips, back to the body, scalloped between tips
-  const sc = (a, b, k) => [(a[0] + b[0]) / 2 - sd * 0.25 * k, (a[1] + b[1]) / 2 + 0.05, (a[2] + b[2]) / 2 - 0.12 * k];
-  const ring = [sh, elbow, wrist, tips[0], sc(tips[0], tips[1], 1), tips[1], sc(tips[1], tips[2], 1), tips[2], sc(tips[2], tips[3], 1), tips[3], [sd * 1.25, 3.4, 0.2]];
+  const elbow = [sd * 2.2, 5.35, -0.15], wrist = [sd * 3.35, 6.35, 0.2];
+  const tips = [[sd * 4.9, 5.4, 0.65], [sd * 4.5, 4.0, 1.15], [sd * 3.45, 3.2, 1.3], [sd * 2.2, 3.15, 0.9]];
+  limb(w, sh, elbow, 0.25, 0.19, CHOC2, 6);
+  put(w, ball(0.22, 1), LIC, elbow);
+  limb(w, elbow, wrist, 0.19, 0.15, CHOC2, 6);
+  put(w, ball(0.21, 1), LIC, wrist);
+  spike(w, wrist, [sd * 0.2, 1, 0.1], 0.6, 0.12, SUGAR, 4); // wrist talon
+  tips.forEach((t) => {
+    limb(w, wrist, t, 0.11, 0.06, CHOC2, 5);
+    spike(w, t, [t[0] - wrist[0], t[1] - wrist[1], t[2] - wrist[2]], 0.35, 0.07, SUGAR, 4);
+  });
+  // membrane with deep tattered notches between the fingers
+  const sc = (a, b) => [wrist[0] + ((a[0] + b[0]) / 2 - wrist[0]) * 0.72, wrist[1] + ((a[1] + b[1]) / 2 - wrist[1]) * 0.72, (a[2] + b[2]) / 2 - 0.1];
+  const ring = [sh, elbow, wrist, tips[0], sc(tips[0], tips[1]), tips[1], sc(tips[1], tips[2]), tips[2], sc(tips[2], tips[3]), tips[3], [sd * 1.25, 3.3, 0.2]];
   membrane(w, ring, MEM);
-  // membrane veins of a darker pink
-  [tips[1], tips[2]].forEach((t) => limb(w, wrist, [(wrist[0] + t[0]) / 2, (wrist[1] + t[1]) / 2, (wrist[2] + t[2]) / 2], 0.09, 0.06, MEM2, 4));
-});
-// ---- LEGS: short chunky dough legs with big round thighs, cream toe claws
-[[-0.95, 'F'], [1.25, 'B']].forEach(([z, fb]) => {
-  [-1, 1].forEach((sd) => {
-    const x = sd * 1.05;
-    const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 2.0, z], { type: 'leg', phase: sd });
-    put(L, blob(fb === 'B' ? 0.72 : 0.6, fb === 'B' ? 0.95 : 0.8, fb === 'B' ? 0.9 : 0.68, 1), DOUGH, [x * 1.08, 1.75, z]);
-    limb(L, [x * 1.1, 1.5, z], [x * 1.12, 0.45, z - 0.08], 0.56, 0.5, DOUGH, 8);
-    put(L, blob(0.6, 0.34, 0.72, 1), DOUGH2, [x * 1.12, 0.32, z - 0.2]);
-    [-1, 0, 1].forEach((t) => spike(L, [x * 1.12 + t * 0.28, 0.17, z - 0.8], [t * 0.2, -0.2, -1], 0.28, 0.12, WHITE, 5));
+  // glowing jam veins zig-zagging across the membrane (both faces)
+  [tips[1], tips[2]].forEach((t) => {
+    const a = wrist, m1 = [(a[0] * 2 + t[0]) / 3 + 0.15, (a[1] * 2 + t[1]) / 3 + 0.12, (a[2] * 2 + t[2]) / 3], m2 = [(a[0] + t[0] * 2) / 3 - 0.1, (a[1] + t[1] * 2) / 3, (a[2] + t[2] * 2) / 3];
+    [-0.06, 0.06].forEach((dz) => chain(w, [[a[0], a[1], a[2] + dz], [m1[0], m1[1], m1[2] + dz], [m2[0], m2[1], m2[2] + dz]], 0.05, 0.04, JAM, 4));
   });
 });
-// ---- TAIL (sways): curls up at the end into a glazed tuft with glowing jam spikes
+// ---- LEGS: thick chocolate legs, licorice greaves with jam slots, hooked sugar-glass claws
+[[-0.95, 'F'], [1.3, 'B']].forEach(([z, fb]) => {
+  [-1, 1].forEach((sd) => {
+    const x = sd * 1.1, xf = sd * 1.28;
+    const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 2.0, z], { type: 'leg', phase: sd });
+    put(L, blob(fb === 'B' ? 0.75 : 0.62, fb === 'B' ? 0.95 : 0.8, fb === 'B' ? 0.9 : 0.68, 1), CHOC, [x * 1.05, 1.75, z]);
+    limb(L, [x * 1.08, 1.5, z], [xf, 0.45, z - 0.08], 0.55, 0.48, CHOC, 7);
+    put(L, new T.CylinderGeometry(0.55, 0.58, 0.5, 7), LIC, [xf * 0.99, 0.9, z - 0.06]);
+    put(L, box(0.08, 0.3, 0.05), JAM, [xf * 0.99, 0.9, z - 0.64]);
+    spike(L, [xf * 0.99 + sd * 0.45, 1.05, z - 0.06], [sd, 0.5, 0.1], 0.4, 0.12, LIC2, 4);
+    put(L, blob(0.6, 0.32, 0.72, 1), CHOC2, [xf, 0.32, z - 0.2]);
+    [-1, 0, 1].forEach((t) => spike(L, [xf + t * 0.28, 0.24, z - 0.82], [t * 0.2, -0.35, -1], 0.4, 0.12, SUGAR, 4));
+  });
+});
+// ---- TAIL (lashes): chocolate, licorice bands, candy-glass shards, a rock-candy mace at the end
 const tail = joint('Tail', [0, 2.4, 2.1], { type: 'move', axis: [0, 1, 0], amp: 0.3, speed: 2.2 });
-const tp = curvePts([[0, 2.4, 2.0], [0, 1.6, 3.2], [0, 1.4, 4.3], [0, 2.0, 5.1], [0, 2.75, 5.2]], 9);
-chain(tail, tp, 0.62, 0.22, DOUGH, 7);
-tp.forEach((p, i) => { if (i > 0 && i < tp.length - 1 && i % 2 === 1) spike(tail, [p[0], p[1] + 0.35 - i * 0.03, p[2]], [0, 1, 0.3], 0.5 - i * 0.03, 0.15, i % 4 === 1 ? JAM : GLAZE2, 5); });
+const tp = curvePts([[0, 2.4, 2.0], [0, 1.65, 3.2], [0, 1.45, 4.3], [0, 1.9, 5.1], [0, 2.55, 5.3]], 9);
+chain(tail, tp, 0.6, 0.22, CHOC, 7);
+tp.forEach((p, i) => {
+  if (i > 0 && i < tp.length - 1 && i % 2 === 1) spike(tail, [p[0], p[1] + 0.35 - i * 0.03, p[2]], [0, 1, 0.35], 0.6 - i * 0.03, 0.16, i % 4 === 1 ? JAM : SOUR, 4);
+  if (i > 0 && i < tp.length - 1 && i % 2 === 0) {
+    const d = V(tp[i + 1][0] - tp[i - 1][0], tp[i + 1][1] - tp[i - 1][1], tp[i + 1][2] - tp[i - 1][2]).normalize();
+    const r = put(tail, new T.TorusGeometry(0.62 - i * 0.045, 0.08, 3, 8), RLIC, p);
+    r.quaternion.setFromUnitVectors(V(0, 0, 1), d);
+  }
+});
 const tt = tp[tp.length - 1];
-put(tail, blob(0.35, 0.3, 0.35, 1), GLAZE, tt);
-spike(tail, tt, [0, 1, -0.2], 0.55, 0.18, JAMO, 5);
-spike(tail, tt, [0.6, 0.8, 0.1], 0.45, 0.14, JAM, 5);
-spike(tail, tt, [-0.6, 0.8, 0.1], 0.45, 0.14, JAM, 5);
-// ---- THE FLOATING DONUT (spins) over its back, glazed + glowing sprinkles
-const DN = [0, 5.75, 1.3];
-const donut = joint('Donut', DN, { type: 'move', axis: [0, 1, 0], amp: 0, speed: 1, spin: 1.4 });
-const tiltD = 0.45;
-const dg = new T.TorusGeometry(0.75, 0.4, 7, 14); dg.rotateX(Math.PI / 2 - tiltD);
+put(tail, blob(0.42, 0.38, 0.42, 0), LIC, tt);
+[[0, 1, -0.2], [0.9, 0.4, 0.1], [-0.9, 0.4, 0.1], [0, 0.3, 1], [0.5, -0.3, 0.6], [-0.5, -0.3, 0.6]].forEach((d, i) => {
+  const u = V(...d).normalize();
+  spike(tail, [tt[0] + u.x * 0.3, tt[1] + u.y * 0.28, tt[2] + u.z * 0.3], d, 0.5, 0.13, i % 2 ? SOUR : JAM, 4);
+});
+// ---- THE SAW DONUT (spins fast) over its back: glazed, glowing sprinkles, a rim of candy-glass teeth
+const DN = [0, 5.9, 1.35];
+const donut = joint('Donut', DN, { type: 'move', axis: [0, 1, 0], amp: 0, speed: 1, spin: 2.4 });
+const tiltD = 0.4;
+const dg = new T.TorusGeometry(0.75, 0.38, 6, 12); dg.rotateX(Math.PI / 2 - tiltD);
 put(donut, dg, DOUGH, DN);
-const gz = new T.TorusGeometry(0.75, 0.34, 5, 14); gz.rotateX(Math.PI / 2); gz.scale(1.02, 0.7, 1.02); gz.rotateX(-tiltD);
-put(donut, gz, GLAZE, [DN[0], DN[1] + 0.14 * Math.cos(tiltD), DN[2] + 0.14 * Math.sin(tiltD)]);
-for (let k = 0; k < 14; k++) {
-  const a = (k / 14) * Math.PI * 2, r = 0.72 + ((k * 3) % 5 - 2) * 0.09;
-  const lp = V(Math.cos(a) * r, 0.42, Math.sin(a) * r).applyAxisAngle(V(1, 0, 0), -tiltD);
+const gz = new T.TorusGeometry(0.75, 0.33, 5, 12); gz.rotateX(Math.PI / 2); gz.scale(1.02, 0.7, 1.02); gz.rotateX(-tiltD);
+put(donut, gz, GLZ, [DN[0], DN[1] + 0.14 * Math.cos(tiltD), DN[2] + 0.14 * Math.sin(tiltD)]);
+for (let k = 0; k < 12; k++) {
+  const a = (k / 12) * Math.PI * 2, r = 0.72 + ((k * 3) % 5 - 2) * 0.09;
+  const lp = V(Math.cos(a) * r, 0.4, Math.sin(a) * r).applyAxisAngle(V(1, 0, 0), -tiltD);
   const m = put(donut, box(0.07, 0.07, 0.22), SPR[k % 5], [DN[0] + lp.x, DN[1] + lp.y, DN[2] + lp.z]);
   m.rotation.set(-tiltD, a + k, 0);
+  // saw teeth: raked candy-glass shards round the outer rim
+  const o = V(Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1).applyAxisAngle(V(1, 0, 0), -tiltD);
+  const dd = V(Math.cos(a) - Math.sin(a) * 0.6, 0, Math.sin(a) + Math.cos(a) * 0.6).applyAxisAngle(V(1, 0, 0), -tiltD);
+  spike(donut, [DN[0] + o.x, DN[1] + o.y, DN[2] + o.z], [dd.x, dd.y, dd.z], 0.45, 0.11, k % 2 ? JAM : SOUR, 4);
 }
-const jr = new T.TorusGeometry(1.35, 0.05, 3, 24); jr.rotateX(Math.PI / 2 + 0.3); // a glowing jam ring round it
-put(donut, jr, JAM, DN);
+// ---- VFX
+fx('Head', [0, 4.05, -3.95], 'drip', { rate: 6, size: [0.2, 0.12], color: 0xff2a7a, color2: 0xa00a40 });
+fx('Head', [0, 4.45, -3.7], 'flame', { rate: 10, size: [0.4, 0.05], speed: [0.6, 1.4], color: 0xff2a7a, color2: 0xffb0d8, light: 5 });
+fx('Donut', DN, 'sparks', { rate: 12, color: 0xff9ccb, color2: 0x5af2ff });
+fx('body', [0, 3.0, 0.3], 'glitter', { onPart: true, rate: 10, color: 0xff9ccb, color2: 0x5af2ff });
 // ---- ITS OWN TRICKS
-act('Flap Hover', 2.4, [
-  { p: 'WingN', k: 'rot', ax: [0, 0, 1], a: 0.55, c: 'wave', f: 3, t0: 0, t1: 2.4 },
-  { p: 'WingP', k: 'rot', ax: [0, 0, 1], a: -0.55, c: 'wave', f: 3, t0: 0, t1: 2.4 },
-  { p: 'body', k: 'lift', a: 2.0, c: 'hold', t0: 0.1, t1: 2.3 },
-  { p: 'body', k: 'rot', ax: [1, 0, 0], a: 0.15, c: 'hold', t0: 0.1, t1: 2.3 },
-  { p: 'LegFN', k: 'rot', ax: [1, 0, 0], a: -0.5, c: 'hold', t0: 0.2, t1: 2.2 },
-  { p: 'LegFP', k: 'rot', ax: [1, 0, 0], a: -0.5, c: 'hold', t0: 0.2, t1: 2.2 },
-  { p: 'LegBN', k: 'rot', ax: [1, 0, 0], a: 0.5, c: 'hold', t0: 0.2, t1: 2.2 },
-  { p: 'LegBP', k: 'rot', ax: [1, 0, 0], a: 0.5, c: 'hold', t0: 0.2, t1: 2.2 },
+act('Sugar Rush Dive', 2.4, [
+  { p: 'WingN', k: 'rot', ax: [0, 0, 1], a: 0.6, c: 'wave', f: 3.5, t0: 0, t1: 1.5 },
+  { p: 'WingP', k: 'rot', ax: [0, 0, 1], a: -0.6, c: 'wave', f: 3.5, t0: 0, t1: 1.5 },
+  { p: 'body', k: 'lift', a: 2.2, c: 'bump', t0: 0.05, t1: 2.2 },
+  { p: 'body', k: 'rot', ax: [1, 0, 0], a: 0.25, c: 'hold', t0: 0.05, t1: 1.3 },
+  { p: 'body', k: 'rot', ax: [1, 0, 0], a: -0.35, c: 'bump', t0: 1.3, t1: 2.3 },
+  { p: 'Head', k: 'rot', ax: [1, 0, 0], a: -0.3, c: 'bump', t0: 1.3, t1: 2.3 },
+  { p: 'WingN', k: 'rot', ax: [0, 0, 1], a: -0.5, c: 'hold', t0: 1.4, t1: 2.3 },
+  { p: 'WingP', k: 'rot', ax: [0, 0, 1], a: 0.5, c: 'hold', t0: 1.4, t1: 2.3 },
+  { p: 'LegFN', k: 'rot', ax: [1, 0, 0], a: 0.6, c: 'hold', t0: 0.2, t1: 2.2 },
+  { p: 'LegFP', k: 'rot', ax: [1, 0, 0], a: 0.6, c: 'hold', t0: 0.2, t1: 2.2 },
 ]);
-act('Donut Toss', 2.0, [
-  { p: 'Donut', k: 'lift', a: 2.4, c: 'bump', t0: 0, t1: 1.6 },
-  { p: 'Donut', k: 'rot', ax: [1, 0, 0], a: Math.PI * 4, c: 'ramp', t0: 0, t1: 1.6 },
+act('Saw Donut Fling', 2.0, [
+  { p: 'Donut', k: 'lift', a: 2.6, c: 'bump', t0: 0, t1: 1.6 },
+  { p: 'Donut', k: 'rot', ax: [0, 1, 0], a: Math.PI * 8, c: 'ramp', t0: 0, t1: 1.6 },
   { p: 'Head', k: 'rot', ax: [1, 0, 0], a: 0.45, c: 'hold', t0: 0, t1: 1.7 },
+  { p: 'body', k: 'rot', ax: [1, 0, 0], a: 0.2, c: 'bump', t0: 0, t1: 0.8 },
   { p: 'body', k: 'lift', a: 0.5, c: 'bump', t0: 1.4, t1: 2.0 },
   { p: 'Tail', k: 'rot', ax: [0, 1, 0], a: 0.6, c: 'wave', f: 3, t0: 1.4, t1: 2.0 },
 ]);
-act('Sprinkle Roar', 1.9, [
-  { p: 'body', k: 'rot', ax: [1, 0, 0], a: 0.3, c: 'hold', t0: 0, t1: 1.9 },
-  { p: 'Head', k: 'rot', ax: [1, 0, 0], a: 0.35, c: 'hold', t0: 0, t1: 1.9 },
-  { p: 'Head', k: 'rot', ax: [0, 0, 1], a: 0.12, c: 'wave', f: 7, t0: 0.4, t1: 1.6 },
-  { p: 'WingN', k: 'rot', ax: [0, 0, 1], a: 0.7, c: 'hold', t0: 0, t1: 1.9 },
-  { p: 'WingP', k: 'rot', ax: [0, 0, 1], a: -0.7, c: 'hold', t0: 0, t1: 1.9 },
+act('Candy Roar', 2.0, [
+  { p: 'body', k: 'rot', ax: [1, 0, 0], a: 0.3, c: 'hold', t0: 0, t1: 2.0 },
+  { p: 'Head', k: 'rot', ax: [1, 0, 0], a: 0.5, c: 'hold', t0: 0, t1: 2.0 },
+  { p: 'Head', k: 'rot', ax: [0, 0, 1], a: 0.1, c: 'wave', f: 9, t0: 0.4, t1: 1.7 },
+  { p: 'WingN', k: 'rot', ax: [0, 0, 1], a: 0.75, c: 'hold', t0: 0, t1: 2.0 },
+  { p: 'WingP', k: 'rot', ax: [0, 0, 1], a: -0.75, c: 'hold', t0: 0, t1: 2.0 },
+  { p: 'Donut', k: 'rot', ax: [0, 1, 0], a: Math.PI * 6, c: 'ramp', t0: 0, t1: 2.0 },
 ]);
-act('Tail Twirl', 1.6, [
-  { p: 'body', k: 'rot', ax: [0, 1, 0], a: Math.PI * 2, c: 'ramp', t0: 0, t1: 1.5 },
-  { p: 'body', k: 'lift', a: 0.6, c: 'bump', t0: 0, t1: 1.6 },
-  { p: 'Tail', k: 'rot', ax: [0, 1, 0], a: 0.8, c: 'wave', f: 3, t0: 0, t1: 1.6 },
+act('Mace Tail Slam', 1.8, [
+  { p: 'body', k: 'rot', ax: [0, 1, 0], a: 0.5, c: 'bump', t0: 0, t1: 1.0 },
+  { p: 'Tail', k: 'rot', ax: [0, 1, 0], a: -0.9, c: 'bump', t0: 0, t1: 1.0 },
+  { p: 'Tail', k: 'rot', ax: [1, 0, 0], a: 0.5, c: 'bump', t0: 0.8, t1: 1.4 },
+  { p: 'body', k: 'rot', ax: [0, 0, 1], a: 0.06, c: 'wave', f: 11, t0: 1.0, t1: 1.7 },
+  { p: 'Head', k: 'rot', ax: [0, 1, 0], a: -0.3, c: 'bump', t0: 0, t1: 1.0 },
 ]);
 // ==== MODEL END

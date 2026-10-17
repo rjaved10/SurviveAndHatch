@@ -966,7 +966,7 @@ return function(Ctx)
 			CFrame = CFrame.new(0, 0.15, pos.Z),
 		})
 		stageSound(stage, "WaveCrash")
-		task.wait(1.4)
+		task.wait(0.9) -- (owner: "the kraken tsunami ... needs to activate quicker" - was 1.4)
 		band:Destroy()
 		local dir = rng:NextNumber() < 0.5 and -1 or 1
 		-- THE WAVE: a curling wall of water (a body + a curl folding over the top + a foamy crest) with the
@@ -1067,7 +1067,7 @@ return function(Ctx)
 			end
 			return pts
 		end
-		local x, speed = -dir * HW, 85
+		local x, speed = -dir * HW, 160 -- (was 85: ~2.4 s to cross the lane, now ~1.2 s)
 		while math.abs(x) <= HW + 1 do
 			local dt = task.wait()
 			x += dir * speed * dt
@@ -1542,7 +1542,13 @@ return function(Ctx)
 			local best, bd = nil, 60
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
-				if r and r.Position.Z < Config.SafeZoneZ and not plr:GetAttribute("SummonFrozen") then
+				-- (it only drifts after someone it can hurt: never trails a bystander round the stage)
+				if
+					r
+					and r.Position.Z < Config.SafeZoneZ
+					and not plr:GetAttribute("SummonFrozen")
+					and not bystander(plr, stage)
+				then
 					local d = (r.Position - pos).Magnitude
 					if d < bd then
 						best, bd = r, d
@@ -1685,12 +1691,54 @@ return function(Ctx)
 		Boulder = 1.3,
 		Tornado = 1.6,
 		AcidRain = 1.1,
-		Tsunami = 1.2,
+		Tsunami = 1.0,
 		Gumball = 0,
 		CrystalSpikes = 1.1,
 		AcidGeyser = 1.15,
 		ShadowHands = 1.0,
 	}
+	-- WHEN A STRIKE ACTUALLY GOES OFF after its warning appears (the real waits in each H.* above). Strikes are aimed
+	-- at where the runner will be THEN, from their real run speed: at late-stage speeds (~200 studs/s) a strike aimed
+	-- a little short goes off just after you've run past it (owner: "it shows up but it activates after i walk past")
+	local function impactTime(kind, stage)
+		local scaled = math.max(0.9, 1.6 - stage.Index * 0.1) -- (Meteor / SandBurst / VoidRift warn shorter later on)
+		local T = {
+			Meteor = scaled,
+			SandBurst = scaled,
+			VoidRift = scaled,
+			Icicles = 1.25,
+			Lightning = 1.1,
+			AcidRain = 1.1,
+			SporeCloud = 1.3,
+			Whirlpool = 1.4,
+			IcePatch = 0.9,
+			Caramel = 1.2,
+			CrystalSpikes = 1.1,
+			AcidGeyser = 1.2,
+			RadZone = 1.3,
+			ShadowHands = 1.0,
+			DarkOrb = 0.9,
+			Tsunami = 0.9,
+		}
+		return T[kind] or LEAD[kind] or 1.1
+	end
+	-- how fast a runner is REALLY heading home: the server's physics velocity lags behind a fast client, so when
+	-- they're running home it trusts their run speed (WalkSpeed) instead
+	local function homeSpeed(r)
+		local hum = r.Parent and r.Parent:FindFirstChildOfClass("Humanoid")
+		local ws = hum and hum.WalkSpeed or 0
+		local vz = r.AssemblyLinearVelocity.Z
+		if vz > ws * 0.3 then
+			return math.max(vz, ws * 0.95)
+		end
+		return math.max(0, vz)
+	end
+	-- the point a strike of this kind should land on to meet the runner (a hair ahead: it goes off as you arrive)
+	local function meetPoint(r, kind, stage, extra)
+		local t = impactTime(kind, stage) + (extra or 0.1)
+		local v = r.AssemblyLinearVelocity
+		return Vector3.new(r.Position.X + v.X * t * 0.5, 0, r.Position.Z + homeSpeed(r) * t)
+	end
 	local storming = {}
 	-- THE WAVE: steal an egg and the disaster erupts out of that nest and rolls after you toward the
 	-- safe zone at the stage's chase pace (Config.ChaseWalk: just under its recommended run speed).
@@ -1747,10 +1795,14 @@ return function(Ctx)
 		task.spawn(function()
 			-- (an error must not leave this stage "storming" forever: it could never storm again)
 			local okStorm, errStorm = pcall(function()
-				-- (the carrier already gets the big RUN!! banner; this is for everyone else in the stage)
-				for _, plr in ipairs(API.playersInStage(stage, 40)) do
-					if not carrying(plr) then
-						Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
+				-- (the carrier already gets the big RUN!! banner. Nobody else is told to run: someone else's chase can't
+				-- touch them - owner: "make sure other people aren't affected by disaster strikes during a run". A
+				-- forecast or raid is different: that's everyone's disaster.)
+				if workspace:GetAttribute("Forecast") == stage.Key then
+					for _, plr in ipairs(API.playersInStage(stage, 40)) do
+						if not carrying(plr) then
+							Ctx.notify(plr, cfg.Name .. " Get back to the safe zone!", "warn")
+						end
 					end
 				end
 				-- later stages hit a bit harder, up to stage 7 (after that the stage's own disaster is the step up)
@@ -1921,8 +1973,11 @@ return function(Ctx)
 							end
 							local x = rng:NextNumber(-HW + 6, HW - 6)
 							if who then
-								local ahead = math.max(0, who.AssemblyLinearVelocity.Z) * rng:NextNumber(0.3, 1.0)
-								local want = who.Position.Z + ahead + rng:NextNumber(-12, 8)
+								-- lead by how long THIS strike takes to land (its LEAD), not a flat 0.3-1 s: a Meltdown
+								-- geyser erupts 1.2 s after its warning, so at Wasteland speed (~200 studs/s) the old
+								-- lead dropped it 60-180 studs BEHIND you (owner: "meltdown ... happening behind him")
+								local want = meetPoint(who, kind, stage, rng:NextNumber(0.02, 0.25)).Z
+									+ rng:NextNumber(-6, 10)
 								-- (past the safe line = you'll be home: it falls back at the disaster instead of being
 								-- squeezed onto the doorstep, where they piled up)
 								local nearHome = want > Config.SafeZoneZ - 6
@@ -1990,7 +2045,9 @@ return function(Ctx)
 								elseif now >= nextAim[plr] then
 									nextAim[plr] = now + cfg.AimEvery / mult
 									local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-									local t = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)
+									local t = cfg.Aim == "Tornado"
+											and Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)
+										or meetPoint(r, cfg.Aim, stage)
 									-- (you'll be home by the time it lands: no strike squeezed onto the doorstep instead -
 									-- they piled up there and caught sign-speed runners at 90-97% of the way home)
 									if t.Z <= Config.SafeZoneZ - 4 then
@@ -2054,9 +2111,7 @@ return function(Ctx)
 			return
 		end
 		-- aim a little ahead of where they're running
-		local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-		local lead = (kind == "Meteor" and 1.25) or (kind == "Lightning" and 1.0) or (kind == "Icicles" and 1.1) or 0
-		local target = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * lead
+		local target = kind == "Tornado" and Vector3.new(r.Position.X, 0, r.Position.Z) or meetPoint(r, kind, stage)
 		target = Vector3.new(math.clamp(target.X, -HW + 3, HW - 3), 0, target.Z)
 		task.spawn(fn, stage, target, plr)
 		return kind
@@ -2336,9 +2391,7 @@ return function(Ctx)
 				if sky then
 					if os.clock() >= nextAttack then
 						nextAttack = os.clock() + ATTACK_EVERY[kind] / (1 + 0.08 * (stage.Index - 1))
-						local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-						local lead = (kind == "Meteor" and 1.25) or (kind == "Lightning" and 1.0) or 1.1
-						local target = Vector3.new(r.Position.X, 0, r.Position.Z) + vel * lead
+						local target = meetPoint(r, kind, stage)
 						target = Vector3.new(
 							math.clamp(target.X, -HW + 3, HW - 3),
 							0,

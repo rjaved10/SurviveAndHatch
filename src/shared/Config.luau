@@ -3098,9 +3098,9 @@ function Config.EggSpeedNeeded(stage, factor: number?): number
 	return math.ceil(need / mag) * mag
 end
 -- how much bigger a heavier egg LOOKS (owner: "it should show the size of the egg ... physically"):
--- x1 = normal, x2 = 1.15x, x3 = 1.25x, x5 = 1.38x (owner: "a little smaller" - 0.4 made x5 1.9x)
+-- x1 = normal, x2 = 1.09x, x3 = 1.14x, x5 = 1.21x (owner: "a little smaller", then "more smaller")
 function Config.EggWeightScale(factor: number?): number
-	return math.max(1, factor or 1) ^ 0.2
+	return math.max(1, factor or 1) ^ 0.12
 end
 -- carry speed multiplier for an egg of that factor (1 = no slowdown)
 function Config.EggCarrySlow(factor: number?): number

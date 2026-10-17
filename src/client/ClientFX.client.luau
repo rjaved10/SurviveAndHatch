@@ -2504,6 +2504,186 @@ task.spawn(function()
 		bb.Parent = model
 	end
 
+	-- SHOWPIECE PETS (Pets3D model with OwnAnim, e.g. the Tempest Tri-Wyrm from tools/claude_design): the pen pet IS
+	-- the hub showcase model, moved by the showcase's own animation (WyrmAnim) instead of the generic pet code.
+	-- It stands its ground like the showcase (no roaming, no aura, no fire puffs, glows left as built).
+	-- Joints come from each part's OwnJoint attribute (point in the part's space / its size).
+	local function setupOwn(ent, m, rootCF)
+		local body = m:FindFirstChild("Body")
+		ent.Own = {}
+		ent.OwnU = body and body.Size.Y / 8.184 or ent.Scale -- (1 design unit, as on the Claude Design page)
+		ent.OwnGlows = {}
+		local mn = math.huge
+		for _, b in ipairs(ent.Body) do
+			local part, nm = b.Part, b.Part.Name
+			local grp, i, sd = "Body", 0, 0
+			local h = string.match(nm, "^G?l?o?w?Head(%d)$")
+			if h then
+				grp, i = "Head", tonumber(h)
+			elseif string.match(nm, "Wing[NP]$") then
+				grp, sd = "Wing", string.sub(nm, -1) == "N" and -1 or 1
+			elseif string.match(nm, "Tail$") then
+				grp = "Tail"
+			end
+			local rel = part:GetAttribute("OwnJoint")
+			table.insert(ent.Own, {
+				Part = part,
+				Base = b.Base,
+				Grp = grp,
+				I = i,
+				Sd = sd,
+				Joint = rel and (b.Base * (rel * part.Size)) or Vector3.zero,
+			})
+			if part.Material == Enum.Material.Neon then
+				table.insert(ent.OwnGlows, { Part = part, Col = part.Color })
+			elseif part.Transparency < 1 then
+				local half = part.Size / 2
+				for _, sx in ipairs({ -1, 1 }) do
+					for _, sy in ipairs({ -1, 1 }) do
+						for _, sz in ipairs({ -1, 1 }) do
+							mn = math.min(mn, (b.Base * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz)).Y)
+						end
+					end
+				end
+			end
+		end
+		if mn < math.huge then
+			ent.FootOff = -mn
+		end
+		ent.Wait = math.huge -- (stands like the showcase)
+		ent.OwnNext = os.clock() + 3
+	end
+	local OWN_ACTS = { Roar = 3.0, WingBeat = 3.6, TriSnap = 2.0, TailLash = 2.0, Look = 3.2 }
+	local OWN_NAMES = { "Roar", "WingBeat", "TriSnap", "TailLash", "Look" }
+	local function ownEase(k)
+		k = math.clamp(k, 0, 1)
+		return k * k * (3 - 2 * k)
+	end
+	local function ownBump(t, a, b)
+		if t < a or t > b then
+			return 0
+		end
+		return math.sin((t - a) / (b - a) * math.pi)
+	end
+	local function ownRing(p, rootCF, color, size, time)
+		local u = p.OwnU / 1.5 -- (showcase ring sizes are for S = 1.5)
+		local r = Instance.new("Part")
+		r.Shape = Enum.PartType.Cylinder
+		r.Size = Vector3.new(0.3, 4 * u, 4 * u)
+		r.CFrame = CFrame.new(rootCF.Position - Vector3.new(0, p.FootOff - 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		r.Material, r.Color, r.Transparency = Enum.Material.Neon, color, 0.15
+		r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
+		r.Parent = p.Model
+		TweenService:Create(r, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.1, size * u, size * u),
+			Transparency = 1,
+		}):Play()
+		task.delay(time + 0.1, r.Destroy, r)
+	end
+	local function animateOwn(p, rootCF, now)
+		local U = p.OwnU
+		local t = now + p.Seed
+		if not p.OwnAct and now >= p.OwnNext then
+			local n
+			repeat
+				n = OWN_NAMES[rng:NextInteger(1, #OWN_NAMES)]
+			until n ~= p.OwnLast
+			p.OwnAct, p.OwnT0, p.OwnLast, p.OwnFired = n, now, n, {}
+		end
+		local act = p.OwnAct
+		local at = act and (now - p.OwnT0) or 0
+		if act and at > OWN_ACTS[act] then
+			act, p.OwnAct = nil, nil
+			p.OwnNext = now + 4 + rng:NextNumber(0, 3)
+		end
+		-- where YOU are, in its own space (the heads keep glancing at you)
+		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local meL = me and (me.Position - rootCF.Position).Magnitude < 80 and rootCF:PointToObjectSpace(me.Position)
+		local function look(j)
+			if not meL then
+				return 0
+			end
+			local v = meL - j
+			return math.clamp(math.atan2(-v.X, -v.Z), -0.7, 0.7)
+		end
+		local breathe = math.sin(t * 1.4) * 0.12 * U
+		local lift, flare = 0, 0
+		if act == "Roar" then
+			flare = ownBump(at, 0.6, 2.6)
+			if at > 0.65 and not p.OwnFired.ring then
+				p.OwnFired.ring = true
+				ownRing(p, rootCF, Color3.fromRGB(255, 240, 140), 60, 1.2)
+			end
+		elseif act == "WingBeat" then
+			lift = ownBump(at, 0.2, 3.2) * 2.4 * U
+			if at > 3.15 and not p.OwnFired.land then
+				p.OwnFired.land = true
+				ownRing(p, rootCF, Color3.fromRGB(255, 227, 77), 34, 0.8)
+			end
+		elseif act == "TailLash" then
+			flare = ownBump(at, 0.3, 1.8) * 0.6
+		end
+		local G = rootCF * CFrame.new(0, breathe + lift, 0)
+		local parts, cfs = { p.Model.PrimaryPart }, { rootCF }
+		for _, o in ipairs(p.Own) do
+			local rot
+			if o.Grp == "Wing" then
+				local flap, sweep = 0.22 * math.sin(t * 2.2), 0
+				if act == "Roar" then
+					local k = at < 0.6 and -ownEase(at / 0.6) * 0.4 or ownBump(at, 0.6, 2.8) * 0.55
+					flap = k + 0.25 * math.sin(t * 9) * ownBump(at, 0.7, 2.6)
+					sweep = -ownBump(at, 0.6, 2.8) * 0.35
+				elseif act == "WingBeat" then
+					flap = 0.75 * math.sin(at * 2.6) * ownBump(at, 0, 3.6) + 0.1
+				end
+				local yawCF = CFrame.new(o.Joint) * CFrame.Angles(0, o.Sd * 0.35, 0)
+				rot = yawCF * CFrame.Angles(0, o.Sd * sweep, o.Sd * flap) * yawCF:Inverse()
+			elseif o.Grp == "Head" then
+				local ph, i = (o.I - 1) * 2.1, o.I
+				local pitch = 0.07 * math.sin(t * 1.7 + ph * 0.7)
+				local roll = 0.1 * math.sin(t * 1.3 + ph)
+				local yaw = look(o.Joint) * 0.5 + 0.12 * math.sin(t * 0.6 + ph)
+				if act == "Roar" then
+					local back = at < 0.6 and ownEase(at / 0.6) or 0
+					local thrust = ownBump(at, 0.6, 2.8)
+					pitch = pitch + back * 0.45 - thrust * 0.55 + math.sin(t * 30) * 0.02 * thrust
+					roll = roll + (i - 2) * 0.25 * thrust
+				elseif act == "TriSnap" then
+					local s = (i - 1) * 0.45
+					pitch = pitch - ownBump(at, s, s + 0.45) * 0.7 + ownBump(at, s - 0.2, s) * 0.25
+				elseif act == "Look" then
+					local dirs = { 0.8, -0.3, -0.8 }
+					local k = ownEase(at / 0.5) * (1 - ownEase((at - 1.8) / 0.4))
+					yaw = yaw * (1 - k) + dirs[i] * k
+					if at > 2.2 then
+						yaw = look(o.Joint)
+						pitch = pitch - 0.15
+					end
+				end
+				rot = CFrame.new(o.Joint)
+					* CFrame.Angles(0, yaw, 0)
+					* CFrame.Angles(pitch, 0, roll)
+					* CFrame.new(-o.Joint)
+			elseif o.Grp == "Tail" then
+				local tyaw, tpitch = 0.18 * math.sin(t * 1.6), 0
+				if act == "TailLash" then
+					tyaw = 0.75 * math.sin(at * 9) * ownBump(at, 0, 2.0)
+				elseif act == "WingBeat" then
+					tpitch = -ownBump(at, 0.2, 3.2) * 0.35
+				end
+				rot = CFrame.new(o.Joint) * CFrame.Angles(tpitch, tyaw, 0) * CFrame.new(-o.Joint)
+			end
+			parts[#parts + 1] = o.Part
+			cfs[#cfs + 1] = rot and (G * rot * o.Base) or (G * o.Base)
+		end
+		-- glow: a steady pulse, flaring white-hot on the roar
+		local pulse = 0.85 + 0.15 * math.sin(t * 6)
+		for _, g in ipairs(p.OwnGlows) do
+			local c = g.Col:Lerp(Color3.new(1, 1, 0.92), flare * 0.8)
+			g.Part.Color = Color3.new(c.R * pulse, c.G * pulse, c.B * pulse)
+		end
+		workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	local function rebuild(pen)
 		local st = states[pen] or { Pets = {} }
 		states[pen] = st
@@ -2584,7 +2764,7 @@ task.spawn(function()
 				local kind = m:GetAttribute("Anim") or def.Kind
 				local pos = groundPoint(area, petReach) -- (a spot its whole body fits)
 				m:PivotTo(CFrame.new(pos + Vector3.new(0, 1.0 * scale, 0)))
-				if def.Kind == "Dragon" then
+				if def.Kind == "Dragon" and not m:GetAttribute("OwnAnim") then -- (a showpiece pet keeps its own look)
 					addAura(m, def)
 				end
 				-- mutations change how the pet looks
@@ -2793,7 +2973,9 @@ task.spawn(function()
 					end
 				end
 				local body = m:FindFirstChild("Body")
-				if body and body:IsA("MeshPart") then
+				if m:GetAttribute("OwnAnim") then
+					setupOwn(ent, m, rootCF)
+				elseif body and body:IsA("MeshPart") then
 					ent.Mesh, ent.MeshSize, ent.Egg = body, body.Size, def.Egg
 					ent.Follow = {}
 					for _, b in ipairs(ent.Body) do
@@ -3781,6 +3963,9 @@ task.spawn(function()
 	-- one walk cycle: legs swing in diagonal pairs, feet step, wings flap, tails wag.
 	-- the body stays level (just a tiny bob), so the pets WALK instead of bouncing.
 	local function animate(p, rootCF, now)
+		if p.Own then
+			return animateOwn(p, rootCF, now)
+		end
 		if p.Mesh then
 			return animateMesh(p, rootCF, now)
 		end
@@ -3992,7 +4177,7 @@ task.spawn(function()
 						local list = { "😃", "❤️", "😊", "✨", "😋", "🎵", "😴", "🥰" }
 						bubble(p, list[rng:NextInteger(1, #list)])
 					end
-					if p.Kind == "Dragon" and now >= p.NextPuff then
+					if p.Kind == "Dragon" and not p.Own and now >= p.NextPuff then
 						p.NextPuff = now + rng:NextNumber(5, 9)
 						firePuff(p)
 					end

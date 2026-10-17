@@ -2905,6 +2905,7 @@ Config.Stages = {
 		Wall = { Color3.fromRGB(24, 16, 36), Color3.fromRGB(18, 12, 28) },
 		Top = Color3.fromRGB(200, 60, 255),
 		Disasters = { "ShadowHands", "DarkOrb" },
+		EmergeX = 45, -- its disaster rises on the RIGHT of the path (owner: "make the location summon to the right")
 		Giant = 0,
 		Medium = 0,
 		ChaseSpeed = 100,

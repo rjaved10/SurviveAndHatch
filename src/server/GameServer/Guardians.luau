@@ -1204,10 +1204,13 @@ return function(Ctx)
 		local from = r and r.Position or g.Home
 		local st = g.Stage
 		local z = st.Z0 + (st.Z1 - st.Z0) * 0.7 -- (then: "upper middle" - up the stage, past the middle, not so close)
-		if math.abs(from.X) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
+		-- (a stage can move it sideways: Stage.EmergeX, + = the right as you face up the stage - owner, Shadow:
+		-- "make the location summon to the right")
+		local x = st.EmergeX or 0
+		if math.abs(from.X - x) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
 			z = from.Z - dRadius - 12 -- (never on top of you: just behind you in the lane)
 		end
-		return Vector3.new(0, 0, math.min(z, Config.SafeZoneZ - dRadius - 10))
+		return Vector3.new(x, 0, math.min(z, Config.SafeZoneZ - dRadius - 10))
 	end
 
 	local function releaseFor(g, plr)

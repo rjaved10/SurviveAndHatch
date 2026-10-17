@@ -66,12 +66,9 @@ bl.forEach((p, i) => { const m = put(head, flat(0.24 - i * 0.025, 0.06, 0.3, 1),
 // open smile + tongue
 const sm = new T.TorusGeometry(0.2, 0.04, 4, 12, Math.PI);
 sm.rotateZ(Math.PI);
-put(head, sm, P(0x5a2a2a), [0, 2.88, -2.85]);
-put(head, blob(0.17, 0.08, 0.15, 1), PINK, [0, 2.7, -2.82], [0.4, 0, 0]);
+// (no smile / tongue: Epic)
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.45, 3.45, -2.5], [sd * 0.45, 0.06, -1], 0.33, 0x3a1a10);
-  const ck = put(head, flat(0.19, 0.05, 0.14, 1), PINK, [sd * 0.78, 3.0, -2.25]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.7, -0.1, -0.7).normalize());
+  styledEye('almond', head, [sd * 0.45, 3.45, -2.5], [sd * 0.45, 0.06, -1], 0.33, 0x6fe8ff, S(0x8a4a1a));
   put(head, flat(0.13, 0.05, 0.1, 1), CRM, [sd * 0.42, 3.95, -2.35], [0.6, 0, 0]); // little cream eyebrow spots
   // big corgi ears with pink insides and glowing tips
   const eb = [sd * 0.6, 3.95, -1.55], ed = V(sd * 0.42, 1, 0.08).normalize();

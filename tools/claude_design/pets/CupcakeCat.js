@@ -72,13 +72,15 @@ const nose = surf(MZ, MR, [0, 0.55, -1], -0.03);
 put(head, blob(0.16, 0.11, 0.1, 1), P(0xff5f92), nose.p);
 put(head, ball(0.045, 1), P(0xffffff), [nose.p[0] + 0.05, nose.p[1] + 0.05, nose.p[2] - 0.08]);
 [-1, 1].forEach((sd) => {
-  const w = new T.TorusGeometry(0.1, 0.03, 4, 8, Math.PI); w.rotateZ(Math.PI);
-  const m = surf(MZ, MR, [sd * 0.22, 0.05, -1], -0.01);
-  put(head, w, P(0x7a2a3a), m.p);
+  // a snarl: the mouth corners turn DOWN, a little fang pokes out each side (Legendary: never a smile)
+  const w = new T.TorusGeometry(0.1, 0.03, 4, 8, Math.PI);
+  const m = surf(MZ, MR, [sd * 0.22, 0.0, -1], -0.01);
+  put(head, w, P(0x3a0f1a), m.p);
+  spike(head, [m.p[0] - sd * 0.04, m.p[1] - 0.02, m.p[2] - 0.02], [0, -1, -0.2], 0.16, 0.045, P(0xfff6ee), 4);
 });
 [-1, 1].forEach((sd) => {
   const e = surf(HC, HR, [sd * 0.45, 0.2, -1], -0.06);
-  fierceEye(head, e.p, [e.n[0] * 0.8, e.n[1], e.n[2]], 0.42, 0xff4fa8, S(0x5a2a1a));
+  styledEye('cat', head, e.p, [e.n[0] * 0.8, e.n[1], e.n[2]], 0.42, 0xff4fa8, S(0x5a2a1a));
   // whiskers
   const wb = surf(MZ, MR, [sd * 0.8, 0.1, -0.6], -0.05).p;
   [0.08, -0.08].forEach((dy) => limb(head, wb, [wb[0] + sd * 0.85, wb[1] + dy * 2.5 + 0.05, wb[2] + 0.12], 0.025, 0.018, P(0x7a4a3a), 4));

@@ -40,29 +40,24 @@ const head = joint('Head', [0, 2.3, -1.25], { type: 'move', axis: [0, 1, 0], amp
 put(head, blob(0.78, 0.78, 0.95, 2), GRN, [0, 2.65, -1.75]);
 put(head, blob(0.58, 0.5, 0.62, 1), GRN, [0, 2.48, -2.4]);
 put(head, blob(0.5, 0.3, 0.75, 1), LIME, [0, 2.2, -2.05]); // pale chin
-// smile: a dark curve along the front of the snout + each side of the jaw, turning up at the corner
+// mouth line: a dark curve along the snout + each side of the jaw, turning DOWN at the corner (Epic: no smile)
 // (surfZ: the front-most z of the head + snout surface at x, y)
 const surfZ = (x, y) => {
   const f = (c, r) => { const u = 1 - (x / r[0]) ** 2 - ((y - c[1]) / r[1]) ** 2; return u > 0 ? c[2] - r[2] * Math.sqrt(u) : 9; };
   return Math.min(f([0, 2.48, -2.4], [0.58, 0.5, 0.62]), f([0, 2.65, -1.75], [0.78, 0.78, 0.95]), f([0, 2.2, -2.05], [0.5, 0.3, 0.75]));
 };
 [-1, 1].forEach((sd) => {
-  const sm = [[0.0, 2.3], [0.16, 2.29], [0.32, 2.3], [0.46, 2.33], [0.58, 2.38], [0.66, 2.48], [0.68, 2.6]].map(([x, y]) => [sd * x, y, surfZ(x, y) - 0.015]);
+  const sm = [[0.0, 2.36], [0.15, 2.35], [0.3, 2.33], [0.42, 2.3], [0.52, 2.25], [0.58, 2.2]].map(([x, y]) => [sd * x, y, surfZ(x, y) - 0.015]);
   chain(head, sm, 0.055, 0.055, P(0x123010), 4);
   put(head, ball(0.04, 0), P(0x1f4a18), [sd * 0.13, 2.66, surfZ(0.13, 2.66) + 0.01]); // nostril
   // turret eye: a green dome with a big orange eye looking forward-out
   const T0 = [sd * 0.6, 2.9, -1.95];
   put(head, blob(0.46, 0.46, 0.46, 1), GRN2, T0);
   const n = V(sd * 0.55, 0.08, -0.85).normalize();
-  const e = eye(head, [T0[0] + n.x * 0.36, T0[1] + n.y * 0.36, T0[2] + n.z * 0.36], [n.x, n.y, n.z], 0.36, 0xffa51f);
-  const pu = new T.Mesh(blob(0.13, 0.15, 0.08, 1), P(0x1a1420));
-  pu.position.set(0, -0.02, 0.1);
-  e.add(pu);
+  styledEye('reptile', head, [T0[0] + n.x * 0.36, T0[1] + n.y * 0.36, T0[2] + n.z * 0.36], [n.x, n.y, n.z], 0.36, 0xffa51f, S(0x2f6b2a));
   const lid = new T.TorusGeometry(0.38, 0.06, 4, 14);
   const lm = put(head, lid, DARK, [T0[0] + n.x * 0.33, T0[1] + n.y * 0.33, T0[2] + n.z * 0.33]);
   lm.quaternion.setFromUnitVectors(V(0, 0, 1), n);
-  const ck = put(head, flat(0.15, 0.04, 0.11, 1), P(0xff8fa6), [sd * 0.55, 2.38, -2.55]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.8, 0, -0.6).normalize());
 });
 // the casque: a big upright leaf on the crown, veined with light
 const CQ = [0, 3.65, -1.3];

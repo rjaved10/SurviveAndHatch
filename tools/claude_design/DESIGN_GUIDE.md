@@ -83,5 +83,7 @@ bits, nothing poking through, feet on the floor (walkers), symmetric, proportion
 
 ## Eyes by rarity (owner, 2026-10-17: "legendary and up should not have them cutesy eyes")
 - Common-Epic: cute eye() is fine.
-- Legendary and up: NEVER eye() and no blush cheeks. Use fierceEye(parent, at, normal, r, glowHex, browMat)
-  (narrow glowing slit + white-hot core + angry brow) or your own glowing slit eyes.
+- Epic and up (owner: "same with epic"): NEVER eye(), no blush cheeks, no smiles. Use
+  styledEye(style, parent, at, normal, r, glowHex, browMat) with the style that MATCHES the creature
+  (owner: "different styles matching what they are"): 'cat' (cats), 'reptile' (snakes, lizards, turtles),
+  'almond' (deer, dogs, ferrets), 'deep' (shaggy giants), 'orb' (deep-sea / alien), 'slit' (beasts, dragons).

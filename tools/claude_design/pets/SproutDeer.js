@@ -27,9 +27,7 @@ put(head, blob(0.38, 0.33, 0.55, 1), CRM, [0, 4.92, -2.55], [0.15, 0, 0]);
 put(head, ball(0.14, 1), P(0x2a1d1f), [0, 5.05, -3.05]);
 put(head, ball(0.04, 1), P(0xffffff), [0.04, 5.11, -3.17]);
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.44, 5.3, -2.38], [sd * 0.55, 0.1, -0.85], 0.31, 0x3a2414);
-  const ck = put(head, flat(0.15, 0.04, 0.11, 1), P(0xff9fb5), [sd * 0.56, 4.95, -2.4]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.7, 0, -0.7).normalize());
+  styledEye('almond', head, [sd * 0.44, 5.3, -2.38], [sd * 0.55, 0.1, -0.85], 0.31, 0x9dff6e, S(0x4f8a3a));
   // ears
   put(head, blob(0.22, 0.56, 0.13, 1), GRN2, [sd * 0.78, 5.5, -1.75], [0, 0, -sd * 1.05]);
   put(head, blob(0.13, 0.38, 0.06, 1), P(0xffb3c3), [sd * 0.8, 5.48, -1.84], [0, 0, -sd * 1.05]);

@@ -60,14 +60,12 @@ limb(head, [0, 1.15, -1.45], [0, 1.95, -2.35], 0.56, 0.52, RED, 8);
 put(head, blob(1.05, 0.92, 0.98, 2), RED, [0, 2.35, -2.75]);
 put(head, blob(0.66, 0.42, 0.52, 1), RED2, [0, 1.95, -3.1]); // chin
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.55, 2.55, -3.52], [sd * 0.45, 0.1, -1], 0.38);
-  const ck = put(head, flat(0.17, 0.04, 0.12, 1), P(0xff9aa6), [sd * 0.8, 2.15, -3.33]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.6, -0.1, -1).normalize());
+  styledEye('reptile', head, [sd * 0.55, 2.55, -3.52], [sd * 0.45, 0.1, -1], 0.38, 0xffa21f, S(0x302a34));
   put(head, ball(0.055, 1), P(0x2a1418), [sd * 0.14, 2.4, -3.71]);
 });
 const smile = new T.TorusGeometry(0.22, 0.035, 4, 10, Math.PI);
 smile.rotateZ(Math.PI);
-put(head, smile, P(0x2a1418), [0, 2.17, -3.64], [0.45, 0, 0]);
+// (no smile: Epic)
 // glowing lava cracks over the crown
 chain(head, [[-0.4, 3.13, -2.8], [-0.14, 3.24, -2.92], [0.05, 3.24, -2.75], [0.34, 3.13, -2.9]], 0.05, 0.05, LAVA, 4);
 chain(head, [[0.05, 3.24, -2.75], [0.1, 3.2, -2.42]], 0.05, 0.05, LAVA, 4);

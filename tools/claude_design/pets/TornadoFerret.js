@@ -56,10 +56,10 @@ put(head, blob(0.18, 0.13, 0.13, 1), P(0x5a2a30), [0, 3.04, -3.88]);
 put(head, ball(0.04, 1), P(0xffffff), [0.05, 3.1, -3.98]);
 const smile = new T.TorusGeometry(0.1, 0.028, 4, 10, Math.PI);
 smile.rotateZ(Math.PI);
-[-1, 1].forEach((sd) => put(head, smile, P(0x4a2b33), [sd * 0.09, 2.8, -3.8]));
+// (no smile: Legendary)
 [-1, 1].forEach((sd) => {
   const n = V(sd * 0.45, 0.05, -1).normalize();
-  fierceEye(head, [sd * 0.4, 3.3, -3.18], [n.x, n.y, n.z], 0.35, 0x6ff0ff, S(0x2b2f45));
+  styledEye('almond', head, [sd * 0.4, 3.3, -3.18], [n.x, n.y, n.z], 0.35, 0x6ff0ff, S(0x2b2f45));
   // whiskers
   [0.06, -0.08].forEach((dy) => limb(head, [sd * 0.4, 2.93 + dy, -3.38], [sd * 1.05, 2.98 + dy * 2.5, -3.3], 0.018, 0.012, WHT2, 3));
   // big round ears, coral inside

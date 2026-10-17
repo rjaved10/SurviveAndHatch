@@ -60,7 +60,7 @@ put(head, blob(0.78, 0.5, 0.64, 2), MINT, [0, 4.5, -1.68]);
 put(head, blob(0.68, 0.24, 0.55, 1), MINT2, [0, 4.15, -1.5]); // jaw
 [-1, 1].forEach((sd) => put(head, blob(0.07, 0.06, 0.05, 1), P(0x2a3a34), [sd * 0.2, 4.68, -2.3]));
 [-1, 1].forEach((sd) => {
-  fierceEye(head, [sd * 0.55, 4.97, -1.78], [sd * 0.4, 0.08, -1], 0.44, 0x5fffe0, S(0x8a6a1a));
+  styledEye('reptile', head, [sd * 0.55, 4.97, -1.78], [sd * 0.4, 0.08, -1], 0.44, 0x5fffe0, S(0x8a6a1a));
 });
 const smile = new T.TorusGeometry(0.2, 0.04, 4, 10, Math.PI);
 smile.rotateZ(Math.PI);

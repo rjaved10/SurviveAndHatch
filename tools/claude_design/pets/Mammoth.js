@@ -89,7 +89,7 @@ const head = joint('Head', [0, 4.3, -2.0], { type: 'move', axis: [1, 0, 0], amp:
 put(head, blob(1.45, 1.4, 1.3, 2), FUR, [0, 4.55, -2.5]);
 put(head, blob(1.05, 1.0, 0.6, 2), SKIN, [0, 4.35, -3.25]); // the bare face
 [-1, 1].forEach((sd) => {
-  fierceEye(head, [sd * 0.5, 4.75, -3.72], [sd * 0.4, 0.1, -1], 0.4, 0x7fd8ff, S(0x3a2414));
+  styledEye('deep', head, [sd * 0.5, 4.75, -3.72], [sd * 0.4, 0.1, -1], 0.4, 0x7fd8ff, S(0x3a2414));
   // tusks: down, forward, out and up
   const tp = curvePts([[sd * 0.55, 3.75, -3.45], [sd * 0.72, 3.1, -3.95], [sd * 1.15, 2.65, -4.55], [sd * 1.75, 2.85, -4.85], [sd * 2.05, 3.55, -4.6]], 9);
   chain(head, tp, 0.3, 0.07, TUSK, 8);
@@ -99,7 +99,7 @@ put(head, blob(1.05, 1.0, 0.6, 2), SKIN, [0, 4.35, -3.25]); // the bare face
 });
 const smile = new T.TorusGeometry(0.18, 0.04, 4, 10, Math.PI);
 smile.rotateZ(Math.PI);
-put(head, smile, P(0x2a1810), [0, 3.62, -3.55], [0.5, 0, 0]);
+// (no smile: Legendary)
 // a gold brow band with a glowing ice gem
 const bb = new T.TorusGeometry(1.0, 0.08, 4, 20, Math.PI * 0.9);
 bb.rotateZ(Math.PI * 0.05);

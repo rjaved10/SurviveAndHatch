@@ -54,11 +54,9 @@ put(head, blob(0.6, 0.24, 0.45, 1), MUZ2, [0, 2.17, -2.8]);
 [-1, 1].forEach((sd) => put(head, blob(0.14, 0.1, 0.07, 1), P(0x22284a), [sd * 0.28, 2.74, -3.49], [0, sd * 0.3, 0]));
 const smile = new T.TorusGeometry(0.18, 0.04, 4, 10, Math.PI);
 smile.rotateZ(Math.PI);
-put(head, smile, P(0x22284a), [0, 2.42, -3.44], [0.4, 0, 0]);
+// (no smile: Epic)
 [-1, 1].forEach((sd) => {
-  eye(head, [sd * 0.5, 3.35, -3.1], [sd * 0.4, 0.05, -1], 0.38, 0x1d4e8a);
-  const ck = put(head, flat(0.2, 0.04, 0.14, 1), P(0xff9fb3), [sd * 0.86, 2.95, -2.88]);
-  ck.quaternion.setFromUnitVectors(V(0, 1, 0), V(sd * 0.6, 0, -1).normalize());
+  styledEye('deep', head, [sd * 0.5, 3.35, -3.1], [sd * 0.4, 0.05, -1], 0.38, 0x8fe4ff, S(0x8a9bb5));
   // ears
   put(head, blob(0.46, 0.17, 0.26, 1), FUR2, [sd * 1.35, 3.12, -2.1], [0, 0, -sd * 0.35]);
   put(head, blob(0.33, 0.06, 0.17, 1), EAR, [sd * 1.4, 3.1, -2.22], [0.3, 0, -sd * 0.35]);

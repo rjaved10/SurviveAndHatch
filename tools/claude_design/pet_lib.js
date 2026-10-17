@@ -108,6 +108,54 @@ const fierceEye = (parent, at, n, r, glowHex, browMat) => {
   m(box(r * 1.6, r * 0.3, r * 0.45), browMat || S(0x1a1420), 0, r * 0.45, r * 0.22, tilt * 1.35);
   return g;
 };
+// EYE STYLES that match the creature (owner: "different styles matching what they are"), none of them cute:
+//   'slit'    narrow glowing slit + angry brow (beasts, dragons)       'cat'  glowing iris + vertical slit pupil
+//   'reptile' round glowing iris, vertical slit, heavy lids (snakes, lizards, turtles)
+//   'almond'  sharp glowing almond iris + round pupil under a brow (deer, dogs, ferrets)
+//   'deep'    small ember eyes sunk under a heavy shaggy brow (mammoths, yaks, golems)
+//   'orb'     big glowing orb with a dark pupil ring (deep-sea fish, aliens, snails)
+const styledEye = (style, parent, at, n, r, glowHex, browMat) => {
+  if (style === 'slit') return fierceEye(parent, at, n, r, glowHex, browMat);
+  const g = new T.Group();
+  const q = loc(parent, at);
+  g.position.set(q[0], q[1], q[2]);
+  parent.add(g);
+  parent.updateMatrixWorld(true);
+  const wp = new T.Vector3(); g.getWorldPosition(wp);
+  g.lookAt(wp.clone().add(V(n[0], n[1], n[2]).normalize()));
+  g.updateMatrixWorld(true);
+  const xw = V(1, 0, 0).applyQuaternion(g.getWorldQuaternion(new T.Quaternion()));
+  const inner = Math.sign(-at[0] * xw.x) || 1;
+  const tilt = -inner * 0.3;
+  const GL = G(glowHex ?? 0xffa51f), DK = P(0x0b0710), BR = browMat || S(0x1a1420);
+  const m = (geo, mat, x, y, z, rz) => { const k = new T.Mesh(geo, mat); k.position.set(x, y, z); k.rotation.z = rz || 0; g.add(k); return k; };
+  if (style === 'cat' || style === 'almond') {
+    m(blob(r * 1.15, r * 0.66, r * 0.28, 1), DK, 0, 0, 0, tilt);
+    m(blob(r * 0.98, r * 0.56, r * 0.16, 1), GL, 0, 0, r * 0.24, tilt);
+    if (style === 'cat') m(box(r * 0.14, r * 0.62, r * 0.1), DK, 0, 0, r * 0.38, 0);
+    else m(blob(r * 0.3, r * 0.3, r * 0.08, 1), DK, 0, 0, r * 0.38, 0);
+    m(ball(r * 0.09, 1), G(0xffffff), r * 0.22 * inner, r * 0.12, r * 0.42);
+    m(box(r * 1.5, r * 0.24, r * 0.36), BR, 0, r * 0.48, r * 0.16, tilt * 1.4);
+  } else if (style === 'reptile') {
+    m(blob(r * 1.05, r * 0.9, r * 0.3, 1), DK, 0, 0, 0);
+    m(blob(r * 0.85, r * 0.78, r * 0.18, 1), GL, 0, 0, r * 0.22);
+    m(box(r * 0.14, r * 0.74, r * 0.1), DK, 0, 0, r * 0.38, 0);
+    m(box(r * 1.7, r * 0.42, r * 0.5), BR, 0, r * 0.52, r * 0.18, tilt * 1.2); // heavy upper lid
+    m(box(r * 1.4, r * 0.18, r * 0.4), BR, 0, -r * 0.62, r * 0.12, -tilt * 0.5); // lower lid
+  } else if (style === 'deep') {
+    m(blob(r * 1.1, r * 0.7, r * 0.3, 1), DK, 0, 0, 0, tilt);
+    m(ball(r * 0.34, 1), GL, 0, -r * 0.05, r * 0.2);
+    m(ball(r * 0.14, 1), G(0xffffff), 0, -r * 0.05, r * 0.4);
+    m(box(r * 1.9, r * 0.5, r * 0.7), BR, 0, r * 0.42, r * 0.3, tilt * 1.6); // shaggy overhanging brow
+  } else if (style === 'orb') {
+    m(new T.TorusGeometry(r * 0.92, r * 0.16, 5, 14), BR, 0, 0, r * 0.12);
+    m(blob(r * 0.9, r * 0.9, r * 0.55, 2), GL, 0, 0, r * 0.1);
+    m(blob(r * 0.3, r * 0.3, r * 0.1, 1), DK, 0, -r * 0.12, r * 0.62);
+    m(ball(r * 0.1, 1), G(0xffffff), 0, -r * 0.12, r * 0.7);
+    m(box(r * 2.0, r * 0.75, r * 1.2), BR, 0, r * 0.62, r * 0.3, tilt * 1.4); // a heavy half-lid: it glares
+  }
+  return g;
+};
 // points spread evenly over a sphere (Fibonacci): [x,y,z] unit vectors
 const sphereDirs = (n) => {
   const out = [];

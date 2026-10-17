@@ -48,18 +48,18 @@ onSurf(root, blob(1.3, 0.5, 1.5, 2), BELLY, BC, BR, [0, -1, 0.15], -0.46);
     onSurf(root, blob(0.09, 0.05, 0.09, 1), GL, BC, BR, d, 0.0);
   }
 });
-// ---- FACE: huge eyes, rosy cheeks, the grin's upper lip with little teeth
+// ---- FACE: glaring orb eyes, the scowl's upper lip with fangs
 [-1, 1].forEach((sd) => {
   const e = surf(BC, BR, [sd * 0.48, 0.28, -1], -0.08);
-  fierceEye(root, e.p, [e.n[0] * 0.9, e.n[1], e.n[2]], 0.52, 0x6ff8ff, S(0x15204a));
+  styledEye('orb', root, e.p, [e.n[0] * 0.9, e.n[1], e.n[2]], 0.52, 0x6ff8ff, S(0x15204a));
   // gold ring round each eye
   const ring = put(root, new T.TorusGeometry(0.56, 0.06, 4, 16), GOLD, e.p);
   ring.quaternion.setFromUnitVectors(V(0, 0, 1), V(e.n[0] * 0.9, e.n[1], e.n[2]).normalize());
 });
-// a wide happy grin: a dark line over the jaw that curls up at the corners, with little fangs
+// a wide SCOWL: a dark line over the jaw that sags down at the corners, with fangs
 const onBody = (x, y, out) => [x, y, BC[2] - BR[2] * Math.sqrt(Math.max(0, 1 - (x / BR[0]) ** 2 - ((y - BC[1]) / BR[1]) ** 2)) - (out || 0)];
 const grinPts = [];
-for (let i = 0; i <= 10; i++) { const t = -1 + i / 5; grinPts.push(onBody(t * 0.95, 2.86 + 0.34 * t * t * t * t, 0.04)); }
+for (let i = 0; i <= 10; i++) { const t = -1 + i / 5; grinPts.push(onBody(t * 0.95, 2.86 - 0.28 * t * t * t * t, 0.04)); }
 chain(root, grinPts, 0.09, 0.09, MOUTH, 5);
 [-1, 1].forEach((sd) => spike(root, onBody(sd * 0.32, 2.88, -0.02), [0, -1, -0.3], 0.26, 0.09, TOOTH, 4));
 // ---- JAW (chomps): a chunky underbite with little up-teeth

@@ -88,7 +88,7 @@ end''' % (nm, lv(ax), mo.get("amp", 0), mo.get("speed", 1), mo.get("phase", 0), 
 for p in info["parts"]:
     mo = p["motion"]
     L.append('''do
-	local part = m:FindFirstChild("%s")
+	local part = m:FindFirstChild("%s") or m:FindFirstChild("Glow%s") -- (a joint made only of glow)
 	if part then
 		part:SetAttribute("DJoint", %s)
 		part:SetAttribute("MType", "%s")
@@ -99,7 +99,7 @@ for p in info["parts"]:
 		part:SetAttribute("MSp", %.4f)
 		part:SetAttribute("MSpin", %.4f)
 	end
-end''' % (p["name"], lv(p["joint"]), mo.get("type", "move"), mo.get("phase", 0), mo.get("sd", 1), lv(mo.get("axis", [1, 0, 0])),
+end''' % (p["name"], p["name"], lv(p["joint"]), mo.get("type", "move"), mo.get("phase", 0), mo.get("sd", 1), lv(mo.get("axis", [1, 0, 0])),
           mo.get("amp", 0), mo.get("speed", 1), mo.get("spin", 0)))
 L.append('''local cf, size = m:GetBoundingBox()
 local root = Instance.new("Part")

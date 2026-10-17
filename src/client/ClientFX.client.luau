@@ -2369,11 +2369,25 @@ task.spawn(function()
 
 	local function nextTarget(p)
 		local best, bestScore = nil, -math.huge
-		for _ = 1, 4 do
+		for _ = 1, 8 do
 			local q = groundPoint(p.Area, p.Radius)
 			local d = Vector3.new(q.X - p.Pos.X, 0, q.Z - p.Pos.Z)
 			if d.Magnitude > 2 then
 				local score = p.Dir:Dot(d.Unit) + rng:NextNumber(0, 0.8)
+				-- never pick a spot another pet is standing on or heading to (they'd bump and get stuck)
+				for _, o in ipairs(p.Mates or {}) do
+					if o ~= p then
+						local room = ((p.Radius or 2) + (o.Radius or 2)) * 0.8
+						for _, at in ipairs({ o.Pos, o.Target }) do
+							if at then
+								local gap = Vector2.new(q.X - at.X, q.Z - at.Z).Magnitude
+								if gap < room then
+									score -= 4 * (1 - gap / room) + 1
+								end
+							end
+						end
+					end
+				end
 				if score > bestScore then
 					best, bestScore = q, score
 				end
@@ -2530,7 +2544,7 @@ task.spawn(function()
 				e.Pivot = (owner:GetAttribute("DJoint") - rootD) * U
 				e.Ph = owner:GetAttribute("MPh") or 0
 				e.Sd = owner:GetAttribute("MSd") or 1
-				e.Ax = owner:GetAttribute("MAx") or Vector3.xAxis
+				e.Ax = (owner:GetAttribute("MAx") or Vector3.xAxis).Unit
 				e.A = owner:GetAttribute("MA") or 0
 				e.Sp = owner:GetAttribute("MSp") or 1
 				e.Spin = owner:GetAttribute("MSpin") or 0
@@ -3004,6 +3018,7 @@ task.spawn(function()
 					NextPuff = os.clock() + rng:NextNumber(3, 8),
 				})
 				local ent = st.Pets[#st.Pets]
+				ent.Mates = st.Pets
 				ent.Radius = petReach -- (keeps its whole body off the pen walls)
 				-- glowing details ON the body (Neon meshes from tools/blender_pet_glow.py, in Pets3D):
 				-- Glow = the stage's disaster design (always lit); StudGlow = studs that light up in the
@@ -4366,6 +4381,18 @@ task.spawn(function()
 							p.Wait = rng:NextNumber(0.5, 1.5)
 						end
 						moving = true
+						-- blocked (another pet in the way, a wall): no real progress for ~1s = give up on that spot
+						local left = Vector2.new(p.Target.X - p.Pos.X, p.Target.Z - p.Pos.Z).Magnitude
+						if p.BestFor ~= p.Target or left < p.BestLeft - 0.4 then
+							p.BestFor, p.BestLeft, p.StuckT = p.Target, left, 0
+						else
+							p.StuckT = (p.StuckT or 0) + dt
+							if p.StuckT > 1.0 then
+								p.Target = nextTarget(p)
+								p.Wait = rng:NextNumber(0.3, 1.0)
+								p.BestFor, p.StuckT = nil, 0
+							end
+						end
 					end
 					if not moving then
 						keepInside(p) -- (standing still too: e.g. the pen just got smaller around it)

@@ -202,7 +202,10 @@ RunService.Heartbeat:Connect(function()
 				pitch = pitch - 0.15
 			end
 		end
-		local rot = CFrame.new(h.joint) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll) * CFrame.new(-h.joint)
+		local rot = CFrame.new(h.joint)
+			* CFrame.Angles(0, yaw, 0)
+			* CFrame.Angles(pitch, 0, roll)
+			* CFrame.new(-h.joint)
 		for _, p in ipairs(h.p) do
 			p.CFrame = G * rot * rest[p]
 		end

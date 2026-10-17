@@ -888,13 +888,15 @@ Config.Eggs = {
 				ResistValue = 50,
 			},
 			{
-				Name = "Storm Pegasus",
+				-- (owner, 2026-10-16) the Storm egg's Secret: an original three-headed storm wyrm, designed in Claude
+				-- Design (tools/claude_design) - it replaced the Storm Pegasus (old saves: Config.PetRenamed)
+				Name = "Tempest Tri-Wyrm",
 				Rarity = "Secret",
 				Chance = 0.086,
 				Boost = 17000000,
-				Kind = "Pegasus",
-				C1 = Color3.fromRGB(70, 110, 220),
-				C2 = Color3.fromRGB(255, 240, 90),
+				Kind = "Dragon",
+				C1 = Color3.fromRGB(42, 53, 80),
+				C2 = Color3.fromRGB(255, 227, 77),
 				Perk = "Speed",
 				PerkValue = 2,
 				Resist = "All",
@@ -2185,7 +2187,8 @@ end
 Config.PetRenamed = {
 	["Sand Dragon"] = "Golden Sphinx",
 	["Ice Dragon"] = "Frost Phoenix",
-	["Storm Dragon"] = "Storm Pegasus",
+	["Storm Dragon"] = "Tempest Tri-Wyrm",
+	["Storm Pegasus"] = "Tempest Tri-Wyrm", -- (2026-10-16: the Storm egg's Secret is now the Tri-Wyrm)
 	["Jungle Dragon"] = "Jade Kong",
 	["Sugar Dragon"] = "Gummy Octopus",
 	["Crystal Dragon"] = "Prism Titan",

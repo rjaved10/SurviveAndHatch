@@ -3958,9 +3958,13 @@ task.spawn(function()
 			return nil
 		end
 		local rots, lift, bodyRot = {}, 0, CFrame.identity
+		local U = p.DesignU or 1
 		for _, tr in ipairs(a.tracks) do
 			local v = (tr.a or 0) * ownActEnv(tr, at)
-			if tr.k == "lift" then
+			if tr.k == "lift" and tr.p ~= "body" then
+				-- one part rises on its own (a halo, a floating gem): a lift folded into that part's turn
+				rots[tr.p] = CFrame.new(0, v * U, 0) * (rots[tr.p] or CFrame.identity)
+			elseif tr.k == "lift" then
 				lift += v
 			elseif v ~= 0 then
 				local r = CFrame.fromAxisAngle(Vector3.new(tr.ax[1], tr.ax[2], tr.ax[3]).Unit, v)
@@ -3971,7 +3975,7 @@ task.spawn(function()
 				end
 			end
 		end
-		return lift * (p.DesignU or 1), bodyRot, rots
+		return lift * U, bodyRot, rots
 	end
 	local NOROT = {}
 	-- the board's own motion, in studs (make_board.py tick): the body breathes + bobs as it walks, legs swing,

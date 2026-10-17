@@ -114,7 +114,7 @@ class Component extends DCLogic {
     fl.rotation.x = -Math.PI / 2; fl.position.y = 0.005; scene.add(fl);
     const ring = new T.Mesh(new T.TorusGeometry(4.0, 0.05, 6, 90), new T.MeshBasicMaterial({ color: '%(rc)s' }));
     ring.rotation.x = Math.PI / 2; ring.position.y = 0.02; scene.add(ring);
-    parts.forEach((p) => { p.rest = p.g.rotation.clone(); });
+    parts.forEach((p) => { p.rest = p.g.rotation.clone(); p.restPos = p.g.position.clone(); });
     let dragging = false, lastX = 0; this.yaw = -0.5; this.vel = 0;
     cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; this.yaw += dx * 0.008; this.vel = dx * 0.008; });
@@ -161,8 +161,9 @@ class Component extends DCLogic {
           eu.set(p.rest.x + a * (m.axis[0] || 0), p.rest.y + a * (m.axis[1] || 0), p.rest.z + a * (m.axis[2] || 0));
         }
         g.quaternion.setFromEuler(eu);
-        rotOf(p.name);
+        const pl = rotOf(p.name); // (a lift on one part raises just that part)
         g.quaternion.multiply(qa);
+        g.position.set(p.restPos.x, p.restPos.y + pl, p.restPos.z);
       });
       ring.rotation.z = t * 0.2;
       r.render(scene, cam);

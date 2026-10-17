@@ -9,6 +9,9 @@ import sys
 
 d, key = sys.argv[1], sys.argv[2]
 height = float(sys.argv[3]) if len(sys.argv) > 3 else 2.7
+# (also builds the disaster EMERGENCE SITES: egg_studio.py <dir> <Key> <height> EmergeSites Site_)
+folder = sys.argv[4] if len(sys.argv) > 4 else "Eggs3D"
+prefix = sys.argv[5] if len(sys.argv) > 5 else "Egg_"
 info = json.load(open(os.path.join(d, "pet.json"), encoding="utf-8"))
 ids = {}
 for line in open(os.path.join(d, "upload.txt"), encoding="utf-8"):
@@ -25,7 +28,12 @@ def lv(v):
 
 print('''local IS = game:GetService("InsertService")
 local assets = game.ReplicatedStorage.V17Assets
-local e3 = assets:FindFirstChild("Eggs3D")
+local e3 = assets:FindFirstChild("%s")
+if not e3 then
+	e3 = Instance.new("Folder")
+	e3.Name = "%s"
+	e3.Parent = assets
+end
 local src = IS:LoadAsset(%s)
 local mesh = {}
 for _, d in ipairs(src:GetDescendants()) do if d:IsA("MeshPart") then mesh[d.Name] = d end end
@@ -40,7 +48,7 @@ local c = (dMin + dMax) / 2
 local off = R * (body.Position - Vector3.new(-c.X, c.Y, -c.Z) * s0)
 for _, p in pairs(mesh) do p.CFrame = R * p.CFrame end
 local m = Instance.new("Model")
-m.Name = "Egg_%s"
+m.Name = "%s%s"
 for nm, p in pairs(mesh) do
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 	if GLOW[nm] then
@@ -80,8 +88,8 @@ m.Parent = e3
 src:Destroy()
 local _, s2 = m:GetBoundingBox()
 return m.Name .. " size " .. tostring(s2)''' % (
-    ids["pet.fbx"],
+    folder, folder, ids["pet.fbx"],
     ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in tex.items()),
     ", ".join('["%s"] = "%s"' % (k, v) for k, v in info["glow"].items()),
-    lv(bmin), lv(bmax), key, height, bmax[1] - bmin[1],
+    lv(bmin), lv(bmax), prefix, key, height, bmax[1] - bmin[1],
     json.dumps(info.get("fx", []), separators=(",", ":"))))

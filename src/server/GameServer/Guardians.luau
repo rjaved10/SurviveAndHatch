@@ -17,6 +17,7 @@
 -- =====================================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual")) -- (EggVisual.DesignFX: an emergence site's fx)
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -1231,9 +1232,58 @@ return function(Ctx)
 		d.Model.Parent = g.Folder
 		showFace(d, true)
 		d.Fx.Dust:Emit(40)
+		-- (owner: "custom ground disaster guardian designs - what the disasters come out of ... use claude design"):
+		-- the stage's own EMERGENCE SITE (V17Assets.EmergeSites.Site_<Stage>, tools/claude_design/sites) bursts up out
+		-- of the ground round the spot as the disaster climbs out of it, then sinks away once the chase is on.
+		-- (a stage without one still gets the plain glowing crack below)
+		local siteTpl = ReplicatedStorage:FindFirstChild("V17Assets")
+			and ReplicatedStorage.V17Assets:FindFirstChild("EmergeSites")
+			and ReplicatedStorage.V17Assets.EmergeSites:FindFirstChild("Site_" .. d.Stage.Key)
+		if siteTpl then
+			local site = siteTpl:Clone()
+			local _, ext = site:GetBoundingBox()
+			-- as wide as the disaster plus a rim: it reads as the hole it came out of
+			pcall(function()
+				site:ScaleTo(site:GetScale() * (d.Radius * 2.8) / math.max(ext.X, ext.Z, 0.1))
+			end)
+			local _, ext2 = site:GetBoundingBox()
+			local ground = CFrame.new(d.Pos.X, d.Pos.Y + 0.05, d.Pos.Z) -- (d.Pos is on the ground: the old crack sat there)
+			for _, p in ipairs(site:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+				end
+			end
+			site:PivotTo(ground * CFrame.new(0, -ext2.Y, 0))
+			site.Name = "EmergeSite"
+			site.Parent = g.Folder
+			pcall(EggVisual.DesignFX, site)
+			-- burst up out of the ground (fast), hold while it climbs out, then sink back down
+			task.spawn(function()
+				local t0 = os.clock()
+				while site.Parent and os.clock() - t0 < 0.22 do
+					local k = (os.clock() - t0) / 0.22
+					k = 1 - (1 - k) * (1 - k)
+					site:PivotTo(ground * CFrame.new(0, -ext2.Y * (1 - k), 0))
+					task.wait()
+				end
+				site:PivotTo(ground)
+				task.wait(HOLD_TIME + 0.6)
+				for _, e in ipairs(site:GetDescendants()) do
+					if e:IsA("ParticleEmitter") then
+						e.Enabled = false
+					end
+				end
+				local t1 = os.clock()
+				while site.Parent and os.clock() - t1 < 0.9 do
+					site:PivotTo(ground * CFrame.new(0, -ext2.Y * ((os.clock() - t1) / 0.9), 0))
+					task.wait()
+				end
+				site:Destroy()
+			end)
+		end
 		-- (owner: "the disaster comes from the ground and climbs up") a glowing crack splits the ground where it
 		-- climbs out (fades once it's up)
-		do
+		if not siteTpl then
 			local crack = Instance.new("Part")
 			crack.Name = "EmergeCrack"
 			crack.Shape = Enum.PartType.Cylinder

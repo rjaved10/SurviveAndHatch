@@ -349,6 +349,64 @@ function EggVisual.Dress(m, eggKey, mutKey)
 	end
 end
 
+-- CLAUDE DESIGN EGGS (tools/claude_design/eggs): their own effects from the FX attribute (pet_lib.js fx(): the
+-- same numbers as the egg's board), sized to the egg. Few + gentle: a nest holds many eggs (phones).
+local FX_TEX = {
+	spark = "rbxasset://textures/particles/sparkles_main.dds",
+	fire = "rbxasset://textures/particles/fire_main.dds",
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+}
+function EggVisual.DesignFX(m)
+	local json = m:GetAttribute("FX")
+	local shell = m:FindFirstChild("Shell")
+	if not json or json == "[]" or not shell then
+		return
+	end
+	local ok, list = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(json)
+	end)
+	if not ok or type(list) ~= "table" then
+		return
+	end
+	local U = shell.Size.Y / (m:GetAttribute("BodyDesignH") or shell.Size.Y)
+	local rootD = m:GetAttribute("RootDesign") or Vector3.zero
+	local pivot = m:GetPivot()
+	local function col(h)
+		return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256)
+	end
+	for i, f in ipairs(list) do
+		if i > 4 then
+			break
+		end
+		local at = Instance.new("Attachment")
+		at.Name = "FX_" .. f.preset
+		local world = pivot * ((Vector3.new(f.pos[1], f.pos[2], f.pos[3]) - rootD) * U)
+		at.Position = shell.CFrame:PointToObjectSpace(world)
+		at.Parent = shell
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "FX_" .. f.preset
+		e.Texture = FX_TEX[f.tex] or FX_TEX.spark
+		e.Color = ColorSequence.new(col(f.color), col(f.color2 or f.color))
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, f.alpha and f.alpha[1] or 0),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Size = NumberSequence.new(math.max(f.size[1] * U, 0.01), math.max(f.size[2] * U, 0))
+		e.Lifetime = NumberRange.new(f.life[1], f.life[2])
+		e.Rate = math.min(f.rate, 10)
+		e.Speed = NumberRange.new(f.speed[1] * U, f.speed[2] * U)
+		e.SpreadAngle = Vector2.new(f.spread or 0, f.spread or 0)
+		e.Acceleration = Vector3.new(f.accel[1], f.accel[2], f.accel[3]) * U
+		e.LightEmission = f.tex == "smoke" and 0 or 1
+		e.Rotation = NumberRange.new(0, 360)
+		e.Parent = (f.onPart and shell) or at
+		if f.onPart then
+			e.Shape = Enum.ParticleEmitterShape.Box
+			e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+		end
+	end
+end
+
 -- returns a Model with its pivot at the bottom centre
 function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
 	local size = Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small
@@ -374,6 +432,7 @@ function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
 	m:SetAttribute("EggKey", eggKey)
 	m:SetAttribute("Size", sizeKey or "Small")
 	EggVisual.Dress(m, eggKey, mutKey)
+	EggVisual.DesignFX(m)
 	return m
 end
 

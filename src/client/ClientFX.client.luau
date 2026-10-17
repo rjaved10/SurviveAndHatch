@@ -2386,8 +2386,8 @@ task.spawn(function()
 
 	local function groundPoint(area, inset)
 		local half = area.Size / 2
-		local ix = math.min(inset or 0, half.X * 0.9)
-		local iz = math.min(inset or 0, half.Z * 0.9)
+		local ix = math.min(inset or 0, half.X * 0.6)
+		local iz = math.min(inset or 0, half.Z * 0.6)
 		return (area.CFrame * CFrame.new(
 			rng:NextNumber(-half.X + ix, half.X - ix),
 			-half.Y,
@@ -2403,7 +2403,7 @@ task.spawn(function()
 		local half = area.Size / 2
 		local r = p.Radius or 0
 		local lp = area.CFrame:PointToObjectSpace(p.Pos)
-		local ix, iz = math.min(r, half.X * 0.9), math.min(r, half.Z * 0.9)
+		local ix, iz = math.min(r, half.X * 0.6), math.min(r, half.Z * 0.6) -- (always 40% of the pen to roam)
 		local x = math.clamp(lp.X, -half.X + ix, half.X - ix)
 		local z = math.clamp(lp.Z, -half.Z + iz, half.Z - iz)
 		-- room left before its body touches a wall (tricks that move it - zoomies, swoops - stay inside this)
@@ -2453,7 +2453,7 @@ task.spawn(function()
 				-- never pick a spot another pet is standing on or heading to (they'd bump and get stuck)
 				for _, o in ipairs(p.Mates or {}) do
 					if o ~= p then
-						local room = ((p.Radius or 2) + (o.Radius or 2)) * 0.8
+						local room = ((p.CollideR or p.Radius or 2) + (o.CollideR or o.Radius or 2)) * 0.8
 						for _, at in ipairs({ o.Pos, o.Target }) do
 							if at then
 								local gap = Vector2.new(q.X - at.X, q.Z - at.Z).Magnitude
@@ -2760,7 +2760,7 @@ task.spawn(function()
 		if mn < math.huge then
 			ent.FootOff = -mn
 		end
-		ent.Wait = math.huge -- (stands like the showcase)
+		-- (owner: "fly around" - it roams the pen like every pet, taking off to fly and landing to do its tricks)
 		ent.OwnNext = os.clock() + 3
 	end
 	local OWN_ACTS = { Roar = 3.0, WingBeat = 3.6, TriSnap = 2.0, TailLash = 2.0, Look = 3.2 }
@@ -2793,6 +2793,18 @@ task.spawn(function()
 	local function animateOwn(p, rootCF, now)
 		local U = p.OwnU
 		local t = now + p.Seed
+		-- FLYING: lifts off while it travels, lands when it stops (tricks only start on the ground)
+		local dt = math.clamp(now - (p.OwnLastT or now), 0, 0.1)
+		p.OwnLastT = now
+		local moved = p.OwnLastPos and Vector2.new(rootCF.X - p.OwnLastPos.X, rootCF.Z - p.OwnLastPos.Z).Magnitude or 0
+		p.OwnLastPos = rootCF.Position
+		local flying = dt > 0 and moved < 3 and moved / dt > 0.5
+		p.OwnFlyW = (p.OwnFlyW or 0)
+			+ ((flying and 1 or 0) - (p.OwnFlyW or 0)) * math.clamp(dt * (flying and 2.5 or 1.2), 0, 1)
+		local fw = p.OwnFlyW
+		if not p.OwnAct and now >= p.OwnNext and fw > 0.05 then
+			p.OwnNext = now + 1 -- (wait till it lands)
+		end
 		if not p.OwnAct and now >= p.OwnNext then
 			local n
 			repeat
@@ -2816,8 +2828,10 @@ task.spawn(function()
 			local v = meL - j
 			return math.clamp(math.atan2(-v.X, -v.Z), -0.7, 0.7)
 		end
-		local breathe = math.sin(t * 1.4) * 0.12 * U
-		local lift, flare = 0, 0
+		-- (breathing only ever RISES: a breath down sank its feet into the floor)
+		local breathe = (0.5 + 0.5 * math.sin(t * 1.4)) * 0.12 * U
+		local ease = fw * fw * (3 - 2 * fw)
+		local lift, flare = ease * (2.6 + 0.3 * math.sin(t * 3.2)) * U, 0
 		if act == "Roar" then
 			flare = ownBump(at, 0.6, 2.6)
 			if at > 0.65 and not p.OwnFired.ring then
@@ -2833,7 +2847,7 @@ task.spawn(function()
 		elseif act == "TailLash" then
 			flare = ownBump(at, 0.3, 1.8) * 0.6
 		end
-		local G = rootCF * CFrame.new(0, breathe + lift, 0)
+		local G = rootCF * CFrame.new(0, breathe + lift, 0) * CFrame.Angles(-0.1 * ease, 0, 0)
 		local parts, cfs = { p.Model.PrimaryPart }, { rootCF }
 		for _, o in ipairs(p.Own) do
 			local rot
@@ -2846,6 +2860,8 @@ task.spawn(function()
 				elseif act == "WingBeat" then
 					flap = 0.75 * math.sin(at * 2.6) * ownBump(at, 0, 3.6) + 0.1
 				end
+				-- in the air: big steady beats (about one a second)
+				flap = flap * (1 - ease) + (0.15 + 0.6 * math.sin(t * 6.5)) * ease
 				local yawCF = CFrame.new(o.Joint) * CFrame.Angles(0, o.Sd * 0.35, 0)
 				rot = yawCF * CFrame.Angles(0, o.Sd * sweep, o.Sd * flap) * yawCF:Inverse()
 			elseif o.Grp == "Head" then
@@ -2960,17 +2976,20 @@ task.spawn(function()
 						0.3 * math.min(area.Size.X, area.Size.Z),
 						0.45 * math.sqrt(area.Size.X * area.Size.Z / nPets)
 					)
-					if reach > cap then
-						-- a SOFT fit (owner: "i dont think kg sizing is working"): a hard cut made every heavy pet the
-						-- exact same size (the wide new designs all hit it). Squeezed gently instead, a heavier pet is
-						-- still visibly bigger - 3x over the cap ends at ~1.3x it.
-						local target = cap * (1 + 0.25 * math.log(reach / cap))
-						local k = target / reach
+					-- FIT THE LIGHTEST VERSION, THEN GROW BY KG (owner: "up to 2x bigger"): the pen squeezes the pet as if
+					-- it were its rarity's lightest, so a heavy one stays up to 2x bigger than a light one in the same pen
+					-- (fitting each pet on its own squeezed every heavy pet to the same size)
+					local r = Config.RarityKG[def.Rarity] or Config.RarityKG.Common
+					local kgF = scale / math.max(0.01, Config.PetDisplayScale(r[1], def.Rarity)) -- (1 .. 2)
+					local lightReach = reach / math.max(1, kgF)
+					local fitCap = cap * 0.75 -- (room left so a 2x heavy pet can still walk round its pen-mates)
+					if lightReach > fitCap then
+						local k = fitCap / lightReach
 						pcall(function()
 							m:ScaleTo(m:GetScale() * k)
 						end)
 						scale *= k
-						reach = target
+						reach *= k
 					end
 					petReach = reach
 				end
@@ -3165,6 +3184,16 @@ task.spawn(function()
 				local ent = st.Pets[#st.Pets]
 				ent.Mates = st.Pets
 				ent.Radius = petReach -- (keeps its whole body off the pen walls)
+				-- how close OTHER PETS may come: its BODY, not its wings / tail / orbiting rings (owner: "pets colide and
+				-- get stuck and cant move" - the full outline made pets bump from far apart and lock in a crowded pen)
+				do
+					local b = m:FindFirstChild("Body")
+					ent.CollideR = b and b:IsA("BasePart") and math.min(petReach, math.max(b.Size.X, b.Size.Z) * 0.5)
+						or petReach
+					-- the wall margin: mostly its body - a long tail / wings may hang over the fence a little (owner: "big
+					-- raptors dont move": its full reach left it a tiny patch in the middle of the pen to stand in)
+					ent.Radius = math.max(ent.CollideR, petReach * 0.55)
+				end
 				-- glowing details ON the body (Neon meshes from tools/blender_pet_glow.py, in Pets3D):
 				-- Glow = the stage's disaster design (always lit); StudGlow = studs that light up in the
 				-- mutation colours (one colour, or the mix fading between them, or rainbow for all three)
@@ -4106,7 +4135,10 @@ task.spawn(function()
 		end
 		local hold = ss(u / 0.2) * ss((1 - u) / 0.2)
 		if tr.c == "wave" then
-			return hold * math.sin(2 * math.pi * (tr.f or 1) * (t - t0))
+			-- (shakes capped at 4 per second, faster ones smaller: a 12/s shudder flickered frame to frame -
+			-- owner: "check every pet for broken animations and jitters they have to be perfect". Same on the board.)
+			local f = tr.f or 1
+			return hold * math.sqrt(math.min(1, 4 / f)) * math.sin(2 * math.pi * math.min(f, 4) * (t - t0))
 		end
 		return hold
 	end
@@ -4148,7 +4180,10 @@ task.spawn(function()
 		-- one full stride every ~1.6x its hip height
 		local dt = math.clamp(now - (p.LastT or now), 0, 0.1)
 		local pos = rootCF.Position
-		local dist = p.DLastPos and Vector2.new(pos.X - p.DLastPos.X, pos.Z - p.DLastPos.Z).Magnitude or 0
+		-- (only ground covered FORWARD, the way it faces: being shoved sideways by a crowded pen isn't walking -
+		-- owner: "now its just walking in place")
+		local look = rootCF.LookVector
+		local dist = p.DLastPos and math.max(0, (pos.X - p.DLastPos.X) * look.X + (pos.Z - p.DLastPos.Z) * look.Z) or 0
 		if dist > 3 then
 			dist = 0 -- (a teleport / pen rebuild, not a step)
 		end
@@ -4223,7 +4258,9 @@ task.spawn(function()
 		local low = math.huge
 		for i = 2, #parts do
 			local e = D.Parts[i - 1]
-			if e.Type ~= "wing" and e.Part.Material ~= Enum.Material.Neon then
+			-- (not legs: swinging from the hip only LIFTS a foot, but its box's corner dips a little and nudged the
+			-- whole pet up and down every step - owner: "why is it like jittering")
+			if e.Type ~= "wing" and e.Type ~= "leg" and e.Part.Material ~= Enum.Material.Neon then
 				local c, h = cfs[i], e.Part.Size / 2
 				-- (the box's lowest corner, from its up-axis: cheap, and exact for an unrotated part)
 				local y = c.Position.Y
@@ -4233,8 +4270,12 @@ task.spawn(function()
 				low = math.min(low, y)
 			end
 		end
-		if low < floorY - 0.05 then
-			local up = CFrame.new(0, floorY - low, 0)
+		-- (smoothed: rises at once, settles back gently - never a frame-to-frame twitch)
+		local need = math.max(0, floorY - low)
+		p.FloorLift = need >= (p.FloorLift or 0) and need
+			or (p.FloorLift or 0) + (need - (p.FloorLift or 0)) * math.clamp(dt * 6, 0, 1)
+		if p.FloorLift > 0.02 then
+			local up = CFrame.new(0, p.FloorLift, 0)
 			for i = 1, #cfs do
 				cfs[i] = up * cfs[i]
 			end
@@ -4481,7 +4522,7 @@ task.spawn(function()
 				for j = i + 1, #list do
 					local b = list[j]
 					local d = Vector3.new(a.Pos.X - b.Pos.X, 0, a.Pos.Z - b.Pos.Z)
-					local want = ((a.Radius or 2) + (b.Radius or 2)) * 0.75
+					local want = ((a.CollideR or a.Radius or 2) + (b.CollideR or b.Radius or 2)) * 0.75
 					local dist = d.Magnitude
 					if dist < want then
 						local dir = dist > 0.05 and d / dist or Vector3.new(math.cos(i), 0, math.sin(i))
@@ -4516,7 +4557,7 @@ task.spawn(function()
 							if q ~= p then
 								local d = Vector3.new(q.Pos.X - p.Pos.X, 0, q.Pos.Z - p.Pos.Z)
 								local dist = d.Magnitude
-								local room = ((p.Radius or 2) + (q.Radius or 2)) * 0.75
+								local room = ((p.CollideR or p.Radius or 2) + (q.CollideR or q.Radius or 2)) * 0.75
 								if dist > 0.05 and dist < room + 3 then
 									local ahead = (d / dist):Dot(want)
 									if ahead > 0.1 then

@@ -3268,7 +3268,19 @@ function Config.PetHeightStuds(kg)
 	local t = (math.log(kg) - math.log(a[1])) / (math.log(b[1]) - math.log(a[1]))
 	return math.max(1.5, a[2] + (b[2] - a[2]) * t)
 end
+Config.PetFullSizeKG = 10000 -- a pet reaches its biggest look (2x its rarity's lightest) at this many KG
 function Config.PetDisplayScale(kg, rarity)
+	-- KG SIZE (owner: "i dont think kg sizing is working" -> "up to 2x bigger"): its rarity's size at the lightest
+	-- KG, growing smoothly to 2x at the heaviest (the same KG range income uses: RarityKG low .. high x6)
+	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
+	local base = Config.PetDisplayScaleRaw(r[1], rarity)
+	-- (owner: a 540 kg Legendary looked like "10,000 kg" - growth runs on a log scale from its lightest KG up
+	-- to 2x at Config.PetFullSizeKG)
+	local top = math.max(r[1] * 2, Config.PetFullSizeKG)
+	local t = math.clamp(math.log(math.max(kg or r[1], r[1]) / r[1]) / math.log(top / r[1]), 0, 1)
+	return math.clamp(base * (1 + t), 0.5, 70)
+end
+function Config.PetDisplayScaleRaw(kg, rarity)
 	kg = math.max(0.1, kg or 1)
 	local h = Config.PetHeightStuds(kg) * (Config.RarityLook[rarity or "Common"] or 1) ^ 0.5
 	local minH = Config.RarityMinHeight[rarity or ""]

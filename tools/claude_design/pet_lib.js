@@ -29,7 +29,9 @@ const actEnv = (tr, t) => {
   if (tr.c === 'bump') return Math.sin(Math.PI * u);
   if (tr.c === 'ramp') return ss(u);
   const hold = ss(u / 0.2) * ss((1 - u) / 0.2);
-  if (tr.c === 'wave') return hold * Math.sin(2 * Math.PI * (tr.f || 1) * (t - (tr.t0 || 0)));
+  // (shakes capped at 4 per second, faster ones made smaller: a 12/s shudder flickers frame to frame on a
+  // 60 fps screen and aliases on a 30 fps phone - owner: "check every pet for ... jitters they have to be perfect")
+  if (tr.c === 'wave') { const f = tr.f || 1; return hold * Math.sqrt(Math.min(1, 4 / f)) * Math.sin(2 * Math.PI * Math.min(f, 4) * (t - (tr.t0 || 0))); }
   return hold;
 };
 const loc = (parent, p) => (parent.userData.joint ? [p[0] - parent.userData.joint[0], p[1] - parent.userData.joint[1], p[2] - parent.userData.joint[2]] : p);

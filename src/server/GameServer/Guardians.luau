@@ -1760,9 +1760,13 @@ return function(Ctx)
 									-- it is never BEHIND the (invisible) wave front: the wave decides the catch, so the
 									-- disaster you see has to be the thing that gets you (owner: "im not even getting caught
 									-- by anything, its just booting me" - it lagged behind its speed cap while the wave hit)
+									-- ...but it RUSHES up to the wave instead of teleporting there (owner: "why does the disaster
+									-- teleport closer when going back to the player after triggering a run" - an emergence spot
+									-- behind the wave snapped it forward in one frame)
 									if fz and d.Pos.Z < fz - d.Radius * 0.8 then
-										d.Pos =
-											Vector3.new(d.Pos.X, 0, math.min(fz - d.Radius * 0.8, Config.SafeZoneZ - 3))
+										local want = math.min(fz - d.Radius * 0.8, Config.SafeZoneZ - 3)
+										local rush = math.max(speed * 3, 160) * dt
+										d.Pos = Vector3.new(d.Pos.X, 0, math.min(want, d.Pos.Z + rush))
 									end
 									place(d, d.Pos, look, lift, sy * grow, sxz * grow, rot)
 									if landed then

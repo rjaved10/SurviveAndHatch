@@ -107,7 +107,12 @@ return function(Ctx)
 		if nest.Visual then
 			nest.Visual:Destroy()
 		end
-		local m = EggVisual.Build(nest.EggKey, nest.SizeKey, nil, nest.EggKey == "Secret" and nest.SecretMut or nil)
+		local m = EggVisual.Build(
+			nest.EggKey,
+			nest.SizeKey,
+			Config.EggWeightScale(nest.EggF), -- (heavier = physically bigger; the nest grows to hug it)
+			nest.EggKey == "Secret" and nest.SecretMut or nil
+		)
 		local bcf, bext = m:GetBoundingBox()
 		buildBowl(nest, bext)
 		-- egg bottom rests on the nest floor
@@ -496,8 +501,12 @@ return function(Ctx)
 		nest.Dropped = nil
 		nest.Seq = (nest.Seq or 0) + 1
 		if fromPos then
-			local flyer =
-				EggVisual.Build(nest.EggKey, nest.SizeKey, nil, nest.EggKey == "Secret" and nest.SecretMut or nil)
+			local flyer = EggVisual.Build(
+				nest.EggKey,
+				nest.SizeKey,
+				Config.EggWeightScale(nest.EggF),
+				nest.EggKey == "Secret" and nest.SecretMut or nil
+			)
 			flyer:PivotTo(CFrame.new(fromPos))
 			flyer.Parent = workspace
 			local target = nest.Center + Vector3.new(0, 0.45, 0)

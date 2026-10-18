@@ -162,6 +162,10 @@ end)
 
 local Data, Passes, LoadFailed = {}, {}, {}
 local LoadedSize, LastBackup = {}, {} -- wipe guard: what the profile looked like on load; hourly backup clock
+local NewProfile = {} -- [plr] = true: no save existed at all (a brand-new player -> the tutorial)
+-- SESSION LOCK: a profile is only written by the server that holds it (UpdateAsync + "__Lock" = {Job, T}), so a
+-- quick hop to another server can't load an old copy and later write it over the newer one
+local LOCK_STALE = 300 -- seconds: a lock this old is from a server that died (autosave refreshes it every 120 s)
 local LastHint, HatchBusy = {}, {}
 local penRefreshHook = nil -- set by Hatch Town: keeps your pen in step with your pets
 local addXP = nil -- rank XP (set below)
@@ -169,6 +173,8 @@ local applyTrailHook = nil
 
 local function defaultData()
 	return {
+		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
+		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
 		Coins = 0,
 		Wins = 0,
 		Streak = 0,
@@ -773,18 +779,47 @@ end
 local function loadData(plr)
 	local saved, ok = nil, false
 	if store and not sandboxed() then
-		for _ = 1, 3 do
+		-- take the session lock; another server still holding it (you just hopped) gets ~15 s to let go
+		local key = "u_" .. plr.UserId
+		local tries = 0
+		while tries < 8 and plr.Parent do
+			tries += 1
+			local lockedElsewhere = false
 			ok = pcall(function()
-				saved = store:GetAsync("u_" .. plr.UserId)
+				store:UpdateAsync(key, function(old)
+					local lock = type(old) == "table" and old.__Lock
+					if
+						type(lock) == "table"
+						and lock.Job ~= game.JobId
+						and os.time() - (tonumber(lock.T) or 0) < LOCK_STALE
+						and tries < 8
+					then
+						lockedElsewhere = true
+						saved = old
+						return nil -- (leave it: not ours yet)
+					end
+					saved = old
+					if type(old) ~= "table" then
+						return nil -- (no save yet: nothing to lock - the first save writes it)
+					end
+					old.__Lock = { Job = game.JobId, T = os.time() }
+					return old
+				end)
 			end)
-			if ok then
+			if ok and not lockedElsewhere then
 				break
 			end
-			task.wait(1)
+			task.wait(ok and 2 or 1)
 		end
 	end
 	if not ok and not sandboxed() then
 		LoadFailed[plr] = true
+	end
+	-- truly new = the store answered and there was no save at all (the old "Played == 0" check also caught
+	-- veterans who had sold every pet and sent them through the tutorial again)
+	NewProfile[plr] = (ok or sandboxed()) and saved == nil
+	if type(saved) == "table" then
+		saved.__Lock = nil
 	end
 	local d = reconcile(saved)
 	-- PEN SLOTS MOVED (once per player): pen upgrades used to add pet slots (3 -> 16); now only +1 EQUIP
@@ -808,10 +843,16 @@ local function looksWiped(plr, d)
 	if not was or (was.Pets < 3 and was.Coins < 10000) then
 		return false
 	end
-	return #d.Pets == 0 and (d.Coins or 0) < 100
+	-- (selling every pet and spending your cash is normal play: an empty profile also has no Index, no
+	-- rebirths and the starting speed - the Index is kept when you sell, so a real player never matches)
+	return #d.Pets == 0
+		and (d.Coins or 0) < 100
+		and next(d.Index or {}) == nil
+		and (d.Rebirths or 0) == 0
+		and (d.Speed or 0) <= (Config.StartSpeed or 20)
 end
 
-local function saveData(plr)
+local function saveData(plr, leaving)
 	local d = Data[plr]
 	if not d or not store or LoadFailed[plr] or sandboxed() then
 		return false
@@ -822,10 +863,29 @@ local function saveData(plr)
 	end
 	local resetOK = d.__ResetOK
 	d.__ResetOK = nil -- one save only, and never stored
+	d.LastSeen = os.time() -- (offline earnings count from your last save, not from an old session)
 	for _ = 1, 3 do
+		local stolen = false
 		local ok = pcall(function()
-			store:SetAsync("u_" .. plr.UserId, d)
+			store:UpdateAsync("u_" .. plr.UserId, function(old)
+				local lock = type(old) == "table" and old.__Lock
+				if
+					type(lock) == "table"
+					and lock.Job ~= game.JobId
+					and os.time() - (tonumber(lock.T) or 0) < LOCK_STALE
+				then
+					stolen = true -- (another server holds this profile now: never write over it)
+					return nil
+				end
+				local out = table.clone(d)
+				out.__Lock = (not leaving) and { Job = game.JobId, T = os.time() } or nil
+				return out
+			end)
 		end)
+		if ok and stolen then
+			warn("[Save] skipped: another server holds the profile of", plr.Name)
+			return false
+		end
 		if ok then
 			if resetOK then
 				LoadedSize[plr] = { Pets = #d.Pets, Coins = d.Coins or 0 }
@@ -1357,7 +1417,9 @@ local Ctx = {
 }
 local PensApi = require(script:WaitForChild("Pens"))(Ctx)
 Ctx.PensApi = PensApi
-potionIncomeOf = PensApi.incomeOf
+potionIncomeOf = function(plr) -- (your best pets, in the pen or not: see Pens.bestIncomeOf)
+	return math.max(PensApi.incomeOf(plr), PensApi.bestIncomeOf(plr, maxEquip(plr)))
+end
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
 local refreshPen, inOwnPen = PensApi.refreshPen, PensApi.inOwnPen
 local assignPen, releasePen = PensApi.assignPen, PensApi.releasePen
@@ -2873,7 +2935,7 @@ local function onPlayerAdded(plr)
 			eggCount += n
 		end
 	end
-	if d0 and #d0.Pets == 0 and d0.Played == 0 and eggCount == 0 and #d0.PenEggs == 0 then
+	if d0 and NewProfile[plr] and #d0.Pets == 0 and eggCount == 0 and #d0.PenEggs == 0 then
 		d0.Tutorial = 0 -- brand-new player: the tutorial runs (client: ClientUI TUTORIAL)
 		d0.TreadUnlocked = false -- ...and buys their treadmill in it
 		-- (no starting cash: the tutorial's first hatch drops the treadmill money in your cash pad,
@@ -3010,8 +3072,8 @@ Players.PlayerRemoving:Connect(function(plr)
 	if dd then
 		dd.LastSeen = os.time()
 	end
-	saveData(plr)
-	Data[plr], Passes[plr], LoadFailed[plr] = nil, nil, nil
+	saveData(plr, true) -- (leaving: lets go of the session lock)
+	Data[plr], Passes[plr], LoadFailed[plr], NewProfile[plr] = nil, nil, nil, nil
 	LoadedSize[plr], LastBackup[plr] = nil, nil
 	LastHint[plr], HatchBusy[plr] = nil, nil
 	releasePen(plr)

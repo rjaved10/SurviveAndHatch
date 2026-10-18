@@ -429,6 +429,17 @@ return function(Ctx)
 	end)
 
 	-- the pets on show in the pen (best ones, up to the pen's slot count) and what they earn
+	-- everything that multiplies your pets' cash (not the Cash Potion: that's added where it applies)
+	local function incomeMult(plr, d)
+		local m = Config.PenLevels[penLevel(d)].Mult
+		m *= Config.RebirthCashMult(d.Rebirths) -- (every rebirth: more cash)
+		if hasPass(plr, "VIP") then
+			m *= 2
+		end
+		m *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100
+		m *= boostMult()
+		return m
+	end
 	local function penPets(plr)
 		local d = Data[plr]
 		if not d then
@@ -449,17 +460,35 @@ return function(Ctx)
 				income += inc
 			end
 		end
-		income *= Config.PenLevels[penLevel(d)].Mult
-		income *= Config.RebirthCashMult(d.Rebirths) -- (every rebirth: more cash)
-		if hasPass(plr, "VIP") then
-			income *= 2
-		end
-		income *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100
-		income *= boostMult()
+		income *= incomeMult(plr, d)
 		if potionOn(d, "Cash") then
 			income *= 2
 		end
 		return shown, income
+	end
+
+	-- what your BEST n pets would earn in your pen (whether they're in it or not), without a Cash Potion: potion
+	-- prices use it, so taking your pets out first doesn't make potions cheap
+	function API.bestIncomeOf(plr, n)
+		local d = Data[plr]
+		if not d then
+			return 0
+		end
+		local list = {}
+		for _, p in ipairs(d.Pets or {}) do
+			local def = Config.GetPetDef(p.Name)
+			if def then
+				table.insert(list, Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power))
+			end
+		end
+		table.sort(list, function(a, b)
+			return a > b
+		end)
+		local sum = 0
+		for i = 1, math.min(n or 3, #list) do
+			sum += list[i]
+		end
+		return sum * incomeMult(plr, d)
 	end
 
 	-- your pets' cash per second (without the Cash Potion's x2: potion prices are based on it)
@@ -707,7 +736,8 @@ return function(Ctx)
 				local d = plr and Data[plr]
 				if d then
 					-- (kept up to date even at 0: offline earnings mustn't pay for pets you sold)
-					d.LastIncome = pen.Income or 0
+					-- (without a Cash Potion's x2: offline pay mustn't run boosted for hours)
+					d.LastIncome = API.incomeOf(plr) or 0
 				end
 				if d and pen.Income and pen.Income > 0 then
 					if hasPass(plr, "AutoCollect") then

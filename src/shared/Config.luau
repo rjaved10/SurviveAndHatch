@@ -2324,8 +2324,8 @@ Config.Potions = {
 		BigChance = 0.35, -- each hatch: this chance of a pet x2 the weight...
 		HugeChance = 0.1, -- ...or this chance of a HUGE one, x4
 		Minutes = 15,
-		Cost = 2.1e6,
-		IncomeMinutes = 1.5,
+		Cost = 106000,
+		IncomeMinutes = 8,
 		Color = Color3.fromRGB(255, 150, 60),
 	},
 	Cash = {
@@ -2335,8 +2335,8 @@ Config.Potions = {
 		Badge = "x2",
 		Desc = "2x cash from everything",
 		Minutes = 15,
-		Cost = 7.2e6,
-		IncomeMinutes = 2,
+		Cost = 133000,
+		IncomeMinutes = 10,
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Hatch = {
@@ -2347,8 +2347,8 @@ Config.Potions = {
 		Short = "HATCH", -- (the hotbar slot's name: "QUICK HATCH" was too long to read)
 		Desc = "Pen eggs hatch 2x faster",
 		Minutes = 10,
-		Cost = 1.4e6,
-		IncomeMinutes = 1.5,
+		Cost = 66000,
+		IncomeMinutes = 5,
 		Color = Color3.fromRGB(255, 110, 200),
 	},
 	Speed = {
@@ -2358,17 +2358,19 @@ Config.Potions = {
 		Badge = "+30%",
 		Desc = "+30% run speed",
 		Minutes = 10,
-		Cost = 400000,
-		IncomeMinutes = 1,
+		Cost = 40000,
+		IncomeMinutes = 3,
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }
 Config.PotionOrder = { "Speed", "Hatch", "Luck", "Cash" }
 -- a potion's price grows with you - the BIGGER of:
 --   * your Speed: Cost x PotionStageMult for every stage past Meadow that your Speed lets you into
---   * your income: IncomeMinutes of your pets' cash (a Cash Potion = 2 minutes of income for 15 min of 2x)
+--   * your income: IncomeMinutes of your pets' cash (a Cash Potion = 10 minutes of income for 15 min of 2x)
 -- (Speed counts too, so spending all your cash first doesn't make potions cheap) - rounded to a tidy number
-Config.PotionStageMult = 6
+-- (owner: "potion prices very unfair" - it was x6 a stage while income grows ~x2.6, so a Cash Potion cost 9 hours of
+-- income at Meadow and thousands of hours late; now every potion = a few minutes of income at every stage)
+Config.PotionStageMult = 2.6
 function Config.PotionStage(speed)
 	local n = 1
 	for i, st in ipairs(Config.Stages) do
@@ -3110,9 +3112,10 @@ function Config.EggSpeedNeeded(stage, factor: number?): number
 end
 -- how tall a nest egg of that weight is, in studs - ONE scale for the whole game, whatever the egg type
 -- (owner: "it should show the size of the egg ... physically", then "479 kg [Shadow] eggs look smaller than 6 kg"):
--- 2 kg ~5.4, 10 kg ~6.4, 50 kg ~7.4, 500 kg ~9.4, 1,200 kg ~10.5. (Egg size tiers - Secret, biome - stay on top.)
+-- (Egg size tiers - Secret, biome - stay on top.)
 function Config.EggHeightForKG(kg: number?): number
-	return 5.4 * (math.max(2, kg or 2) / 2) ^ 0.11
+	-- (owner: "small eggs should be smaller": 2 kg = 3.2 studs, 9 kg = 4.0, 30 kg = 5.0, 250 kg = 7.4, 1,250 kg = 9.3)
+	return 3.2 * (math.max(2, kg or 2) / 2) ^ 0.17
 end
 -- carry speed multiplier for an egg of that factor (1 = no slowdown)
 function Config.EggCarrySlow(factor: number?): number
@@ -3413,11 +3416,14 @@ function Config.CashScale(c)
 	end
 	return c * 250 ^ math.min(1, math.log(c / 100) / math.log(1000))
 end
--- +1 PET SLOT (pets panel): MaxExtraSlots on top of the pen's 3. x4 each for the first 10, then x2.5
+-- +1 PET SLOT (pets panel): MaxExtraSlots on top of the pen's 3. $50K, then x3.5 each (owner: the old $2.1M / $25M /
+-- $100M start was too expensive - the first slot is now ~4 minutes of a Meadow player's income)
 Config.MaxExtraSlots = 20
 function Config.ExtraSlotCost(n)
 	n = n or 0
-	return math.floor(Config.CashScale(25000 * 4 ^ math.min(n, 10) * 2.5 ^ math.max(0, n - 10)))
+	local c = 50000 * 3.5 ^ n
+	local mag = 10 ^ math.max(0, math.floor(math.log10(c)) - 1) -- 2 significant digits
+	return math.floor(c / mag + 0.5) * mag
 end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.

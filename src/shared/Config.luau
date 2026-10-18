@@ -3094,9 +3094,10 @@ function Config.EggSpeedNeeded(stage, factor: number?): number
 	local top = nextStage and nextStage.Speed
 		or stage.Speed * (prevStage and stage.Speed / math.max(1, prevStage.Speed) or 10)
 	local need = stage.Speed * (top / stage.Speed) ^ (Config.EggSpeedLadder * k)
-	-- (rounded to a readable number: 2 significant digits)
+	-- (rounded to a readable number: 2 significant digits - to the NEAREST, never under the sign: rounding up made a
+	-- plain 2.0 kg Meadow egg ask for 21 Speed on a 20 sign)
 	local mag = 10 ^ math.max(0, math.floor(math.log10(need)) - 1)
-	return math.ceil(need / mag) * mag
+	return math.max(stage.Speed, math.floor(need / mag + 0.5) * mag)
 end
 -- how tall a nest egg of that weight is, in studs - ONE scale for the whole game, whatever the egg type
 -- (owner: "it should show the size of the egg ... physically", then "479 kg [Shadow] eggs look smaller than 6 kg"):

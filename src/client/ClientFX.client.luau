@@ -2357,6 +2357,12 @@ task.spawn(function()
 				local t = m:FindFirstChild("KGTag")
 				if t then
 					t.Enabled = true
+					-- (it pops in)
+					local pop = t:FindFirstChild("Pop")
+					if pop then
+						pop.Scale = 0.4
+						TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+					end
 				end
 			end
 		end
@@ -2510,40 +2516,94 @@ task.spawn(function()
 		)
 		line(def.Name, 18, 20, Color3.new(1, 1, 1))
 		line("$" .. Config.Format(income) .. "/s", 38, 20, Color3.fromRGB(120, 255, 140))
-		-- KG + gender: only pops up when you hover (or tap) the pet
+		-- KG + gender: only pops up when you hover (or tap) the pet - a clean pill IN THE MIDDLE of the pet (owner:
+		-- "make the kg ui better and in the middle of the pet", "keep it simple but just better"): a gender badge and
+		-- the KG in heavy type, ink outline, gradient + soft shadow, pops in
 		local kb = Instance.new("BillboardGui")
 		kb.Name = "KGTag"
-		kb.Size = UDim2.fromOffset(150, 44)
-		kb.StudsOffsetWorldSpace = Vector3.new(0, top * 0.55, 0)
+		kb.Size = UDim2.fromOffset(170, 52)
 		kb.AlwaysOnTop = true
 		kb.LightInfluence = 0
 		kb.Enabled = false
-		kb.Adornee = model.PrimaryPart
-		local pill = Instance.new("Frame")
-		pill.Size = UDim2.fromScale(1, 1)
-		pill.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
-		pill.BackgroundTransparency = 0.25
-		local pc = Instance.new("UICorner")
-		pc.CornerRadius = UDim.new(0.5, 0)
-		pc.Parent = pill
-		local kl = Instance.new("TextLabel")
-		kl.BackgroundTransparency = 1
-		kl.Size = UDim2.new(1, -16, 1, -8)
-		kl.Position = UDim2.fromOffset(8, 4)
-		kl.Font = Enum.Font.FredokaOne
-		kl.TextScaled = true
-		kl.RichText = true
-		kl.Text = (gender == "F" and '<font color="#FFA0D2">♀</font> ' or '<font color="#8CC8FF">♂</font> ')
-			.. Config.Format(kg or 1)
-			.. " Kg"
-			.. (
-				(Config.PetSizeMult and Config.PetSizeMult(kg, def.Rarity) > 1)
-					and ('  <font color="#FFD34D">' .. Config.PetSizeMult(kg, def.Rarity) .. "x</font>")
-				or ""
-			)
-		kl.TextColor3 = Color3.new(1, 1, 1)
-		kl.Parent = pill
-		pill.Parent = kb
+		kb.Adornee = model.PrimaryPart -- (the root sits in the middle of the pet's body)
+		do
+			local INK = Color3.fromRGB(20, 21, 28)
+			local female = gender == "F"
+			local accent = female and Color3.fromRGB(255, 120, 190) or Color3.fromRGB(80, 165, 255)
+			local function stroke(parent, px, border)
+				local st = Instance.new("UIStroke")
+				st.Color = INK
+				st.Thickness = px
+				st.ApplyStrokeMode = border and Enum.ApplyStrokeMode.Border or Enum.ApplyStrokeMode.Contextual
+				st.Parent = parent
+			end
+			local function shade(parent, dark)
+				local g = Instance.new("UIGradient")
+				g.Rotation = 90
+				g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(dark, dark, dark + 10))
+				g.Parent = parent
+			end
+			local pop = Instance.new("UIScale")
+			pop.Name = "Pop" -- (pops in when shown)
+			pop.Parent = kb
+			local sh = Instance.new("Frame")
+			sh.Name = "Shadow"
+			sh.Size = UDim2.new(1, -6, 1, -8)
+			sh.Position = UDim2.fromOffset(3, 7)
+			sh.BackgroundColor3 = Color3.fromRGB(14, 16, 34)
+			sh.BackgroundTransparency = 0.3
+			sh.BorderSizePixel = 0
+			Instance.new("UICorner", sh).CornerRadius = UDim.new(1, 0)
+			sh.Parent = kb
+			local pill = Instance.new("Frame")
+			pill.Name = "Pill"
+			pill.Size = UDim2.new(1, -6, 1, -8)
+			pill.Position = UDim2.fromOffset(3, 3)
+			pill.BackgroundColor3 = Color3.fromRGB(44, 44, 58)
+			pill.BorderSizePixel = 0
+			Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+			stroke(pill, 3, true)
+			shade(pill, 185)
+			pill.Parent = kb
+			-- gender badge
+			local badge = Instance.new("Frame")
+			badge.Name = "Gender"
+			badge.AnchorPoint = Vector2.new(0, 0.5)
+			badge.Size = UDim2.fromOffset(32, 32)
+			badge.Position = UDim2.new(0, 5, 0.5, 0)
+			badge.BackgroundColor3 = accent
+			badge.BorderSizePixel = 0
+			Instance.new("UICorner", badge).CornerRadius = UDim.new(1, 0)
+			stroke(badge, 2, true)
+			shade(badge, 200)
+			badge.Parent = pill
+			local g = Instance.new("TextLabel")
+			g.BackgroundTransparency = 1
+			g.Size = UDim2.fromScale(0.8, 0.8)
+			g.Position = UDim2.fromScale(0.1, 0.06)
+			g.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+			g.TextScaled = true
+			g.TextColor3 = Color3.new(1, 1, 1)
+			g.Text = female and "♀" or "♂"
+			stroke(g, 1.5)
+			g.Parent = badge
+			-- the KG, big
+			local kl = Instance.new("TextLabel")
+			kl.Name = "KG"
+			kl.BackgroundTransparency = 1
+			kl.Size = UDim2.new(1, -52, 1, -12)
+			kl.Position = UDim2.fromOffset(42, 6)
+			kl.FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+			kl.TextScaled = true
+			kl.TextColor3 = Color3.new(1, 1, 1)
+			kl.Text = Config.Format(kg or 1) .. " KG"
+			stroke(kl, 2.5)
+			local kg2 = Instance.new("UIGradient")
+			kg2.Rotation = 90
+			kg2.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 226, 120))
+			kg2.Parent = kl
+			kl.Parent = pill
+		end
 		kb.Parent = model
 		model:SetAttribute("IsPet", true)
 		-- invisible box so the mouse / a tap can find the pet
@@ -5496,4 +5556,34 @@ do
 			slide = nil
 		end
 	end)
+end
+
+-- =====================================================================
+-- EGG WEIGHT CARDS (GameServer/Nests buildKGCard): the Speed chip under each nest egg's kg turns GREEN with a tick
+-- when YOUR Speed can carry it home, RED when it can't (each player sees it for their own Speed)
+-- =====================================================================
+do
+	local OK_COL, NO_COL = Color3.fromRGB(70, 220, 60), Color3.fromRGB(235, 40, 40)
+	local function paint(bb)
+		local chip = bb:FindFirstChild("Need")
+		local label = chip and chip:FindFirstChild("Label")
+		local need = bb:GetAttribute("Need")
+		if not label or not need then
+			return
+		end
+		local mine = tonumber(player:GetAttribute("Speed")) or 0
+		local ok = mine >= need
+		chip.BackgroundColor3 = ok and OK_COL or NO_COL
+		label.Text = (ok and "✔ ⚡ " or "⚡ ") .. Config.Format(need)
+	end
+	local function paintAll()
+		for _, bb in ipairs(CollectionService:GetTagged("EggKGTag")) do
+			paint(bb)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("EggKGTag"):Connect(function(bb)
+		task.defer(paint, bb)
+	end)
+	player:GetAttributeChangedSignal("Speed"):Connect(paintAll)
+	task.spawn(paintAll)
 end

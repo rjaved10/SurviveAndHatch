@@ -18,6 +18,7 @@ return function(Ctx)
 	local Nests, ById = {}, {}
 	API.Nests, API.ById = Nests, ById
 	local rng = Random.new()
+	local buildKGCard -- (below: the weight card over each nest egg)
 
 	-- what egg a nest gets this night
 	local function roll(stage)
@@ -99,6 +100,203 @@ return function(Ctx)
 		nest.Prompt.Enabled = false
 	end
 
+	-- the weight card (UI template: heavy GothamSSm, ink outlines, shadow + gradient + gloss depth stack)
+	local INK = Color3.fromRGB(20, 21, 28)
+	local FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
+	local TIERS = { -- (weight meter fill: up to this share of the x1..x5 range)
+		{ 0.17, "LIGHT", Color3.fromRGB(150, 255, 120) },
+		{ 0.5, "HEAVY", Color3.fromRGB(255, 222, 46) },
+		{ 0.8, "HUGE", Color3.fromRGB(255, 140, 30) },
+		{ 1.01, "MASSIVE", Color3.fromRGB(255, 60, 90) },
+	}
+	local function corner(parent, r)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = r or UDim.new(0, 8)
+		c.Parent = parent
+	end
+	local function frame(parent, props)
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		for k, v in pairs(props) do
+			(f :: any)[k] = v
+		end
+		f.Parent = parent
+		return f
+	end
+	local function text(parent, props, strokePx)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.FontFace = FONT
+		l.TextScaled = true
+		l.TextColor3 = Color3.new(1, 1, 1)
+		for k, v in pairs(props) do
+			(l :: any)[k] = v
+		end
+		local st = Instance.new("UIStroke")
+		st.Color = INK
+		st.Thickness = strokePx or 2
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		st.Parent = l
+		l.Parent = parent
+		return l
+	end
+	function buildKGCard(nest, m, eggTop)
+		local k = math.clamp(((nest.EggF or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
+		local tier = TIERS[#TIERS]
+		for _, t in ipairs(TIERS) do
+			if k <= t[1] then
+				tier = t
+				break
+			end
+		end
+		local col = tier[3]
+		local anchorPart = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+		if not anchorPart then
+			return
+		end
+		local at = Instance.new("Attachment")
+		at.Name = "KGAt"
+		at.Parent = anchorPart
+		at.WorldPosition = eggTop + Vector3.new(0, 0.35, 0) -- (right over the middle of the egg)
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "KGTag"
+		bb.Size = UDim2.fromOffset(150, 84) -- (laid out in px, then turned to studs below)
+		bb.SizeOffset = Vector2.new(0, 0.5) -- (its bottom edge sits on the anchor)
+		bb.LightInfluence = 0
+		bb.MaxDistance = 90
+		bb.Adornee = at
+		local need = Config.EggSpeedNeeded(nest.Stage, nest.EggF)
+		bb:SetAttribute("Need", need)
+		-- the card: shadow (offset down, ink shifted blue), face (gradient), gloss strip, ink outline
+		frame(bb, {
+			Name = "Shadow",
+			Size = UDim2.new(1, -6, 0, 52),
+			Position = UDim2.fromOffset(3, 7),
+			BackgroundColor3 = Color3.fromRGB(14, 16, 34),
+			BackgroundTransparency = 0.25,
+		})
+		corner(bb.Shadow)
+		local face = frame(bb, {
+			Name = "Face",
+			Size = UDim2.new(1, -6, 0, 52),
+			Position = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = Color3.fromRGB(52, 52, 64),
+		})
+		corner(face)
+		local fs = Instance.new("UIStroke")
+		fs.Color = INK
+		fs.Thickness = 2.5
+		fs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		fs.Parent = face
+		local g = Instance.new("UIGradient")
+		g.Rotation = 90
+		g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 196, 206))
+		g.Parent = face
+		local gloss = frame(face, {
+			Name = "Gloss",
+			Size = UDim2.new(1, -8, 0, 7),
+			Position = UDim2.fromOffset(4, 3),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.86,
+		})
+		corner(gloss, UDim.new(0, 4))
+		-- the weight, big
+		local kgTxt = nest.EggKG >= 1000 and Config.Format(nest.EggKG)
+			or nest.EggKG >= 100 and string.format("%.0f", nest.EggKG)
+			or string.format("%.1f", nest.EggKG)
+		local big = text(face, {
+			Name = "KG",
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, 2),
+			Text = kgTxt .. " KG",
+			TextColor3 = col,
+		}, 2.5)
+		local bg = Instance.new("UIGradient")
+		bg.Rotation = 90
+		bg.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 205))
+		bg.Parent = big
+		-- the meter: 5 steps (x1 .. x5) + its tier word
+		local meter = frame(face, {
+			Name = "Meter",
+			Size = UDim2.new(0.56, 0, 0, 10),
+			Position = UDim2.new(0, 8, 0, 35),
+			BackgroundTransparency = 1,
+		})
+		local ll = Instance.new("UIListLayout")
+		ll.FillDirection = Enum.FillDirection.Horizontal
+		ll.Padding = UDim.new(0, 3)
+		ll.VerticalAlignment = Enum.VerticalAlignment.Center
+		ll.Parent = meter
+		local filled = math.clamp(math.floor((nest.EggF or 1) + 0.5), 1, 5)
+		for i = 1, 5 do
+			local seg = frame(meter, {
+				Name = "Seg" .. i,
+				Size = UDim2.new(0.2, -3, 1, 0),
+				BackgroundColor3 = i <= filled and col or Color3.fromRGB(78, 78, 92),
+			})
+			corner(seg, UDim.new(0, 3))
+			local ss = Instance.new("UIStroke")
+			ss.Color = INK
+			ss.Thickness = 1.5
+			ss.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			ss.Parent = seg
+		end
+		text(face, {
+			Name = "Tier",
+			Size = UDim2.new(0.4, -10, 0, 13),
+			Position = UDim2.new(0.6, 2, 0, 33),
+			Text = tier[2],
+			TextColor3 = col,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, 1.5)
+		-- the Speed chip, hanging off the bottom of the card (your client colours it for YOUR Speed)
+		local chip = frame(bb, {
+			Name = "Need",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Size = UDim2.fromOffset(104, 24),
+			Position = UDim2.new(0.5, 0, 0, 56),
+			BackgroundColor3 = Color3.fromRGB(255, 196, 40),
+		})
+		corner(chip, UDim.new(1, 0))
+		local cs = Instance.new("UIStroke")
+		cs.Color = INK
+		cs.Thickness = 2.5
+		cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		cs.Parent = chip
+		local cg = Instance.new("UIGradient")
+		cg.Rotation = 90
+		cg.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(215, 215, 215))
+		cg.Parent = chip
+		text(chip, {
+			Name = "Label",
+			Size = UDim2.new(1, -12, 1, -6),
+			Position = UDim2.fromOffset(6, 3),
+			Text = "⚡ " .. Config.Format(need),
+		}, 2)
+		-- in STUDS, like a sign on the egg: far-away cards shrink with distance instead of piling over each other
+		-- (the px layout above becomes fractions of each parent; text is TextScaled)
+		local function toScale(gui, pw, ph)
+			for _, c in ipairs(gui:GetChildren()) do
+				if c:IsA("GuiObject") then
+					local w = c.Size.X.Scale * pw + c.Size.X.Offset
+					local h = c.Size.Y.Scale * ph + c.Size.Y.Offset
+					local x = c.Position.X.Scale * pw + c.Position.X.Offset
+					local y = c.Position.Y.Scale * ph + c.Position.Y.Offset
+					c.Size = UDim2.fromScale(w / pw, h / ph)
+					c.Position = UDim2.fromScale(x / pw, y / ph)
+					toScale(c, w, h)
+				elseif c:IsA("UIListLayout") then
+					c.Padding = UDim.new(c.Padding.Offset / pw, 0)
+				end
+			end
+		end
+		toScale(bb, 150, 84)
+		local studsW = 5.4
+		bb.Size = UDim2.fromScale(studsW, studsW * 84 / 150)
+		bb.Parent = at
+		CollectionService:AddTag(bb, "EggKGTag")
+	end
+
 	local function showEgg(nest)
 		if nest.Visual then
 			nest.Visual:Destroy()
@@ -118,6 +316,8 @@ return function(Ctx)
 				* CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
 		)
 		m.Name = "NestEgg"
+		local eggCF, eggExt = m:GetBoundingBox()
+		local eggTop = eggCF.Position + Vector3.new(0, eggExt.Y / 2, 0)
 		if nest.SizeKey == "Secret" then
 			-- the SECRET EGG: a pillar of light you can see from anywhere in the stage
 			local beam = Instance.new("Part")
@@ -218,45 +418,11 @@ return function(Ctx)
 		nest.Prompt.ObjectText = egg and egg.DisplayName or "Egg"
 		nest.Model:SetAttribute("HasEgg", true)
 		-- (a raid is on in this stage: the egg waits out of sight until it's over - API.setRaid)
-		-- its weight, floating over it (heavier = warmer colour)
+		-- ITS WEIGHT CARD, centred over the egg (owner: "make the kg ui better and in the middle of the pet ... 100000x
+		-- better"): the kg in big heavy type coloured by how heavy it is, a 5-step weight meter + LIGHT / HEAVY / HUGE /
+		-- MASSIVE, and a Speed chip that each player's own client turns green (you can carry it) or red (ClientFX)
 		if nest.EggKG then
-			local k = math.clamp(((nest.EggF or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
-			local kg = Instance.new("BillboardGui")
-			kg.Name = "KGTag"
-			kg.Size = UDim2.fromOffset(110, 34)
-			kg.StudsOffsetWorldSpace = Vector3.new(0, bext.Y / 2 + 1.6, 0)
-			kg.LightInfluence = 0
-			kg.MaxDistance = 80
-			local l = Instance.new("TextLabel")
-			l.Size = UDim2.fromScale(1, 1)
-			l.BackgroundTransparency = 1
-			l.Font = Enum.Font.FredokaOne
-			l.TextScaled = true
-			l.Text = string.format(
-				"⚖️ %s kg",
-				nest.EggKG >= 100 and string.format("%.0f", nest.EggKG) or string.format("%.1f", nest.EggKG)
-			)
-			l.TextColor3 = Color3.fromRGB(255, 255, 255):Lerp(Color3.fromRGB(255, 120, 40), k)
-			local need = Config.EggSpeedNeeded(nest.Stage, nest.EggF)
-			if need > nest.Stage.Speed then
-				-- (heavier than light: it needs more Speed than the stage's sign)
-				kg.Size = UDim2.fromOffset(120, 54)
-				l.Size = UDim2.fromScale(1, 0.6)
-				local sub = l:Clone()
-				sub.Position = UDim2.fromScale(0, 0.6)
-				sub.Size = UDim2.fromScale(1, 0.4)
-				sub.Text = "⚡ needs " .. (Config.Format and Config.Format(need) or tostring(need))
-				sub.TextColor3 = Color3.fromRGB(255, 220, 90)
-				local sst = Instance.new("UIStroke")
-				sst.Thickness = 2.5
-				sst.Parent = sub
-				sub.Parent = kg
-			end
-			local st = Instance.new("UIStroke")
-			st.Thickness = 2.5
-			st.Parent = l
-			l.Parent = kg
-			kg.Parent = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+			buildKGCard(nest, m, eggTop)
 		end
 		m.Parent = not nest.RaidHidden and nest.Model or nil
 		nest.Prompt.Enabled = not nest.RaidHidden

@@ -6060,7 +6060,17 @@ end
 	local function place()
 		local pen = pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
 		local c = pen and pen:GetAttribute("Center")
-		if typeof(c) == "Vector3" then
+		-- (stacked right ABOVE your headshot + name sign - owner: "home and player are like overlapping in each
+		-- other": both hung ~40 studs over the pen. Same anchor, lifted 1.5x its own height: the 130 px sign's top
+		-- sits 65 px up, the 70 px house's bottom sits 70 px up)
+		local pt = pen and pen:FindFirstChild("OwnerIconPoint", true)
+		if pt then
+			bb.Adornee = pt
+			bb.SizeOffset = Vector2.new(0, 1.5)
+			bb.Enabled = true
+		elseif typeof(c) == "Vector3" then
+			bb.Adornee = holder
+			bb.SizeOffset = Vector2.zero
 			holder.Position = c + Vector3.new(0, 42, 0) -- above even the biggest pets
 			holder.Parent = workspace
 			bb.Enabled = true

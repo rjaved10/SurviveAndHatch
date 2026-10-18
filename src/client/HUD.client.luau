@@ -479,12 +479,12 @@ end
 -- top", then "the speed pop up is annoying i just wanted u to make the button look more fancier like lightning bolts
 -- in the button with animations"): the moment a disaster gets you, every other screen UI hides and only the
 -- "+25K SPEED" pill (Speed Pack 3, sized to YOUR speed) shows at the top - lightning bolts strike inside it, an
--- electric edge runs round it, a big bolt wiggles off its side. Tap = buy; after SHOW_FOR seconds (or a finished
+-- electric edge runs round it, a big bolt wiggles off its side. Tap = buy; SHOW_FOR (3) seconds after you are caught (or a finished
 -- purchase) the pill goes and the UI comes back.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
 	local PACK = "SpeedPack3"
-	local SHOW_FOR = 7 -- seconds
+	local SHOW_FOR = 3 -- seconds (owner: "end it after like 3 seconds after getting flung")
 	local GOLD = Color3.fromRGB(255, 220, 50)
 	local offerGui = new("ScreenGui", {
 		Name = "CaughtOffer",

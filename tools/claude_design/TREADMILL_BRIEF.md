@@ -19,7 +19,7 @@ THE LIVE PARTS (the game keeps these, you must leave room):
 - the BELT: a flat strip at y 0.85, 4.6 wide (x -2.3..2.3), 10.8 long (z -5.4..5.4). Build a DECK under it
   (top <= y 0.8) and side rails/pods beside it, but NOTHING over the belt zone |x| < 2.4 below y 8.4, except the
   console end at z < -4.4.
-- the UPGRADE SCREEN: a live sign 5.2 x 3.4 centred at (0, 5.4, -4.6), tilted back 20 deg (top leans toward +Z),
+- the UPGRADE SCREEN: a live sign 5.2 x 3.4 centred at (0, 5.4, -4.6), tilted back 20 deg (its TOP leans AWAY from the runner, toward -Z: rotation x = -20 deg),
   facing the runner (+Z). Build its HOUSING behind it: a panel ~5.8 x 4.0 x 0.6 centred (0, 5.27, -4.96), same
   tilt, plus the console towers / dash around it. Nothing in front (+Z side) of the screen face.
 - Handlebars at about y 4.6 are nice (beside the belt, |x| >= 2.4).

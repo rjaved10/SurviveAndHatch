@@ -24,7 +24,7 @@ const starGeo = (r, d) => { // a flat 5-point star facing +Z
   g.translate(0, 0, -d / 2);
   return g;
 };
-const TILT = 0.349; // the screen's 20 deg lean
+const TILT = -0.349; /* (the live screen leans its top away from the runner, -Z) */ // the screen's 20 deg lean
 const SN = [0, -Math.sin(TILT), Math.cos(TILT)]; // the screen's facing normal
 
 // ---------- BASE: skid, deck, belt rollers ----------

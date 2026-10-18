@@ -7,7 +7,7 @@ ZF_PAD = 0.012; // (anti-flicker - keep this line)
 // Space: belt (live) at y 0.85, |x| < 2.3, z -5.4..5.4. Screen (live) 5.2 x 3.4 at (0, 5.4, -4.6), tilted 20 deg.
 const WOOD = S(0xb07a46), WOOD2 = S(0x8a5a32), WOOD3 = S(0x6b4426), IRON = S(0x5e6168), IRON2 = S(0x44464c),
   ROPE = S(0xd2b47a), DECK = S(0x3b3027);
-const TILT = 20 * Math.PI / 180, cT = Math.cos(TILT), sT = Math.sin(TILT);
+const TILT = -20 * Math.PI / 180, /* (the live screen leans its top AWAY from the runner, -Z) */ cT = Math.cos(TILT), sT = Math.sin(TILT);
 const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => (y0 = Math.max(y0, 0.05), put(par, box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot));
 const cyl = (par, mat, r, h, p, rot, seg) => put(par, new T.CylinderGeometry(r, r, h, seg || 8), mat, p, rot);
 // screen space: u across, v up the screen, w out of the screen toward the runner

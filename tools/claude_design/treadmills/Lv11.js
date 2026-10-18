@@ -15,7 +15,7 @@ const B = (mat, sx, sy, sz, p, rot, par) => put(par || root, box(sx, sy, sz), ma
 const cylX = (r, len, seg) => { const g = new T.CylinderGeometry(r, r, len, seg || 10); g.rotateZ(Math.PI / 2); return g; };
 const tubeZ = (r1, r2, len, seg) => { const g = new T.CylinderGeometry(r2, r1, len, seg || 10); g.rotateX(Math.PI / 2); return g; };
 const cyl = (rt, rb, h, seg) => new T.CylinderGeometry(rt, rb, h, seg || 10);
-const TILT = 0.349, SN = [0, -Math.sin(TILT), Math.cos(TILT)];
+const TILT = -0.349, /* (top leans away, -Z) */ SN = [0, -Math.sin(TILT), Math.cos(TILT)];
 const flameGeo = (len, h) => {
   const s = new T.Shape();
   s.moveTo(0, 0);

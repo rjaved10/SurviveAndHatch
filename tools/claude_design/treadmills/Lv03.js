@@ -7,7 +7,7 @@ ZF_PAD = 0.012; // (anti-flicker - keep this line)
 const GRN = S(0x4f9e3c), GRN2 = S(0x3b7a2e), CREAM = S(0xefe4c4), LEAF = S(0x5fbf48), LEAF2 = S(0x3f9134),
   LEAF3 = S(0x77d158), POT = S(0xc66a3a), POT2 = S(0x9c4f29), SOIL = S(0x4a3324), PINK = S(0xff7fb0),
   YEL = S(0xffd23f), PURP = S(0xa47cff), ORNG = S(0xff9a3a), SUN = S(0xffc21f), SUNC = S(0x6b3f1e), DECK = S(0x2f332b);
-const TILT = 20 * Math.PI / 180, cT = Math.cos(TILT), sT = Math.sin(TILT);
+const TILT = -20 * Math.PI / 180, /* (the live screen leans its top AWAY from the runner, -Z) */ cT = Math.cos(TILT), sT = Math.sin(TILT);
 const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => (y0 = Math.max(y0, 0.05), put(par, box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot));
 const cyl = (par, mat, r, h, p, rot, seg) => put(par, new T.CylinderGeometry(r, r, h, seg || 8), mat, p, rot);
 const scr = (u, v, w) => [u, 5.4 + v * cT - w * sT, -4.6 + v * sT + w * cT];

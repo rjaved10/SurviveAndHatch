@@ -166,7 +166,7 @@ mir((s) => {
   put(GB, box(0.85 * K, 0.17 * K, 0.1 * K), HOT, [E[0] + s * 0.08, E[1], E[2] + 0.13], [0, s * 0.55, -s * 0.3]);
   put(root, box(1.1 * K, 0.26 * K, 0.5 * K), SCL3, [E[0], E[1] + 0.42, E[2] + 0.05], [0, s * 0.55, -s * 0.6]);
   // great swept-back horns + smaller ones
-  chain(root, curvePts([h(s * 0.85, 0.9, -0.4), h(s * 1.6, 1.9, -1.2), h(s * 2.1, 2.9, -2.1), h(s * 2.2, 3.6, -2.7)], 5), 0.42 * K, 0.1, BONE, 6);
+  chain(root, curvePts([h(s * 0.85, 0.9, -0.4), h(s * 1.6, 1.9, -1.2), h(s * 2.15, 2.65, -2.2), h(s * 2.3, 3.15, -2.9)], 5), 0.42 * K, 0.1, BONE, 6);
   chain(root, curvePts([h(s * 1.25, 0.2, -0.6), h(s * 2.1, 0.5, -1.5), h(s * 2.7, 0.6, -2.5)], 3), 0.26 * K, 0.07, BONE, 5);
   // cheek frills: crimson membrane fins on gold spines
   const F0 = h(s * 1.3, -0.3, -0.3), F1 = h(s * 2.6, -1.0, -1.2), F2 = h(s * 2.7, 0.2, -1.0);

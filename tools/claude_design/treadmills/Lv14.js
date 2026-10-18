@@ -19,7 +19,7 @@ const B = (mat, sx, sy, sz, p, rot) => put(root, box(sx, sy, sz), mat, p, rot);
 const cylX = (r, len, seg) => { const g = new T.CylinderGeometry(r, r, len, seg || 10); g.rotateZ(Math.PI / 2); return g; };
 const tubeZ = (r1, r2, len, seg) => { const g = new T.CylinderGeometry(r2, r1, len, seg || 10); g.rotateX(Math.PI / 2); return g; };
 const oct = (rt, rb, h) => new T.CylinderGeometry(rt, rb, h, 8);
-const TILT = 0.349, SN = [0, -Math.sin(TILT), Math.cos(TILT)];
+const TILT = -0.349, /* (top leans away, -Z) */ SN = [0, -Math.sin(TILT), Math.cos(TILT)];
 const gem = (p, r, mat, n) => { // a cut gem in a gold bezel facing along n ([+-1,0,0] or [0,0,+-1])
   const rot = n[0] ? [0, 0, Math.PI / 2] : [Math.PI / 2, 0, 0];
   put(root, new T.CylinderGeometry(r * 1.4, r * 1.4, 0.12, 8), GOLD2, p, rot);

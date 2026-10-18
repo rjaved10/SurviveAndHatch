@@ -24,6 +24,7 @@ ICONS = {
     "hud_moon": "a sleepy yellow crescent moon wearing a nightcap on a small cloud",
     "hud_admin": "a silver hammer and a red wrench crossed over a small golden shield, admin tools",
     # Index version tabs (owner: "emojis dont match get flux to generate new ones") - one family: a cute egg each
+    "idx_limited": "a glossy dark purple egg with a glowing yellow lightning bolt crack and a small gold crown on top, limited edition",
     "idx_normal": "a cute plain cream-white spotted egg with a small shine, simple and friendly",
     "idx_golden": "a shiny solid gold egg sparkling with glints and little stars",
     "idx_void": "a dark purple and black egg with a swirling violet galaxy vortex and tiny stars",

@@ -131,7 +131,7 @@ return function(Ctx)
 	-- (the big Forecast timer board over the way into the stages was removed - owner: "remove the giant
 	-- billboard at the front ... the timers"; the HUD shows the same timers bottom-right)
 
-	-- a night reset pauses every storm (and ends it): a LIVE stage gets its storm back afterwards
+	-- a night reset pauses every storm: a LIVE stage gets its storm back afterwards (runLive pauses its clock)
 	task.spawn(function()
 		while true do
 			task.wait(1)
@@ -147,6 +147,29 @@ return function(Ctx)
 			end
 		end
 	end)
+
+	-- the live disaster runs its full length. A night PAUSES it (owner: "the crystal quake event stuff is broken
+	-- whenever it goes night it just ends"): its clock stops behind the reset wall, then it carries on - and the
+	-- night's refill put normal eggs back in its nests, so they turn into storm eggs again
+	local function runLive(stopEarly)
+		local ends = now() + Config.ForecastLength
+		while live and now() < ends and not (stopEarly and pending) do
+			if workspace:GetAttribute("Resetting") then
+				while workspace:GetAttribute("Resetting") and live do
+					local t0 = now()
+					task.wait(0.5)
+					ends += now() - t0
+					GameState:SetAttribute("ForecastEnds", ends) -- (the HUD's countdown stands still)
+				end
+				if live then
+					if Ctx.Nests and Ctx.Nests.setForecast then
+						Ctx.Nests.setForecast(live, true)
+					end
+				end
+			end
+			task.wait(0.5)
+		end
+	end
 
 	local function cycle()
 		-- calm: the next one is announced on the HUD
@@ -169,29 +192,21 @@ return function(Ctx)
 		if pending then
 			key, pending = pending, nil
 		end
-		-- live (never through a night: if night falls, the disaster ends there and then)
+		-- (it never STARTS during a night reset: it waits for the wall to come down)
 		while workspace:GetAttribute("Resetting") do
 			task.wait(1)
 		end
 		start(key)
 		GameState:SetAttribute("ForecastNext", nil)
 		GameState:SetAttribute("ForecastAt", nil)
-		do
-			local ends = now() + Config.ForecastLength
-			while live and now() < ends and not workspace:GetAttribute("Resetting") and not pending do
-				task.wait(0.5)
-			end
-		end
+		runLive(true)
 		skip = false
 		if pending then
 			-- an admin started another one mid-way: go straight to it
 			local k = pending
 			pending = nil
 			start(k)
-			local ends = now() + Config.ForecastLength
-			while live and now() < ends and not workspace:GetAttribute("Resetting") do
-				task.wait(0.5)
-			end
+			runLive(false)
 		end
 		stop()
 	end

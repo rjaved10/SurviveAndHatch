@@ -8982,6 +8982,9 @@ end)();
 			setStep(math.clamp(saved, 1, 9))
 		end
 		tg.Enabled = true
+		-- (being chased: the game's own big "RUN!!" + disaster warning use that top line - the banner sat right on
+		-- them; the step's line at the bottom still says what to do)
+		band.Visible = player:GetAttribute("Chased") ~= true
 		local carrying = (player:GetAttribute("CarryCount") or 0) > 0
 		local penEggs, pets = #(data.PenEggs or {}), #(data.Pets or {})
 		-- where you should be, from what you're doing. A change has to hold for a moment before it shows

@@ -2234,7 +2234,9 @@ function Config.EggForTier(tier)
 end
 
 function Config.PetIncome(def, level, mut)
+	-- (rounded the way it always was, THEN x MoneyScale: exactly 30x the old incomes, so the balance is unchanged)
 	return math.max(1, math.floor(def.Boost * 0.1 * (1 + ((level or 1) - 1) * 0.1) * Config.MutMult(mut) + 0.5))
+		* (Config.MoneyScale or 1)
 end
 Config.OfflineRate = 0.5 -- pets earn half while you're away
 
@@ -3442,7 +3444,7 @@ function Config.ExtraSlotCost(n)
 	n = n or 0
 	local c = 50000 * 3.5 ^ n
 	local mag = 10 ^ math.max(0, math.floor(math.log10(c)) - 1) -- 2 significant digits
-	return math.floor(c / mag + 0.5) * mag
+	return math.floor(c / mag + 0.5) * mag * (Config.MoneyScale or 1) -- (rounded, THEN x MoneyScale)
 end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.
@@ -3624,5 +3626,57 @@ function Config.SecretPetSpeed(stage)
 	return (stage and stage.Speed or 0) * (prev and stage.Speed / math.max(1, prev.Speed) or 10)
 end
 Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
+
+-- MONEY SCALE (owner, 2026-10-18: "yes do it" - Steal an Egg's top pets earn BILLIONS a second; ours ~30x less):
+-- every cash amount in the game x MoneyScale, incomes and prices together, so the balance is exactly the same and
+-- only the numbers are bigger. Pet income (PetIncome) and the +1 slot (ExtraSlotCost) use it in their formulas;
+-- every cash table is scaled once here. Robux prices are NOT cash. Saves get it once (GameServer: Money30).
+Config.MoneyScale = 30
+do
+	local M = Config.MoneyScale
+	for _, lv in ipairs(Config.PenLevels) do
+		lv.Cost = (lv.Cost or 0) * M
+	end
+	for _, lv in ipairs(Config.TreadLevels) do
+		lv.Cost = (lv.Cost or 0) * M
+	end
+	Config.TreadUnlockCost *= M
+	for _, egg in pairs(Config.Eggs) do
+		if type(egg.Price) == "number" and egg.Price > 0 then
+			egg.Price *= M -- (cash; also the egg's sell price)
+		end
+	end
+	for _, list in ipairs({ Config.Trails, Config.Weapons }) do
+		for _, it in pairs(list) do
+			if type(it) == "table" and type(it.Cost) == "number" then
+				it.Cost *= M
+			end
+		end
+	end
+	for _, pt in pairs(Config.Potions) do
+		pt.Cost *= M
+	end
+	for _, c in pairs(Config.Codes) do
+		if type(c) == "table" and type(c.Coins) == "number" then
+			c.Coins *= M
+		end
+	end
+	for _, r in pairs(Config.IndexRewards) do
+		if r.Cash then
+			r.Cash *= M
+		end
+	end
+	for _, p in ipairs(Config.ProductInfo) do
+		if p.Base then
+			p.Base *= M -- (a Robux cash pack's minimum amount)
+		end
+	end
+	for _, u in pairs(Config.DiffUnlock or {}) do
+		if u.Cash then
+			u.Cash *= M
+		end
+	end
+	Config.ConsolationCoins = (Config.ConsolationCoins or 0) * M
+end
 
 return Config

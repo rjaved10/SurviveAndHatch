@@ -173,6 +173,7 @@ local applyTrailHook = nil
 
 local function defaultData()
 	return {
+		Money30 = false, -- (true once this save's cash was scaled for Config.MoneyScale = 30)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
 		Coins = 0,
@@ -829,6 +830,15 @@ local function loadData(plr)
 		local lv = math.clamp(d.PenLevel or 1, 1, #OLD_PEN_SLOTS)
 		d.ExtraSlots = (d.ExtraSlots or 0) + (OLD_PEN_SLOTS[lv] - 3)
 		d.PenSlotsMoved = true
+	end
+	-- MONEY SCALE (Config.MoneyScale): every price and income in the game went x30 on 2026-10-18 - a save from
+	-- before gets its cash x30 once, so it buys exactly what it bought before
+	if not d.Money30 then
+		local m = Config.MoneyScale or 1
+		d.Coins = (d.Coins or 0) * m
+		d.PenBank = (d.PenBank or 0) * m
+		d.LastIncome = (d.LastIncome or 0) * m
+		d.Money30 = true
 	end
 	LoadedSize[plr] = { Pets = #d.Pets, Coins = d.Coins or 0 }
 	return d

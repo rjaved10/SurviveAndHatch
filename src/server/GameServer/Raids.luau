@@ -244,7 +244,7 @@ return function(Ctx)
 			local d = Data[plr]
 			if d and plr.Parent and n > 0 then
 				local inc = Ctx.PensApi and Ctx.PensApi.incomeOf and Ctx.PensApi.incomeOf(plr) or 0
-				local cash = math.max(100, math.floor(inc * (Config.RaidJoinSeconds or 300)))
+				local cash = math.max(100 * (Config.MoneyScale or 1), math.floor(inc * (Config.RaidJoinSeconds or 300)))
 				d.Coins += cash
 				Ctx.sync(plr)
 				Ctx.notify(plr, "⚔️ Thanks for fighting! +$" .. Ctx.Format(cash), "good")
@@ -316,7 +316,10 @@ return function(Ctx)
 					-- taps: just their share of 20 min. The Shadow King pays x3.
 					local inc = Ctx.PensApi and Ctx.PensApi.incomeOf and Ctx.PensApi.incomeOf(plr) or 0
 					local minutes = fought and (5 + share * 15) or share * 20
-					local cash = math.max(500, math.floor(inc * 60 * minutes * (r.Stage.Key == "Shadow" and 3 or 1)))
+					local cash = math.max(
+						500 * (Config.MoneyScale or 1),
+						math.floor(inc * 60 * minutes * (r.Stage.Key == "Shadow" and 3 or 1))
+					)
 					d.Coins += cash
 					local key = r.Stage.Egg .. "|Storm"
 					-- the egg is for real fighters: a few taps on someone else's kill only earns your cash share

@@ -663,6 +663,70 @@ local function hatchLabel(parent: Instance, text: string, size: number, color: C
 	return l
 end
 
+-- ONE pet sizer for the pen AND the hatch reveal (owner: "the preview came out very big but when i got it it was
+-- small it should match"): scale the built model to the real height its KG + rarity ask for (models aren't all built
+-- the same height - a rhino is ~7 studs at scale 1), then, if its body would reach past 55% of the pen's narrow side,
+-- squeeze it SOFTLY to fit (a heavier giant always stays a bit bigger). Returns the scale multiplier and its reach.
+local function fitPet(m: Model, def, kg: number, area: BasePart?): (number, number)
+	local mult = 1
+	local _, ext = m:GetBoundingBox()
+	if ext.Y > 0.1 then
+		local k = Config.PetHeight(kg, def.Rarity) / ext.Y
+		pcall(function()
+			m:ScaleTo(m:GetScale() * k)
+		end)
+		mult *= k
+	end
+	-- (how far its body reaches out sideways, whichever way it faces)
+	local pv = m:GetPivot()
+	local reach = 0
+	for _, part in ipairs(m:GetDescendants()) do
+		local nm = part.Name
+		if
+			part:IsA("BasePart")
+			and part.Transparency < 1
+			and nm ~= "Aura"
+			and string.sub(nm, 1, 4) ~= "Glow"
+			and nm ~= "StudGlow"
+		then
+			local cf, h = pv:ToObjectSpace(part.CFrame), part.Size / 2
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sz in ipairs({ -1, 1 }) do
+					local w = cf * Vector3.new(h.X * sx, 0, h.Z * sz)
+					reach = math.max(reach, Vector2.new(w.X, w.Z).Magnitude)
+				end
+			end
+		end
+	end
+	if area then
+		-- GIANT PETS (88-wide pens): past 55% of the pen's narrow side from its centre = shrunk just enough to fit
+		-- (45% squashed 10M and 60M kg giants to the same size; ^0.75 keeps most of a giant's size - owner, "make pet
+		-- size more dont top it out" - and the biggest hang a few studs over the fence, like long tails do)
+		local cap = 0.55 * math.min(area.Size.X, area.Size.Z)
+		if reach > cap then
+			local k = cap * (reach / cap) ^ 0.75 / reach
+			pcall(function()
+				m:ScaleTo(m:GetScale() * k)
+			end)
+			mult *= k
+			reach *= k
+		end
+	end
+	return mult, reach
+end
+-- your own pen's roam area (the reveal sizes a hatched pet the way your pen will)
+local function myPenArea(): BasePart?
+	local hub = workspace:FindFirstChild("Hub")
+	local pens = hub and hub:FindFirstChild("Pens")
+	for _, pen in ipairs(pens and pens:GetChildren() or {}) do
+		if pen:GetAttribute("Owner") == player.UserId then
+			local a = pen:FindFirstChild("RoamArea", true)
+			return a and a:IsA("BasePart") and a or nil
+		end
+	end
+	return nil
+end
+
 local function eggHatch(info)
 	if type(info) ~= "table" or typeof(info.CF) ~= "CFrame" then
 		return
@@ -812,6 +876,7 @@ local function eggHatch(info)
 	local kg = tonumber(info.Info and info.Info.KG) or 1
 	local full = Config.PetDisplayScale(kg, rar)
 	local pet = PetModels.Build(def, full)
+	full *= (fitPet(pet, def, kg, myPenArea())) -- (the same size it'll be in your pen)
 	for _, d in ipairs(pet:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
@@ -3050,61 +3115,10 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
-				-- (models aren't all built the same height - a rhino is ~7 studs at scale 1: scale it to the REAL
-				-- height its KG + rarity ask for, Config.PetHeight)
-				do
-					local _, ext = m:GetBoundingBox()
-					if ext.Y > 0.1 then
-						local k = Config.PetHeight(kg, def.Rarity) / ext.Y
-						pcall(function()
-							m:ScaleTo(m:GetScale() * k)
-						end)
-						scale *= k
-					end
-				end
-				-- a huge pet still towers over the fence, but it must FIT in the pen with room to walk next to the
-				-- others: wider than 60% of the pen = shrink it to fit (a 3,000 kg dragon's wings stuck 29 studs
-				-- through the wall, and three giants stood frozen inside each other)
-				local petReach = 0 -- (how far its body reaches out sideways, whichever way it faces)
-				do
-					local pv = m:GetPivot()
-					local reach = 0
-					for _, part in ipairs(m:GetDescendants()) do
-						local nm = part.Name
-						if
-							part:IsA("BasePart")
-							and part.Transparency < 1
-							and nm ~= "Aura"
-							and string.sub(nm, 1, 4) ~= "Glow"
-							and nm ~= "StudGlow"
-						then
-							local cf, h = pv:ToObjectSpace(part.CFrame), part.Size / 2
-							for _, sx in ipairs({ -1, 1 }) do
-								for _, sz in ipairs({ -1, 1 }) do
-									local w = cf * Vector3.new(h.X * sx, 0, h.Z * sz)
-									reach = math.max(reach, Vector2.new(w.X, w.Z).Magnitude)
-								end
-							end
-						end
-					end
-					-- GIANT PETS (88-wide pens, Config.PetHeight): a pet keeps its KG size unless its body would reach
-					-- past 55% of the pen's narrow side from its centre - then it's shrunk just enough to fit and walk
-					-- (45% squashed 10M and 60M kg giants to the same size)
-					local cap = 0.55 * math.min(area.Size.X, area.Size.Z)
-					if reach > cap then
-						-- (squeezed SOFTLY: a heavier giant always stays a bit bigger - the hard clamp made 10M and
-						-- 60M kg the same size - and the biggest hang a few studs over the fence, like long tails do)
-						-- (^0.75: owner, "make pet size more dont top it out" - giants keep most of their size and tower
-						-- over the fence; ^0.35 squashed 60M .. 1.6B kg to nearly the same)
-						local k = cap * (reach / cap) ^ 0.75 / reach
-						pcall(function()
-							m:ScaleTo(m:GetScale() * k)
-						end)
-						scale *= k
-						reach *= k
-					end
-					petReach = reach
-				end
+				-- real height for its KG + rarity, giants squeezed softly to fit the pen (fitPet - the hatch reveal
+				-- uses the same sizer, so what pops out of the egg is what walks in your pen)
+				local fitMult, petReach = fitPet(m, def, kg, area)
+				scale *= fitMult
 				-- how it moves follows its actual body (Pets3D models carry an "Anim" tag: Crab, Frog, Shark...)
 				local kind = m:GetAttribute("Anim") or def.Kind
 				local pos = groundPoint(area, petReach) -- (a spot its whole body fits)

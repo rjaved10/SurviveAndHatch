@@ -3905,7 +3905,7 @@ end)();
 -- =====================================================================
 (function()
 	local ClaimFn = Remotes:WaitForChild("ClaimIndex", 20)
-	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(920, 580))
+	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(980, 640))
 	do
 		local t = WIN.titleLabel(w)
 		if t then
@@ -4015,7 +4015,8 @@ end)();
 	local body = w.Body
 	local rail = new("ScrollingFrame", {
 		Name = "EggRail",
-		Size = UDim2.new(0, 168, 1, 0),
+		Size = UDim2.new(0, 206, 1, 0),
+		BackgroundTransparency = 1,
 		BackgroundColor3 = DARK,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
@@ -4030,14 +4031,14 @@ end)();
 	})
 	local main = new("Frame", {
 		Name = "Main",
-		Size = UDim2.new(1, -168 - 224 - 24, 1, 0),
-		Position = UDim2.fromOffset(180, 0),
+		Size = UDim2.new(1, -206 - 230 - 24, 1, 0),
+		Position = UDim2.fromOffset(218, 0),
 		BackgroundTransparency = 1,
 		Parent = body,
 	})
 	local det = new("Frame", {
 		Name = "Details",
-		Size = UDim2.new(0, 224, 1, 0),
+		Size = UDim2.new(0, 230, 1, 0),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		BackgroundColor3 = WHITE,
@@ -4073,24 +4074,28 @@ end)();
 		Parent = pBack,
 	})
 	local rew = new("Frame", {
-		Size = UDim2.fromOffset(176, 82),
+		Size = UDim2.fromOffset(176, 84),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -9, 0.5, 0),
-		BackgroundColor3 = INK,
-		BackgroundTransparency = 0.5,
+		Position = UDim2.new(1, -8, 0.5, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 222, 46),
 		Parent = banner,
-	}, { corner(12) })
+	}, { corner(12), stroke(INK, 3), grad(WHITE, Color3.fromRGB(235, 190, 120), 90) })
 	label({
-		Size = UDim2.new(1, 0, 0, 14),
-		Position = UDim2.fromOffset(0, 4),
+		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.fromOffset(0, 3),
 		Text = "COMPLETE REWARD",
-		Font = BODY,
-		TextColor3 = Color3.fromRGB(201, 255, 208),
+		TextColor3 = Color3.fromRGB(90, 50, 0),
 		NoStroke = true,
 		Parent = rew,
 	})
-	local rewText =
-		label({ Size = UDim2.new(1, -10, 0, 20), Position = UDim2.fromOffset(5, 19), Text = "", Parent = rew })
+	local rewText = label({
+		Size = UDim2.new(1, -10, 0, 18),
+		Position = UDim2.fromOffset(5, 20),
+		Text = "",
+		TextColor3 = INK,
+		NoStroke = true,
+		Parent = rew,
+	})
 	local claim = button3D({
 		Size = UDim2.new(1, -14, 0, 38),
 		Position = UDim2.new(0, 7, 1, -42),
@@ -4175,7 +4180,7 @@ end)();
 			Text = "",
 			LayoutOrder = i,
 			Parent = tabsRow,
-		}, { corner(10), stroke(INK, 2) })
+		}, { round(), stroke(INK, 2) })
 		local t = label({
 			Size = UDim2.new(1, -40, 1, -10),
 			Position = UDim2.fromOffset(6, 5),
@@ -4215,15 +4220,15 @@ end)();
 	-- (owner: 8 pets an egg = 4 on top + 4 on the bottom, not one row running off the side)
 	local grid = new("Frame", {
 		Name = "PetGrid",
-		Size = UDim2.new(1, 0, 1, -164 - 52),
+		Size = UDim2.new(1, 0, 1, -164),
 		Position = UDim2.fromOffset(0, 164),
 		BackgroundTransparency = 1,
 		Parent = main,
 	}, {
 		new("UIGridLayout", {
-			CellSize = UDim2.new(0.25, -6, 0.5, -4),
-			CellPadding = UDim2.fromOffset(8, 8),
-			FillDirectionMaxCells = 4,
+			CellSize = UDim2.new(0.2, -7, 0.5, -5),
+			CellPadding = UDim2.fromOffset(8, 10),
+			FillDirectionMaxCells = 5,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -4234,6 +4239,7 @@ end)();
 		{ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundColor3 = DARK, Parent = main },
 		{ corner(12) }
 	)
+	tip.Visible = false -- (the Figma layout gives that room to the pet cards)
 	local tipL = label({
 		Size = UDim2.new(1, -20, 1, -10),
 		Position = UDim2.fromOffset(10, 5),
@@ -4321,11 +4327,13 @@ end)();
 	local sChance = statRow(270, "🎲", "Chance")
 	local sEarn = statRow(306, "💵", "Earns")
 	local sFrom = statRow(342, "🥚", "From")
+	local sKG = statRow(378, "⚖️", "Best KG")
+	sKG.TextColor3 = Color3.fromRGB(255, 222, 46)
 	sEarn.TextColor3 = Color3.fromRGB(125, 255, 138)
 	sFrom.TextColor3 = Color3.fromRGB(255, 231, 168)
 	label({
 		Size = UDim2.new(1, 0, 0, 14),
-		Position = UDim2.fromOffset(0, 380),
+		Position = UDim2.fromOffset(0, 418),
 		Text = "VERSIONS FOUND",
 		Font = BODY,
 		NoStroke = true,
@@ -4334,7 +4342,7 @@ end)();
 	})
 	local verRow = new(
 		"Frame",
-		{ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 398), BackgroundTransparency = 1, Parent = det },
+		{ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 436), BackgroundTransparency = 1, Parent = det },
 		{
 			new("UIListLayout", {
 				FillDirection = Enum.FillDirection.Horizontal,
@@ -4398,6 +4406,13 @@ end)();
 		local mult = variant ~= "Normal" and Config.MutMult(variant) or 1
 		sEarn.Text = has and ("$" .. F(Config.PetIncome(def, 1) * mult) .. "/s") or "???"
 		sFrom.Text = (Config.Eggs[def.Egg or eggKey] or Config.Eggs[eggKey]).DisplayName
+		local best = 0
+		for _, pt in ipairs(data and data.Pets or {}) do
+			if pt.Name == def.Name then
+				best = math.max(best, tonumber(pt.KG) or 0)
+			end
+		end
+		sKG.Text = best > 0 and (F(best) .. " kg") or "-"
 		for i, v in ipairs(VARIANTS) do
 			local on = hasPet(def.Name, v.Key)
 			local d = verDots[i]
@@ -4408,6 +4423,65 @@ end)();
 		end
 	end
 
+	-- a round progress ring: returns setter(frac) and its centre label
+	local function ringProgress(parent, px, pos, color)
+		local holder = new("Frame", {
+			Size = UDim2.fromOffset(px, px),
+			Position = pos,
+			BackgroundColor3 = Color3.fromRGB(24, 26, 40),
+			Parent = parent,
+		}, { round(), stroke(INK, 2) })
+		local halves = {}
+		for i, x in ipairs({ 0, 0.5 }) do
+			local clip = new("Frame", {
+				Size = UDim2.fromScale(0.5, 1),
+				Position = UDim2.fromScale(x, 0),
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				Parent = holder,
+			})
+			local disc = new("Frame", {
+				Size = UDim2.fromScale(2, 1),
+				Position = UDim2.fromScale(-x * 2, 0),
+				BackgroundColor3 = color,
+				Parent = clip,
+			}, { round() })
+			halves[i] = new("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(0.499, 0),
+					NumberSequenceKeypoint.new(0.5, 1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Parent = disc,
+			})
+		end
+		new("Frame", { -- the hole (makes it a ring)
+			Size = UDim2.fromScale(0.72, 0.72),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(28, 30, 46),
+			ZIndex = 3,
+			Parent = holder,
+		}, { round() })
+		local pct = label({
+			Size = UDim2.fromScale(0.62, 0.36),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Text = "",
+			ZIndex = 4,
+			Parent = holder,
+		})
+		local function set(f)
+			f = math.clamp(f, 0, 1)
+			-- right half fills first (clockwise from the top), then the left half
+			halves[2].Rotation = 180 * math.min(f * 2, 1)
+			halves[1].Rotation = 180 + 180 * math.clamp((f - 0.5) * 2, 0, 1)
+			halves[1].Parent.Visible = f > 0.5
+			halves[2].Parent.Visible = f > 0
+		end
+		return set, pct
+	end
 	local railChips = {}
 	local function buildRail()
 		for _, c in ipairs(rail:GetChildren()) do
@@ -4424,44 +4498,54 @@ end)();
 				return
 			end
 			local stage = Config.StageIndex[key]
+			local a, _ = eggColors(key)
 			local c = new("TextButton", {
 				Name = key,
-				Size = UDim2.new(1, 0, 0, 50),
+				Size = UDim2.new(1, -4, 0, 68),
 				BackgroundColor3 = CHIP,
 				AutoButtonColor = false,
 				Text = "",
 				LayoutOrder = order,
 				Parent = rail,
-			}, { corner(12), stroke(INK, 2) })
-			local a, b = eggColors(key)
-			new("Frame", {
-				Size = UDim2.fromOffset(28, 36),
-				Position = UDim2.fromOffset(7, 7),
+			}, { corner(12), stroke(INK, 3), grad(WHITE, Color3.fromRGB(200, 200, 210), 90) })
+			new("Frame", { -- gloss
+				Size = UDim2.new(1, -12, 0, 8),
+				Position = UDim2.fromOffset(6, 4),
 				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.8,
+				BorderSizePixel = 0,
 				Parent = c,
-			}, {
-				new("UICorner", { CornerRadius = UDim.new(0.5, 0) }),
-				stroke(INK, 2),
-				grad(lighten(a, 0.35), b, 90),
-			})
-			-- (the name gets the whole width; the count sits beside the bar under it - "Wasteland" used to shrink
-			-- to 11 px next to the count)
+			}, { corner(5) })
+			local setRing, ringPct = ringProgress(c, 48, UDim2.fromOffset(10, 10), lighten(a, 0.1))
 			label({
-				Size = UDim2.new(1, -50, 0, 22),
-				Position = UDim2.fromOffset(42, 4),
+				Size = UDim2.new(1, -76, 0, 22),
+				Position = UDim2.fromOffset(68, 10),
 				Text = stage and stage.Name or (egg.DisplayName:gsub(" Egg", "")),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Parent = c,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 13 }) })
-			local bb, bf = bar(c, UDim2.new(1, -94, 0, 9), UDim2.fromOffset(42, 32), Color3.fromRGB(89, 224, 122))
+			}, { new("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 13 }) })
 			local cnt = label({
-				Size = UDim2.fromOffset(42, 18),
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -6, 0, 36),
+				Size = UDim2.new(1, -76, 0, 16),
+				Position = UDim2.fromOffset(68, 38),
 				Text = "",
-				Font = BODY,
-				TextColor3 = Color3.fromRGB(201, 210, 255),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Color3.fromRGB(210, 215, 240),
 				Parent = c,
+			})
+			local doneChip = new("Frame", {
+				Size = UDim2.fromOffset(76, 20),
+				Position = UDim2.fromOffset(68, 37),
+				BackgroundColor3 = GOLD,
+				Visible = false,
+				Parent = c,
+			}, { round(), stroke(INK, 2) })
+			label({
+				Size = UDim2.new(1, -8, 1, -4),
+				Position = UDim2.fromOffset(4, 2),
+				Text = "✅ DONE",
+				TextColor3 = INK,
+				NoStroke = true,
+				Parent = doneChip,
 			})
 			c.Activated:Connect(function()
 				eggKey = key
@@ -4469,7 +4553,14 @@ end)();
 				SoundFX.Play("Click")
 				refresh()
 			end)
-			railChips[key] = { Btn = c, Fill = bf, Cnt = cnt, Stroke = c:FindFirstChildOfClass("UIStroke") }
+			railChips[key] = {
+				Btn = c,
+				SetRing = setRing,
+				Pct = ringPct,
+				Cnt = cnt,
+				Done = doneChip,
+				Stroke = c:FindFirstChildOfClass("UIStroke"),
+			}
 		end
 		for _, k in ipairs(Config.StageEggOrder) do
 			chip(k)
@@ -4528,12 +4619,14 @@ end)();
 			local f, t = countFound(key, "Normal")
 			local on = key == eggKey
 			local done = t > 0 and f == t
-			ch.Btn.BackgroundColor3 = on and Color3.fromRGB(56, 170, 238) or CHIP
+			ch.Btn.BackgroundColor3 = on and Color3.fromRGB(80, 150, 230) or Color3.fromRGB(52, 58, 90)
 			ch.Stroke.Color = on and WHITE or INK
-			ch.Stroke.Thickness = on and 3 or 2
-			ch.Fill.Size = UDim2.fromScale(t > 0 and f / t or 0, 1)
-			ch.Fill.BackgroundColor3 = done and GOLD or Color3.fromRGB(89, 224, 122)
-			ch.Cnt.Text = done and "👑" or (math.floor((t > 0 and f / t or 0) * 100) .. "%")
+			ch.Stroke.Thickness = on and 3 or 3
+			ch.SetRing(t > 0 and f / t or 0)
+			ch.Pct.Text = math.floor((t > 0 and f / t or 0) * 100) .. "%"
+			ch.Cnt.Text = f .. "/" .. t .. " pets"
+			ch.Cnt.Visible = not done
+			ch.Done.Visible = done
 		end
 		-- banner
 		local a, b = eggColors(eggKey)
@@ -4705,10 +4798,10 @@ end)();
 			-- NEW!: found since the Index first loaded, not tapped yet
 			local isNew = has and variant == "Normal" and seen and not seen[def.Name]
 			if isNew then
-				local nb = new("Frame", {
+				local nb = new("Frame", { -- (under the chance pill + lock row, so it never covers them)
 					Size = UDim2.fromOffset(48, 20),
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -4, 0, 4),
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 26),
 					BackgroundColor3 = Color3.fromRGB(235, 40, 40),
 					ZIndex = 5,
 					Parent = card,
@@ -4755,8 +4848,8 @@ end)();
 				}, { round(), stroke(INK, 1.5) })
 			end
 			local rib = new("Frame", {
-				Size = UDim2.new(1, 0, 0, 22),
-				Position = UDim2.new(0, 0, 1, -22),
+				Size = UDim2.new(1, -16, 0, 18),
+				Position = UDim2.new(0, 8, 1, -23),
 				BackgroundColor3 = has and darken(rc, 0.3) or Color3.fromRGB(26, 30, 58),
 				BorderSizePixel = 0,
 				Parent = card,

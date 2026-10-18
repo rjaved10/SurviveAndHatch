@@ -6993,7 +6993,7 @@ end
 		elseif typeof(c) == "Vector3" then
 			bb.Adornee = holder
 			bb.SizeOffset = Vector2.zero
-			holder.Position = c + Vector3.new(0, 42, 0) -- above even the biggest pets
+			holder.Position = c + Vector3.new(0, 82, 0) -- above even the biggest (70-stud) pets
 			holder.Parent = workspace
 			bb.Enabled = true
 		else

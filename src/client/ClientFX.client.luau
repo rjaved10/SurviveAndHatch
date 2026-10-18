@@ -3006,6 +3006,18 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
+				-- (models aren't all built the same height - a rhino is ~7 studs at scale 1: scale it to the REAL
+				-- height its KG asks for, Config.PetHeightForKG)
+				do
+					local _, ext = m:GetBoundingBox()
+					if ext.Y > 0.1 then
+						local k = Config.PetHeightForKG(kg) / ext.Y
+						pcall(function()
+							m:ScaleTo(m:GetScale() * k)
+						end)
+						scale *= k
+					end
+				end
 				-- a huge pet still towers over the fence, but it must FIT in the pen with room to walk next to the
 				-- others: wider than 60% of the pen = shrink it to fit (a 3,000 kg dragon's wings stuck 29 studs
 				-- through the wall, and three giants stood frozen inside each other)
@@ -3031,20 +3043,14 @@ task.spawn(function()
 							end
 						end
 					end
-					-- (the room each pet gets: the pen's AREA shared out, so a long upgraded pen keeps them big)
-					local cap = math.min(
-						0.3 * math.min(area.Size.X, area.Size.Z),
-						0.45 * math.sqrt(area.Size.X * area.Size.Z / nPets)
-					)
-					-- FIT THE LIGHTEST VERSION, THEN GROW BY KG (owner: "up to 2x bigger"): the pen squeezes the pet as if
-					-- it were its rarity's lightest, so a heavy one stays up to 2x bigger than a light one in the same pen
-					-- (fitting each pet on its own squeezed every heavy pet to the same size)
-					local r = Config.RarityKG[def.Rarity] or Config.RarityKG.Common
-					local kgF = scale / math.max(0.01, Config.PetDisplayScale(r[1], def.Rarity)) -- (1 .. 2)
-					local lightReach = reach / math.max(1, kgF)
-					local fitCap = cap * 0.75 -- (room left so a 2x heavy pet can still walk round its pen-mates)
-					if lightReach > fitCap then
-						local k = fitCap / lightReach
+					-- GIANT PETS (88-wide pens, Config.PetHeightForKG): a pet keeps its KG size unless its body would reach
+					-- past 55% of the pen's narrow side from its centre - then it's shrunk just enough to fit and walk
+					-- (45% squashed 10M and 60M kg giants to the same size)
+					local cap = 0.55 * math.min(area.Size.X, area.Size.Z)
+					if reach > cap then
+						-- (squeezed SOFTLY: a heavier giant always stays a bit bigger - the hard clamp made 10M and
+						-- 60M kg the same size - and the biggest hang a few studs over the fence, like long tails do)
+						local k = cap * (reach / cap) ^ 0.35 / reach
 						pcall(function()
 							m:ScaleTo(m:GetScale() * k)
 						end)

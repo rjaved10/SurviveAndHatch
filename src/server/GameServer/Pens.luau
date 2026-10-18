@@ -46,12 +46,12 @@ return function(Ctx)
 	local function penLevel(d)
 		return math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
 	end
-	-- like the reference game: every pen is the same WIDTH and upgrading makes it LONGER,
-	-- so 7 pens fit side by side in one row. Depth: 44 studs at level 1 .. 99 at level 12.
-	local PEN_W = 44
+	-- every pen is the same WIDTH and upgrading makes it LONGER. 2x pens for giant pets (owner, 2026-10-17:
+	-- "bigger pens", U-shape hub - 5 in the back, 1 each side): 88 wide, 88 deep at level 1 .. 190 at level 18
+	local PEN_W = 88
 	API.PEN_W = PEN_W
 	local function sizeFor(lv)
-		return 44 + (lv - 1) * 5
+		return 88 + (lv - 1) * 6
 	end
 	API.sizeFor = sizeFor
 
@@ -305,7 +305,7 @@ return function(Ctx)
 		a.Transparency = 1
 		a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch = true, false, false, false
 		local yaw = math.rad(pen.Model:GetAttribute("Facing") or 0)
-		a.CFrame = CFrame.new(pen.Back - Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 22 + Vector3.new(0, 40, 0)) -- over the middle of the pen, above even the biggest pets
+		a.CFrame = CFrame.new(pen.Back - Vector3.new(-math.sin(yaw), 0, -math.cos(yaw)) * 44 + Vector3.new(0, 80, 0)) -- over the middle of the pen, above even the biggest (70-stud) pets
 		a.Parent = pen.Model
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "OwnerIcon"

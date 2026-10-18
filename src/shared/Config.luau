@@ -3318,16 +3318,36 @@ function Config.PetHeightStuds(kg)
 	return math.max(1.5, a[2] + (b[2] - a[2]) * t)
 end
 Config.PetFullSizeKG = 10000 -- a pet reaches its biggest look (2x its rarity's lightest) at this many KG
-function Config.PetDisplayScale(kg, rarity)
-	-- KG SIZE (owner: "i dont think kg sizing is working" -> "up to 2x bigger"): its rarity's size at the lightest
-	-- KG, growing smoothly to 2x at the heaviest (the same KG range income uses: RarityKG low .. high x6)
-	local r = Config.RarityKG[rarity or "Common"] or Config.RarityKG.Common
-	local base = Config.PetDisplayScaleRaw(r[1], rarity)
-	-- (owner: a 540 kg Legendary looked like "10,000 kg" - growth runs on a log scale from its lightest KG up
-	-- to 2x at Config.PetFullSizeKG)
-	local top = math.max(r[1] * 2, Config.PetFullSizeKG)
-	local t = math.clamp(math.log(math.max(kg or r[1], r[1]) / r[1]) / math.log(top / r[1]), 0, 1)
-	return math.clamp(base * (1 + t), 0.5, 70)
+-- GIANT PETS (owner, 2026-10-17: bigger pens + a real KG curve): a pet's height comes from its KG alone, read
+-- off this ladder on a log scale. Every 10x more KG is a clearly bigger pet all the way up (owner: "60 million
+-- and 10 million look the same" - the first curve hit the cap at ~5M), topping out under Config.PetMaxHeight
+Config.PetMaxHeight = 70
+Config.PetHeightLadder = { -- { kg, studs tall }
+	{ 1, 2 },
+	{ 100, 5 },
+	{ 1e4, 12 },
+	{ 1e5, 20 },
+	{ 1e6, 32 },
+	{ 1e7, 46 },
+	{ 6e7, 66 },
+}
+function Config.PetHeightForKG(kg: number?): number
+	local L = Config.PetHeightLadder
+	kg = math.max(L[1][1], kg or 1)
+	if kg >= L[#L][1] then
+		return math.min(Config.PetMaxHeight, L[#L][2])
+	end
+	for i = 1, #L - 1 do
+		local a, b = L[i], L[i + 1]
+		if kg <= b[1] then
+			local t = math.log(kg / a[1]) / math.log(b[1] / a[1])
+			return a[2] + (b[2] - a[2]) * t
+		end
+	end
+	return L[#L][2]
+end
+function Config.PetDisplayScale(kg, _rarity)
+	return Config.PetHeightForKG(kg) / 2.8 -- (models are built 2.8 studs tall)
 end
 function Config.PetDisplayScaleRaw(kg, rarity)
 	kg = math.max(0.1, kg or 1)

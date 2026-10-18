@@ -167,22 +167,21 @@ test("fusing adds the next mutation, then stops", function()
 	eq(Config.FuseResult("GoldenRainbowVoid"), nil, "maxed")
 end)
 
-test("pet display size: up to 2x bigger from its rarity's lightest to heaviest KG, never shrinks", function()
-	-- (owner, 2026-10-17: "up to 2x bigger" - replaced the old 1 kg ~3 .. 1M kg ~14 studs ladder)
-	local function studs(kg, r)
-		return Config.PetDisplayScale(kg, r or "Common") * 2.8
+test("pet size: one KG ladder - 1 kg 2 studs, 10K 12, 1M 32, 10M 46, 60M 66 (capped for the 88-wide pens)", function()
+	-- (owner, 2026-10-17: giant pets + bigger pens, replacing "up to 2x bigger")
+	local function studs(kg)
+		return Config.PetDisplayScale(kg, "Common") * 2.8
 	end
-	ok(math.abs(studs(1) - 3) < 0.5, "1 kg is ~3 studs (" .. studs(1) .. ")")
-	for rar, r in pairs(Config.RarityKG) do
-		local lo, hi = studs(r[1], rar), studs(math.max(r[1] * 2, Config.PetFullSizeKG), rar)
-		ok(math.abs(hi / lo - 2) < 0.01, rar .. ": full size (10,000 kg) is 2x the lightest (" .. hi / lo .. ")")
-		ok(studs(1e9, rar) <= hi + 1e-6, rar .. ": never past 2x")
-	end
-	ok(studs(80, "Mythic") >= 7, "a mythic hatches already big")
+	ok(math.abs(studs(1) - 2) < 0.05, "1 kg is 2 studs (" .. studs(1) .. ")")
+	ok(studs(1e4) >= 10 and studs(1e4) <= 15, "10,000 kg is 10-15 studs (" .. studs(1e4) .. ")")
+	ok(studs(1e6) >= 30 and studs(1e6) <= 50, "1M kg is 30-50 studs (" .. studs(1e6) .. ")")
+	ok(studs(6e7) / studs(1e7) > 1.35, "60M kg is clearly bigger than 10M kg")
+	ok(studs(6e7) <= Config.PetMaxHeight + 1e-6, "60M kg is capped (" .. studs(6e7) .. ")")
+	ok(Config.PetDisplayScale(500, "Mythic") == Config.PetDisplayScale(500, "Common"), "size is KG only")
 	local last = 0
-	for _, kg in { 0.5, 1, 2, 3, 5, 10, 20, 36, 100, 1e6 } do
+	for _, kg in { 0.5, 1, 2, 6, 36, 479, 1e4, 1e6, 6e7 } do
 		local h = studs(kg)
-		ok(h >= last - 1e-9, "bigger pets are never smaller")
+		ok(h >= last - 1e-9, "heavier pets are never smaller")
 		last = h
 	end
 end)

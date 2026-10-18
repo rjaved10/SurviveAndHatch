@@ -1846,7 +1846,7 @@ do
 	if items then
 		floatLabel(seen(items), "ITEM SHOP", Color3.fromRGB(255, 130, 40), 2)
 	end
-	floatLabel(potion, "POTION SHOP", Color3.fromRGB(190, 120, 255), 1)
+	floatLabel(seen(potion), "POTION SHOP", Color3.fromRGB(190, 120, 255), 2) -- (from its visible model, like the others: it floated too high)
 	-- FREE GIFT chest (Hub.ShopModels.FreeChest, built in the place): prompt + big green "FREE!"
 	local chest = visuals and visuals:FindFirstChild("FreeChest")
 	if chest then

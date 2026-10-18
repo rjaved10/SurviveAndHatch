@@ -3900,22 +3900,20 @@ end)();
 end)();
 
 -- =====================================================================
--- PET INDEX v4 - "big card grid" (owner: "im not liking this pet index" -> Figma "Index A - Big card grid"):
--- egg tabs across the top, one progress bar with the reward + claim, version chips, then the egg's pets as big
--- rarity-coloured cards with their spinning 3D model (dark "?" cards for ones you haven't found)
+-- PET INDEX v5 - in the game's own Shop style (owner: "Grow a Garden / Steal a Brainrot" look): one long scroll,
+-- a gold "-- MEADOW EGG --" header per egg with its progress + reward, then the egg's pets as the Shop's rarity
+-- tiles (light rays turning in the rarity colour, the 3D pet, % in the corner); side tabs on the right = versions
 -- =====================================================================
 (function()
 	local ClaimFn = Remotes:WaitForChild("ClaimIndex", 20)
-	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(980, 640))
-	local B = w.Body
-	local DARKC = Color3.fromRGB(46, 48, 62)
-	local VARIANTS = {
-		{ Key = "Normal", Text = "Normal", Color = Color3.fromRGB(120, 128, 160) },
-		{ Key = "Golden", Text = "✨ Golden", Color = Color3.fromRGB(230, 170, 30) },
-		{ Key = "Void", Text = "🌑 Void", Color = Color3.fromRGB(130, 60, 210) },
-		{ Key = "Rainbow", Text = "🌈 Rainbow", Color = Color3.fromRGB(235, 90, 190) },
-	}
-	local eggKey, variant = Config.StageEggOrder[1], "Normal"
+	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(960, 580))
+	do
+		local t = WIN.titleLabel(w)
+		if t then
+			t.Text = "Pet Index"
+		end
+	end
+	local variant = "Normal"
 	local function hasPet(name, v)
 		if not data then
 			return false
@@ -3966,181 +3964,43 @@ end)();
 		end
 		gui:SetAttribute("BadgeIndex", n)
 	end)
-	-- a depth-stack card face (shadow + gradient + gloss + ink outline)
-	local function card(parent, size, pos, color, r, order)
-		local base = new("Frame", {
-			Size = size,
-			Position = pos or UDim2.new(),
-			BackgroundColor3 = darken(color, 0.5),
-			LayoutOrder = order or 0,
-			Parent = parent,
-		}, { corner(r or 14), stroke(INK, 3) })
-		local face = new("Frame", {
-			Name = "Face",
-			Size = UDim2.new(1, -6, 1, -9),
-			Position = UDim2.fromOffset(3, 3),
-			BackgroundColor3 = color,
-			Parent = base,
-		}, { corner(math.max(4, (r or 14) - 2)), grad(WHITE, Color3.fromRGB(190, 190, 200), 90) })
-		new("Frame", {
-			Name = "Gloss",
-			Size = UDim2.new(1, -14, 0, 9),
-			Position = UDim2.fromOffset(7, 4),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.78,
-			BorderSizePixel = 0,
-			Parent = face,
-		}, { corner(5) })
-		return face, base
-	end
 
-	-- egg tabs (scroll sideways)
-	local tabs = new("ScrollingFrame", {
-		Name = "EggTabs",
-		Size = UDim2.new(1, 0, 0, 56),
+	local scroller = new("ScrollingFrame", {
+		Name = "IndexScroll",
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 4,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		Parent = B,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-		pad(2, 2, 2, 6),
-	})
-	local tabBtns = {}
-	local refresh
-	local order = 0
-	local function addTab(key)
-		local egg = Config.Eggs[key]
-		if not egg then
-			return
-		end
-		order += 1
-		local stage = Config.StageIndex[key]
-		local b = button3D({
-			Size = UDim2.fromOffset(150, 46),
-			Color = Color3.fromRGB(70, 80, 130),
-			Text = (stage and (stage.Icon .. " " .. stage.Name)) or ("⭐ " .. egg.DisplayName:gsub(" Egg", "")),
-			LayoutOrder = order,
-			NoTilt = true,
-			Radius = 23,
-			Parent = tabs,
-			OnClick = function()
-				eggKey = key
-				refresh()
-			end,
-		})
-		new("UITextSizeConstraint", { MaxTextSize = 17, Parent = b.Label })
-		tabBtns[key] = b
-	end
-	for _, k in ipairs(Config.StageEggOrder) do
-		addTab(k)
-	end
-	for _, k in ipairs(Config.LimitedEggOrder or {}) do
-		addTab(k)
-	end
-
-	-- progress bar + reward + claim, and the version chips beside it
-	local barBack = new("Frame", {
-		Size = UDim2.new(1, -330, 0, 40),
-		Position = UDim2.fromOffset(0, 62),
-		BackgroundColor3 = Color3.fromRGB(34, 34, 44),
-		Parent = B,
-	}, { corner(20), stroke(INK, 3) })
-	local barFill = new("Frame", {
-		Size = UDim2.fromScale(0.1, 1),
-		BackgroundColor3 = WHITE,
-		Parent = barBack,
-	}, { corner(20), grad(Color3.fromRGB(150, 255, 120), Color3.fromRGB(50, 190, 60), 90) })
-	local barText = label({
-		Size = UDim2.new(1, -160, 1, -12),
-		Position = UDim2.fromOffset(14, 6),
-		Text = "",
-		ZIndex = 3,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = barBack,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
-	local claim = button3D({
-		Size = UDim2.fromOffset(140, 36),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -2, 0.5, 0),
-		Color = Color3.fromRGB(110, 115, 135),
-		Text = "",
-		Radius = 18,
-		NoTilt = true,
-		ZIndex = 3,
-		Parent = barBack,
-		OnClick = function()
-			if not ClaimFn then
-				return
-			end
-			local ok, msg = ClaimFn:InvokeServer(eggKey)
-			if msg then
-				toast(msg, ok and "legendary" or "warn")
-			end
-			if ok then
-				SoundFX.Play("Reward")
-			end
-		end,
-	})
-	new("UITextSizeConstraint", { MaxTextSize = 15, Parent = claim.Label })
-	local vRow = new("Frame", {
-		Size = UDim2.fromOffset(320, 40),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 62),
-		BackgroundTransparency = 1,
-		Parent = B,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			HorizontalAlignment = Enum.HorizontalAlignment.Right,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	local vBtns = {}
-	for i, v in ipairs(VARIANTS) do
-		local b = button3D({
-			Size = UDim2.fromOffset(76, 40),
-			Color = v.Color,
-			Text = v.Text,
-			LayoutOrder = i,
-			NoTilt = true,
-			Radius = 20,
-			Parent = vRow,
-			OnClick = function()
-				variant = v.Key
-				refresh()
-			end,
-		})
-		new("UITextSizeConstraint", { MaxTextSize = 13, Parent = b.Label })
-		vBtns[v.Key] = b
-	end
-
-	-- the cards
-	local grid = new("ScrollingFrame", {
-		Name = "Cards",
-		Size = UDim2.new(1, 0, 1, -114),
-		Position = UDim2.fromOffset(0, 112),
-		BackgroundTransparency = 1,
-		ScrollBarThickness = 6,
+		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		Parent = B,
+		ScrollBarThickness = 10,
+		ScrollBarImageColor3 = Color3.fromRGB(120, 130, 190),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Parent = w.Body,
 	}, {
-		new("UIGridLayout", {
-			CellSize = UDim2.new(0.25, -9, 0, 214),
-			CellPadding = UDim2.fromOffset(10, 10),
+		new("UIListLayout", {
+			Padding = UDim.new(0, 10),
 			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 		}),
-		pad(2, 2, 6, 4),
+		pad(4, 4, 14, 16),
 	})
+
+	-- versions on the right-side art tabs, like the Shop's Featured / Speed / Money
+	local VTABS = {
+		{ "Normal", "hud_index", "Normal" },
+		{ "Golden", "egg", "Golden" },
+		{ "Void", "hud_moon", "Void" },
+		{ "Rainbow", "tab_featured", "Rainbow" },
+	}
+	local refresh
+	for i, t in ipairs(VTABS) do
+		w.AddTab(t[1], t[2], t[3], i, function()
+			variant = t[1]
+			refresh()
+		end)
+	end
+	w.SelectTab("Normal")
+
 	local spinners = {}
 	RunService.RenderStepped:Connect(function()
 		if not w.Frame.Visible then
@@ -4158,131 +4018,188 @@ end)();
 		end
 	end)
 
-	refresh = function()
-		if not data then
-			return
-		end
-		local egg = Config.Eggs[eggKey]
+	local function eggSection(key, order)
+		local egg = Config.Eggs[key]
 		if not egg then
 			return
 		end
-		for key, b in pairs(tabBtns) do
-			local f, t = countFound(key, "Normal")
-			local done = t > 0 and f == t
-			b.SetColor(
-				key == eggKey and Color3.fromRGB(255, 200, 50)
-					or done and Color3.fromRGB(70, 170, 80)
-					or Color3.fromRGB(70, 80, 130)
-			)
-		end
-		for k, b in pairs(vBtns) do
-			b.Base.BackgroundTransparency = k == variant and 0 or 0.35
-			b.Face.BackgroundTransparency = k == variant and 0 or 0.45
-		end
-		local f, t = countFound(eggKey, "Normal")
-		local frac = t > 0 and f / t or 0
-		barFill.Size = UDim2.fromScale(math.max(0.08, frac), 1)
-		local reward = Config.IndexRewards[eggKey] or {}
+		local stage = Config.StageIndex[key]
+		local sec = new("Frame", {
+			Name = key,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = order,
+			Parent = scroller,
+		}, {
+			new("UIListLayout", {
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			}),
+		})
+		UIKit.sectionHeader(sec, (stage and stage.Name or egg.DisplayName:gsub(" Egg", "")) .. " Egg", GOLD, 1)
+		-- progress line: found / total, the reward, claim
+		local f, t = countFound(key, variant)
+		local fN, tN = countFound(key, "Normal")
+		local line = new("Frame", {
+			Size = UDim2.new(1, -20, 0, 40),
+			BackgroundTransparency = 1,
+			LayoutOrder = 2,
+			Parent = sec,
+		})
+		local barBack = new("Frame", {
+			Size = UDim2.new(1, -190, 0, 30),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundColor3 = Color3.fromRGB(30, 30, 40),
+			Parent = line,
+		}, { UIKit.corner(15), UIKit.border(UIKit.INK, 3) })
+		new("Frame", {
+			Size = UDim2.fromScale(math.max(0.06, t > 0 and f / t or 0), 1),
+			BackgroundColor3 = WHITE,
+			Parent = barBack,
+		}, { UIKit.corner(15), grad(Color3.fromRGB(150, 255, 110), Color3.fromRGB(60, 200, 60), 90) })
+		local reward = Config.IndexRewards[key] or {}
 		local rw = {}
 		if reward.Cash then
 			table.insert(rw, "$" .. F(reward.Cash))
 		end
 		if reward.Speed then
-			table.insert(rw, "+" .. F(reward.Speed) .. " 👟")
+			table.insert(rw, "+" .. F(reward.Speed) .. " Speed")
 		end
-		local stage = Config.StageIndex[eggKey]
-		barText.Text = string.upper(stage and stage.Name or egg.DisplayName)
-			.. "  "
-			.. f
-			.. " / "
-			.. t
-			.. (#rw > 0 and ("  ·  🎁 " .. table.concat(rw, " ")) or "")
-		local claimed = data.IndexClaims and data.IndexClaims[eggKey]
-		local done = t > 0 and f == t
-		claim.SetText(claimed and "Claimed ✓" or done and "🎁 CLAIM!" or ("🔒 " .. (t - f) .. " more"))
-		claim.SetColor((done and not claimed) and GREEN or Color3.fromRGB(110, 115, 135))
-		-- cards
-		for _, c in ipairs(grid:GetChildren()) do
+		UIKit.text({
+			Size = UDim2.new(1, -16, 1, -8),
+			Position = UDim2.fromOffset(8, 4),
+			Text = f .. " / " .. t .. " found" .. (#rw > 0 and ("   🎁 " .. table.concat(rw, " · ")) or ""),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 3,
+			Parent = barBack,
+		})
+		local claimed = data.IndexClaims and data.IndexClaims[key]
+		local done = tN > 0 and fN == tN
+		local claim = button3D({
+			Size = UDim2.fromOffset(176, 40),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Color = (done and not claimed) and GREEN or Color3.fromRGB(110, 115, 135),
+			Text = claimed and "Claimed ✓" or done and "🎁 CLAIM!" or ("🔒 " .. (tN - fN) .. " more"),
+			NoTilt = true,
+			Parent = line,
+			OnClick = function()
+				if not ClaimFn or not done or claimed then
+					return
+				end
+				local ok, msg = ClaimFn:InvokeServer(key)
+				if msg then
+					toast(msg, ok and "legendary" or "warn")
+				end
+				if ok then
+					SoundFX.Play("Reward")
+				end
+			end,
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 18, Parent = claim.Label })
+		-- the tiles (the Shop's rarity tiles)
+		local row = new("Frame", {
+			Size = UDim2.new(1, -20, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 3,
+			Parent = sec,
+		}, {
+			new("UIGridLayout", {
+				CellSize = UDim2.fromOffset(98, 128),
+				CellPadding = UDim2.fromOffset(8, 8),
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+		})
+		for i, def in ipairs(egg.Pets) do
+			local has = hasPet(def.Name, variant)
+			local rc = Config.RarityColors[def.Rarity] or WHITE
+			local c = new("Frame", {
+				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.15,
+				ClipsDescendants = true,
+				LayoutOrder = i,
+				Parent = row,
+			}, { UIKit.corner(6), UIKit.border(has and rc or Color3.fromRGB(70, 72, 90), 3) })
+			new("UIGradient", {
+				Color = has and ColorSequence.new(rc:Lerp(Color3.new(0, 0, 0), 0.3), Color3.fromRGB(14, 10, 26))
+					or ColorSequence.new(Color3.fromRGB(56, 58, 74), Color3.fromRGB(22, 22, 32)),
+				Rotation = 90,
+				Parent = c,
+			})
+			if has then
+				local pr = UIKit.rays(c, UDim2.fromScale(0.5, 0.42), 1.4, rc:Lerp(WHITE, 0.4), 2)
+				pr.ImageTransparency = 0.45
+				UIKit.loop(c, function(tt)
+					pr.Rotation = (tt * 15 + i * 40) % 360
+				end)
+				local _, cam, m = viewport(skinned(def, variant), c, {
+					Size = UDim2.new(1, 0, 0, 96),
+					Position = UDim2.fromOffset(0, 4),
+					ZIndex = 3,
+				})
+				local cf, ext = m:GetBoundingBox()
+				local r = math.max(ext.X, ext.Y, ext.Z)
+				table.insert(spinners, {
+					Cam = cam,
+					Center = cf.Position,
+					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95),
+					Phase = i * 0.7,
+				})
+			else
+				UIKit.text({
+					Size = UDim2.new(1, 0, 0, 70),
+					Position = UDim2.fromOffset(0, 16),
+					Text = "?",
+					TextColor3 = Color3.fromRGB(120, 122, 145),
+					ZIndex = 3,
+					Parent = c,
+				})
+			end
+			UIKit.text({
+				Size = UDim2.new(1, -8, 0, 18),
+				Position = UDim2.new(0, 4, 1, -40),
+				Text = has and def.Name or "???",
+				ZIndex = 4,
+				Parent = c,
+			})
+			UIKit.text({
+				Size = UDim2.new(1, -10, 0, 20),
+				Position = UDim2.new(0, 5, 1, -22),
+				Text = (def.Chance or 0) .. "%",
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = has and WHITE or rc,
+				ZIndex = 4,
+				Parent = c,
+			})
+		end
+	end
+
+	refresh = function()
+		if not data then
+			return
+		end
+		w.SelectTab(variant)
+		local y = scroller.CanvasPosition
+		for _, c in ipairs(scroller:GetChildren()) do
 			if c:IsA("GuiObject") then
 				c:Destroy()
 			end
 		end
 		table.clear(spinners)
-		for i, def in ipairs(egg.Pets) do
-			local has = hasPet(def.Name, variant)
-			local rc = Config.RarityColors[def.Rarity] or WHITE
-			local face = card(grid, nil, nil, has and rc or DARKC, 16, i)
-			-- round backdrop + the spinning pet
-			new("Frame", {
-				Size = UDim2.new(0.74, 0, 0.74, 0),
-				SizeConstraint = Enum.SizeConstraint.RelativeXX,
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 12),
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = has and 0.75 or 0.94,
-				Parent = face,
-			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-			if has then
-				local _, cam, m = viewport(skinned(def, variant), face, {
-					Size = UDim2.new(1, 0, 0, 150),
-					Position = UDim2.fromOffset(0, 6),
-					ZIndex = 2,
-				})
-				local cf, ext = m:GetBoundingBox()
-				local r = math.max(ext.X, ext.Y, ext.Z)
-				local off = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95)
-				table.insert(spinners, { Cam = cam, Center = cf.Position, Offset = off, Phase = i * 0.7 })
-			else
-				label({
-					Size = UDim2.new(1, 0, 0, 90),
-					Position = UDim2.fromOffset(0, 38),
-					Text = "?",
-					TextColor3 = Color3.fromRGB(110, 112, 130),
-					NoStroke = true,
-					Parent = face,
-				})
-			end
-			-- chance chip
-			local ch = new("Frame", {
-				Size = UDim2.fromOffset(62, 22),
-				Position = UDim2.fromOffset(8, 8),
-				BackgroundColor3 = INK,
-				BackgroundTransparency = 0.4,
-				ZIndex = 3,
-				Parent = face,
-			}, { corner(11) })
-			label({
-				Size = UDim2.new(1, -8, 1, -6),
-				Position = UDim2.fromOffset(4, 3),
-				Text = (def.Chance or 0) .. "%",
-				ZIndex = 4,
-				Parent = ch,
-			})
-			label({
-				Size = UDim2.new(1, -12, 0, 24),
-				Position = UDim2.new(0, 6, 1, -66),
-				Text = has and def.Name or "???",
-				ZIndex = 3,
-				Parent = face,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 20 }) })
-			local pill = new("Frame", {
-				Size = UDim2.new(0.72, 0, 0, 22),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 1, -36),
-				BackgroundColor3 = has and darken(rc, 0.45) or Color3.fromRGB(30, 32, 42),
-				ZIndex = 3,
-				Parent = face,
-			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), stroke(INK, 2) })
-			label({
-				Size = UDim2.new(1, -10, 1, -6),
-				Position = UDim2.fromOffset(5, 3),
-				Text = string.upper(def.Rarity),
-				TextColor3 = has and WHITE or rc,
-				ZIndex = 4,
-				Parent = pill,
-			})
+		local o = 0
+		for _, k in ipairs(Config.StageEggOrder) do
+			o += 1
+			eggSection(k, o)
 		end
-		-- title: total found
+		for _, k in ipairs(Config.LimitedEggOrder or {}) do
+			o += 1
+			eggSection(k, o)
+		end
+		scroller.CanvasPosition = y
 		local all, got = 0, 0
 		for _, k in ipairs(Config.EggOrder) do
 			local ff, tt = countFound(k, "Normal")

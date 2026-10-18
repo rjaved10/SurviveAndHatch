@@ -4136,7 +4136,10 @@ end)();
 				UIKit.loop(c, function(tt)
 					pr.Rotation = (tt * 15 + i * 40) % 360
 				end)
-				local _, cam, m = viewport(skinned(def, variant), c, {
+			end
+			-- the pet, spinning - a dark silhouette until you find it (owner: "keep the sillouets of the pets")
+			do
+				local _, cam, m = viewport(has and skinned(def, variant) or WIN.silhouette(def), c, {
 					Size = UDim2.new(1, 0, 0, 96),
 					Position = UDim2.fromOffset(0, 4),
 					ZIndex = 3,
@@ -4148,15 +4151,6 @@ end)();
 					Center = cf.Position,
 					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95),
 					Phase = i * 0.7,
-				})
-			else
-				UIKit.text({
-					Size = UDim2.new(1, 0, 0, 70),
-					Position = UDim2.fromOffset(0, 16),
-					Text = "?",
-					TextColor3 = Color3.fromRGB(120, 122, 145),
-					ZIndex = 3,
-					Parent = c,
 				})
 			end
 			UIKit.text({

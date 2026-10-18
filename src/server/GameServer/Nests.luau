@@ -518,6 +518,9 @@ return function(Ctx)
 	-- free nest. Returns { {Stage, Mut}, ... } for the ones that appeared.
 	function API.spawnBiomeEggs(forceStageKey, forceMut)
 		local made = {}
+		if not Config.BiomeEggsOn and not forceStageKey then
+			return made -- (switched off for now; the admin button still forces one for testing)
+		end
 		local byStage = {}
 		for _, nest in ipairs(Nests) do
 			if not nest.Taken and nest.EggKey and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret" then

@@ -2030,6 +2030,15 @@ Config.Sounds = {
 	Countdown = { Id = "rbxasset://sounds/volume_slider.ogg", Volume = 0.9, Speed = 0.7 },
 	EggTap = { Id = "rbxasset://sounds/action_jump_land.mp3", Volume = 0.8 },
 	EggCrack = { Id = "rbxassetid://9118577751", Volume = 0.5 }, -- Rock Burst 1 (SFX)
+	-- THE HATCH (owner: "hatching sound needs to be better" -> hype + rarity fanfares). Original sounds synthesised
+	-- by tools/sfx_synth.py (Models/Sounds/hatch): shell taps, the crack, the pop, then a jingle by rarity tier
+	HatchTap = { Id = "rbxassetid://90156548841302", Volume = 0.55 },
+	HatchCrack = { Id = "rbxassetid://116150931479715", Volume = 0.6 },
+	HatchPop = { Id = "rbxassetid://85079616762716", Volume = 0.55 },
+	HatchFanfare1 = { Id = "rbxassetid://139507593353480", Volume = 0.5 }, -- Common / Uncommon
+	HatchFanfare2 = { Id = "rbxassetid://94697639117500", Volume = 0.55 }, -- Rare / Epic
+	HatchFanfare3 = { Id = "rbxassetid://70640481574683", Volume = 0.6 }, -- Legendary / Mythic
+	HatchFanfare4 = { Id = "rbxassetid://139770834831262", Volume = 0.65 }, -- Cosmic and up
 	Reveal = { Id = "rbxassetid://1839881844", Volume = 0.6 }, -- Spinning Around (b)
 	Purchase = { Id = "rbxassetid://10066947742", Volume = 0.6 }, -- selling / buying
 	Unlock = { Id = "rbxassetid://2789427964", Volume = 0.55 }, -- treadmill unlocked

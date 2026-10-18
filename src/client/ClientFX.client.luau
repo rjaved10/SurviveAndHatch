@@ -709,14 +709,14 @@ local function eggHatch(info)
 		if t > taps * (0.4 - k * 0.22) then
 			taps += 1
 			if mine then
-				SoundFX.Play("EggTap", 0.85 + math.min(taps, 12) * 0.06)
+				SoundFX.Play("HatchTap", 0.9 + math.min(taps, 12) * 0.05) -- (each knock a little higher: it builds)
 			end
 		end
 		el += fxDt()
 	end
 	-- 2) crack: a violent shiver and swell (only the egg's owner hears its hatch sounds)
 	if mine then
-		SoundFX.Play("EggCrack")
+		SoundFX.Play("HatchCrack")
 	end
 	el = 0
 	while el < 0.25 do
@@ -798,7 +798,12 @@ local function eggHatch(info)
 		},
 	})
 	if mine then
-		SoundFX.Play(best >= 4 and "RevealRare" or "Reveal")
+		-- POP, then the jingle grows with the rarity: chime / arpeggio / fanfare / choir + boom
+		SoundFX.Play("HatchPop")
+		local tier = best >= 7 and 4 or best >= 5 and 3 or best >= 3 and 2 or 1
+		task.delay(0.12, function()
+			SoundFX.Play("HatchFanfare" .. tier)
+		end)
 	end
 	if not def then
 		return
@@ -1875,7 +1880,21 @@ end
 -- load the sounds that must land on cue in the background (a first play otherwise starts ~0.3 s late)
 task.spawn(function()
 	local list = {}
-	for _, name in ipairs({ "GuardianNotice", "Alert", "Countdown", "Announce", "Death", "Survive" }) do
+	for _, name in ipairs({
+		"GuardianNotice",
+		"Alert",
+		"Countdown",
+		"Announce",
+		"Death",
+		"Survive",
+		"HatchTap",
+		"HatchCrack",
+		"HatchPop",
+		"HatchFanfare1",
+		"HatchFanfare2",
+		"HatchFanfare3",
+		"HatchFanfare4",
+	}) do
 		local d = Config.Sounds[name]
 		if d and d.Id then
 			table.insert(list, d.Id)

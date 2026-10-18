@@ -66,6 +66,7 @@ local GAP = {
 	Error = 0.3,
 	Countdown = 0.25,
 	EggTap = 0.12,
+	HatchTap = 0.08,
 	EggCrack = 0.3,
 	Reveal = 0.5,
 	RevealRare = 0.5,
@@ -93,6 +94,7 @@ local MAX_LENGTH = {
 	Thunder = 3,
 	Crumble = 3.5,
 	EggCrack = 2.5,
+	HatchFanfare4 = 4,
 	GuardianNotice = 3,
 }
 

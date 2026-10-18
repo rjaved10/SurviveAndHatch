@@ -167,25 +167,31 @@ test("fusing adds the next mutation, then stops", function()
 	eq(Config.FuseResult("GoldenRainbowVoid"), nil, "maxed")
 end)
 
-test("pet size: one KG ladder - 1 kg 2 studs, 10K 12, 1M 32, 10M 46, 60M 66, and it keeps growing past that", function()
-	-- (owner, 2026-10-17: giant pets + bigger pens, replacing "up to 2x bigger")
-	local function studs(kg)
-		return Config.PetDisplayScale(kg, "Common") * 2.8
+test(
+	"pet size: one KG ladder - 1 kg 3.5 studs, 10K 16, 1M 32, 10M 46, 60M 66, and it keeps growing past that",
+	function()
+		-- (owner, 2026-10-17: giant pets + bigger pens, replacing "up to 2x bigger"; 2026-10-18: everyday pets ~1.6x bigger)
+		local function studs(kg)
+			return Config.PetDisplayScale(kg, "Common") * 2.8
+		end
+		ok(math.abs(studs(1) - 3.5) < 0.05, "1 kg is 3.5 studs (" .. studs(1) .. ")")
+		ok(studs(1e4) >= 14 and studs(1e4) <= 18, "10,000 kg is 14-18 studs (" .. studs(1e4) .. ")")
+		ok(studs(1e6) >= 30 and studs(1e6) <= 50, "1M kg is 30-50 studs (" .. studs(1e6) .. ")")
+		ok(studs(6e7) / studs(1e7) > 1.35, "60M kg is clearly bigger than 10M kg")
+		ok(math.abs(studs(6e7) - 66) < 0.5, "60M kg is 66 studs (" .. studs(6e7) .. ")")
+		ok(studs(1e9) > studs(1.8e8) and studs(1.8e8) > studs(6e7), "no top-out: heavier than 60M keeps growing")
+		ok(Config.PetDisplayScale(1e6, "Mythic") == Config.PetDisplayScale(1e6, "Common"), "giants: size is KG only")
+		-- the rarity minimum (owner: a 98 kg legendary "doesn't feel like a legendary")
+		ok(Config.PetDisplayScale(98, "Legendary") * 2.8 >= 8, "a 98 kg Legendary is at least 8 studs")
+		ok(Config.PetDisplayScale(98, "Legendary") > Config.PetDisplayScale(98, "Common"), "rarity lifts a light pet")
+		local last = 0
+		for _, kg in { 0.5, 1, 2, 6, 36, 479, 1e4, 1e6, 6e7, 1.8e8, 5e9 } do
+			local h = studs(kg)
+			ok(h >= last - 1e-9, "heavier pets are never smaller")
+			last = h
+		end
 	end
-	ok(math.abs(studs(1) - 2) < 0.05, "1 kg is 2 studs (" .. studs(1) .. ")")
-	ok(studs(1e4) >= 10 and studs(1e4) <= 15, "10,000 kg is 10-15 studs (" .. studs(1e4) .. ")")
-	ok(studs(1e6) >= 30 and studs(1e6) <= 50, "1M kg is 30-50 studs (" .. studs(1e6) .. ")")
-	ok(studs(6e7) / studs(1e7) > 1.35, "60M kg is clearly bigger than 10M kg")
-	ok(math.abs(studs(6e7) - 66) < 0.5, "60M kg is 66 studs (" .. studs(6e7) .. ")")
-	ok(studs(1e9) > studs(1.8e8) and studs(1.8e8) > studs(6e7), "no top-out: heavier than 60M keeps growing")
-	ok(Config.PetDisplayScale(500, "Mythic") == Config.PetDisplayScale(500, "Common"), "size is KG only")
-	local last = 0
-	for _, kg in { 0.5, 1, 2, 6, 36, 479, 1e4, 1e6, 6e7, 1.8e8, 5e9 } do
-		local h = studs(kg)
-		ok(h >= last - 1e-9, "heavier pets are never smaller")
-		last = h
-	end
-end)
+)
 
 test("egg weight: rolled per nest, mostly light, x1-x5 pet KG, mild carry slowdown", function()
 	math.randomseed(7)

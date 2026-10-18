@@ -3051,11 +3051,11 @@ task.spawn(function()
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
 				-- (models aren't all built the same height - a rhino is ~7 studs at scale 1: scale it to the REAL
-				-- height its KG asks for, Config.PetHeightForKG)
+				-- height its KG + rarity ask for, Config.PetHeight)
 				do
 					local _, ext = m:GetBoundingBox()
 					if ext.Y > 0.1 then
-						local k = Config.PetHeightForKG(kg) / ext.Y
+						local k = Config.PetHeight(kg, def.Rarity) / ext.Y
 						pcall(function()
 							m:ScaleTo(m:GetScale() * k)
 						end)

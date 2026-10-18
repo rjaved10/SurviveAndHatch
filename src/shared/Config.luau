@@ -3335,11 +3335,13 @@ Config.PetFullSizeKG = 10000 -- a pet reaches its biggest look (2x its rarity's 
 -- off this ladder on a log scale. Every 10x more KG is a clearly bigger pet all the way up (owner: "60 million
 -- and 10 million look the same" - the first curve hit the cap at ~5M), topping out under Config.PetMaxHeight
 Config.PetMaxHeight = 400 -- (only a safety limit: owner, "make pet size more dont top it out")
+-- (owner, 88-wide pens: "look how big the pen is and how little the pets look" - everyday pets ~1.6x bigger,
+-- the giant rungs from 1M kg up stay as they were)
 Config.PetHeightLadder = { -- { kg, studs tall }
-	{ 1, 2 },
-	{ 100, 5 },
-	{ 1e4, 12 },
-	{ 1e5, 20 },
+	{ 1, 3.5 },
+	{ 100, 8 },
+	{ 1e4, 16 },
+	{ 1e5, 24 },
 	{ 1e6, 32 },
 	{ 1e7, 46 },
 	{ 6e7, 66 },
@@ -3363,8 +3365,21 @@ function Config.PetHeightForKG(kg: number?): number
 	end
 	return L[#L][2]
 end
-function Config.PetDisplayScale(kg, _rarity)
-	return Config.PetHeightForKG(kg) / 2.8 -- (models are built 2.8 studs tall)
+-- a pet's real height: its KG height, but never under its rarity's minimum (owner: "im getting legendarys at 98kg
+-- its so small doesn't feel like a legendary") - the minimum grows gently with weight until the ladder takes over
+Config.RarityMinStuds =
+	{ Rare = 5, Epic = 6.5, Legendary = 8, Mythic = 10, Cosmic = 12, Secret = 14, Eternal = 17, Omega = 22 }
+function Config.PetHeight(kg: number?, rarity: string?): number
+	local h = Config.PetHeightForKG(kg)
+	local minH = Config.RarityMinStuds[rarity or ""]
+	if minH then
+		local r = Config.RarityKG[rarity :: string] or Config.RarityKG.Common
+		h = math.max(h, minH * math.max(1, (kg or 1) / r[1]) ^ 0.04)
+	end
+	return math.min(Config.PetMaxHeight, h)
+end
+function Config.PetDisplayScale(kg, rarity)
+	return Config.PetHeight(kg, rarity) / 2.8 -- (models are built 2.8 studs tall)
 end
 function Config.PetDisplayScaleRaw(kg, rarity)
 	kg = math.max(0.1, kg or 1)

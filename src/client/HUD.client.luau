@@ -1907,6 +1907,26 @@ UserInputService.InputBegan:Connect(function(input, gp)
 	end
 end)
 
+-- PHONES: a window covers most of the screen - the HUD (menu, speed + cash, timers, Admin) steps aside while one
+-- is open, instead of drawing on top of it (owner: the Shop / Rebirth windows had the HUD all over them)
+if UserInputService.TouchEnabled then
+	task.spawn(function()
+		while root.Parent do
+			local open = false
+			for _, c in ipairs(main:GetChildren()) do
+				if c:IsA("Frame") and c.Visible and c:FindFirstChild("HeadTop") then
+					open = true
+					break
+				end
+			end
+			if root.Visible == open then
+				root.Visible = not open
+			end
+			task.wait(0.1)
+		end
+	end)
+end
+
 -- during the tutorial the HUD stays out of the way: no Shop / Index / speed + cash / night timer
 local function tutorialHide()
 	local t = player:GetAttribute("Tutorial")

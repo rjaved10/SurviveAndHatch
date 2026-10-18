@@ -867,7 +867,9 @@ end
 
 function K.windowFit(vpW, vpH, s, w, h)
 	local total = math.min(vpW * 0.9 / (w + 140), vpH * 0.86 / h)
-	return math.clamp(math.min(total, 1) / s, 1, 2)
+	-- (it may SHRINK below the UI scale too: with phones drawn bigger, a 580-tall window ran off a 390-tall
+	-- screen - owner: "shop takes up the whole screen", "same with rebirth")
+	return math.clamp(math.min(total, 1) / s, 0.4, 2)
 end
 
 -- PHONES: no text smaller than MIN px on screen. total = the window's full scale (UI scale x window fit).

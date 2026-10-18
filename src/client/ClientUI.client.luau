@@ -6564,7 +6564,7 @@ end)
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
 local SLOT_COLOR = Color3.fromRGB(38, 96, 210) -- hotbar slots: bright royal blue (the old slate grey looked dull)
 local SLOT_PICKED = Color3.fromRGB(255, 190, 40)
--- GLASS hotbar (owner preview): see-through dark slots with a white edge; the one you hold gets a gold edge
+-- GLASS hotbar (owner preview): see-through dark slots, no outline (owner 2026-10-18); the one you hold gets a gold edge
 local HOTBAR_GLASS = true
 local function glassSlot(btn)
 	if not HOTBAR_GLASS then
@@ -6585,15 +6585,12 @@ local function glassSlot(btn)
 	local edge = Instance.new("UIStroke")
 	edge.Name = "GlassEdge"
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	edge.Color = Color3.new(1, 1, 1)
-	edge.Thickness = 2
-	edge.Transparency = 0.2
+	edge.Color = SLOT_PICKED
+	edge.Thickness = 3
+	edge.Transparency = 1
 	edge.Parent = f
-	function btn.SetColor(c) -- (picked = gold edge, otherwise white)
-		local picked = c == SLOT_PICKED
-		edge.Color = picked and SLOT_PICKED or Color3.new(1, 1, 1)
-		edge.Thickness = picked and 3 or 2
-		edge.Transparency = picked and 0 or 0.2
+	function btn.SetColor(c) -- (picked = gold edge, otherwise none)
+		edge.Transparency = c == SLOT_PICKED and 0 or 1
 	end
 end
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
@@ -6928,15 +6925,6 @@ end
 					gloss:Destroy()
 				end
 				glassSlot(b)
-				local petDef = petKeyId(k) and select(2, petOf(k))
-				if petDef then -- (a pet: its rarity's colour round the slot)
-					new("UIStroke", {
-						Color = Config.RarityColors[petDef.Rarity] or WHITE,
-						Thickness = 3,
-						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-						Parent = b.Face,
-					})
-				end
 				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
 				local sz = Config.EggSizes[size]
 				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
@@ -6953,16 +6941,17 @@ end
 				})
 				local count = label({
 					Size = UDim2.fromOffset(36, 18),
-					Position = UDim2.fromOffset(3, 2),
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -3, 0, 2),
 					Text = "x1",
-					TextXAlignment = Enum.TextXAlignment.Left,
+					TextXAlignment = Enum.TextXAlignment.Right,
 					ZIndex = 3,
 					Parent = b.Face,
 				})
 				if size ~= "Small" and sz and not pk then
 					label({
 						Size = UDim2.fromOffset(56, 14),
-						Position = UDim2.fromOffset(3, 19),
+						Position = UDim2.fromOffset(4, 21),
 						Text = string.upper(sz.Name),
 						TextXAlignment = Enum.TextXAlignment.Left,
 						ZIndex = 3,
@@ -6971,20 +6960,18 @@ end
 						Parent = b.Face,
 					})
 				end
-				-- slot number badge (top-right) for the 1-9 keys
+				-- slot number for the 1-9 keys: plain text inside the slot's top-left corner
 				local badge = new("Frame", {
-					Size = UDim2.fromOffset(22, 22),
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, 4, 0, -6),
-					BackgroundColor3 = INK,
+					Size = UDim2.fromOffset(18, 18),
+					Position = UDim2.fromOffset(4, 3),
+					BackgroundTransparency = 1,
 					ZIndex = 4,
-					Parent = b.Base,
-				}, { round(), stroke(WHITE, 1.5) })
+					Parent = b.Face,
+				})
 				local num = label({
-					Size = UDim2.fromScale(0.8, 0.8),
-					Position = UDim2.fromScale(0.1, 0.1),
+					Size = UDim2.fromScale(1, 1),
 					Text = "",
-					NoStroke = true,
+					TextXAlignment = Enum.TextXAlignment.Left,
 					ZIndex = 5,
 					Parent = badge,
 				})
@@ -7060,20 +7047,18 @@ end
 		ZIndex = 3,
 		Parent = batBtn.Face,
 	})
-	local batBadge = new("Frame", {
-		Size = UDim2.fromOffset(22, 22),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 4, 0, -6),
-		BackgroundColor3 = INK,
+	local batBadge = new("Frame", { -- (the key, as plain text inside the slot's top-left corner)
+		Size = UDim2.fromOffset(18, 18),
+		Position = UDim2.fromOffset(4, 3),
+		BackgroundTransparency = 1,
 		ZIndex = 4,
-		Parent = batBtn.Base,
-	}, { round(), stroke(WHITE, 1.5) })
+		Parent = batBtn.Face,
+	})
 	local batIcon -- (set below: Roblox's own picture of the controller's weapon button)
 	local batKey = label({
-		Size = UDim2.fromScale(0.8, 0.8),
-		Position = UDim2.fromScale(0.1, 0.1),
+		Size = UDim2.fromScale(1, 1),
 		Text = "Q",
-		NoStroke = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = batBadge,
 	})

@@ -3927,6 +3927,13 @@ end)();
 	}
 	local PIP = { WHITE, Color3.fromRGB(255, 211, 77), Color3.fromRGB(155, 92, 255), Color3.fromRGB(255, 111, 208) }
 	local eggKey, variant, sel = Config.StageEggOrder[1], "Normal", nil
+	-- INDEX v3 (owner: "make ... index 10000x better" - 3D previews, rarity-styled cards, rewards that pop;
+	-- Figma "Survive & Hatch - Rebirth + Index redesign"): models spin, Legendary+ cards glow + shine,
+	-- NEW! on pets you found since you last looked, the reward pulses when it's ready and bursts when claimed
+	local spinners = {} -- { Cam, Center, Offset, Speed } turned every frame while the window is open
+	local GLOW = { Legendary = true, Mythic = true, Cosmic = true, Secret = true, Eternal = true, Omega = true }
+	local seen -- (pets already found when the Index first loaded: anything found after that is NEW until tapped)
+	local shines = {}
 
 	local function hasPet(name, v)
 		if not data then
@@ -4092,6 +4099,42 @@ end)();
 		Parent = rew,
 		Radius = 10,
 	})
+	-- the reward box glows gold and the claim button pulses when it's ready; claiming bursts confetti
+	local claimReady = false
+	local rewGlow = new("UIStroke", {
+		Color = Color3.fromRGB(255, 220, 80),
+		Thickness = 4,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Enabled = false,
+		Parent = rew,
+	})
+	local function burst()
+		for i = 1, 28 do
+			local cf = new("Frame", {
+				Size = UDim2.fromOffset(8, 12),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Rotation = math.random(0, 360),
+				BackgroundColor3 = Color3.fromHSV(math.random(), 0.7, 1),
+				BorderSizePixel = 0,
+				ZIndex = 20,
+				Parent = rew,
+			})
+			local a = math.random() * math.pi * 2
+			local d = math.random(60, 160)
+			TweenService:Create(cf, TweenInfo.new(0.7 + math.random() * 0.4, Enum.EasingStyle.Quad), {
+				Position = UDim2.new(0.5, math.cos(a) * d, 0.5, math.sin(a) * d),
+				Rotation = cf.Rotation + math.random(-300, 300),
+				BackgroundTransparency = 1,
+			}):Play()
+			task.delay(1.2, function()
+				cf:Destroy()
+			end)
+			if i % 7 == 0 then
+				task.wait()
+			end
+		end
+	end
 	claim.Face.Activated:Connect(function()
 		if not ClaimFn then
 			return
@@ -4099,6 +4142,10 @@ end)();
 		local ok, msg = ClaimFn:InvokeServer(eggKey)
 		if msg then
 			toast(msg, ok and "legendary" or "warn")
+		end
+		if ok then
+			SoundFX.Play("Reward")
+			task.spawn(burst)
 		end
 	end)
 
@@ -4316,7 +4363,9 @@ end)();
 		}
 	end
 
+	local showSpin
 	local function showPet(def)
+		showSpin = nil
 		for _, c in ipairs(showHolder:GetChildren()) do
 			c:Destroy()
 		end
@@ -4334,6 +4383,13 @@ end)();
 			local cf, ext = m:GetBoundingBox()
 			local r = math.max(ext.X, ext.Y, ext.Z)
 			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.7, r * 0.35, -r * 2.2), cf.Position)
+			showSpin = {
+				Cam = cam,
+				Center = cf.Position,
+				Offset = Vector3.new(-r * 0.7, r * 0.35, -r * 2.2),
+				Speed = 0.9,
+				Phase = 0,
+			}
 		end
 		dName.Text = has and def.Name or "???"
 		dPill.BackgroundColor3 = rc
@@ -4432,6 +4488,31 @@ end)();
 		end
 	end
 	buildRail()
+	local claimScale = new("UIScale", { Parent = claim.Base })
+	RunService.RenderStepped:Connect(function()
+		if not w.Frame.Visible then
+			return
+		end
+		local t = os.clock()
+		local function turn(sp)
+			local a = t * sp.Speed + sp.Phase
+			local o = sp.Offset
+			local ro = Vector3.new(o.X * math.cos(a) - o.Z * math.sin(a), o.Y, o.X * math.sin(a) + o.Z * math.cos(a))
+			sp.Cam.CFrame = CFrame.lookAt(sp.Center + ro, sp.Center)
+		end
+		for _, sp in ipairs(spinners) do
+			turn(sp)
+		end
+		if showSpin then
+			turn(showSpin)
+		end
+		for _, sh in ipairs(shines) do
+			local u = ((t * 0.45 + sh.Phase) % 1.6) / 1.6 -- (sweeps, then rests a moment)
+			sh.Frame.Position = UDim2.new(-0.4 + u * 2.2, 0, -0.5, 0)
+		end
+		claimScale.Scale = claimReady and (1 + 0.05 * math.sin(t * 6)) or 1
+		rewGlow.Transparency = 0.25 + 0.25 * math.sin(t * 4)
+	end)
 
 	refresh = function()
 		if not data then
@@ -4452,7 +4533,7 @@ end)();
 			ch.Stroke.Thickness = on and 3 or 2
 			ch.Fill.Size = UDim2.fromScale(t > 0 and f / t or 0, 1)
 			ch.Fill.BackgroundColor3 = done and GOLD or Color3.fromRGB(89, 224, 122)
-			ch.Cnt.Text = done and "👑" or (f .. "/" .. t)
+			ch.Cnt.Text = done and "👑" or (math.floor((t > 0 and f / t or 0) * 100) .. "%")
 		end
 		-- banner
 		local a, b = eggColors(eggKey)
@@ -4478,6 +4559,8 @@ end)();
 				or ("🔒 " .. (t - f) .. " more pet" .. (t - f == 1 and "" or "s"))
 		)
 		claim.SetColor((done and not claimed) and GREEN or Color3.fromRGB(110, 115, 135))
+		claimReady = done and not claimed
+		rewGlow.Enabled = claimReady
 		-- version tabs
 		for _, v in ipairs(VARIANTS) do
 			local tb = vTabs[v.Key]
@@ -4494,6 +4577,14 @@ end)();
 		for _, c in ipairs(grid:GetChildren()) do
 			if c:IsA("GuiObject") then
 				c:Destroy()
+			end
+		end
+		table.clear(spinners)
+		table.clear(shines)
+		if not seen then
+			seen = {}
+			for n in pairs(data.Index or {}) do
+				seen[n] = true
 			end
 		end
 		if not sel then
@@ -4574,6 +4665,67 @@ end)();
 				local wide = math.max(ext.X, ext.Z) / math.max(0.1, ext.Y)
 				local k = wide > 1.15 and 1 + math.min(0.35, (wide - 1.15) * 0.5) or 1
 				ccam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k, cf.Position)
+				-- (it slowly turns on its spot; locked silhouettes too, so you can read their shape)
+				table.insert(spinners, {
+					Cam = ccam,
+					Center = cf.Position,
+					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k,
+					Speed = 0.55,
+					Phase = i * 0.7,
+				})
+			end
+			-- LEGENDARY+ cards glow in their rarity colour and a shine sweeps across them
+			if has and GLOW[def.Rarity] then
+				local st = card:FindFirstChildOfClass("UIStroke")
+				if st and not isSel then
+					st.Color = lighten(rc, 0.45)
+					st.Thickness = 4
+				end
+				local shine = new("Frame", {
+					Size = UDim2.new(0, 34, 2, 0),
+					Position = UDim2.new(-0.4, 0, -0.5, 0),
+					Rotation = 22,
+					BackgroundColor3 = WHITE,
+					BackgroundTransparency = 0.55,
+					BorderSizePixel = 0,
+					ZIndex = 3,
+					Parent = card,
+				}, {
+					new("UIGradient", {
+						Transparency = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 1),
+							NumberSequenceKeypoint.new(0.5, 0.2),
+							NumberSequenceKeypoint.new(1, 1),
+						}),
+						Rotation = 0,
+					}),
+				})
+				table.insert(shines, { Frame = shine, Phase = i * 0.37 })
+			end
+			-- NEW!: found since the Index first loaded, not tapped yet
+			local isNew = has and variant == "Normal" and seen and not seen[def.Name]
+			if isNew then
+				local nb = new("Frame", {
+					Size = UDim2.fromOffset(48, 20),
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -4, 0, 4),
+					BackgroundColor3 = Color3.fromRGB(235, 40, 40),
+					ZIndex = 5,
+					Parent = card,
+				}, { round(), stroke(INK, 2) })
+				label({
+					Size = UDim2.new(1, -6, 1, -4),
+					Position = UDim2.fromOffset(3, 2),
+					Text = "NEW!",
+					ZIndex = 6,
+					Parent = nb,
+				})
+				local nsc = new("UIScale", { Parent = nb })
+				TweenService:Create(
+					nsc,
+					TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+					{ Scale = 1.15 }
+				):Play()
 			end
 			label({
 				Size = UDim2.new(1, -8, 0, 18),
@@ -4618,6 +4770,9 @@ end)();
 			})
 			card.Activated:Connect(function()
 				sel = def
+				if seen and hasPet(def.Name, "Normal") then
+					seen[def.Name] = true
+				end
 				SoundFX.Play("Click")
 				refresh()
 			end)

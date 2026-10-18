@@ -451,3 +451,95 @@ def build(box, spike, c, rng):
     gem(n, (0, 8.2, -6.3), 1.0, c(255, 255, 255))
     fx(n, "Sparkle", (0, 11.4, 5.0), c(255, 245, 170))
     fx(n, "Stars", (0, 6.0, 5.3), RB[5])
+
+    # ================================================================ EARLY-LEVEL LOOKS (owner, 2026-10-17: "some
+    # of the treadmill levels dont have designs like 1-5" - levels 1-9 shared 3 looks). Lv21-26 slot in between:
+    # level 1 Starter, 2 BARN, 3 GARDEN, 4 Sport, 5 ARCADE, 6 CANDY, 7 Turbo, 8 ARMY, 9 CHROME, 10 Blaze ...
+
+    # ---------------------------------------------------------------- Lv21 BARN: red planks, white trim, hay
+    n = "Lv21"
+    BARN, BARN2, TRIM, HAY = c(200, 58, 48), c(150, 40, 34), c(245, 240, 228), c(232, 196, 92)
+    chassis(n, BARN, BARN2, TRIM, grips=c(120, 80, 46))
+    for s in (-1, 1):
+        for k in range(5):  # white X-braces on the pods, like a barn door
+            box(n, (s * 4.03, 0.45, -4.2 + k * 2.1), (0.1, 1.1, 0.18), TRIM, False, tilt=45)
+            box(n, (s * 4.03, 0.45, -4.2 + k * 2.1), (0.1, 1.1, 0.18), TRIM, False, tilt=-45)
+        box(n, (s * 3.25, 1.75, 5.7), (1.4, 1.0, 1.4), HAY, shape="Rounded")  # hay bales on the back corners
+    box(n, (0, 7.75, -5.35), (2.6, 0.6, 1.2), TRIM, False, shape="Rounded")  # a little roof ridge on the cap
+    for s in (-1, 1):
+        box(n, (s * 0.9, 7.85, -5.35), (1.9, 0.25, 1.4), BARN2, False, tilt=s * 22)
+    neon(n, (0, 6.9, -6.1), (0.5, 0.5, 0.5), c(255, 200, 110), "Ball")  # a warm lantern
+
+    # ---------------------------------------------------------------- Lv22 GARDEN: green, leaves, flower pots
+    n = "Lv22"
+    LEAF, LEAF2, POT, PETAL = c(96, 186, 72), c(58, 128, 48), c(196, 110, 60), c(255, 120, 170)
+    chassis(n, LEAF, LEAF2, c(240, 230, 200), c(200, 255, 140))
+    for s in (-1, 1):
+        for k in range(4):  # leafy bumps along the pods
+            box(n, (s * 3.6, 1.55, -4.0 + k * 2.6), (1.1, 0.8, 1.6), LEAF2, False, shape="Ball")
+        box(n, (s * 3.2, 1.75, 5.7), (1.2, 1.1, 1.2), POT, shape="Cylinder")  # flower pots
+        for j in range(3):
+            box(n, (s * 3.2 + (j - 1) * 0.35, 2.75, 5.7), (0.45, 0.45, 0.45), [PETAL, c(255, 220, 60), c(150, 120, 255)][j], False, shape="Ball")
+    for k in range(5):  # a hedge on the cap with flowers
+        box(n, (-2.4 + k * 1.2, 7.8, -5.35), (1.2, 0.9, 1.3), LEAF, False, shape="Ball")
+    for x in (-1.6, 0, 1.6):
+        neon(n, (x, 8.3, -5.6), (0.35, 0.35, 0.35), c(255, 230, 90), "Ball")  # glowing buds
+    fx(n, "Sparkle", (0, 8.5, -5.35), c(200, 255, 140))
+
+    # ---------------------------------------------------------------- Lv23 ARCADE: teal + white, pixel lights
+    n = "Lv23"
+    TEAL, TEAL2, PWHT, MAG = c(40, 200, 190), c(20, 120, 130), c(240, 245, 250), c(255, 90, 200)
+    chassis(n, TEAL, PWHT, TEAL2, MAG)
+    for s in (-1, 1):
+        for k in range(6):  # a row of pixel blocks down each pod
+            neon(n, (s * 4.04, 0.55, -4.5 + k * 1.8), (0.1, 0.5, 0.5), [c(255, 230, 60), MAG, c(80, 220, 255)][k % 3])
+        box(n, (s * 3.05, 6.2, -5.35), (1.2, 1.2, 1.2), PWHT, False)  # joystick-ball towers
+        box(n, (s * 3.05, 6.95, -5.35), (0.5, 0.5, 0.5), c(255, 60, 60), False, shape="Ball")
+    for k in range(5):  # a pixel heart bar on the cap
+        neon(n, (-1.6 + k * 0.8, 7.85, -6.12), (0.6, 0.6, 0.12), c(255, 60, 90) if k != 2 else c(255, 230, 60))
+    fx(n, "Sparkle", (0, 8.2, -5.35), MAG)
+
+    # ---------------------------------------------------------------- Lv24 CANDY: pink + mint, sprinkles, lollipop
+    n = "Lv24"
+    PINKC, MINT, CREAM, CHOC = c(255, 140, 195), c(150, 240, 210), c(255, 248, 235), c(120, 70, 50)
+    chassis(n, PINKC, MINT, CREAM, c(255, 190, 230))
+    sprinkle = [c(255, 70, 70), c(255, 230, 70), c(80, 180, 255), c(120, 230, 120), c(255, 255, 255)]
+    for s in (-1, 1):
+        box(n, (s * 3.2, 1.62, 0.1), (1.7, 0.35, 11.0), CREAM, False, shape="Rounded")  # icing on the pods
+        for k in range(10):
+            box(n, (s * (2.9 + (k % 3) * 0.3), 1.85, -4.6 + k * 1.0), (0.12, 0.12, 0.45), sprinkle[k % 5], False, yaw=k * 37)
+        box(n, (s * 3.05, 3.0, -5.35), (1.05, 5.2, 1.35), CHOC, False, shape="Rounded")  # chocolate-dipped towers
+    box(n, (0, 9.2, -5.35), (0.3, 3.2, 0.3), CREAM, False)  # a lollipop on the cap
+    box(n, (0, 10.9, -5.35), (2.2, 2.2, 2.2), PINKC, False, shape="Ball")  # the lollipop candy
+    for k in range(3):  # a white swirl band round it
+        neon(n, (0, 10.9, -5.35), (2.3 - k * 0.02, 0.18, 2.3 - k * 0.02), c(255, 255, 255), "Cylinder", tilt=40 + k * 50)
+    fx(n, "Sparkle", (0, 10.9, -5.35), c(255, 190, 230))
+
+    # ---------------------------------------------------------------- Lv25 ARMY: camo, ammo crates, siren
+    n = "Lv25"
+    CAM1, CAM2, CAM3, OLV = c(96, 116, 64), c(64, 76, 44), c(140, 130, 90), c(80, 90, 52)
+    chassis(n, OLV, CAM2, c(70, 72, 76), c(255, 70, 40), pod_h=1.8)
+    for s in (-1, 1):
+        for k in range(6):  # camo blotches
+            box(n, (s * 4.03, 0.4 + (k % 2) * 0.6, -4.8 + k * 1.9), (0.1, 0.7, 1.1), [CAM1, CAM3, CAM2][k % 3], False, shape="Rounded")
+        box(n, (s * 3.25, 2.0, 5.7), (1.5, 1.3, 1.3), c(120, 96, 52))  # ammo crates
+        box(n, (s * 3.25, 2.0, 6.37), (1.1, 0.2, 0.05), c(240, 220, 120), False)
+        box(n, (s * 3.05, 6.1, -5.35), (0.9, 0.4, 1.6), c(60, 64, 70), False)  # tower armour plates
+    box(n, (0, 7.95, -5.35), (0.9, 0.7, 0.9), c(60, 60, 64), False, shape="Cylinder")  # siren on the cap
+    neon(n, (0, 8.55, -5.35), (0.75, 0.6, 0.75), c(255, 50, 40), "Ball")
+    fx(n, "Smoke", (0, 1.0, 7.4), c(110, 110, 100))
+
+    # ---------------------------------------------------------------- Lv26 CHROME: mirror steel, blue jets
+    n = "Lv26"
+    CHR, CHR2, STEEL, JET = c(215, 222, 232), c(150, 160, 175), c(90, 98, 112), c(80, 170, 255)
+    chassis(n, CHR, CHR2, STEEL, JET, pod_h=1.9)
+    for s in (-1, 1):
+        neon(n, (s * 4.04, 0.45, 0), (0.1, 0.12, 11.4), JET)  # second blue line
+        box(n, (s * 3.2, 1.0, 6.9), (1.8, 1.1, 1.1), STEEL, False, shape="Cylinder", yaw=90)  # jet nozzles
+        neon(n, (s * 3.2, 1.0, 7.5), (0.08, 0.9, 0.9), JET, "Cylinder", yaw=90)
+        fx(n, "Fire", (s * 3.2, 1.0, 8.0), JET)
+        box(n, (s * 3.6, 5.6, -5.0), (0.25, 2.6, 2.2), CHR2, False, tilt=-s * 18)  # swept tower fins
+    box(n, (0, 7.85, -5.35), (4.4, 0.35, 1.0), STEEL, False)  # spoiler on the cap
+    for s in (-1, 1):
+        box(n, (s * 1.9, 7.55, -5.35), (0.3, 0.6, 0.6), CHR2, False)
+    neon(n, (0, 8.05, -5.35), (4.2, 0.08, 0.2), JET)

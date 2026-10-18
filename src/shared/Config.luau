@@ -3450,15 +3450,17 @@ end
 -- Look = which machine it looks like (TreadmillLooks). The first levels are small + cheap on purpose:
 -- a new player gets an upgrade about every minute (it used to be +1 -> +5 for $2,500: ~7 minutes)
 Config.TreadLevels = {
-	{ Step = 1, Cost = 0, Look = 1 },
-	{ Step = 2, Cost = 207, Look = 1 },
-	{ Step = 3, Cost = 1200, Look = 1 },
-	{ Step = 5, Cost = 6300, Look = 2 },
-	{ Step = 8, Cost = 26000, Look = 2 },
-	{ Step = 12, Cost = 94000, Look = 2 },
-	{ Step = 18, Cost = 330000, Look = 3 },
-	{ Step = 25, Cost = 920000, Look = 3 },
-	{ Step = 50, Cost = 5.9e6, Look = 3 },
+	-- (every level its own machine - owner: "some of the treadmill levels dont have designs like 1-5". Looks 21-26
+	-- are the early-level machines: Barn, Garden, Arcade, Candy, Army, Chrome - tools/setpieces/Treadmill.py)
+	{ Step = 1, Cost = 0, Look = 1 }, -- Starter (wood)
+	{ Step = 2, Cost = 207, Look = 21 }, -- Barn
+	{ Step = 3, Cost = 1200, Look = 22 }, -- Garden
+	{ Step = 5, Cost = 6300, Look = 2 }, -- Sport
+	{ Step = 8, Cost = 26000, Look = 23 }, -- Arcade
+	{ Step = 12, Cost = 94000, Look = 24 }, -- Candy
+	{ Step = 18, Cost = 330000, Look = 3 }, -- Turbo
+	{ Step = 25, Cost = 920000, Look = 25 }, -- Army
+	{ Step = 50, Cost = 5.9e6, Look = 26 }, -- Chrome
 	{ Step = 120, Cost = 3.8e7, Look = 4 },
 	{ Step = 500, Cost = 1.8e8, Look = 5 },
 	{ Step = 1800, Cost = 5e8, Look = 6 },

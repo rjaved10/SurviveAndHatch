@@ -13,17 +13,24 @@ import urllib.error
 import urllib.request
 import uuid
 
-CREATOR_USER_ID = "369252717"
+# 2026-10-18: ROBLOX_API_KEY now holds the GROUP key (Brickbound Interactive) - everything is created as the
+# group's, so the group-owned game can load it. (The old personal-account uploads were user 369252717.)
+CREATOR_GROUP_ID = "759224582"
 API = "https://apis.roblox.com/assets/v1"
 
 
 def api_key():
-    key = os.environ.get("ROBLOX_API_KEY")
-    if not key and sys.platform == "win32":
+    # (the saved user variable first: a shell opened before the key was changed still has the OLD one in its env)
+    key = None
+    if sys.platform == "win32":
         import winreg
 
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
-            key = winreg.QueryValueEx(k, "ROBLOX_API_KEY")[0]
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+                key = winreg.QueryValueEx(k, "ROBLOX_API_KEY")[0]
+        except OSError:
+            key = None
+    key = key or os.environ.get("ROBLOX_API_KEY")
     if not key:
         raise SystemExit("ROBLOX_API_KEY is not set")
     return key
@@ -56,7 +63,7 @@ def upload(path, key):
         "assetType": kind,
         "displayName": name[:50],
         "description": "Survive & Hatch asset",
-        "creationContext": {"creator": {"userId": CREATOR_USER_ID}},
+        "creationContext": {"creator": {"groupId": CREATOR_GROUP_ID}},
     }
     b = uuid.uuid4().hex
     body = (

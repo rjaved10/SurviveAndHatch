@@ -99,51 +99,80 @@ return function(Ctx)
 	-- Board_TV.Screen shows one top-10 at a time, sliding to the next every few seconds, dots underneath
 	do
 		local tv = folder:FindFirstChild("Board_TV")
-		local screen = tv and tv:FindFirstChild("Screen")
-		if screen then
-			local sg = gui(screen)
-			sg.PixelsPerStud = 40
-			sg.ClipsDescendants = true
+		-- a CURVED TV (owner: "make it a curved tv"): the screen is N narrow panels on an arc (Screen1..N); each panel
+		-- shows its own slice of one big canvas, so the slideshow reads as one curved screen. A flat Screen = 1 panel.
+		local panels = {}
+		if tv then
+			for i = 1, 64 do
+				local p = tv:FindFirstChild("Screen" .. i)
+				if not p then
+					break
+				end
+				panels[i] = p
+			end
+			if #panels == 0 and tv:FindFirstChild("Screen") then
+				panels[1] = tv.Screen
+			end
+		end
+		if #panels > 0 then
+			local N = #panels
 			local ORDER = { "Speed", "Cash", "Rebirths" }
-			local pages, dots = {}, {}
-			for i, kind in ipairs(ORDER) do
-				local pg = Instance.new("Frame")
-				pg.Name = kind
-				pg.BackgroundTransparency = 1
-				pg.Size = UDim2.fromScale(1, 0.92)
-				pg.Position = UDim2.fromScale(i == 1 and 0 or 1, 0)
-				pg.Parent = sg
-				list(pg, kind, 0.06, 0.88)
-				pages[i] = pg
-				local dot = Instance.new("Frame")
-				dot.Size = UDim2.fromScale(0.025, 0.04)
-				dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
-				dot.AnchorPoint = Vector2.new(0.5, 0.5)
-				dot.Position = UDim2.fromScale(0.5 + (i - 2) * 0.04, 0.95)
-				dot.BackgroundColor3 = INFO[kind].Color
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(1, 0)
-				c.Parent = dot
-				dot.Parent = sg
-				dots[i] = dot
+			local pageSets, dotSets = {}, {}
+			for k, panel in ipairs(panels) do
+				local sg = gui(panel)
+				sg.PixelsPerStud = 40
+				sg.ClipsDescendants = true
+				-- the whole canvas is N panels wide; this panel sees slice k
+				local canvas = Instance.new("Frame")
+				canvas.Name = "Canvas"
+				canvas.BackgroundTransparency = 1
+				canvas.ClipsDescendants = false
+				canvas.Size = UDim2.fromScale(N, 1)
+				canvas.Position = UDim2.fromScale(-(k - 1), 0)
+				canvas.Parent = sg
+				local pages, dots = {}, {}
+				for i, kind in ipairs(ORDER) do
+					local pg = Instance.new("Frame")
+					pg.Name = kind
+					pg.BackgroundTransparency = 1
+					pg.Size = UDim2.fromScale(1, 0.92)
+					pg.Position = UDim2.fromScale(i == 1 and 0 or 1, 0)
+					pg.Parent = canvas
+					list(pg, kind, 0.06, 0.88)
+					pages[i] = pg
+					local dot = Instance.new("Frame")
+					dot.AnchorPoint = Vector2.new(0.5, 0.5)
+					dot.Position = UDim2.fromScale(0.5 + (i - 2) * 0.04, 0.95)
+					dot.BackgroundColor3 = INFO[kind].Color
+					local c = Instance.new("UICorner")
+					c.CornerRadius = UDim.new(1, 0)
+					c.Parent = dot
+					dot.Parent = canvas
+					dots[i] = dot
+				end
+				pageSets[k], dotSets[k] = pages, dots
 			end
 			local TweenService = game:GetService("TweenService")
 			local cur = 1
 			local function paintDots()
-				for i, d in ipairs(dots) do
-					d.BackgroundTransparency = i == cur and 0 or 0.65
-					d.Size = i == cur and UDim2.fromScale(0.035, 0.05) or UDim2.fromScale(0.025, 0.04)
+				for _, dots in ipairs(dotSets) do
+					for i, d in ipairs(dots) do
+						d.BackgroundTransparency = i == cur and 0 or 0.65
+						d.Size = i == cur and UDim2.fromScale(0.035 / 1, 0.05) or UDim2.fromScale(0.022, 0.035)
+					end
 				end
 			end
 			paintDots()
 			task.spawn(function()
 				while tv.Parent do
 					task.wait(7)
-					local nxt = cur % #pages + 1
+					local nxt = cur % #ORDER + 1
 					local ti = TweenInfo.new(0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-					pages[nxt].Position = UDim2.fromScale(1, 0)
-					TweenService:Create(pages[cur], ti, { Position = UDim2.fromScale(-1, 0) }):Play()
-					TweenService:Create(pages[nxt], ti, { Position = UDim2.fromScale(0, 0) }):Play()
+					for _, pages in ipairs(pageSets) do
+						pages[nxt].Position = UDim2.fromScale(1, 0)
+						TweenService:Create(pages[cur], ti, { Position = UDim2.fromScale(-1, 0) }):Play()
+						TweenService:Create(pages[nxt], ti, { Position = UDim2.fromScale(0, 0) }):Play()
+					end
 					cur = nxt
 					paintDots()
 				end

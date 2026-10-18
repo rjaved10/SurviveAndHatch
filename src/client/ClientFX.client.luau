@@ -1203,8 +1203,13 @@ task.spawn(function()
 	end
 	local list = {}
 	for _, L in pairs(Looks) do
-		table.insert(list, L.TextureID)
-		table.insert(list, L.MeshId)
+		-- (a SpecialMesh, not the bare id string: a string is fetched as an IMAGE - "Asset type does not match
+		-- requested type" for every mesh in the output - and the mesh wasn't actually preloaded)
+		local sm = Instance.new("SpecialMesh")
+		sm.MeshType = Enum.MeshType.FileMesh
+		sm.MeshId = L.MeshId or ""
+		sm.TextureId = L.TextureID or ""
+		table.insert(list, sm)
 	end
 	task.wait(5) -- (after the important stuff on screen has loaded)
 	pcall(function()
@@ -1949,8 +1954,11 @@ task.spawn(function()
 	local okL, Looks = pcall(require, ReplicatedStorage:WaitForChild("TreadmillLooks", 30))
 	if okL and type(Looks) == "table" then
 		for _, L in ipairs(Looks) do
-			table.insert(ids, L.MeshId)
-			table.insert(ids, L.TextureID)
+			local sm = Instance.new("SpecialMesh") -- (as a mesh: see the other treadmill preload)
+			sm.MeshType = Enum.MeshType.FileMesh
+			sm.MeshId = L.MeshId or ""
+			sm.TextureId = L.TextureID or ""
+			table.insert(ids, sm)
 		end
 	end
 	local assets = ReplicatedStorage:WaitForChild("V17Assets", 30)
@@ -1987,7 +1995,9 @@ task.spawn(function()
 	}) do
 		local d = Config.Sounds[name]
 		if d and d.Id then
-			table.insert(list, d.Id)
+			local snd = Instance.new("Sound") -- (as a Sound: a bare id string is fetched as an image)
+			snd.SoundId = d.Id
+			table.insert(list, snd)
 		end
 	end
 	pcall(function()

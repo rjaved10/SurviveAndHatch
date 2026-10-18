@@ -3985,21 +3985,27 @@ end)();
 		pad(4, 4, 14, 16),
 	})
 
-	-- versions on the right-side art tabs, like the Shop's Featured / Speed / Money
-	local VTABS = {
-		{ "Normal", "hud_index", "Normal" },
-		{ "Golden", "egg", "Golden" },
-		{ "Void", "hud_moon", "Void" },
-		{ "Rainbow", "tab_featured", "Rainbow" },
-	}
+	-- side tabs (owner: "on the side just put normal and limited - limited is thunderstorm and secret"); the
+	-- Golden / Void / Rainbow versions show as coloured dots under each pet instead
+	local group = "Normal"
 	local refresh
-	for i, t in ipairs(VTABS) do
-		w.AddTab(t[1], t[2], t[3], i, function()
-			variant = t[1]
-			refresh()
-		end)
-	end
+	w.AddTab("Normal", "idx_normal", "Normal", 1, function()
+		group = "Normal"
+		scroller.CanvasPosition = Vector2.zero
+		refresh()
+	end)
+	w.AddTab("Limited", "idx_limited", "Limited", 2, function()
+		group = "Limited"
+		scroller.CanvasPosition = Vector2.zero
+		refresh()
+	end)
 	w.SelectTab("Normal")
+	local DOTS = {
+		{ "Normal", WHITE },
+		{ "Golden", Color3.fromRGB(255, 205, 50) },
+		{ "Void", Color3.fromRGB(150, 70, 235) },
+		{ "Rainbow", nil },
+	}
 
 	local spinners = {}
 	RunService.RenderStepped:Connect(function()
@@ -4160,9 +4166,54 @@ end)();
 				ZIndex = 4,
 				Parent = c,
 			})
+			-- the 4 versions as dots: coloured if you've had it, dark with an X if never
+			local dots = new("Frame", {
+				Size = UDim2.new(1, 0, 0, 16),
+				Position = UDim2.new(0, 0, 1, -20),
+				BackgroundTransparency = 1,
+				ZIndex = 4,
+				Parent = c,
+			}, {
+				new("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					Padding = UDim.new(0, 5),
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+				}),
+			})
+			for k, dv in ipairs(DOTS) do
+				local got = hasPet(def.Name, dv[1])
+				local d = new("Frame", {
+					Size = UDim2.fromOffset(16, 16),
+					BackgroundColor3 = got and (dv[2] or WHITE) or Color3.fromRGB(70, 72, 92),
+					LayoutOrder = k,
+					ZIndex = 4,
+					Parent = dots,
+				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(UIKit.INK, 1.5) })
+				if got and not dv[2] then
+					new("UIGradient", {
+						Color = ColorSequence.new({
+							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+							ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
+							ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 120)),
+							ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 140, 255)),
+						}),
+						Parent = d,
+					})
+				end
+				if not got then
+					UIKit.text({
+						Size = UDim2.fromScale(1, 1),
+						Text = "X", -- (the ✕ symbol isn't in the font: it drew as an empty box)
+						TextColor3 = (dv[2] or Color3.fromRGB(255, 120, 200)),
+						ZIndex = 5,
+						Parent = d,
+					})
+				end
+			end
 			UIKit.text({
-				Size = UDim2.new(1, -10, 0, 20),
-				Position = UDim2.new(0, 5, 1, -22),
+				Size = UDim2.new(1, -10, 0, 18),
+				Position = UDim2.fromOffset(5, 4),
 				Text = (def.Chance or 0) .. "%",
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = has and WHITE or rc,
@@ -4176,7 +4227,7 @@ end)();
 		if not data then
 			return
 		end
-		w.SelectTab(variant)
+		w.SelectTab(group)
 		local y = scroller.CanvasPosition
 		for _, c in ipairs(scroller:GetChildren()) do
 			if c:IsA("GuiObject") then
@@ -4185,11 +4236,7 @@ end)();
 		end
 		table.clear(spinners)
 		local o = 0
-		for _, k in ipairs(Config.StageEggOrder) do
-			o += 1
-			eggSection(k, o)
-		end
-		for _, k in ipairs(Config.LimitedEggOrder or {}) do
+		for _, k in ipairs(group == "Limited" and (Config.LimitedEggOrder or {}) or Config.StageEggOrder) do
 			o += 1
 			eggSection(k, o)
 		end

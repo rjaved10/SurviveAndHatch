@@ -1960,3 +1960,48 @@ then
 		end
 	end)
 end
+
+-- "You earn $X/Day offline! 💤" across the top while you stand in your own pen
+-- (owner: just text, nothing else; the sum is GameServer.Pens' OfflinePerDay - the same as the login payout)
+do
+	local label = text({
+		Name = "OfflineEarn",
+		Size = UDim2.fromOffset(900, 40),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 16),
+		Text = "",
+		TextSize = 32,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		Parent = root,
+	}, NUMBER_FONT, 3.2)
+	local function myPen(): Model?
+		local hub = workspace:FindFirstChild("Hub")
+		local pens = hub and hub:FindFirstChild("Pens")
+		for _, pen in ipairs(pens and pens:GetChildren() or {}) do
+			if pen:IsA("Model") and pen:GetAttribute("Owner") == player.UserId then
+				return pen
+			end
+		end
+		return nil
+	end
+	task.spawn(function()
+		while true do
+			local show = false
+			local perDay = player:GetAttribute("OfflinePerDay") or 0
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local pen = hrp and perDay > 0 and myPen()
+			if pen and hrp then
+				local cf, size = pen:GetBoundingBox()
+				local p = cf:PointToObjectSpace(hrp.Position)
+				show = math.abs(p.X) <= size.X / 2 and math.abs(p.Z) <= size.Z / 2
+			end
+			if show then
+				label.Text = "You earn $" .. F(perDay) .. "/Day offline! 💤"
+			end
+			label.Visible = show
+			task.wait(0.25)
+		end
+	end)
+end

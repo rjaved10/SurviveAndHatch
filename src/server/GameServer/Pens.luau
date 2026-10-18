@@ -546,6 +546,9 @@ return function(Ctx)
 		pen.Model:SetAttribute("Income", income)
 		pen.Income = income
 		plr:SetAttribute("PenIncome", math.floor(income))
+		-- what a day away pays (the same sum as the login payout: capped at the pen level's Offline hours)
+		local offHrs = Config.PenLevels[lv].Offline or 2
+		plr:SetAttribute("OfflinePerDay", math.floor(API.incomeOf(plr) * Config.OfflineRate * offHrs * 3600))
 	end
 
 	function API.assignPen(plr)

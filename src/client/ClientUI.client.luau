@@ -858,7 +858,7 @@ UIKit.extraArt = function(img, name)
 	if ShopArt.CELLS[name] then
 		ShopArt.apply(img, name)
 		return true
-	elseif HUDArt.CELLS[name] then
+	elseif HUDArt.CELLS[name] or HUDArt.SINGLE[name] then
 		HUDArt.apply(img, name)
 		return true
 	end
@@ -869,7 +869,7 @@ UIKit.robuxArt = function(parent)
 end
 -- emoji -> painted AI art name (side tabs and title icons)
 local function artFor(emoji)
-	if ShopArt.CELLS[emoji] or HUDArt.CELLS[emoji] then
+	if ShopArt.CELLS[emoji] or HUDArt.CELLS[emoji] or HUDArt.SINGLE[emoji] then
 		return emoji
 	end
 	if AIIcons.has(emoji) then

@@ -17,6 +17,8 @@ HUDArt.CELLS = {
 HUDArt.SINGLE = {
 	hud_admin = "rbxassetid://105006062741611", -- crossed hammer + wrench on a gold shield
 	hud_rebirth = "rbxassetid://120424810904200", -- a phoenix rising out of a purple egg (FLUX, tools/flux_icons.py)
+	idx_normal = "rbxassetid://106289323475247", -- Index side tab: a plain cream spotted egg
+	idx_limited = "rbxassetid://135694194503981", -- Index side tab: a purple storm egg with a crown
 }
 
 function HUDArt.apply(img: ImageLabel, name: string)

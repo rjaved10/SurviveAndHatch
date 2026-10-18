@@ -84,6 +84,24 @@ return function(Ctx)
 		return l
 	end
 
+	-- PEN THEMES (owner: "pen upgrades should include different designs based on your pen level, the higher the
+	-- cooler looking" -> 6 themes, one every 3 levels, made in Claude Design: tools/claude_design/pens/ThemeN.js ->
+	-- V17Assets.PenKits.ThemeN with Post / Rail / Arch / Pillar). No kit loaded = the old wooden fence.
+	local THEME_FLOOR = {
+		Color3.fromRGB(236, 112, 74), -- 1 Farm (orange)
+		Color3.fromRGB(176, 166, 146), -- 2 Stone
+		Color3.fromRGB(128, 134, 146), -- 3 Steel
+		Color3.fromRGB(172, 214, 240), -- 4 Crystal
+		Color3.fromRGB(46, 44, 66), -- 5 Neon
+		Color3.fromRGB(132, 72, 192), -- 6 Royal
+	}
+	local function themeOf(lv)
+		return math.clamp(math.ceil(lv / 3), 1, 6)
+	end
+	local curKit -- (the kit the pen being built uses; set by build)
+	local function kitPiece(name)
+		return curKit and curKit:FindFirstChild(name)
+	end
 	-- one X-fence panel between two posts (a, b on the ground)
 	local function fencePanel(a, b, parent)
 		local mid = (a + b) / 2
@@ -92,6 +110,24 @@ return function(Ctx)
 			return
 		end
 		local cf = CFrame.lookAt(mid, b) -- -Z along the fence
+		local rail = kitPiece("Rail")
+		if rail then
+			-- the kit's rail (9 long along X), stretched to this panel
+			local m = rail:Clone()
+			local piv = CFrame.new(mid) * (cf - cf.Position) * CFrame.Angles(0, math.pi / 2, 0)
+			local k = len / 9
+			local piv0 = m:GetPivot() -- (read once: moving the parts would move the pivot)
+			for _, bp in ipairs(m:GetDescendants()) do
+				if bp:IsA("BasePart") then
+					local rel = piv0:ToObjectSpace(bp.CFrame)
+					bp.Size = Vector3.new(bp.Size.X * k, bp.Size.Y, bp.Size.Z)
+					bp.CFrame = piv * CFrame.new(rel.X * k, rel.Y, rel.Z) * (rel - rel.Position)
+				end
+			end
+			m.WorldPivot = piv
+			m.Parent = parent
+			return
+		end
 		local rope = part(
 			"Rope",
 			Vector3.new(len, 0.9, 0.9),
@@ -102,6 +138,13 @@ return function(Ctx)
 		rope.Shape = Enum.PartType.Cylinder
 	end
 	local function fencePost(pos, parent)
+		local kp = kitPiece("Post")
+		if kp then
+			local m = kp:Clone()
+			m:PivotTo(CFrame.new(pos))
+			m.Parent = parent
+			return
+		end
 		local post = part("Post", Vector3.new(1.6, 4.6, 1.6), CFrame.new(pos + Vector3.new(0, 2.3, 0)), POST, parent)
 		studs(post, ALL, 1)
 	end
@@ -136,6 +179,10 @@ return function(Ctx)
 		f.Name = "Built"
 		pen.Built = f
 		local W, D = PEN_W, sizeFor(lv)
+		local theme = themeOf(lv)
+		local kits = ReplicatedStorage:FindFirstChild("V17Assets")
+			and ReplicatedStorage.V17Assets:FindFirstChild("PenKits")
+		curKit = kits and kits:FindFirstChild("Theme" .. theme)
 		-- pens can face any way (Facing attribute, degrees: 0 = gate faces -Z). The anchor is the
 		-- middle of the FRONT edge; the pen grows away from it. We build it as if it faced -Z,
 		-- then turn everything around the pen's centre at the end.
@@ -156,7 +203,7 @@ return function(Ctx)
 			"Floor",
 			Vector3.new(W, 0.2, D),
 			CFrame.new(center + Vector3.new(0, 0.1, 0)),
-			FLOOR,
+			curKit and THEME_FLOOR[theme] or FLOOR,
 			f,
 			Enum.Material.Plastic
 		)
@@ -179,6 +226,26 @@ return function(Ctx)
 		fenceLine(Vector3.new(x1, y, zFront), Vector3.new(x1, y, zBack), f)
 		fenceLine(Vector3.new(x0, y, zFront), Vector3.new(back.X - GATE / 2, y, zFront), f)
 		fenceLine(Vector3.new(back.X + GATE / 2, y, zFront), Vector3.new(x1, y, zFront), f)
+		-- the theme's gate arch over the gate, and its big pillars on the four corners
+		local arch, pillar = kitPiece("Arch"), kitPiece("Pillar")
+		if arch then
+			local m = arch:Clone()
+			m:PivotTo(CFrame.new(back.X, 0, zFront))
+			m.Parent = f
+		end
+		if pillar then
+			for _, cpos in ipairs({
+				Vector3.new(x0, 0, zFront),
+				Vector3.new(x1, 0, zFront),
+				Vector3.new(x0, 0, zBack),
+				Vector3.new(x1, 0, zBack),
+			}) do
+				local m = pillar:Clone()
+				m:PivotTo(CFrame.new(cpos))
+				m.Parent = f
+			end
+		end
+		curKit = nil
 		-- upgrade sign set into the front fence, left of the gate (faces the hub)
 		local signX = back.X - GATE / 2 - math.max(5.5, (W / 2 - GATE / 2) / 2)
 		local board = part(

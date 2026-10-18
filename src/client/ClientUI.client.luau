@@ -7773,49 +7773,104 @@ local panelApi = {}
 		panelBottom = UDim.new(0, bottom / sc)
 		return h
 	end
-	local function makePanel(name, headerText, headerColor)
+	-- (owner: "pet gui and egg gui cleanup make it look 1000000x better" - Figma "Panel - My Pets / Growing Eggs"):
+	-- a dark glossy body, a coloured title bar with its art in a round badge, a row under it for the count and the
+	-- main button, then the list
+	local PANEL_DARK_TOP, PANEL_DARK_BOTTOM = Color3.fromRGB(43, 33, 64), Color3.fromRGB(26, 20, 40)
+	local function makePanel(name, headerText, headerColor, art)
 		local f = new("Frame", {
 			Name = name,
 			Size = UDim2.new(0, PANEL_W, 0, PANEL_H),
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(UDim.new(1, 20), panelBottom),
-			BackgroundColor3 = Color3.fromRGB(245, 236, 214),
+			BackgroundColor3 = WHITE,
 			Visible = false,
 			Parent = gui,
-		}, { corner(16), stroke(BLACK, 4) })
+		}, { corner(18), stroke(INK, 4), grad(PANEL_DARK_TOP, PANEL_DARK_BOTTOM, 90) })
 		local head = new(
 			"Frame",
-			{ Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = headerColor, Parent = f },
-			{ corner(16), grad(lighten(headerColor, 0.25), headerColor, 90) }
+			{ Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = headerColor, ZIndex = 2, Parent = f },
+			{ corner(18), stroke(INK, 4), grad(lighten(headerColor, 0.3), headerColor, 90) }
 		)
-		new("Frame", {
-			Size = UDim2.new(1, 0, 0, 16),
-			Position = UDim2.new(0, 0, 1, -16),
+		new("Frame", { -- (square bottom corners: the bar sits flat on the body)
+			Size = UDim2.new(1, 0, 0, 18),
+			Position = UDim2.new(0, 0, 1, -18),
 			BackgroundColor3 = headerColor,
 			BorderSizePixel = 0,
+			ZIndex = 2,
 			Parent = head,
 		})
+		new("Frame", { -- gloss
+			Size = UDim2.new(1, -20, 0, 10),
+			Position = UDim2.fromOffset(10, 6),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.7,
+			ZIndex = 3,
+			Parent = head,
+		}, { corner(5) })
+		local badge = new("Frame", {
+			Size = UDim2.fromOffset(46, 46),
+			Position = UDim2.fromOffset(10, 7),
+			BackgroundColor3 = WHITE,
+			ZIndex = 3,
+			Parent = head,
+		}, { round(), stroke(INK, 3), grad(Color3.fromRGB(255, 246, 216), Color3.fromRGB(255, 200, 120), 90) })
+		if art then
+			icon(art, {
+				Size = UDim2.fromScale(0.86, 0.86),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				ZIndex = 4,
+				Parent = badge,
+			})
+		end
 		local title = label({
-			Size = UDim2.new(1, -206, 0, 40),
-			Position = UDim2.fromOffset(14, 9),
+			Size = UDim2.new(1, -80, 0, 40),
+			Position = UDim2.fromOffset(64, 10),
 			Text = headerText,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 4,
 			Parent = head,
-		}, { new("UIStroke", { Thickness = 3 }) })
+		}, { new("UIStroke", { Thickness = 3, Color = INK }) })
+		-- the row under the title: a count chip on the left, the panel's main button on the right
+		local sub = new("Frame", {
+			Name = "SubRow",
+			Size = UDim2.new(1, -20, 0, 36),
+			Position = UDim2.fromOffset(10, 68),
+			BackgroundTransparency = 1,
+			Parent = f,
+		})
+		local chip = label({
+			Size = UDim2.fromOffset(0, 30),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Position = UDim2.fromOffset(0, 3),
+			Text = "",
+			TextSize = 16,
+			TextScaled = false,
+			BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+			BackgroundTransparency = 0,
+			TextColor3 = Color3.fromRGB(125, 255, 122),
+			Parent = sub,
+		}, {
+			corner(15),
+			stroke(INK, 3),
+			new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
+		})
 		local list = new("ScrollingFrame", {
-			Size = UDim2.new(1, -16, 1, -134),
-			Position = UDim2.fromOffset(8, 66),
+			Size = UDim2.new(1, -16, 1, -116),
+			Position = UDim2.fromOffset(8, 110),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollBarThickness = 8,
+			ScrollBarImageColor3 = Color3.fromRGB(150, 130, 200),
 			Parent = f,
 		}, {
-			new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-			pad(2, 2, 10, 2),
+			new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			pad(4, 4, 10, 4),
 		})
-		local p = { Frame = f, Head = head, Title = title, List = list }
+		local p = { Frame = f, Head = head, Title = title, List = list, Sub = sub, Chip = chip }
 		panels[name] = p
 		return p
 	end
@@ -7944,16 +7999,16 @@ local panelApi = {}
 	end)
 
 	-- ---------- GROWING EGGS ----------
-	local grow = makePanel("Growing", "Growing Eggs", Color3.fromRGB(205, 160, 95))
+	local grow = makePanel("Growing", "Growing Eggs", Color3.fromRGB(240, 130, 50), "eggs")
 	-- "Place All": puts every egg waiting in your egg bag onto the pen floor so it starts growing
 	-- (only shows when there IS something waiting; the count says how many)
 	local placeBtn = button3D({
-		Size = UDim2.fromOffset(176, 46),
+		Size = UDim2.fromOffset(150, 36),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 6),
+		Position = UDim2.new(1, 0, 0, 0),
 		Color = ORANGE,
 		Text = "Place All",
-		Parent = grow.Head,
+		Parent = grow.Sub,
 		OnClick = function()
 			if not GrowAllFn then
 				return
@@ -7964,14 +8019,21 @@ local panelApi = {}
 			end
 		end,
 	})
-	local growInfo = label({
-		Size = UDim2.new(1, -20, 0, 22),
-		Position = UDim2.new(0, 10, 1, -60),
-		Text = "",
+	new("UITextSizeConstraint", { MaxTextSize = 18, Parent = placeBtn.Label })
+	local growInfo = grow.Chip
+	-- nothing growing: a friendly empty card instead of a blank panel
+	local growEmpty = label({
+		Size = UDim2.new(1, -8, 0, 90),
+		Text = "🥚 No eggs growing yet!\nSteal eggs from the stages and bring them home.",
+		TextSize = 18,
+		TextScaled = false,
+		TextWrapped = true,
+		TextColor3 = Color3.fromRGB(216, 200, 255),
 		Font = BODY,
-		TextColor3 = Color3.fromRGB(110, 80, 40),
 		NoStroke = true,
-		Parent = grow.Frame,
+		Visible = false,
+		LayoutOrder = 999,
+		Parent = grow.List,
 	})
 	local growRows = {}
 	local function growRefresh()
@@ -7984,46 +8046,80 @@ local panelApi = {}
 			seen[e.Id] = true
 			local r = growRows[e.Id]
 			if not r then
-				local row = new(
-					"Frame",
-					{ Size = UDim2.new(1, -4, 0, 74), BackgroundColor3 = WHITE, Parent = grow.List },
-					{ corner(12), stroke(Color3.fromRGB(190, 160, 110), 2) }
-				)
+				-- the EGG CARD: its egg in a round glow, its name + KG growth, a progress bar with the time left;
+				-- ready = a gold card, a full green bar and a big HATCH! button
+				local row = new("Frame", {
+					Size = UDim2.new(1, -4, 0, 96),
+					BackgroundColor3 = WHITE,
+					Parent = grow.List,
+				}, { corner(14) })
+				local rowStroke = stroke(Color3.fromRGB(74, 61, 99), 3)
+				rowStroke.Parent = row
+				local rowGrad = grad(Color3.fromRGB(58, 47, 82), Color3.fromRGB(34, 26, 51), 90)
+				rowGrad.Parent = row
 				local burst = new("Frame", {
-					Size = UDim2.fromOffset(66, 66),
-					Position = UDim2.fromOffset(4, 4),
-					BackgroundColor3 = Color3.fromRGB(255, 220, 90),
-					BackgroundTransparency = 1,
+					Size = UDim2.fromOffset(76, 76),
+					Position = UDim2.fromOffset(8, 10),
+					BackgroundColor3 = WHITE,
+					BackgroundTransparency = 0.88,
 					Parent = row,
 				}, { round() })
 				local bg = new("UIGradient", {
-					Color = ColorSequence.new(Color3.fromRGB(255, 255, 200), Color3.fromRGB(255, 190, 40)),
+					Color = ColorSequence.new(Color3.fromRGB(255, 246, 168), Color3.fromRGB(255, 184, 28)),
+					Enabled = false,
 					Parent = burst,
 				})
-				viewport(eggPreview(e.Egg), row, { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(4, 4) })
+				viewport(
+					eggPreview(e.Egg),
+					row,
+					{ Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(8, 10) }
+				)
 				local egg = Config.Eggs[e.Egg]
 				label({
-					Size = UDim2.new(1, -200, 0, 26),
-					Position = UDim2.fromOffset(78, 8),
+					Size = UDim2.new(1, -104, 0, 24),
+					Position = UDim2.fromOffset(94, 6),
 					Text = (e.Size ~= "Small" and e.Size ~= e.Egg and (string.upper(e.Size) .. " ") or "")
 						.. (egg and egg.DisplayName or "Egg"),
 					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = egg and egg.Spots or WHITE,
 					Parent = row,
 				})
-				local t = label({
-					Size = UDim2.new(1, -200, 0, 26),
-					Position = UDim2.fromOffset(78, 38),
+				local growL = label({
+					Size = UDim2.new(1, -104, 0, 16),
+					Position = UDim2.fromOffset(94, 31),
 					Text = "",
+					Font = BODY,
+					TextColor3 = Color3.fromRGB(201, 168, 255),
 					TextXAlignment = Enum.TextXAlignment.Left,
+					NoStroke = true,
 					Parent = row,
+				})
+				local bar = new("Frame", {
+					Size = UDim2.new(1, -104, 0, 28),
+					Position = UDim2.fromOffset(94, 56),
+					BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+					Parent = row,
+				}, { corner(14), stroke(INK, 3) })
+				local fill = new("Frame", {
+					Size = UDim2.fromScale(0, 1),
+					BackgroundColor3 = WHITE,
+					Parent = bar,
+				}, { corner(14) })
+				local fillGrad = grad(Color3.fromRGB(255, 227, 106), Color3.fromRGB(255, 157, 28), 90)
+				fillGrad.Parent = fill
+				local t = label({
+					Size = UDim2.fromScale(1, 1),
+					Text = "",
+					TextSize = 16,
+					TextScaled = false,
+					ZIndex = 3,
+					Parent = bar,
 				})
 				local open = button3D({
-					Size = UDim2.fromOffset(104, 50),
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 2),
+					Size = UDim2.fromOffset(104, 44),
+					AnchorPoint = Vector2.new(1, 1),
+					Position = UDim2.new(1, -8, 1, -8),
 					Color = GREEN,
-					Text = "Open",
+					Text = "HATCH!",
 					Parent = row,
 					OnClick = function()
 						local ok, msg = OpenFn:InvokeServer(e.Id)
@@ -8032,22 +8128,49 @@ local panelApi = {}
 						end
 					end,
 				})
-				r = { Row = row, Timer = t, Open = open, Burst = burst, Grad = bg, Entry = e }
+				r = {
+					Row = row,
+					Timer = t,
+					Open = open,
+					Burst = burst,
+					Grad = bg,
+					Entry = e,
+					Stroke = rowStroke,
+					RowGrad = rowGrad,
+					Bar = bar,
+					Fill = fill,
+					FillGrad = fillGrad,
+					GrowL = growL,
+					Total = math.max(1, (e.Total or 0) > 0 and e.Total or math.ceil(e.Ready - now)),
+				}
 				growRows[e.Id] = r
 			end
 			r.Row.LayoutOrder = i
+			r.GrowL.Text = "📈 x" .. string.format("%.1f", e.Growth or 1) .. " KG"
 			local left = math.ceil(e.Ready - now)
 			if left <= 0 then
-				r.Timer.Text = "Ready!"
-				r.Timer.TextColor3 = Color3.fromRGB(60, 200, 80)
+				r.Timer.Text = "READY!"
 				r.Open.Base.Visible = true
-				r.Burst.BackgroundTransparency = 0.2
+				r.Bar.Size = UDim2.new(1, -216, 0, 28)
+				r.Fill.Size = UDim2.fromScale(1, 1)
+				r.FillGrad.Color = ColorSequence.new(Color3.fromRGB(157, 255, 122), Color3.fromRGB(47, 191, 58))
+				r.Stroke.Color = Color3.fromRGB(255, 210, 58)
+				r.Stroke.Thickness = 4
+				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(90, 74, 26), Color3.fromRGB(42, 34, 20))
+				r.Grad.Enabled = true
+				r.Burst.BackgroundTransparency = 0.1
 				r.Grad.Rotation = (os.clock() * 60) % 360
 			else
 				r.Timer.Text = left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s")
-				r.Timer.TextColor3 = Color3.fromRGB(90, 70, 40)
 				r.Open.Base.Visible = false
-				r.Burst.BackgroundTransparency = 1
+				r.Bar.Size = UDim2.new(1, -104, 0, 28)
+				r.Fill.Size = UDim2.fromScale(math.clamp(1 - left / r.Total, 0.04, 1), 1)
+				r.FillGrad.Color = ColorSequence.new(Color3.fromRGB(255, 227, 106), Color3.fromRGB(255, 157, 28))
+				r.Stroke.Color = Color3.fromRGB(74, 61, 99)
+				r.Stroke.Thickness = 3
+				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(58, 47, 82), Color3.fromRGB(34, 26, 51))
+				r.Grad.Enabled = false
+				r.Burst.BackgroundTransparency = 0.88
 			end
 		end
 		for id, r in pairs(growRows) do
@@ -8065,11 +8188,13 @@ local panelApi = {}
 		-- the Big Pet Potion shows right where it matters (these eggs can hatch bigger)
 		local lucky = data.Potions and (data.Potions.Luck or 0) > os.time()
 		placeBtn.SetText("Place All (" .. waiting .. ")")
-		growInfo.Text = n == 0 and waiting == 0 and "No eggs growing. Bring eggs back from the stages!"
-			or (waiting > 0 and n >= maxN) and ("Pen floor full (" .. n .. "/" .. maxN .. "): open eggs to make room")
-			or (n .. " / " .. maxN .. " eggs on your pen floor")
+		growEmpty.Visible = n == 0
+		growInfo.Text = (waiting > 0 and n >= maxN) and ("Floor full " .. n .. "/" .. maxN)
+			or (n .. " / " .. maxN .. " on your floor")
+		growInfo.TextColor3 = (waiting > 0 and n >= maxN) and Color3.fromRGB(255, 140, 120)
+			or Color3.fromRGB(125, 255, 122)
 		if lucky then
-			growInfo.Text = "🐘 Big Pet Potion on!  " .. growInfo.Text
+			growInfo.Text = "🐘 " .. growInfo.Text
 		end
 	end
 	grow.Refresh = growRefresh
@@ -8094,14 +8219,23 @@ local panelApi = {}
 	end)
 
 	-- ---------- PETS ----------
-	local pets = makePanel("Pets", "0/3 Active", Color3.fromRGB(70, 160, 230))
+	local pets = makePanel("Pets", "My Pets", Color3.fromRGB(60, 150, 235), "pet")
+	-- the pets as a 2-wide grid of cards (the panel's list layout is for rows)
+	pets.List:FindFirstChildOfClass("UIListLayout"):Destroy()
+	new("UIGridLayout", {
+		CellSize = UDim2.new(0.5, -6, 0, 178),
+		CellPadding = UDim2.fromOffset(10, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = pets.List,
+	})
+	pets.List.Size = UDim2.new(1, -16, 1, -178) -- (room for Equip Best at the bottom)
 	local slotBtn = button3D({
-		Size = UDim2.fromOffset(170, 46),
+		Size = UDim2.fromOffset(170, 36),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 6),
+		Position = UDim2.new(1, 0, 0, 0),
 		Color = RED,
 		Text = "+1 PET SLOT",
-		Parent = pets.Head,
+		Parent = pets.Sub,
 		OnClick = function()
 			if not BuySlotFn then
 				return
@@ -8112,7 +8246,7 @@ local panelApi = {}
 			end
 		end,
 	})
-	new("UITextSizeConstraint", { MaxTextSize = 20, Parent = slotBtn.Label })
+	new("UITextSizeConstraint", { MaxTextSize = 17, Parent = slotBtn.Label })
 	button3D({
 		Size = UDim2.new(1, -20, 0, 50),
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -8143,11 +8277,11 @@ local panelApi = {}
 		for _, id in ipairs(data.Equipped or {}) do
 			eq[id] = true
 		end
-		pets.Title.Text = #(data.Equipped or {}) .. "/" .. (data.MaxEquip or 3) .. " Active"
+		pets.Chip.Text = #(data.Equipped or {}) .. " / " .. (data.MaxEquip or 3) .. " in pen"
 		if (data.ExtraSlots or 0) >= Config.MaxExtraSlots then -- (the server's limit)
 			slotBtn.SetText("MAX PET SLOTS")
 		else
-			slotBtn.SetText("+1 PET SLOT [$" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)) .. "]")
+			slotBtn.SetText("+1 SLOT  $" .. F(Config.ExtraSlotCost(data.ExtraSlots or 0)))
 		end
 		local list = {}
 		for _, p in ipairs(data.Pets or {}) do
@@ -8166,55 +8300,86 @@ local panelApi = {}
 			if i > 60 then
 				break
 			end
+			-- the PET CARD: its rarity's colour fading into the dark, the pet in a soft circle, its name, rarity and
+			-- what it earns; a green edge + "IN PEN" tag when it's in your pen
+			local rc = Config.RarityColors[e.Def.Rarity] or WHITE
 			local row = new("Frame", {
-				Size = UDim2.new(1, -4, 0, 64),
-				BackgroundColor3 = e.On and Color3.fromRGB(230, 255, 230) or WHITE,
+				BackgroundColor3 = WHITE,
 				LayoutOrder = i,
 				Parent = pets.List,
-			}, { corner(12), stroke(Config.RarityColors[e.Def.Rarity], 2) })
+			}, {
+				corner(14),
+				stroke(e.On and Color3.fromRGB(125, 255, 122) or rc, e.On and 4 or 3),
+				grad(rc:Lerp(Color3.new(0, 0, 0), 0.15), Color3.fromRGB(28, 20, 41), 90),
+			})
+			new("Frame", { -- gloss
+				Size = UDim2.new(1, -16, 0, 8),
+				Position = UDim2.fromOffset(8, 5),
+				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.75,
+				Parent = row,
+			}, { corner(4) })
+			local ring = new("Frame", {
+				Size = UDim2.fromOffset(84, 84),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 8),
+				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.86,
+				Parent = row,
+			}, { round() })
 			if i <= 24 then
 				local m = PetModels.Build(e.Def, 1)
 				local cf = m:GetBoundingBox()
 				m:PivotTo(m:GetPivot() - cf.Position)
-				viewport(m, row, { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(3, 3) })
+				viewport(m, ring, { Size = UDim2.fromScale(1, 1) })
 			else
+				label({ Size = UDim2.fromScale(1, 1), Text = "🐾", NoStroke = true, Parent = ring })
+			end
+			if e.On then
 				label({
-					Size = UDim2.fromOffset(50, 50),
-					Position = UDim2.fromOffset(7, 7),
-					Text = "🐾",
-					NoStroke = true,
+					Size = UDim2.fromOffset(66, 22),
+					Position = UDim2.fromOffset(-4, -6),
+					Text = "IN PEN",
+					TextSize = 13,
+					TextScaled = false,
+					BackgroundColor3 = GREEN,
+					BackgroundTransparency = 0,
+					ZIndex = 5,
 					Parent = row,
-				})
+				}, { corner(11), stroke(INK, 2.5) })
 			end
 			local mi = Config.MutInfo(e.P.Mut)
 			label({
-				Size = UDim2.new(1, -190, 0, 24),
-				Position = UDim2.fromOffset(66, 6),
+				Size = UDim2.new(1, -10, 0, 20),
+				Position = UDim2.fromOffset(5, 92),
 				Text = (mi and (mi.Icon .. " ") or "") .. e.Def.Name,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Config.RarityColors[e.Def.Rarity],
 				Parent = row,
 			})
 			label({
-				Size = UDim2.new(1, -190, 0, 20),
-				Position = UDim2.fromOffset(66, 34),
-				Text = "($"
+				Size = UDim2.new(1, -10, 0, 13),
+				Position = UDim2.fromOffset(5, 112),
+				Text = string.upper(e.Def.Rarity or ""),
+				TextColor3 = rc,
+				Parent = row,
+			})
+			label({
+				Size = UDim2.new(1, -10, 0, 14),
+				Position = UDim2.fromOffset(5, 127),
+				Text = "$"
 					.. F(e.Inc)
-					.. "/s)  "
-					.. (e.P.Gender == "F" and "♀" or "♂")
-					.. " "
+					.. "/s  ·  "
+					.. (e.P.Gender == "F" and "♀ " or "♂ ")
 					.. F(e.P.KG or 1)
-					.. "Kg",
+					.. " kg",
 				Font = BODY,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Color3.fromRGB(70, 140, 70),
+				TextColor3 = Color3.fromRGB(184, 255, 176),
 				NoStroke = true,
 				Parent = row,
 			})
-			button3D({
-				Size = UDim2.fromOffset(110, 46),
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -6, 0.5, 2),
+			local eqBtn = button3D({
+				Size = UDim2.new(1, -16, 0, 30),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -6),
 				Color = e.On and RED or GREEN,
 				Text = e.On and "Unequip" or "Equip",
 				Parent = row,
@@ -8225,13 +8390,15 @@ local panelApi = {}
 					end
 				end,
 			})
+			eqBtn.Label.TextScaled = false -- (scaled into a 30-tall button it came out tiny)
+			eqBtn.Label.TextSize = 18
 		end
 		if #list == 0 then
 			label({
 				Size = UDim2.new(1, -10, 0, 60),
-				Text = "No pets yet! Hatch eggs in your pen.",
+				Text = "🐾 No pets yet! Hatch eggs in your pen.",
 				Font = BODY,
-				TextColor3 = Color3.fromRGB(110, 80, 40),
+				TextColor3 = Color3.fromRGB(216, 200, 255),
 				NoStroke = true,
 				Parent = pets.List,
 			})

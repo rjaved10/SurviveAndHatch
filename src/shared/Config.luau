@@ -3146,6 +3146,9 @@ Config.BiomeEggsOn = false -- (owner, 2026-10-18: "remove the golden rainbow egg
 Config.ForecastEvery = 15 * 60
 -- GUARDIAN RAIDS (GameServer > Raids): every RaidEvery seconds a guardian wakes up huge in its stage;
 -- the server has RaidLength seconds to beat it. Tap ATTACK within RaidRange studs of it.
+-- (owner, 2026-10-18: "remove raids completely from the game for now" - off: none are scheduled, no "Raid in" timer,
+-- no admin raid buttons. true brings them all back, with the weak spot + TEAM SUPER SMASH from GameServer > RaidJuice)
+Config.RaidsOn = false
 Config.RaidEvery = 30 * 60
 Config.RaidLength = 3 * 60
 Config.RaidWarn = 60

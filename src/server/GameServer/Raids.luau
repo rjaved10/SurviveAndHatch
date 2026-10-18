@@ -27,6 +27,7 @@ return function(Ctx)
 	local powerOf -- (below: one weapon hit)
 	local pickStage -- (below: which stage the next raid is in)
 	local limbsOf -- (below: a v9 guardian's moving body parts)
+	local Juice -- (below: weak spot + team SUPER SMASH, GameServer > RaidJuice)
 	local AttackFn = Ctx.remote("RemoteFunction", "RaidAttack")
 	local JoinEvent = Ctx.remote("RemoteEvent", "RaidJoin")
 	local function now()
@@ -258,6 +259,9 @@ return function(Ctx)
 		local r = raid
 		raid = nil
 		Moves.clear() -- (its special attack's warnings / pools / bombs go too)
+		if Juice then
+			Juice.stop() -- (its weak spot + the team meter)
+		end
 		for plr in pairs(r.Reg or {}) do
 			if plr.Parent then
 				plr:SetAttribute("RaidHP", nil)
@@ -562,6 +566,9 @@ return function(Ctx)
 		GameState:SetAttribute("RaidEnds", raid.Ends)
 		GameState:SetAttribute("RaidPos", pos)
 		setHP()
+		if Juice then
+			Juice.start(raid)
+		end
 		tellAll(
 			"⚔️ RAID! "
 				.. (Config.RaidNames[key] or "A guardian")
@@ -917,6 +924,9 @@ return function(Ctx)
 			return
 		end
 		local t = os.clock()
+		if Juice then
+			Juice.tick(r)
+		end
 		local near, nd = nil, 1e9
 		local raiders = {}
 		for _, plr in ipairs(Players:GetPlayers()) do
@@ -1052,6 +1062,26 @@ return function(Ctx)
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
 		return math.floor(damageOf(plr) * BAT_MULT * (w and w.Damage or 1)) -- (x your weapon: Item Shop)
 	end
+	Juice = require(script.Parent:WaitForChild("RaidJuice"))(Ctx, {
+		-- may tap SUPER SMASH: joined this raid, not defeated, in its stage
+		canFight = function(plr)
+			local r, root = raid, rootOf(plr)
+			return r ~= nil and root ~= nil and r.Reg[plr] == true and not r.Dead[plr] and inRaidStage(root, r.Stage)
+		end,
+		powerOf = function(plr)
+			return powerOf(plr)
+		end,
+		addDamage = function(plr, dmg)
+			local r = raid
+			if not r then
+				return
+			end
+			r.HP -= dmg
+			r.Dmg[plr] = (r.Dmg[plr] or 0) + dmg
+			r.Hits[plr] = (r.Hits[plr] or 0) + 1
+			setHP()
+		end,
+	})
 	function API.batHit(plr)
 		local r = raid
 		local root = rootOf(plr)
@@ -1072,8 +1102,10 @@ return function(Ctx)
 		local dmg = powerOf(plr)
 		plr:SetAttribute("RaidPower", dmg)
 		r.Hits[plr] = (r.Hits[plr] or 0) + 1
+		local kind = "hit"
 		if rng:NextNumber() < 0.1 then
 			dmg *= 2 -- critical hit!
+			kind = "crit"
 		end
 		-- a boss BELOW your stage: each hit is capped at 2% of its health, so a strong player can't
 		-- one-shot it before the newer players there get their hits in (it still dies in ~50 of your hits)
@@ -1086,6 +1118,12 @@ return function(Ctx)
 		end
 		if mine > r.Stage.Index then
 			dmg = math.min(dmg, math.max(1, math.ceil(r.Max * 0.02)))
+		end
+		-- the WEAK SPOT (x3, after that cap so it still counts) + the team SUPER meter (RaidJuice)
+		local jk
+		dmg, jk = Juice.onHit(r, plr, root, dmg)
+		if jk == "weak" then
+			kind = "weak"
 		end
 		r.HP -= dmg
 		r.Dmg[plr] = (r.Dmg[plr] or 0) + dmg
@@ -1103,7 +1141,7 @@ return function(Ctx)
 				end
 			end)
 		end
-		Ctx.FxEvent:FireClient(plr, "RaidHit", dmg)
+		Ctx.FxEvent:FireClient(plr, "RaidHit", dmg, kind)
 		return dmg
 	end
 	-- (the old ATTACK button: gone - the bat does it now)
@@ -1268,7 +1306,7 @@ return function(Ctx)
 
 	task.spawn(function()
 		task.wait(5)
-		while true do
+		while Config.RaidsOn do
 			local key = pickStage()
 			local at = clearOfNight(now() + Config.RaidEvery, key)
 			GameState:SetAttribute("RaidNext", key)

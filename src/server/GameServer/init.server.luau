@@ -2099,6 +2099,9 @@ do
 	end
 	-- Guardian Raid: start one now (a stage key, or the next one up) / end the live one
 	function cmds.Raid(admin, stageKey)
+		if not Config.RaidsOn then
+			return false, "Raids are turned off (Config.RaidsOn)"
+		end
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
 		if key and not Config.StageIndex[key] then
 			return false, "No stage called '" .. key .. "'"

@@ -1048,58 +1048,233 @@ do
 	rband.Position = UDim2.new(1, -6, 1, -92)
 	rband.Parent = root
 	local rText = rband:FindFirstChildWhichIsA("TextLabel")
-	-- the boss bar
+	-- the boss bar (owner: "use figma to make the raid hud", "make it 100000x cooler" - Figma "Raid HUD - fighting"):
+	-- a dark glossy panel, a red skull badge, RAID BOSS + the name, a fiery timer pill, the health bar with a white
+	-- trail of the damage just done + segment ticks, 3 phase stars, and under it the TEAM SUPER meter
+	local RED = Color3.fromRGB(230, 50, 44)
+	local GOLDC = Color3.fromRGB(255, 210, 58)
 	local bar = new("Frame", {
 		Name = "RaidBar",
-		Size = UDim2.fromOffset(460, 74),
+		Size = UDim2.fromOffset(700, 118),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8), -- (right at the top of the screen)
-		BackgroundColor3 = Color3.fromRGB(20, 14, 24),
-		BackgroundTransparency = 0.2,
+		Position = UDim2.new(0.5, 0, 0, 14), -- (right at the top of the screen)
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = root,
-	}, { UIKit.corner(4), UIKit.border(Color3.fromRGB(255, 60, 60), 3) })
-	local bName = text({
-		Size = UDim2.new(1, -120, 0, 30),
-		Position = UDim2.fromOffset(10, 4),
-		Text = "",
-		TextSize = 24,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = bar,
-	}, LABEL_FONT, 2.5)
-	local bTime = text({
-		Size = UDim2.fromOffset(110, 30),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 4),
-		Text = "",
-		TextSize = 24,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Parent = bar,
-	}, NUMBER_FONT, 2.5)
-	local track = new("Frame", {
-		Size = UDim2.new(1, -20, 0, 26),
-		Position = UDim2.fromOffset(10, 40),
-		BackgroundColor3 = Color3.fromRGB(50, 20, 24),
-		Parent = bar,
-	}, { UIKit.corner(3) })
-	local fill = new("Frame", {
+	})
+	new("Frame", { -- shadow
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Parent = track,
+		Position = UDim2.fromOffset(0, 6),
+		BackgroundColor3 = Color3.fromRGB(10, 6, 18),
+		Parent = bar,
+	}, { UIKit.corner(20) })
+	local panel = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Parent = bar,
 	}, {
-		UIKit.corner(3),
+		UIKit.corner(20),
+		UIKit.border(INK, 5),
 		new("UIGradient", {
-			Color = ColorSequence.new(Color3.fromRGB(255, 70, 50), Color3.fromRGB(200, 20, 40)),
+			Color = ColorSequence.new(Color3.fromRGB(58, 43, 82), Color3.fromRGB(28, 20, 41)),
 			Rotation = 90,
 		}),
 	})
+	new("Frame", { -- gloss
+		Size = UDim2.new(1, -20, 0, 9),
+		Position = UDim2.fromOffset(10, 7),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.88,
+		Parent = panel,
+	}, { UIKit.corner(5) })
+	local badge = new("Frame", {
+		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.fromOffset(-28, -16),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 4,
+		Parent = bar,
+	}, {
+		UIKit.corner(44),
+		UIKit.border(INK, 5),
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 107, 94), Color3.fromRGB(168, 23, 28)),
+			Rotation = 90,
+		}),
+	})
+	text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "💀",
+		TextSize = 50,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+		Parent = badge,
+	}, LABEL_FONT, 0)
+	local badgeScale = new("UIScale", { Parent = badge })
+	text({
+		Size = UDim2.fromOffset(200, 16),
+		Position = UDim2.fromOffset(72, 10),
+		Text = "RAID BOSS",
+		TextSize = 15,
+		TextColor3 = Color3.fromRGB(255, 138, 127),
+		ZIndex = 3,
+		Parent = bar,
+	}, NUMBER_FONT, 2)
+	local bName = text({
+		Size = UDim2.fromOffset(470, 36),
+		Position = UDim2.fromOffset(72, 24),
+		Text = "",
+		TextSize = 32,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 3,
+		Parent = bar,
+	}, NUMBER_FONT, 3.5)
+	new("UITextSizeConstraint", { MaxTextSize = 32, MinTextSize = 16, Parent = bName })
+	bName.TextScaled = true
+	local timerPill = new("Frame", {
+		Size = UDim2.fromOffset(124, 46),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 14),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 3,
+		Parent = bar,
+	}, {
+		UIKit.corner(23),
+		UIKit.border(INK, 4),
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 138, 94), Color3.fromRGB(212, 48, 42)),
+			Rotation = 90,
+		}),
+	})
+	local bTime = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		TextSize = 26,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = timerPill,
+	}, NUMBER_FONT, 3)
+	local track = new("Frame", {
+		Size = UDim2.new(1, -32, 0, 30),
+		Position = UDim2.fromOffset(16, 66),
+		BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+		ZIndex = 3,
+		Parent = bar,
+	}, { UIKit.corner(15), UIKit.border(INK, 4) })
+	local trail = new("Frame", { -- the damage just done, catching up after a moment
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 3,
+		Parent = track,
+	}, { UIKit.corner(15) })
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 4,
+		Parent = track,
+	}, {
+		UIKit.corner(15),
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 122, 107)),
+				ColorSequenceKeypoint.new(0.5, RED),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(163, 22, 28)),
+			}),
+			Rotation = 90,
+		}),
+	})
+	new("Frame", { -- gloss on the fill
+		Size = UDim2.new(1, -8, 0.3, 0),
+		Position = UDim2.fromOffset(4, 2),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.65,
+		ZIndex = 5,
+		Parent = fill,
+	}, { UIKit.corner(5) })
+	for i = 1, 9 do -- segment ticks
+		new("Frame", {
+			Size = UDim2.new(0, 3, 1, -6),
+			Position = UDim2.new(i / 10, -1, 0, 3),
+			BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+			Parent = track,
+		})
+	end
 	local hpText = text({
 		Size = UDim2.fromScale(1, 1),
 		Text = "",
 		TextSize = 20,
-		ZIndex = 3,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 7,
 		Parent = track,
-	}, NUMBER_FONT, 2)
+	}, NUMBER_FONT, 3)
+	local stars = {}
+	for i = 1, 3 do -- phase stars: lit as it drops past 75% / 50% / 25%
+		stars[i] = text({
+			Size = UDim2.fromOffset(30, 26),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, (i - 2) * 76, 0, 96),
+			Text = "★",
+			TextSize = 26,
+			TextColor3 = Color3.fromRGB(74, 61, 99),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 4,
+			Parent = bar,
+		}, NUMBER_FONT, 2.5)
+	end
+	-- TEAM SUPER: every hit in the server fills it; full = SUPER SMASH! (GameServer > RaidJuice)
+	local meter = new("Frame", {
+		Name = "RaidSuperMeter",
+		Size = UDim2.fromOffset(560, 46),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 18),
+		BackgroundTransparency = 1,
+		Parent = bar,
+	})
+	local mTrack = new("Frame", {
+		Size = UDim2.new(1, -48, 0, 26),
+		Position = UDim2.fromOffset(24, 10),
+		BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+		Parent = meter,
+	}, { UIKit.corner(13), UIKit.border(INK, 4) })
+	local mFill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 2,
+		Parent = mTrack,
+	}, {
+		UIKit.corner(13),
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 168)),
+				ColorSequenceKeypoint.new(0.5, GOLDC),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 138, 28)),
+			}),
+			Rotation = 90,
+		}),
+	})
+	local mGlow = new("UIStroke", { Color = GOLDC, Thickness = 0, Transparency = 0.2, Parent = mTrack })
+	local mText = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "TEAM SUPER  0%",
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = mTrack,
+	}, NUMBER_FONT, 2.5)
+	local mBolts = {}
+	for i, side in ipairs({ 0, 1 }) do
+		mBolts[i] = ShopArt.new("bolt", {
+			Size = UDim2.fromOffset(30, 46),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(side, side == 0 and 12 or -12, 0.5, 0),
+			Rotation = side == 0 and -10 or 10,
+			ScaleType = Enum.ScaleType.Stretch,
+			ZIndex = 5,
+			Parent = meter,
+		})
+	end
 	-- YOUR raid HP (once you've joined the raid): under the GO button
 	local myHp = new("Frame", {
 		Name = "RaidMyHP",
@@ -1147,7 +1322,7 @@ do
 	local goHolder, goFace =
 		flatButton("RaidGo", UDim2.fromOffset(130, 40), Color3.fromRGB(60, 200, 60), Color3.fromRGB(10, 60, 10), bar)
 	goHolder.AnchorPoint = Vector2.new(0.5, 0)
-	goHolder.Position = UDim2.new(0.5, 0, 1, 8)
+	goHolder.Position = UDim2.new(0.5, 0, 1, 70) -- (under the TEAM SUPER meter)
 	text({
 		Size = UDim2.fromScale(1, 1),
 		Text = "GO! ⚔️",
@@ -1217,43 +1392,324 @@ do
 	}, LABEL_FONT, 3)
 	local atkScale = new("UIScale", { Parent = atkHolder })
 
-	-- your BAT hit the boss (GameServer > Raids.batHit): the damage pops up on it
-	local function popup(dmg)
+	-- your BAT hit the boss (GameServer > Raids.batHit): the damage pops up on it - white hits, gold CRITs, big pink
+	-- WEAK SPOT! hits - popping in with an overshoot and floating up
+	local KINDS = {
+		hit = { Size = 34, Color = Color3.fromRGB(255, 255, 255) },
+		crit = {
+			Size = 46,
+			Color = Color3.fromRGB(255, 214, 60),
+			Tag = "CRIT!",
+			TagColor = Color3.fromRGB(255, 90, 79),
+		},
+		weak = {
+			Size = 54,
+			Color = Color3.fromRGB(255, 90, 216),
+			Tag = "WEAK SPOT!",
+			TagColor = Color3.fromRGB(255, 214, 246),
+		},
+	}
+	local function popup(dmg, kind)
 		local boss = workspace:FindFirstChild("RaidBoss")
 		if not boss then
 			return
 		end
+		local k = KINDS[kind or "hit"] or KINDS.hit
 		local bb = new("BillboardGui", {
-			Size = UDim2.fromOffset(200, 60),
-			StudsOffsetWorldSpace = Vector3.new(math.random(-4, 4), math.random(4, 9), 0),
+			Size = UDim2.fromOffset(260, 110),
+			StudsOffsetWorldSpace = Vector3.new(math.random(-5, 5), math.random(5, 10), 0),
 			AlwaysOnTop = true,
+			LightInfluence = 0,
 			Adornee = boss.PrimaryPart or boss:FindFirstChildWhichIsA("BasePart", true),
 			Parent = playerGui,
 		})
-		local l = text({
-			Size = UDim2.fromScale(1, 1),
-			Text = "-" .. F(dmg),
-			TextSize = 38,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = Color3.fromRGB(255, 230, 70),
-			Parent = bb,
-		}, NUMBER_FONT, 3)
-		TweenService
-			:Create(bb, TweenInfo.new(0.7), { StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 5, 0) })
-			:Play()
-		TweenService:Create(l, TweenInfo.new(0.7), { TextTransparency = 1 }):Play()
-		task.delay(0.75, function()
+		local box = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = bb })
+		local sc = new("UIScale", { Scale = 0.3, Parent = box })
+		local labels = {}
+		if k.Tag then
+			table.insert(
+				labels,
+				text({
+					Size = UDim2.new(1, 0, 0, 30),
+					Position = UDim2.fromOffset(0, 4),
+					Text = k.Tag,
+					TextSize = 26,
+					TextColor3 = k.TagColor,
+					TextXAlignment = Enum.TextXAlignment.Center,
+					Rotation = kind == "weak" and -5 or 6,
+					Parent = box,
+				}, NUMBER_FONT, 3)
+			)
+		end
+		table.insert(
+			labels,
+			text({
+				Size = UDim2.new(1, 0, 0, k.Size + 10),
+				Position = UDim2.fromOffset(0, k.Tag and 30 or 30),
+				Text = F(dmg),
+				TextSize = k.Size,
+				TextColor3 = k.Color,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				Rotation = kind == "weak" and -5 or kind == "crit" and 6 or 0,
+				Parent = box,
+			}, NUMBER_FONT, math.max(3, k.Size * 0.1))
+		)
+		TweenService:Create(sc, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		TweenService:Create(
+			bb,
+			TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + Vector3.new(0, 6, 0) }
+		):Play()
+		task.delay(0.55, function()
+			for _, l in ipairs(labels) do
+				TweenService:Create(l, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+				local st = l:FindFirstChildOfClass("UIStroke")
+				if st then
+					TweenService:Create(st, TweenInfo.new(0.35), { Transparency = 1 }):Play()
+				end
+			end
+		end)
+		task.delay(0.95, function()
 			bb:Destroy()
 		end)
 	end
+	-- COMBO: your hits in a row (each within COMBO_GAP s) - "x12 COMBO!" on a spinning burst, right side
+	local COMBO_GAP = 1.6
+	local combo, lastHitAt = 0, 0
+	local comboBox = new("Frame", {
+		Name = "RaidCombo",
+		Size = UDim2.fromOffset(250, 170),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -40, 0.42, 0),
+		Rotation = 10,
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = root,
+	})
+	local comboRays = UIKit.rays(comboBox, UDim2.fromScale(0.5, 0.45), 1.05, Color3.fromRGB(255, 106, 42), 1)
+	comboRays.ImageTransparency = 0.15
+	local comboNum = text({
+		Size = UDim2.new(1, 0, 0, 90),
+		Position = UDim2.fromOffset(0, 18),
+		Text = "x0",
+		TextSize = 80,
+		TextColor3 = Color3.fromRGB(255, 227, 106),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = comboBox,
+	}, NUMBER_FONT, 7)
+	text({
+		Size = UDim2.new(1, 0, 0, 40),
+		Position = UDim2.fromOffset(0, 104),
+		Text = "COMBO!",
+		TextSize = 34,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = comboBox,
+	}, NUMBER_FONT, 4)
+	local comboScale = new("UIScale", { Parent = comboBox })
+	local function addCombo()
+		local t = os.clock()
+		combo = (t - lastHitAt <= COMBO_GAP) and combo + 1 or 1
+		lastHitAt = t
+		if combo >= 3 then
+			comboNum.Text = "x" .. combo
+			comboBox.Visible = true
+			comboScale.Scale = 1.3
+			TweenService:Create(comboScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end
+	end
+	-- SUPER SMASH! (Figma "Raid HUD - SUPER ready"): the team meter is full - a huge glowing button, everyone taps
+	-- within the window, then one giant combined hit
+	local SuperEvent = Remotes:WaitForChild("RaidSuper", 30) :: RemoteEvent?
+	local superHolder = new("Frame", {
+		Name = "RaidSuperSmash",
+		Size = UDim2.fromOffset(640, 140),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -162),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = root,
+	})
+	local superRays = UIKit.rays(superHolder, UDim2.fromScale(0.5, 0.5), 3.2, Color3.fromRGB(255, 227, 106), 1)
+	superRays.ImageTransparency = 0.25
+	new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 12),
+		BackgroundColor3 = Color3.fromRGB(138, 58, 6),
+		ZIndex = 2,
+		Parent = superHolder,
+	}, { UIKit.corner(34), UIKit.border(INK, 6) })
+	local superFace = new("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = false,
+		Text = "",
+		ZIndex = 3,
+		Parent = superHolder,
+	}, {
+		UIKit.corner(34),
+		UIKit.border(INK, 6),
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 242, 122)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 194, 28)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 122, 28)),
+			}),
+			Rotation = 90,
+		}),
+	})
+	new("Frame", { -- gloss
+		Size = UDim2.new(1, -40, 0, 30),
+		Position = UDim2.fromOffset(20, 9),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.6,
+		ZIndex = 4,
+		Parent = superFace,
+	}, { UIKit.corner(15) })
+	UIKit.shine(superFace, 1.2, 5)
+	superFace.ClipsDescendants = true
+	local superTitle = text({
+		Size = UDim2.new(1, -40, 0, 74),
+		Position = UDim2.fromOffset(20, 14),
+		Text = "SUPER SMASH!",
+		TextSize = 64,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = superFace,
+	}, NUMBER_FONT, 7)
+	local superSub = text({
+		Size = UDim2.new(1, -40, 0, 30),
+		Position = UDim2.fromOffset(20, 92),
+		Text = "",
+		TextSize = 24,
+		TextColor3 = Color3.fromRGB(122, 42, 0),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = superFace,
+	}, NUMBER_FONT, 0)
+	local superBolts = {}
+	for i, side in ipairs({ 0, 1 }) do
+		superBolts[i] = ShopArt.new("bolt", {
+			Size = UDim2.fromOffset(80, 130),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(side, side == 0 and -6 or 6, 0.42, 0),
+			ScaleType = Enum.ScaleType.Stretch,
+			ZIndex = 8,
+			Parent = superHolder,
+		})
+	end
+	local cdBall = new("Frame", {
+		Size = UDim2.fromOffset(86, 86),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(1, 46, 0.5, 0),
+		BackgroundColor3 = Color3.fromRGB(28, 20, 41),
+		ZIndex = 3,
+		Parent = superHolder,
+	}, { UIKit.corner(43), UIKit.border(GOLDC, 7) })
+	local cdText = text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "5",
+		TextSize = 48,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 4,
+		Parent = cdBall,
+	}, NUMBER_FONT, 4)
+	local superScale = new("UIScale", { Parent = superHolder })
+	local tappedFor = nil -- the window (its end time) you already tapped in
+	local function superOpen()
+		local ends = GameState:GetAttribute("RaidSuperEnds")
+		return type(ends) == "number" and ends > workspace:GetServerTimeNow(), ends
+	end
+	local function tapSuper()
+		local open, ends = superOpen()
+		if not open or tappedFor == ends or not SuperEvent then
+			return
+		end
+		tappedFor = ends
+		SuperEvent:FireServer()
+		SoundFX.Play("Click")
+		superScale.Scale = 0.85
+		TweenService:Create(superScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	UIKit.press(superFace, superHolder, tapSuper)
+	UserInputService.InputBegan:Connect(function(input, gp)
+		if not gp and (input.KeyCode == Enum.KeyCode.F or input.KeyCode == Enum.KeyCode.ButtonX) then
+			tapSuper()
+		end
+	end)
+	-- the big TEAM SMASH! result in the middle of the screen
+	local smashText = text({
+		Name = "RaidTeamSmash",
+		Size = UDim2.fromOffset(900, 150),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.4),
+		Text = "",
+		TextSize = 72,
+		TextColor3 = Color3.fromRGB(255, 227, 106),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Visible = false,
+		ZIndex = 20,
+		Parent = root,
+	}, NUMBER_FONT, 7)
+	local smashScale = new("UIScale", { Parent = smashText })
+	local flash = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 240, 180),
+		BackgroundTransparency = 1,
+		ZIndex = 19,
+		Parent = root,
+	})
 	local FxEvent = Remotes:WaitForChild("Fx", 30)
 	if FxEvent then
-		FxEvent.OnClientEvent:Connect(function(kind, dmg)
-			if kind == "RaidHit" and type(dmg) == "number" then
-				popup(dmg)
+		FxEvent.OnClientEvent:Connect(function(kind, a, b)
+			if kind == "RaidHit" and type(a) == "number" then
+				popup(a, b)
+				addCombo()
+			elseif kind == "RaidSuperHit" and type(a) == "number" then
+				smashText.Text = "TEAM SMASH!  -" .. F(a) .. "\nx" .. tostring(b or 1) .. " RAIDERS"
+				smashText.Visible = true
+				smashText.TextTransparency = 0
+				smashScale.Scale = 0.3
+				TweenService:Create(smashScale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				flash.BackgroundTransparency = 0.3
+				TweenService:Create(flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
+				task.delay(1.8, function()
+					TweenService:Create(smashText, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+					task.delay(0.45, function()
+						smashText.Visible = false
+					end)
+				end)
 			end
 		end)
 	end
+	-- animate the raid bits every frame (bolts wiggle, rays spin, the button breathes)
+	local lastHp, trailBusy = nil, false
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		if comboBox.Visible then
+			comboRays.Rotation = (t * 60) % 360
+			if t - lastHitAt > COMBO_GAP then
+				comboBox.Visible = false
+				combo = 0
+			end
+		end
+		if bar.Visible then
+			for i, bo in ipairs(mBolts) do
+				bo.Rotation = (i == 1 and -10 or 10) + 8 * math.sin(t * 8 + i)
+			end
+			badgeScale.Scale = 1 + 0.04 * math.sin(t * 4)
+		end
+		if superHolder.Visible then
+			superRays.Rotation = (t * 40) % 360
+			for i, bo in ipairs(superBolts) do
+				bo.Rotation = (i == 1 and -16 or 16) + 10 * math.sin(t * 10 + i)
+			end
+			if superScale.Scale > 0.99 then
+				superScale.Scale = 1 + 0.05 * (0.5 + 0.5 * math.sin(t * 8))
+			end
+		end
+	end)
 	-- (the old round ATTACK button: never shown now - the bat does the hitting; a hint says so instead)
 	local batHint = text({
 		Name = "RaidBatHint",
@@ -1285,10 +1741,54 @@ do
 			if live then
 				local hp = GameState:GetAttribute("RaidHP") or 0
 				local max = math.max(GameState:GetAttribute("RaidMax") or 1, 1)
-				bName.Text = "RAID: " .. tostring(GameState:GetAttribute("RaidName") or "")
-				bTime.Text = fmt((GameState:GetAttribute("RaidEnds") or now) - now)
-				fill.Size = UDim2.fromScale(math.clamp(hp / max, 0, 1), 1)
-				hpText.Text = F(hp) .. " / " .. F(max)
+				bName.Text = string.upper(tostring(GameState:GetAttribute("RaidName") or ""))
+				bTime.Text = "⏱ " .. fmt((GameState:GetAttribute("RaidEnds") or now) - now)
+				local k = math.clamp(hp / max, 0, 1)
+				fill.Size = UDim2.fromScale(k, 1)
+				if lastHp ~= hp then
+					lastHp = hp
+					if not trailBusy then -- (the white trail catches up a moment after the hit)
+						trailBusy = true
+						task.delay(0.35, function()
+							TweenService:Create(trail, TweenInfo.new(0.4), { Size = fill.Size }):Play()
+							trailBusy = false
+						end)
+					end
+				end
+				if trail.Size.X.Scale < k then
+					trail.Size = fill.Size
+				end
+				hpText.Text = math.ceil(k * 100) .. "%  ·  " .. F(hp) .. " / " .. F(max)
+				for i, st in ipairs(stars) do
+					st.TextColor3 = k <= 1 - i * 0.25 and GOLDC or Color3.fromRGB(74, 61, 99)
+				end
+				-- the team meter + SUPER SMASH
+				local sp = math.clamp(tonumber(GameState:GetAttribute("RaidSuper")) or 0, 0, 1)
+				local open, ends = superOpen()
+				mFill.Size = UDim2.fromScale(open and 1 or sp, 1)
+				mText.Text = open and "⚡ TEAM SUPER READY! ⚡" or ("TEAM SUPER  " .. math.floor(sp * 100) .. "%")
+				mGlow.Thickness = open and 4 + 2 * math.sin(os.clock() * 10) or 0
+				local raider = (player:GetAttribute("RaidHP") or 0) > 0
+				superHolder.Visible = open and raider and band.Visible
+				if open then
+					local taps = GameState:GetAttribute("RaidSuperTaps") or 0
+					local of = math.max(GameState:GetAttribute("RaidRaiders") or 1, taps)
+					cdText.Text = tostring(math.max(0, math.ceil(ends - now)))
+					if tappedFor == ends then
+						superTitle.Text = "READY! ✓"
+						superSub.Text = "WAITING FOR THE TEAM  ·  " .. taps .. " / " .. of
+					else
+						superTitle.Text = "SUPER SMASH!"
+						superSub.Text = (
+							UserInputService.TouchEnabled and "EVERYONE TAP NOW!" or "EVERYONE CLICK NOW! [F]"
+						)
+							.. "  ·  "
+							.. taps
+							.. " / "
+							.. of
+							.. " READY"
+					end
+				end
 				local char = player.Character
 				local r = char and char:FindFirstChild("HumanoidRootPart")
 				local pos = GameState:GetAttribute("RaidPos")
@@ -1321,7 +1821,7 @@ do
 				end
 				atkHolder.Visible = false
 				local holding = char ~= nil and char:FindFirstChild("Bat") ~= nil
-				batHint.Visible = close and band.Visible and not windowOpen
+				batHint.Visible = close and band.Visible and not windowOpen and not superHolder.Visible
 				local pad = string.sub(UserInputService:GetLastInputType().Name, 1, 7) == "Gamepad"
 				-- (PlayStation pads name the same buttons R2 / Triangle)
 				local ok, nm = pcall(function()
@@ -1329,7 +1829,7 @@ do
 				end)
 				local ps = ok and nm == "ButtonCross"
 				batHint.Text = holding
-						and (pad and ("🏏 Walk up to it and press " .. (ps and "R2" or "RT") .. " to swing!") or ("🏏 Walk up to it and " .. TAP .. " to swing!"))
+						and (pad and ("💎 Hit the glowing crystal for x3!  (" .. (ps and "R2" or "RT") .. ")") or "💎 Smash the glowing crystal for x3 damage!")
 					or (
 						pad and ("🏏 Press " .. (ps and "Triangle" or "Y") .. " for your weapon and hit it!")
 						or "🏏 Take out your BAT and hit it!"
@@ -1338,6 +1838,8 @@ do
 			else
 				atkHolder.Visible = false
 				batHint.Visible = false
+				superHolder.Visible = false
+				comboBox.Visible = false
 			end
 			task.wait(0.1)
 		end

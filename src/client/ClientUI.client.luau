@@ -6046,19 +6046,21 @@ end)();
 	btn(r8b, "■ End It", RED, function()
 		run("ForecastStop")
 	end)
-	section("⚔️ Guardian Raid: the whole server fights a giant guardian")
-	local r8c = row()
-	btn(r8c, "▶ Next Up", ORANGE, function()
-		run("Raid", "")
-	end)
-	for _, st in ipairs(Config.Stages) do
-		btn(r8c, st.Name, Color3.fromRGB(170, 60, 60), function()
-			run("Raid", st.Key)
+	if Config.RaidsOn then -- (raids are off for now: no buttons for them)
+		section("⚔️ Guardian Raid: the whole server fights a giant guardian")
+		local r8c = row()
+		btn(r8c, "▶ Next Up", ORANGE, function()
+			run("Raid", "")
+		end)
+		for _, st in ipairs(Config.Stages) do
+			btn(r8c, st.Name, Color3.fromRGB(170, 60, 60), function()
+				run("Raid", st.Key)
+			end)
+		end
+		btn(r8c, "■ End It", RED, function()
+			run("RaidStop")
 		end)
 	end
-	btn(r8c, "■ End It", RED, function()
-		run("RaidStop")
-	end)
 
 	page("Players", "👤", PURPLE)
 	section("🛡️ Moderate the target")

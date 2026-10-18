@@ -16,12 +16,14 @@ return function(Ctx)
 		stores.Speed = DataStoreService:GetOrderedDataStore("SurviveForEggs_Speed_" .. Config.BoardVersion)
 		stores.Cash = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_" .. Config.BoardVersion)
 		stores.Rarest = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rarest_" .. Config.BoardVersion)
+		stores.Rebirths = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rebirths_" .. Config.BoardVersion)
 	end)
 	local folder = workspace:WaitForChild("Hub"):WaitForChild("Boards")
 	local INFO = {
 		Speed = { Title = "👟 TOP SPEED", Color = Color3.fromRGB(110, 190, 255) },
 		Cash = { Title = "💵 TOTAL CASH", Color = Color3.fromRGB(130, 255, 120) },
 		Rarest = { Title = "⭐ RAREST PET", Color = Color3.fromRGB(255, 200, 70) },
+		Rebirths = { Title = "♻️ MOST REBIRTHS", Color = Color3.fromRGB(205, 140, 255) },
 	}
 	local function label(parent, text, size, pos, color, align)
 		local l = Instance.new("TextLabel")
@@ -93,6 +95,61 @@ return function(Ctx)
 		list(sg, "Speed", 0, 0.5)
 		list(sg, "Cash", 0.5, 0.5)
 	end
+	-- THE BIG TV (owner: "build a big tv that just rotates screen showing most cash most speed and rebirths"):
+	-- Board_TV.Screen shows one top-10 at a time, sliding to the next every few seconds, dots underneath
+	do
+		local tv = folder:FindFirstChild("Board_TV")
+		local screen = tv and tv:FindFirstChild("Screen")
+		if screen then
+			local sg = gui(screen)
+			sg.PixelsPerStud = 40
+			sg.ClipsDescendants = true
+			local ORDER = { "Speed", "Cash", "Rebirths" }
+			local pages, dots = {}, {}
+			for i, kind in ipairs(ORDER) do
+				local pg = Instance.new("Frame")
+				pg.Name = kind
+				pg.BackgroundTransparency = 1
+				pg.Size = UDim2.fromScale(1, 0.92)
+				pg.Position = UDim2.fromScale(i == 1 and 0 or 1, 0)
+				pg.Parent = sg
+				list(pg, kind, 0.06, 0.88)
+				pages[i] = pg
+				local dot = Instance.new("Frame")
+				dot.Size = UDim2.fromScale(0.025, 0.04)
+				dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+				dot.AnchorPoint = Vector2.new(0.5, 0.5)
+				dot.Position = UDim2.fromScale(0.5 + (i - 2) * 0.04, 0.95)
+				dot.BackgroundColor3 = INFO[kind].Color
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(1, 0)
+				c.Parent = dot
+				dot.Parent = sg
+				dots[i] = dot
+			end
+			local TweenService = game:GetService("TweenService")
+			local cur = 1
+			local function paintDots()
+				for i, d in ipairs(dots) do
+					d.BackgroundTransparency = i == cur and 0 or 0.65
+					d.Size = i == cur and UDim2.fromScale(0.035, 0.05) or UDim2.fromScale(0.025, 0.04)
+				end
+			end
+			paintDots()
+			task.spawn(function()
+				while tv.Parent do
+					task.wait(7)
+					local nxt = cur % #pages + 1
+					local ti = TweenInfo.new(0.6, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+					pages[nxt].Position = UDim2.fromScale(1, 0)
+					TweenService:Create(pages[cur], ti, { Position = UDim2.fromScale(-1, 0) }):Play()
+					TweenService:Create(pages[nxt], ti, { Position = UDim2.fromScale(0, 0) }):Play()
+					cur = nxt
+					paintDots()
+				end
+			end)
+		end
+	end
 	-- the "How to play" board
 	do
 		local m = folder:FindFirstChild("Board_HowToPlay")
@@ -142,6 +199,9 @@ return function(Ctx)
 		if kind == "Cash" then
 			return math.floor(d.Coins)
 		end
+		if kind == "Rebirths" then
+			return d.Rebirths or 0
+		end
 		return bestScore(d)
 	end
 	local function show(kind, v)
@@ -150,6 +210,9 @@ return function(Ctx)
 		end
 		if kind == "Cash" then
 			return "$" .. Format(v)
+		end
+		if kind == "Rebirths" then
+			return "♻️ " .. Format(v)
 		end
 		return Config.RarestName(v)
 	end
@@ -204,8 +267,9 @@ return function(Ctx)
 				if not entries or #entries == 0 then
 					entries = {}
 					for plr, d in pairs(Data) do
-						if plr.Parent then
-							table.insert(entries, { Name = plr.DisplayName, Value = value(kind, plr, d) })
+						local v = plr.Parent and value(kind, plr, d) or 0
+						if plr.Parent and (v > 0 or kind ~= "Rebirths") then -- (no "0 rebirths" rows)
+							table.insert(entries, { Name = plr.DisplayName, Value = v })
 						end
 					end
 					table.sort(entries, function(a, b)

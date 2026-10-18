@@ -157,13 +157,15 @@ for (let i = 0; i < NV; i++) {
   const cx = (p0[0] + p1[0]) / 2 + nx * 0.2, cy = AY + (p0[1] + p1[1]) / 2 + ny * 0.2;
   if (i === (NV - 1) / 2) continue;
   put(ARCH, box(len + 0.04, 0.36, 1.9), i % 2 ? GOLD2 : GOLD, [24 + cx, cy + 0.02, 0], [0, 0, ang]);
+  // a glowing amethyst line tracing the arch's inner edge (front + back)
+  [-1, 1].forEach((fz) => put(ARCH, box(len, 0.08, 0.06), AMETH, [24 + (p0[0] + p1[0]) / 2 + nx * 0.07, AY + (p0[1] + p1[1]) / 2 + ny * 0.07, fz * 0.97], [0, 0, ang]));
 }
 // keystone
 // big jewelled keystone: hangs down into the curve (still well above the opening) and up through the frieze
-put(ARCH, new T.CylinderGeometry(0.7, 0.45, 1.7, 4), GOLD, [24, 8.5, 0], [0, Math.PI / 4, 0]);
-put(ARCH, box(0.98, 0.16, 2.04), GOLD2, [24, 9.28, 0]);
-put(ARCH, box(0.66, 1.1, 2.02), PUR2, [24, 8.55, 0]);
-[-1, 1].forEach((fz) => gem(ARCH, [24, 8.5, fz * 0.85], 0.28, RUBY, [0, 0, fz]));
+{ const k = new T.CylinderGeometry(0.75, 0.5, 1.7, 4, 1); k.rotateY(Math.PI / 4); k.scale(1, 1, 1.9 / 1.06); put(ARCH, k, GOLD, [24, 8.5, 0]); }
+put(ARCH, box(1.1, 0.16, 2.04), GOLD2, [24, 9.32, 0]);
+put(ARCH, box(0.5, 0.95, 2.0), PUR2, [24, 8.5, 0]);
+[-1, 1].forEach((fz) => gem(ARCH, [24, 8.5, fz * 0.88], 0.27, RUBY, [0, 0, fz]));
 spike(ARCH, [24, 7.66, 0], [0, -1, 0], 0.3, 0.18, GOLD2, 4);
 // big sapphires in gold bezels on the wall over each column
 [-1, 1].forEach((sd) => [-1, 1].forEach((fz) => gem(ARCH, [24 + sd * 5.8, 7.85, fz * 0.84], 0.3, SAPH, [0, 0, fz])));

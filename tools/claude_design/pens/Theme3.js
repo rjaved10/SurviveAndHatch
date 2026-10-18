@@ -22,7 +22,7 @@ const hazard = (par, c, n, w, h, step) => {
     const len = (t1 - t0) * Math.SQRT2 - 0.17;
     if (len < 0.12) continue;
     const tm = (t0 + t1) / 2;
-    add(box(len, st * 0.36, 0.05), HAZK, c0 + tm, -h / 2 + tm, 0.03, Math.PI / 4);
+    add(box(len, st * 0.36, 0.05), HAZK, c0 + tm, -h / 2 + tm, 0.07, Math.PI / 4); // (0.07: well clear of the plate - no z-fighting flicker)
   }
 };
 // a bolt head sticking out of a face
@@ -118,10 +118,10 @@ bx(ARCH, GUN2, 22.1, 25.9, CB + 0.75, CT - 0.55, -0.95, 0.95);
   bx(ARCH, HAZY, 22.25, 25.75, CB + 0.88, CT - 0.68, fz * 0.95, fz * 0.99);
   [-1, 0, 1].forEach((k) => {                                              // chevrons >>>  (pointing the walk-in way)
     const x = 24 + k * 0.85;
-    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 1.35, fz * 1.0], [0, 0, -0.75]);
-    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 0.95, fz * 1.0], [0, 0, 0.75]);
+    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 1.35, fz * 1.07], [0, 0, -0.75]); // (in front of the plate: it flickered)
+    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 0.95, fz * 1.07], [0, 0, 0.75]);
   });
-  bx(ARCH, WARN, 22.25, 25.75, CT - 0.62, CT - 0.54, fz * 0.9, fz * 1.02);
+  bx(ARCH, WARN, 22.25, 25.75, CT - 0.66, CT - 0.6, fz * 1.0, fz * 1.12); // (wholly in front of the sign box: its top face z-fought the box's)
 });
 // centre beacon on top of the gantry, bigger, on a little mast
 bx(ARCH, STEEL, 23.4, 24.6, CT, CT + 0.2, -0.6, 0.6);

@@ -224,10 +224,14 @@ return function(Ctx)
 		fenceLine(Vector3.new(x0, y, zBack), Vector3.new(x1, y, zBack), f)
 		fenceLine(Vector3.new(x0, y, zFront), Vector3.new(x0, y, zBack), f)
 		fenceLine(Vector3.new(x1, y, zFront), Vector3.new(x1, y, zBack), f)
-		fenceLine(Vector3.new(x0, y, zFront), Vector3.new(back.X - GATE / 2, y, zFront), f)
-		fenceLine(Vector3.new(back.X + GATE / 2, y, zFront), Vector3.new(x1, y, zFront), f)
-		-- the theme's gate arch over the gate, and its big pillars on the four corners
+		-- the theme's gate arch over the gate, and its big pillars on the four corners. With an arch its legs ARE the
+		-- gate posts: the front fence stops just outside them (owner: "overlap" - a post stood inside each leg)
 		local arch, pillar = kitPiece("Arch"), kitPiece("Pillar")
+		-- (from the arch's real width + a stud: side lanterns / torches on its legs stay clear - owner: "lanterns
+		-- are blocked")
+		local gateHalf = arch and (arch:GetExtentsSize().X / 2 + 1.2) or GATE / 2
+		fenceLine(Vector3.new(x0, y, zFront), Vector3.new(back.X - gateHalf, y, zFront), f)
+		fenceLine(Vector3.new(back.X + gateHalf, y, zFront), Vector3.new(x1, y, zFront), f)
 		if arch then
 			local m = arch:Clone()
 			m:PivotTo(CFrame.new(back.X, 0, zFront))

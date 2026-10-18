@@ -72,10 +72,15 @@ for piece, pdef in pairs(PIECES) do
 		end
 	end
 	if #m:GetChildren() > 0 then
-		m.PrimaryPart = m:FindFirstChild("Mesh") or m:FindFirstChildWhichIsA("BasePart")
+		-- (no PrimaryPart: with one set, Roblox ignores WorldPivot - the pieces landed 24 / 40 studs off)
 		m.WorldPivot = CFrame.new(W(pdef[2]))
 		m:PivotTo(CFrame.new())
 		m:ScaleTo(1 / s0) -- (1 design unit = 1 stud)
+		-- (the FBX's 180-degree turn mirrors X: re-centre each piece on its own footprint - every piece is
+		-- symmetric left/right - keeping its height above the ground)
+		local bcf = m:GetBoundingBox()
+		m.WorldPivot = CFrame.new(bcf.X, 0, bcf.Z)
+		m:PivotTo(CFrame.new())
 		m.Parent = kit
 		table.insert(made, piece)
 	end

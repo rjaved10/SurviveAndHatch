@@ -5574,7 +5574,7 @@ end)();
 	if not AdminFn then
 		return
 	end
-	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(780, 540))
+	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(780, 600))
 	-- organised in tabs: a "who" bar on top (applies to every tab), a tab row, then the tab's page
 	local whoBar = new("Frame", {
 		Name = "WhoBar",
@@ -5588,10 +5588,26 @@ end)();
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- FIND BAR (owner: "make the admin panel 100000x better its just so ass hard to look for what u need"): a search
+	-- box that pulls every matching button from every tab into one list, and your last actions as one-tap chips
+	local findBar = new("Frame", {
+		Name = "FindBar",
+		Size = UDim2.new(1, -10, 0, 44),
+		Position = UDim2.fromOffset(0, 52),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+	})
 	local tabBar = new("Frame", {
 		Name = "Tabs",
 		Size = UDim2.new(1, -10, 0, 42),
-		Position = UDim2.fromOffset(0, 54),
+		Position = UDim2.fromOffset(0, 104),
 		BackgroundTransparency = 1,
 		Parent = w.Body,
 	}, {
@@ -5603,8 +5619,8 @@ end)();
 	})
 	local pagesHolder = new("Frame", {
 		Name = "Pages",
-		Size = UDim2.new(1, 0, 1, -106),
-		Position = UDim2.fromOffset(0, 106),
+		Size = UDim2.new(1, 0, 1, -156),
+		Position = UDim2.fromOffset(0, 156),
 		BackgroundTransparency = 1,
 		Parent = w.Body,
 	})
@@ -5617,7 +5633,11 @@ end)();
 			tabs[n].SetColor(n == name and tabColor[n] or TAB_OFF)
 		end
 	end
+	local curPage
+	local sections = {} -- { Header, Rows, Page, Text } in build order (the search walks these)
+	local curSection
 	local function page(name, icon, color)
+		curPage = name
 		if not pages[name] then
 			tabCount += 1
 			pages[name] = new("ScrollingFrame", {
@@ -5677,9 +5697,11 @@ end)();
 			TextColor3 = GOLD,
 			Parent = h,
 		}, { new("UITextSizeConstraint", { MaxTextSize = 20 }) })
+		curSection = { Header = h, Rows = {}, Page = curPage, Text = string.lower(text) }
+		table.insert(sections, curSection)
 	end
 	local function row()
-		return new("Frame", {
+		local r = new("Frame", {
 			Size = UDim2.new(1, -10, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
@@ -5691,10 +5713,29 @@ end)();
 				{ CellSize = CELL, CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }
 			),
 		})
+		if curSection then
+			table.insert(curSection.Rows, r)
+		end
+		return r
 	end
-	local function btn(parent, text, color, fn)
-		local b = button3D({ Size = CELL, Color = color, Text = text, Font = BODY, Parent = parent, OnClick = fn })
+	local keyOf = {} -- button -> what the search matches (its text, plus extras like a pet's rarity)
+	local addRecent -- (below: the Recent chips)
+	local function btn(parent, text, color, fn, extra)
+		local b = button3D({
+			Size = CELL,
+			Color = color,
+			Text = text,
+			Font = BODY,
+			Parent = parent,
+			OnClick = function()
+				fn()
+				if addRecent then
+					addRecent(text, color, fn)
+				end
+			end,
+		})
 		new("UITextSizeConstraint", { MaxTextSize = 18, Parent = b.Label })
+		keyOf[b.Base] = string.lower(text .. " " .. (extra or ""))
 		return b
 	end
 	local function box(parent, placeholder, default)
@@ -5859,7 +5900,7 @@ end)();
 					else
 						run("GivePet", who(), pd.Name, petMut, kgBox.Text)
 					end
-				end)
+				end, pd.Rarity .. " pet " .. eggKey)
 			end
 		end
 	end
@@ -6005,6 +6046,213 @@ end)();
 	btn(r9, "🎓 Restart Tutorial", GREEN, function()
 		run("Tutorial", who())
 	end)
+
+	-- ===== FIND: search box + Recent chips =====
+	local searchPage = new("ScrollingFrame", {
+		Name = "Search",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 8,
+		Visible = false,
+		Parent = pagesHolder,
+	}, {
+		new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		pad(4, 4, 16, 12),
+	})
+	local noHits = label({
+		Size = UDim2.new(1, -10, 0, 40),
+		Text = "Nothing matches - try a shorter word",
+		TextColor3 = Color3.fromRGB(170, 175, 200),
+		LayoutOrder = 0,
+		Visible = false,
+		Parent = searchPage,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
+	local search = new("TextBox", {
+		Name = "Search",
+		Size = UDim2.new(0.36, -8, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(22, 24, 36),
+		Text = "",
+		PlaceholderText = "🔎 Search: cash, rhino, mythic, raid, kick...",
+		ClearTextOnFocus = false,
+		Font = BODY,
+		TextSize = 15,
+		TextColor3 = WHITE,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		PlaceholderColor3 = Color3.fromRGB(150, 155, 180),
+		LayoutOrder = 1,
+		Parent = findBar,
+	}, { corner(10), stroke(GOLD, 2), pad(4, 4, 10, 10) })
+	local home = {} -- moved section header / row -> { Parent, LayoutOrder } to put it back
+	local lastPage = "Players"
+	local function putBack()
+		for inst, h in pairs(home) do
+			inst.Parent = h.Parent
+			inst.LayoutOrder = h.LayoutOrder
+		end
+		home = {}
+		for _, sec in ipairs(sections) do
+			for _, r in ipairs(sec.Rows) do
+				for _, c in ipairs(r:GetChildren()) do
+					if c:IsA("GuiObject") then
+						c.Visible = true
+					end
+				end
+			end
+		end
+	end
+	local function doSearch()
+		local q = string.lower((string.gsub(string.gsub(search.Text, "^%s+", ""), "%s+$", "")))
+		putBack()
+		if q == "" then
+			searchPage.Visible = false
+			showPage(lastPage)
+			return
+		end
+		for n, pg in pairs(pages) do
+			if pg.Visible then
+				lastPage = n
+			end
+			pg.Visible = false
+			tabs[n].SetColor(TAB_OFF)
+		end
+		searchPage.Visible = true
+		searchPage.CanvasPosition = Vector2.zero
+		local o, hits = 0, 0
+		for _, sec in ipairs(sections) do
+			local whole = string.find(sec.Text, q, 1, true) ~= nil
+			local matched = {}
+			for _, r in ipairs(sec.Rows) do
+				local any = false
+				for _, c in ipairs(r:GetChildren()) do
+					local key = keyOf[c]
+					if key then
+						local hit = whole or string.find(key, q, 1, true) ~= nil
+						c.Visible = hit
+						if hit then
+							any = true
+							hits += 1
+						end
+					end
+				end
+				if any then
+					table.insert(matched, r)
+				end
+			end
+			if #matched > 0 then
+				-- the section header + its matching rows, plus its rows with type-in boxes (a pet needs its
+				-- mutation + KG row, cash needs its amount) shown whole
+				for _, r in ipairs(sec.Rows) do
+					if not table.find(matched, r) and r:FindFirstChildWhichIsA("TextBox") then
+						for _, c in ipairs(r:GetChildren()) do
+							if c:IsA("GuiObject") then
+								c.Visible = true
+							end
+						end
+						table.insert(matched, r)
+					end
+				end
+				table.sort(matched, function(a, b)
+					return a.LayoutOrder < b.LayoutOrder
+				end)
+				table.insert(matched, 1, sec.Header)
+				for _, inst in ipairs(matched) do
+					home[inst] = { Parent = inst.Parent, LayoutOrder = inst.LayoutOrder }
+					o += 1
+					inst.LayoutOrder = o
+					inst.Parent = searchPage
+				end
+			end
+		end
+		noHits.Visible = hits == 0
+	end
+	search:GetPropertyChangedSignal("Text"):Connect(doSearch)
+	-- tapping a tab clears the search and opens that tab
+	for n, t in pairs(tabs) do
+		t.Base.InputBegan:Connect(function(io)
+			if
+				(io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch)
+				and search.Text ~= ""
+			then
+				lastPage = n
+				search.Text = ""
+			end
+		end)
+	end
+	local clearBtn = button3D({
+		Size = UDim2.new(0.1, -8, 1, 0),
+		Color = Color3.fromRGB(70, 78, 122),
+		Text = "✖ Clear",
+		Font = BODY,
+		NoTilt = true,
+		LayoutOrder = 2,
+		Parent = findBar,
+		OnClick = function()
+			search.Text = ""
+		end,
+	})
+	new("UITextSizeConstraint", { MaxTextSize = 15, Parent = clearBtn.Label })
+	-- ⭐ RECENT: your last 5 actions, one tap to do them again (with the target + boxes as they are now)
+	local recentHolder = new("Frame", {
+		Name = "Recent",
+		Size = UDim2.new(0.54, 0, 1, 0),
+		BackgroundTransparency = 1,
+		LayoutOrder = 3,
+		Parent = findBar,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+	})
+	label({
+		Size = UDim2.new(0, 64, 1, 0),
+		Text = "⭐ Recent",
+		TextColor3 = GOLD,
+		LayoutOrder = 0,
+		Parent = recentHolder,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
+	local recent = {}
+	local function drawRecent()
+		for _, c in ipairs(recentHolder:GetChildren()) do
+			if c:IsA("GuiObject") and c:GetAttribute("Chip") then
+				c:Destroy()
+			end
+		end
+		for i, r in ipairs(recent) do
+			local b = button3D({
+				Size = UDim2.new(0, 78, 0, 36),
+				Color = r.Color,
+				Text = r.Text,
+				Font = BODY,
+				NoTilt = true,
+				LayoutOrder = i,
+				Parent = recentHolder,
+				OnClick = function()
+					r.Fn()
+				end,
+			})
+			b.Base:SetAttribute("Chip", true)
+			new("UITextSizeConstraint", { MaxTextSize = 13, Parent = b.Label })
+		end
+	end
+	addRecent = function(text, color, fn)
+		for i = #recent, 1, -1 do
+			if recent[i].Text == text then
+				table.remove(recent, i)
+			end
+		end
+		table.insert(recent, 1, { Text = text, Color = color, Fn = fn })
+		while #recent > 5 do
+			table.remove(recent)
+		end
+		drawRecent()
+	end
 
 	showPage("Players")
 	-- (the Admin button is on the HUD above the speed counter, admins only: HUD.client.luau)

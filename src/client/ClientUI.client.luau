@@ -6716,6 +6716,10 @@ end
 	})
 	local heldToken = 0
 	function showHeld(text)
+		local tut = player:GetAttribute("Tutorial")
+		if type(tut) == "number" and tut < 99 then
+			return -- (the tutorial's own line sits right there and already says what to do)
+		end
 		heldToken += 1
 		local my = heldToken
 		heldTag.Text = text
@@ -6834,7 +6838,9 @@ end
 		table.sort(waiting, function(a, b)
 			return a > b
 		end)
-		for i = 1, math.min(#waiting, MAX_PET_SLOTS) do
+		local tut = player:GetAttribute("Tutorial")
+		local inTut = type(tut) == "number" and tut < 99 -- (the tutorial's pet walks into the pen by itself)
+		for i = 1, inTut and 0 or math.min(#waiting, MAX_PET_SLOTS) do
 			table.insert(keys, "#pet:" .. waiting[i])
 		end
 		local function countOf(k)
@@ -7554,6 +7560,13 @@ end)();
 			holdPet(k)
 		else
 			drop()
+		end
+	end)
+	player.CharacterAdded:Connect(function(char) -- (respawned with a pet still picked: back in your hand)
+		char:WaitForChild("HumanoidRootPart", 10)
+		if petKeyId(selectedEgg) then
+			heldKey = nil
+			holdPet(selectedEgg)
 		end
 	end)
 	RunService.RenderStepped:Connect(function()
@@ -8873,6 +8886,20 @@ end)();
 		local nests = stages and stages:FindFirstChild("Meadow") and stages.Meadow:FindFirstChild("Nests")
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		local best, bd = nil, math.huge
+		-- (caught? the egg you dropped lies on the ground for a while: "grab it again quick" - point at it first)
+		local dropped = workspace:FindFirstChild("DroppedEggs")
+		for _, m in ipairs(dropped and dropped:GetChildren() or {}) do
+			if m:IsA("Model") then
+				local p = m:GetPivot().Position
+				local dist = root and (p - root.Position).Magnitude or 0
+				if dist < bd then
+					best, bd = p, dist
+				end
+			end
+		end
+		if best then
+			return best
+		end
 		for _, n in ipairs(nests and nests:GetChildren() or {}) do
 			if n:GetAttribute("HasEgg") then
 				local p = n:GetPivot().Position

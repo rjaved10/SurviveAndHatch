@@ -647,6 +647,7 @@ do
 	end)
 	-- hide / bring back every other screen UI
 	local hidden = {}
+	local ROBLOX_GUIS = { TouchGui = true, Freecam = true, BubbleChat = true, Chat = true, RbxCameraUI = true }
 	local shownAt, hideAt, nextStrike, strikeN = 0, 0, 0, 0
 	local function close()
 		if not offerGui.Enabled then
@@ -677,7 +678,8 @@ do
 		hideAt = shownAt + SHOW_FOR
 		if not offerGui.Enabled then
 			for _, g in ipairs(playerGui:GetChildren()) do
-				if g:IsA("ScreenGui") and g ~= offerGui and g.Enabled then
+				-- (only the game's own UI: TouchGui holds a phone's thumbstick + jump - hiding it froze phone players)
+				if g:IsA("ScreenGui") and g ~= offerGui and g.Enabled and not ROBLOX_GUIS[g.Name] then
 					g.Enabled = false
 					table.insert(hidden, g)
 				end

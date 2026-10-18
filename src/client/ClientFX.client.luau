@@ -3087,7 +3087,7 @@ task.spawn(function()
 							end
 						end
 					end
-					-- GIANT PETS (88-wide pens, Config.PetHeightForKG): a pet keeps its KG size unless its body would reach
+					-- GIANT PETS (88-wide pens, Config.PetHeight): a pet keeps its KG size unless its body would reach
 					-- past 55% of the pen's narrow side from its centre - then it's shrunk just enough to fit and walk
 					-- (45% squashed 10M and 60M kg giants to the same size)
 					local cap = 0.55 * math.min(area.Size.X, area.Size.Z)

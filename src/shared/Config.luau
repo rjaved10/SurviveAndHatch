@@ -3331,50 +3331,36 @@ function Config.PetHeightStuds(kg)
 	return math.max(1.5, a[2] + (b[2] - a[2]) * t)
 end
 Config.PetFullSizeKG = 10000 -- a pet reaches its biggest look (2x its rarity's lightest) at this many KG
--- GIANT PETS (owner, 2026-10-17: bigger pens + a real KG curve): a pet's height comes from its KG alone, read
--- off this ladder on a log scale. Every 10x more KG is a clearly bigger pet all the way up (owner: "60 million
--- and 10 million look the same" - the first curve hit the cap at ~5M), topping out under Config.PetMaxHeight
+-- GIANT PETS (owner, 2026-10-17: bigger pens + a real KG curve; "60 million and 10 million look the same")
 Config.PetMaxHeight = 400 -- (only a safety limit: owner, "make pet size more dont top it out")
--- (owner, 88-wide pens: "look how big the pen is and how little the pets look" - everyday pets ~1.6x bigger,
--- the giant rungs from 1M kg up stay as they were)
-Config.PetHeightLadder = { -- { kg, studs tall }
-	{ 1, 3.5 },
-	{ 100, 8 },
-	{ 1e4, 16 },
-	{ 1e5, 24 },
-	{ 1e6, 32 },
-	{ 1e7, 46 },
-	{ 6e7, 66 },
-}
+-- ONE SMOOTH CURVE for every KG (owner: "1k and 200 nearly look the same" / "i need a curve for every kg size"):
+-- height = PetSizeBase x KG ^ PetSizePower, so every 5x more KG is ~1.38x taller at ANY weight (the old stepped
+-- ladder barely grew between 100 and 10K kg). 1 kg 3.5, 10 kg 5.5, 100 kg 8.8, 1K 14, 10K 22, 100K 35, 1M 55,
+-- 10M 88, 60M 126 studs - and it never tops out (big ones are squeezed sideways to fit the pen)
+Config.PetSizeBase = 3.5
+Config.PetSizePower = 0.2
 function Config.PetHeightForKG(kg: number?): number
-	local L = Config.PetHeightLadder
-	kg = math.max(L[1][1], kg or 1)
-	if kg >= L[#L][1] then
-		-- past the ladder it KEEPS growing at the last step's pace (~26 studs every 10x more KG):
-		-- 180M ~78, 1B ~97, 5B ~115
-		local a, b = L[#L - 1], L[#L]
-		local perLog = (b[2] - a[2]) / math.log(b[1] / a[1])
-		return math.min(Config.PetMaxHeight, b[2] + perLog * math.log(kg / b[1]))
-	end
-	for i = 1, #L - 1 do
-		local a, b = L[i], L[i + 1]
-		if kg <= b[1] then
-			local t = math.log(kg / a[1]) / math.log(b[1] / a[1])
-			return a[2] + (b[2] - a[2]) * t
-		end
-	end
-	return L[#L][2]
+	return math.min(Config.PetMaxHeight, Config.PetSizeBase * math.max(0.1, kg or 1) ^ Config.PetSizePower)
 end
--- a pet's real height: its KG height, but never under its rarity's minimum (owner: "im getting legendarys at 98kg
--- its so small doesn't feel like a legendary") - the minimum grows gently with weight until the ladder takes over
-Config.RarityMinStuds =
-	{ Rare = 5, Epic = 6.5, Legendary = 8, Mythic = 10, Cosmic = 12, Secret = 14, Eternal = 17, Omega = 22 }
+-- RARITY SIZE BOOST (owner: a 98 kg legendary "doesn't feel like a legendary"): a multiplier, not a minimum, so a
+-- heavier pet of the same rarity is always bigger. Full boost up to RarityBoostFullKG, fading out by RarityBoostEndKG
+-- (giants are big enough already - and the fade is gentle enough that heavier still always means taller)
+Config.RaritySizeBoost =
+	{ Rare = 1.1, Epic = 1.2, Legendary = 1.3, Mythic = 1.4, Cosmic = 1.5, Secret = 1.6, Eternal = 1.7, Omega = 1.8 }
+Config.RarityBoostFullKG = 1e4
+Config.RarityBoostEndKG = 1e6
 function Config.PetHeight(kg: number?, rarity: string?): number
+	kg = math.max(0.1, kg or 1)
 	local h = Config.PetHeightForKG(kg)
-	local minH = Config.RarityMinStuds[rarity or ""]
-	if minH then
-		local r = Config.RarityKG[rarity :: string] or Config.RarityKG.Common
-		h = math.max(h, minH * math.max(1, (kg or 1) / r[1]) ^ 0.04)
+	local boost = Config.RaritySizeBoost[rarity or ""]
+	if boost then
+		local f = 1
+			- math.clamp(
+				math.log(kg / Config.RarityBoostFullKG) / math.log(Config.RarityBoostEndKG / Config.RarityBoostFullKG),
+				0,
+				1
+			)
+		h *= boost ^ f
 	end
 	return math.min(Config.PetMaxHeight, h)
 end

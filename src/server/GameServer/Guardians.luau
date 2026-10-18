@@ -24,6 +24,8 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local THROW_HAZARDS = false -- the old extra attacks while chasing (boulders, icicles, meteors...)
 local CHASE_PACE = 0.88 -- disaster speed vs the stage's recommended run speed
+-- a stage you've OUTGROWN: its disaster still chases at 90% of your walk speed (x 0.6 = how the chase step moves it)
+local OUTGROWN_FOLLOW = 0.9 / 0.6
 -- (owner: "wakes up, notices u, zoom in, it points to the middle of the stage and in 0.2 seconds a disaster comes
 -- out of the ground and chases u") - no long dance any more: it raises its arms to point (0.25 s), 0.2 s later
 -- the disaster bursts out of the ground
@@ -1740,7 +1742,17 @@ return function(Ctx)
 										local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 										if not tooFast then
 											speed = math.max(speed, (hum and hum.WalkSpeed or 0) * 2.2)
+										else
+											speed = math.max(speed, (hum and hum.WalkSpeed or 0) * OUTGROWN_FOLLOW)
 										end
+									elseif Config.OutgrewStage(st, plr:GetAttribute("Speed")) then
+										-- OUTGROWN (owner: "it stopped following me" - it used to wander off round the stage):
+										-- it keeps running at you, just a bit slower than you, so it falls behind but
+										-- still chases
+										d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)
+										d.RoamUntil = now + 0.2
+										local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+										speed = math.max(speed, (hum and hum.WalkSpeed or 0) * OUTGROWN_FOLLOW)
 									elseif not d.Roam or (d.Roam - d.Pos).Magnitude < 6 or now > (d.RoamUntil or 0) then
 										local hw = Config.PathHalfWidth - 10
 										local zHi = math.min(st.Z0, Config.SafeZoneZ) - 14

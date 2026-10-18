@@ -7749,6 +7749,7 @@ local panelApi = {}
 	-- of them, and get shorter on small screens instead of running off the top
 	local PANEL_H = 440
 	local panelBottom = UDim.new(0.58, PANEL_H / 2) -- (until measured)
+	local PANEL_MIN_H = 400 -- (below this the panel is scaled down whole)
 	local function fitPanels()
 		local sc = math.max(uiScale.Scale, 0.01)
 		local H = gui.AbsoluteSize.Y
@@ -7769,9 +7770,20 @@ local panelApi = {}
 				end
 			end
 		end
-		local h = math.clamp((bottom - top) / sc, 220, PANEL_H)
+		-- a short screen (a phone) keeps the whole panel and SHRINKS it to fit, instead of squashing its height
+		-- (owner: the squashed Pets panel hid its list under Equip Best)
+		local avail = (bottom - top) / sc
 		panelBottom = UDim.new(0, bottom / sc)
-		return h
+		if avail >= PANEL_MIN_H then
+			return math.min(avail, PANEL_H), 1
+		end
+		return PANEL_MIN_H, math.max(0.5, avail / PANEL_MIN_H)
+	end
+	local function placePanel(p)
+		local h, k = fitPanels()
+		p.Frame.Size = UDim2.new(0, PANEL_W, 0, h)
+		p.Scale.Scale = k
+		return UDim2.new(UDim.new(1, -PANEL_W * k - 96), panelBottom)
 	end
 	-- (owner: "pet gui and egg gui cleanup make it look 1000000x better" - Figma "Panel - My Pets / Growing Eggs"):
 	-- a dark glossy body, a coloured title bar with its art in a round badge, a row under it for the count and the
@@ -7880,7 +7892,15 @@ local panelApi = {}
 			new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 			pad(4, 4, 10, 4),
 		})
-		local p = { Frame = f, Head = head, Title = title, List = list, Sub = sub, Chip = chip }
+		local p = {
+			Frame = f,
+			Head = head,
+			Title = title,
+			List = list,
+			Sub = sub,
+			Chip = chip,
+			Scale = new("UIScale", { Parent = f }),
+		}
 		panels[name] = p
 		return p
 	end
@@ -7890,13 +7910,9 @@ local panelApi = {}
 			if on then
 				p.Frame.Visible = true
 				p.ShownAt = os.clock()
-				p.Frame.Size = UDim2.new(0, PANEL_W, 0, fitPanels())
+				local target = placePanel(p)
 				p.Frame.Position = UDim2.new(UDim.new(1, 20), panelBottom)
-				TweenService:Create(
-					p.Frame,
-					TweenInfo.new(0.22, Enum.EasingStyle.Quad),
-					{ Position = UDim2.new(UDim.new(1, -PANEL_W - 96), panelBottom) }
-				):Play()
+				TweenService:Create(p.Frame, TweenInfo.new(0.22, Enum.EasingStyle.Quad), { Position = target }):Play()
 				if p.Refresh then
 					p.Refresh()
 				end
@@ -7920,9 +7936,7 @@ local panelApi = {}
 			task.wait(0.5)
 			local p = openPanel and panels[openPanel]
 			if p and p.Frame.Visible and os.clock() - (p.ShownAt or 0) > 0.3 then -- (not mid slide-in)
-				local h = fitPanels()
-				p.Frame.Size = UDim2.new(0, PANEL_W, 0, h)
-				p.Frame.Position = UDim2.new(UDim.new(1, -PANEL_W - 96), panelBottom)
+				p.Frame.Position = placePanel(p)
 			end
 		end
 	end)

@@ -1762,7 +1762,9 @@ do
 	-- the ITEM SHOP booth (weapons; between the Fuse Machine and SELL, built in the place)
 	local items = shops:FindFirstChild("ItemShop")
 	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Items", "Item Shop", "Item Shop")
-	local sign = potion:FindFirstChild("PotionSign")
+	-- (no second "POTION SHOP" on its own sign: the floating label below is the shop's one name - owner, "2 potion
+	-- shop icons")
+	local sign = nil
 	if sign then
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Front

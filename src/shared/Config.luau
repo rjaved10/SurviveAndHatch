@@ -118,8 +118,9 @@ Config.SpeedBoosts = {
 	{ Key = "SpeedX128", Mult = 128, Price = 499 },
 }
 
--- speed packs GROW WITH YOU too: Speed at the least, or this share of the Speed you already have
--- (Config.SpeedPackAmount) - the big packs double / triple you, wherever you are
+-- speed packs GROW WITH YOU too: Speed + this share of the Speed you already have (Config.SpeedPackAmount), so
+-- every pack climbs with every bit of Speed you gain (owner: "the +25K pack still shows flat +25K everything should
+-- scale" - it used to be the BIGGER of the two, flat until your Speed passed it)
 Config.SpeedPackInfo = {
 	{ Key = "SpeedPack1", Speed = 1000, Share = 0.15, Art = "shoe", Price = 79 },
 	{ Key = "SpeedPack2", Speed = 5000, Share = 0.4, Art = "shoes2", Price = 249 },
@@ -131,7 +132,7 @@ Config.SpeedPackInfo = {
 function Config.SpeedPackAmount(key, speed)
 	for _, p in ipairs(Config.SpeedPackInfo) do
 		if p.Key == key then
-			return tidy(math.max(p.Speed, (tonumber(speed) or 0) * (p.Share or 0)))
+			return tidy(p.Speed + math.max(0, tonumber(speed) or 0) * (p.Share or 0))
 		end
 	end
 	return 0

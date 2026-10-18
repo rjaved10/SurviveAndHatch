@@ -475,53 +475,320 @@ do
 	end)
 end
 
--- "+25K Speed": got caught and flung? Speed Pack 3 pops up at the top for a few seconds,
--- the same pill as the x2 Speed one, showing how much Speed it gives YOU (packs grow with your Speed)
+-- CAUGHT OFFER (owner: "when u get flung it hides the ui and only shows the buy speed button - bigger and more
+-- fancier so it feels like u want to click it", "keep it on the top"): the moment a disaster gets you, every other
+-- screen UI hides and one big pulsing "+25K SPEED" card (Speed Pack 3, sized to YOUR speed) sits at the top of the
+-- screen with spinning rays, a shine sweep, a wiggling bolt, the price and a draining timer. Tap it = buy;
+-- "no thanks", the timer running out or a finished purchase brings the UI back.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
 	local PACK = "SpeedPack3"
-	local SHOW_FOR = 10 -- seconds after you land
-	local holder, face = flatButton(
-		"CaughtSpeedPack",
-		UDim2.fromOffset(190, 54),
-		Color3.fromRGB(20, 215, 255),
-		Color3.fromRGB(8, 34, 70),
-		root
-	)
-	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.new(0.5, 0, 0, 14)
-	holder.Visible = false
+	local SHOW_FOR = 8 -- seconds
+	local GOLD = Color3.fromRGB(255, 205, 40)
+	local CYAN = Color3.fromRGB(20, 215, 255)
+	local offerGui = new("ScreenGui", {
+		Name = "CaughtOffer",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 60,
+		Enabled = false,
+		Parent = playerGui,
+	})
+	local canvas = new("Frame", { BackgroundTransparency = 1, Parent = offerGui })
+	local cScale = new("UIScale", { Parent = canvas })
+	local function fit()
+		local vp = workspace.CurrentCamera.ViewportSize
+		local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.3, 1.5)
+		cScale.Scale = s
+		canvas.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
+	end
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+	-- everything sits in one box at the top that pops in
+	local box = new("Frame", {
+		Size = UDim2.fromOffset(460, 300),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		BackgroundTransparency = 1,
+		Parent = canvas,
+	})
+	new("Frame", { -- dims the top of the screen so the offer pops
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(10, 10, 30),
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = canvas,
+	}, {
+		new("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.3),
+				NumberSequenceKeypoint.new(0.45, 0.65),
+				NumberSequenceKeypoint.new(0.7, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local pop = new("UIScale", { Parent = box })
+	local rays = UIKit.rays(box, UDim2.fromScale(0.5, 0.45), 2.2, GOLD, 1)
+	rays.ImageTransparency = 0.05
+	local rays2 = UIKit.rays(box, UDim2.fromScale(0.5, 0.45), 1.5, Color3.fromRGB(255, 255, 255), 1)
+	rays2.ImageTransparency = 0.25
+	local head = text({
+		Size = UDim2.new(1, 0, 0, 52),
+		Text = "TOO SLOW!",
+		TextSize = 50,
+		TextColor3 = Color3.fromRGB(255, 80, 70),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = box,
+	}, NUMBER_FONT, 4)
+	-- the card: shadow, gold edge, cyan gradient face, studs, shine
+	local card = new("Frame", {
+		Size = UDim2.fromOffset(420, 150),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 62),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = box,
+	})
+	new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 6),
+		BackgroundColor3 = UIKit.shadowOf(CYAN),
+		ZIndex = 2,
+		Parent = card,
+	}, { UIKit.corner(14), UIKit.border(INK, 4) })
+	local face = new("TextButton", {
+		Name = "Face",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = UIKit.WHITE,
+		AutoButtonColor = false,
+		Text = "",
+		ClipsDescendants = true,
+		ZIndex = 3,
+		Parent = card,
+	}, {
+		UIKit.corner(14),
+		UIKit.grad(Color3.fromRGB(120, 240, 255), Color3.fromRGB(20, 140, 255)),
+	})
+	new("UIStroke", { Color = GOLD, Thickness = 5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = face })
+	local st = UIKit.studs(face, 0.8, 14)
+	st.ZIndex = 3
+	new("Frame", { -- the lift line along the top
+		Size = UDim2.new(1, -16, 0, 10),
+		Position = UDim2.fromOffset(8, 6),
+		BackgroundColor3 = UIKit.WHITE,
+		BackgroundTransparency = 0.6,
+		ZIndex = 4,
+		Parent = face,
+	}, { UIKit.corner(5) })
+	UIKit.shine(face, 1.8, 5)
+	local glow = new("Frame", { -- gold halo that pulses round the card
+		Size = UDim2.new(1, 16, 1, 16),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = card,
+	}, { UIKit.corner(20) })
+	local glowStroke = new("UIStroke", { Color = GOLD, Thickness = 6, Transparency = 0.3, Parent = glow })
+	-- "INSTANT!" ribbon on the top-right corner
+	local ribbon = new("Frame", {
+		Size = UDim2.fromOffset(118, 34),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -18, 0, -4),
+		Rotation = 12,
+		BackgroundColor3 = UIKit.WHITE,
+		ZIndex = 11,
+		Parent = card,
+	}, {
+		UIKit.corner(8),
+		UIKit.border(INK, 3),
+		UIKit.grad(Color3.fromRGB(255, 90, 80), Color3.fromRGB(210, 30, 40)),
+	})
+	text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "INSTANT!",
+		TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 12,
+		Parent = ribbon,
+	}, NUMBER_FONT, 2.5)
+	-- sparkles: little white diamonds twinkling round the card
+	local sparkles = {}
+	for i, pos in ipairs({ { -14, 20 }, { 440, 40 }, { 120, -14 }, { 300, 158 }, { -6, 130 }, { 430, 120 } }) do
+		local sp = new("Frame", {
+			Size = UDim2.fromOffset(16, 16),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(pos[1], pos[2]),
+			Rotation = 45,
+			BackgroundColor3 = i % 2 == 0 and GOLD or UIKit.WHITE,
+			BorderSizePixel = 0,
+			ZIndex = 12,
+			Parent = card,
+		}, { UIKit.corner(3) })
+		table.insert(sparkles, { F = sp, S = new("UIScale", { Parent = sp }), P = i * 1.3 })
+	end
 	local bolt = ShopArt.new("bolt", {
-		Size = UDim2.fromOffset(96, 68),
+		Size = UDim2.fromOffset(150, 120),
 		ScaleType = Enum.ScaleType.Stretch,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -4, 0, 20),
-		Rotation = 8,
-		ZIndex = 3,
-		Parent = holder,
+		Position = UDim2.new(0, 34, 0, 64),
+		Rotation = 10,
+		ZIndex = 7,
+		Parent = card,
 	})
-	local title = text({ -- (just how much Speed you get: no price on it)
-		Size = UDim2.new(1, -8, 1, -8),
-		Position = UDim2.fromOffset(4, 4),
-		Text = "+25K Speed",
-		TextSize = 29,
+	local title = text({
+		Size = UDim2.new(1, -120, 0, 58),
+		Position = UDim2.fromOffset(104, 16),
+		Text = "+25K SPEED",
+		TextSize = 54,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 5,
-		Parent = holder,
-	}, LABEL_FONT, 3)
-	local popScale = new("UIScale", { Parent = holder })
-	local hideAt = 0
+		ZIndex = 8,
+		Parent = card,
+	}, NUMBER_FONT, 4)
+	text({
+		Size = UDim2.new(1, -120, 0, 28),
+		Position = UDim2.fromOffset(104, 74),
+		Text = "Outrun the disaster next time!",
+		TextSize = 22,
+		TextColor3 = Color3.fromRGB(255, 245, 160),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 8,
+		Parent = card,
+	}, LABEL_FONT, 2.5)
+	-- the price: a green pill hanging off the bottom edge
+	local pill = new("Frame", {
+		Size = UDim2.fromOffset(200, 48),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 1, 2),
+		BackgroundColor3 = UIKit.WHITE,
+		ZIndex = 9,
+		Parent = card,
+	}, {
+		UIKit.corner(24),
+		UIKit.border(INK, 4),
+		UIKit.grad(Color3.fromRGB(130, 255, 90), Color3.fromRGB(40, 190, 50)),
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local price = text({
+		Size = UDim2.fromOffset(0, 40),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = "BUY",
+		TextSize = 30,
+		LayoutOrder = 1,
+		ZIndex = 10,
+		Parent = pill,
+	}, NUMBER_FONT, 3)
+	ShopArt.new("robux", { Size = UDim2.fromOffset(30, 30), LayoutOrder = 2, ZIndex = 10, Parent = pill })
+	local pillScale = new("UIScale", { Parent = pill })
+	local arrows = {}
+	for _, side in ipairs({ -1, 1 }) do
+		local a = text({
+			Size = UDim2.fromOffset(40, 44),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, side * 140, 1, 2),
+			Text = side < 0 and ">" or "<",
+			TextSize = 44,
+			TextColor3 = GOLD,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 11,
+			Parent = card,
+		}, NUMBER_FONT, 3)
+		table.insert(arrows, { L = a, Side = side })
+	end
+	-- the timer: a bar that drains, then the offer goes away
+	local barBack = new("Frame", {
+		Size = UDim2.fromOffset(300, 14),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 244),
+		BackgroundColor3 = Color3.fromRGB(30, 30, 44),
+		ZIndex = 6,
+		Parent = box,
+	}, { UIKit.corner(7), UIKit.border(INK, 3) })
+	local bar = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = GOLD,
+		ZIndex = 7,
+		Parent = barBack,
+	}, { UIKit.corner(7) })
+	local skip = new("TextButton", {
+		Size = UDim2.fromOffset(160, 26),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 266),
+		BackgroundTransparency = 1,
+		Text = "",
+		ZIndex = 7,
+		Parent = box,
+	})
+	text({
+		Size = UDim2.fromScale(1, 1),
+		Text = "no thanks",
+		TextSize = 20,
+		TextColor3 = Color3.fromRGB(220, 220, 230),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 8,
+		Parent = skip,
+	}, LABEL_FONT, 2)
+	-- the real Robux price (managed pricing can change it)
+	local livePrice
+	task.spawn(function()
+		local id = Config.Products[PACK] or 0
+		if id ~= 0 then
+			local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, id, Enum.InfoType.Product)
+			if ok and info and info.PriceInRobux then
+				livePrice = info.PriceInRobux
+			end
+		end
+	end)
+	-- hide / bring back every other screen UI
+	local hidden = {}
+	local shownAt, hideAt = 0, 0
+	local function close()
+		if not offerGui.Enabled then
+			return
+		end
+		offerGui.Enabled = false
+		for _, g in ipairs(hidden) do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+		table.clear(hidden)
+	end
 	local function show()
 		local tut = player:GetAttribute("Tutorial")
 		if type(tut) == "number" and tut < 99 then
 			return -- (not during the tutorial: a new player getting caught learns to run, not to buy)
 		end
-		title.Text = "+" .. F(Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0)) .. " Speed"
-		hideAt = os.clock() + SHOW_FOR
-		if not holder.Visible then
-			holder.Visible = true
-			popScale.Scale = 0.4
-			TweenService:Create(popScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		title.Text = "+" .. F(Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0)) .. " SPEED"
+		local base = 0
+		for _, info in ipairs(Config.SpeedPackInfo) do
+			if info.Key == PACK then
+				base = info.Price
+			end
+		end
+		price.Text = "ONLY " .. F(livePrice or base)
+		shownAt = os.clock()
+		hideAt = shownAt + SHOW_FOR
+		if not offerGui.Enabled then
+			for _, g in ipairs(playerGui:GetChildren()) do
+				if g:IsA("ScreenGui") and g ~= offerGui and g.Enabled then
+					g.Enabled = false
+					table.insert(hidden, g)
+				end
+			end
+			offerGui.Enabled = true
+			pop.Scale = 0.3
+			TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
 	end
 	local CarryEvent = Remotes:WaitForChild("CarryEvent", 30)
@@ -532,26 +799,54 @@ do
 			end
 		end)
 	end
+	player:GetAttributeChangedSignal("CaughtOfferTest"):Connect(show) -- (studio test hook)
 	RunService.RenderStepped:Connect(function()
-		if not holder.Visible then
+		if not offerGui.Enabled then
 			return
 		end
 		local t = os.clock()
 		if t > hideAt then
-			holder.Visible = false
+			close()
 			return
 		end
-		popScale.Scale = 1 + 0.07 * (0.5 + 0.5 * math.sin(t * 6))
-		bolt.Rotation = 8 + 7 * math.sin(t * 9)
+		bar.Size = UDim2.fromScale(math.clamp((hideAt - t) / SHOW_FOR, 0, 1), 1)
+		rays.Rotation = (t * 30) % 360
+		rays2.Rotation = (-t * 20) % 360
+		bolt.Rotation = 10 + 9 * math.sin(t * 9)
+		pillScale.Scale = 1 + 0.08 * (0.5 + 0.5 * math.sin(t * 7))
+		head.Rotation = 3 * math.sin(t * 5)
+		glowStroke.Transparency = 0.15 + 0.5 * (0.5 + 0.5 * math.sin(t * 6))
+		glowStroke.Thickness = 5 + 4 * (0.5 + 0.5 * math.sin(t * 6))
+		ribbon.Rotation = 12 + 4 * math.sin(t * 4)
+		for _, sp in ipairs(sparkles) do
+			local k = 0.5 + 0.5 * math.sin(t * 4 + sp.P)
+			sp.S.Scale = 0.3 + 1.1 * k
+			sp.F.Rotation = 45 + t * 90
+		end
+		for _, a in ipairs(arrows) do
+			local n = math.abs(math.sin(t * 7)) * 12
+			a.L.Position = UDim2.new(0.5, a.Side * (140 + 12 - n), 1, 2)
+		end
+		if t - shownAt > 0.45 then
+			pop.Scale = 1 + 0.04 * (0.5 + 0.5 * math.sin(t * 5))
+		end
 	end)
-	UIKit.press(face, holder, function()
+	UIKit.press(face, card, function()
 		local id = Config.Products[PACK] or 0
 		if id == 0 then
+			close()
 			main:SetAttribute("OpenStoreAt", "Speed")
 			return
 		end
+		hideAt = math.max(hideAt, os.clock() + 30) -- (keep it up while the purchase prompt is open)
 		MarketplaceService:PromptProductPurchase(player, id)
 	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(uid, pid)
+		if uid == player.UserId and pid == (Config.Products[PACK] or 0) then
+			close()
+		end
+	end)
+	skip.Activated:Connect(close)
 end
 
 -- ---------------------------------------------------------------- bottom-left: speed + cash

@@ -3721,7 +3721,7 @@ task.spawn(function()
 	GAITS.Shark = function(c, amp, t, sc) -- swims through the air: tail sweeps side to side, gentle bob
 		return CFrame.new(0, (1.1 + math.sin(t * 1.3) * 0.18) * sc, 0) * CFrame.Angles(
 			math.sin(t * 1.3) * 0.05,
-			math.sin(t * (2.2 + amp * 2)) * (0.12 + 0.1 * amp),
+			math.sin(t * 2.2 + c * 0.9) * (0.12 + 0.1 * amp), -- (no t * (.. amp ..): that jumped as amp changed)
 			math.sin(t * 1.1) * 0.06
 		),
 			1,
@@ -4112,8 +4112,11 @@ task.spawn(function()
 		if power < 0.05 then -- folded at rest, with a little ruffle now and then
 			return f[3] + math.max(0, math.sin(t * 0.7)) ^ 8 * 0.35 * math.sin(t * 20)
 		end
-		-- quick down-stroke, slower up-stroke
-		local s = math.sin(t * f[1] * (busy and 1.4 or 1))
+		-- quick down-stroke, slower up-stroke (from a phase that adds up: t * speed jumped when a trick sped it up)
+		local dtw = math.clamp(now - (p.WingT or now), 0, 0.1)
+		p.WingT = now
+		p.WingBeat = (p.WingBeat or t * f[1]) + dtw * p.Tempo * f[1] * (busy and 1.4 or 1)
+		local s = math.sin(p.WingBeat)
 		return f[3] + (s > 0 and s or s * 0.7) * f[2] * power
 	end
 	-- how each kind's legs move: stride size, or "hop" (both legs together, tucked in the air)
@@ -4287,6 +4290,7 @@ task.spawn(function()
 				cf = rootCF * CFrame.new(0, floor - low, 0) * o
 			end
 		end
+		p.WingPh = (p.WingPh or p.Seed or 0) + dt * 2.4 * (1 + w)
 		local parts, cfs = { p.Model.PrimaryPart }, { rootCF }
 		for _, e in ipairs(D.Parts) do
 			local rot
@@ -4295,8 +4299,11 @@ task.spawn(function()
 			elseif e.Type == "wing" then
 				-- FLYERS really flap (owner: "the wings on this moth are like glitching its not flapping" - a 0.06 rad
 				-- drift read as a twitch); walkers with folded wings just breathe them. Same as the board.
+				-- (walkers breathe them a little faster while walking - from a phase that ADDS UP each frame:
+				-- sin(t * 2.4 * (1 + w)) with t in the thousands jumped wildly every frame w changed - the wing
+				-- glow "jitter" on walking winged pets, 8-12 reversals a second)
 				local flap = D.Flyer and (0.18 + 0.42 * math.sin(t * 7.5 + e.Ph))
-					or (0.06 + 0.08 * math.sin(t * 2.4 * (1 + w)))
+					or (0.06 + 0.08 * math.sin(p.WingPh + e.Ph))
 				rot = CFrame.Angles(0, 0, -e.Sd * flap)
 			elseif e.Type == "move" then
 				rot = CFrame.fromAxisAngle(e.Ax, math.sin(t * e.Sp + e.Ph) * e.A + t * e.Spin)
@@ -4477,6 +4484,12 @@ task.spawn(function()
 		local c, amp, sc = p.Cycle, p.Amp, p.Scale
 		local k = p.Kind
 		local acting = p.Act and now < p.ActUntil
+		-- flap / wag phases ADD UP each frame (now * (6 + amp * 10) with now in the thousands jumped every frame
+		-- the pet sped up or slowed down: the wing / tail "jitter")
+		local dtA = math.clamp(now - (p.LimbT or now), 0, 0.1)
+		p.LimbT = now
+		p.FlapPh = (p.FlapPh or p.Seed or 0) + dtA * (6 + amp * 10)
+		p.WagPh = (p.WagPh or p.Seed or 0) + dtA * (4 + amp * 6)
 		-- every kind moves its own way
 		if k == "Dragon" then
 			rootCF = rootCF * CFrame.new(0, (2.2 + math.sin(now * 2 + p.Seed) * 0.35) * sc * 0.5, 0) -- flies
@@ -4539,8 +4552,7 @@ task.spawn(function()
 				off = CFrame.new(0, math.max(0, s) * 0.22 * sc * amp, -s * 0.28 * sc * amp) * l.Base
 				table.insert(cfs, rootCF * off)
 			elseif l.Kind == "Flap" then
-				local speed = 6 + amp * 10
-				local a = math.sin(now * speed + p.Seed) * (0.15 + 0.3 * amp) * l.Phase
+				local a = math.sin(p.FlapPh) * (0.15 + 0.3 * amp) * l.Phase
 				off = CFrame.new(l.Pivot) * CFrame.Angles(0, 0, a) * CFrame.new(-l.Pivot) * l.Base
 				table.insert(cfs, bodyCF * off)
 			elseif l.Kind == "Head" then
@@ -4553,7 +4565,7 @@ task.spawn(function()
 				off = CFrame.new(l.Pivot) * CFrame.Angles(pitch, yaw, 0) * CFrame.new(-l.Pivot) * l.Base
 				table.insert(cfs, bodyCF * off)
 			else -- Wag
-				local a = math.sin(now * (4 + amp * 6) + p.Seed) * 0.35
+				local a = math.sin(p.WagPh) * 0.35
 				off = CFrame.new(l.Pivot) * CFrame.Angles(0, a, 0) * CFrame.new(-l.Pivot) * l.Base
 				table.insert(cfs, bodyCF * off)
 			end

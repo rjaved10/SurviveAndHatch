@@ -7777,7 +7777,7 @@ local panelApi = {}
 	-- a dark glossy body, a coloured title bar with its art in a round badge, a row under it for the count and the
 	-- main button, then the list
 	local PANEL_DARK_TOP, PANEL_DARK_BOTTOM = Color3.fromRGB(43, 33, 64), Color3.fromRGB(26, 20, 40)
-	local function makePanel(name, headerText, headerColor, art)
+	local function makePanel(name, headerText, headerColor, art, badgeColor)
 		local f = new("Frame", {
 			Name = name,
 			Size = UDim2.new(0, PANEL_W, 0, PANEL_H),
@@ -7814,15 +7814,25 @@ local panelApi = {}
 			BackgroundColor3 = WHITE,
 			ZIndex = 3,
 			Parent = head,
-		}, { round(), stroke(INK, 3), grad(Color3.fromRGB(255, 246, 216), Color3.fromRGB(255, 200, 120), 90) })
+		}, {
+			round(),
+			stroke(INK, 3),
+			grad(lighten(badgeColor or headerColor, 0.25), badgeColor or headerColor, 90),
+		})
 		if art then
-			icon(art, {
-				Size = UDim2.fromScale(0.86, 0.86),
+			-- (the SAME art as its button on the right edge - owner: "put the same icon")
+			local props = {
+				Size = UDim2.fromScale(0.78, 0.78),
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				ZIndex = 4,
 				Parent = badge,
-			})
+			}
+			if HUDArt.CELLS[art] or HUDArt.SINGLE[art] then
+				HUDArt.new(art, props)
+			else
+				icon(art, props)
+			end
 		end
 		local title = label({
 			Size = UDim2.new(1, -80, 0, 40),
@@ -7999,7 +8009,8 @@ local panelApi = {}
 	end)
 
 	-- ---------- GROWING EGGS ----------
-	local grow = makePanel("Growing", "Growing Eggs", Color3.fromRGB(240, 130, 50), "eggs")
+	local grow =
+		makePanel("Growing", "Growing Eggs", Color3.fromRGB(240, 130, 50), "hud_eggs", Color3.fromRGB(232, 30, 30))
 	-- "Place All": puts every egg waiting in your egg bag onto the pen floor so it starts growing
 	-- (only shows when there IS something waiting; the count says how many)
 	local placeBtn = button3D({
@@ -8219,7 +8230,7 @@ local panelApi = {}
 	end)
 
 	-- ---------- PETS ----------
-	local pets = makePanel("Pets", "My Pets", Color3.fromRGB(60, 150, 235), "pet")
+	local pets = makePanel("Pets", "My Pets", Color3.fromRGB(60, 150, 235), "hud_pets", Color3.fromRGB(246, 140, 40))
 	-- the pets as a 2-wide grid of cards (the panel's list layout is for rows)
 	pets.List:FindFirstChildOfClass("UIListLayout"):Destroy()
 	new("UIGridLayout", {
@@ -8229,6 +8240,21 @@ local panelApi = {}
 		Parent = pets.List,
 	})
 	pets.List.Size = UDim2.new(1, -16, 1, -178) -- (room for Equip Best at the bottom)
+	-- no pets: one clean line across the panel (inside the grid it was squeezed into a half-width cell)
+	local petsEmpty = label({
+		Size = UDim2.new(1, -40, 0, 60),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 130),
+		Text = "No pets yet!\nHatch eggs in your pen.",
+		TextSize = 20,
+		TextScaled = false,
+		TextWrapped = true,
+		Font = BODY,
+		TextColor3 = Color3.fromRGB(216, 200, 255),
+		NoStroke = true,
+		Visible = false,
+		Parent = pets.Frame,
+	})
 	local slotBtn = button3D({
 		Size = UDim2.fromOffset(170, 36),
 		AnchorPoint = Vector2.new(1, 0),
@@ -8393,16 +8419,7 @@ local panelApi = {}
 			eqBtn.Label.TextScaled = false -- (scaled into a 30-tall button it came out tiny)
 			eqBtn.Label.TextSize = 18
 		end
-		if #list == 0 then
-			label({
-				Size = UDim2.new(1, -10, 0, 60),
-				Text = "🐾 No pets yet! Hatch eggs in your pen.",
-				Font = BODY,
-				TextColor3 = Color3.fromRGB(216, 200, 255),
-				NoStroke = true,
-				Parent = pets.List,
-			})
-		end
+		petsEmpty.Visible = #list == 0
 	end
 	pets.Refresh = petsRefresh
 	table.insert(syncHooks, function()

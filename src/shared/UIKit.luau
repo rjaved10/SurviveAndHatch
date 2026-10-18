@@ -848,9 +848,21 @@ end
 function K.uiScaleFor(vpW, vpH, touch)
 	local rw, rh = 1280, 760
 	if touch then
-		rw, rh = 1060, 620
+		-- (owner: "just make it bigger" - phones were drawn at 63%: buttons 11-16 px, text 5-11 px; now ~83% on a
+		-- landscape iPhone 844x390)
+		rw, rh = 880, 470
 	end
 	return math.clamp(math.min(vpW / rw, vpH / rh), 0.3, 1.15)
+end
+
+-- the HUD's own scale (HUD.client: a 1280 x 720 layout). Touch screens a third bigger than a plain fit (owner:
+-- "just make it bigger" - a landscape phone was ~0.54, now ~0.72)
+function K.hudScaleFor(vpW, vpH, touch)
+	local rw, rh = 1280, 720
+	if touch then
+		rw, rh = 970, 545
+	end
+	return math.clamp(math.min(vpW / rw, vpH / rh), 0.3, 1.5)
 end
 
 function K.windowFit(vpW, vpH, s, w, h)

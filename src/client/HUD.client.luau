@@ -46,7 +46,7 @@ local function rescale()
 	-- the layout is 1280 x 720: it always fits the screen (phones are only ~390 tall, so they go down
 	-- to ~0.55 - a 0.75 floor squeezed it into 533 and the right buttons / timers / slow mode overlapped)
 	-- phones: the PC layout, just smaller (owner: mirror PC) - no floor that would push it off small screens
-	local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.3, 1.5)
+	local s = UIKit.hudScaleFor(vp.X, vp.Y, UserInputService.TouchEnabled)
 	scale.Scale = s
 	root.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
 end
@@ -168,6 +168,14 @@ local menu = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = root,
 }, { new("UIListLayout", { Padding = UDim.new(0, 13), SortOrder = Enum.SortOrder.LayoutOrder }) })
+-- on a short screen (a phone, now drawn bigger) the menu moves up so it, and the Slow Mode row under it, stays
+-- clear of the Admin pill + the speed / cash block at the bottom; on a PC screen it stays at 283
+local function placeMenu()
+	local h = root.Size.Y.Offset
+	menu.Position = UDim2.fromOffset(12, h >= 650 and 283 or math.max(70, math.floor(h * 0.3)))
+end
+root:GetPropertyChangedSignal("Size"):Connect(placeMenu)
+placeMenu()
 local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
 	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
 	HUDArt.new(art, {
@@ -499,7 +507,7 @@ do
 	local cScale = new("UIScale", { Parent = canvas })
 	local function fit()
 		local vp = workspace.CurrentCamera.ViewportSize
-		local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.3, 1.5)
+		local s = UIKit.hudScaleFor(vp.X, vp.Y, UserInputService.TouchEnabled)
 		cScale.Scale = s
 		canvas.Size = UDim2.fromOffset(vp.X / s, vp.Y / s)
 	end

@@ -2684,6 +2684,11 @@ task.spawn(function()
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 			if root and root.Position.Y < -60 then
+				-- (carrying? the egg goes back to its nest first - the rescue lands you in the hub, which used to
+				-- bank the egg for free)
+				if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then
+					Ctx.Carry.returnEggs(plr)
+				end
 				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 				plr.Character:PivotTo(lobbySpawn(plr))
 				notify(plr, "Whoa! Back to the hub! 🪂", "hint")

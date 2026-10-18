@@ -164,6 +164,30 @@ return function(Ctx)
 		end
 	end
 	-- every player within radius of pos gets hit
+	-- every strike's thread, per stage: when a stage's storm calms, its strikes still in progress are CANCELLED
+	-- (a tornado / black hole / pool loop kept hitting and pulling for up to 16 s after its model was cleaned up -
+	-- invisible disasters)
+	local strikeThreads = {}
+	local caramelFn -- (set below, once H.Caramel exists)
+	local function spawnStrike(fn, stage, ...)
+		local th = task.spawn(fn, stage, ...)
+		-- (Caramel slows players and puts their speed back at its end: it stops itself when its pool is cleaned up
+		-- instead of being cancelled halfway)
+		if stage and fn ~= caramelFn and coroutine.status(th) ~= "dead" then
+			local list = strikeThreads[stage.Key] or {}
+			strikeThreads[stage.Key] = list
+			table.insert(list, th)
+		end
+		return th
+	end
+	local function cancelStrikes(stage)
+		for _, th in ipairs(strikeThreads[stage.Key] or {}) do
+			if coroutine.status(th) ~= "dead" then
+				pcall(task.cancel, th)
+			end
+		end
+		strikeThreads[stage.Key] = nil
+	end
 	local function hitNear(pos, radius, kind, stage)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local r = rootOf(plr)
@@ -1261,7 +1285,7 @@ return function(Ctx)
 		})
 		local t0 = os.clock()
 		local mine = {} -- players THIS pool slowed
-		while os.clock() - t0 < 5 do
+		while os.clock() - t0 < 5 and pool.Parent do -- (the storm's cleanup removed it: everyone's let go below)
 			task.wait(0.15)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
@@ -1292,6 +1316,8 @@ return function(Ctx)
 		TweenService:Create(pool, TweenInfo.new(0.6), { Transparency = 1 }):Play()
 		Debris:AddItem(pool, 0.65)
 	end
+
+	caramelFn = H.Caramel
 
 	-- CRYSTAL SPIKES (Crystal): a ring of crystal spears bursts up out of the floor
 	function H.CrystalSpikes(stage, target)
@@ -1580,7 +1606,7 @@ return function(Ctx)
 			if not (H[kind] and st) then
 				return false
 			end
-			task.spawn(H[kind], st, pos)
+			spawnStrike(H[kind], st, pos)
 			return true
 		end
 		hook.Parent = game:GetService("ServerStorage")
@@ -1999,7 +2025,7 @@ return function(Ctx)
 									)
 								end
 							end
-							task.spawn(H[kind], stage, Vector3.new(x, 0, z))
+							spawnStrike(H[kind], stage, Vector3.new(x, 0, z))
 						else
 							-- (a forecast with nobody carrying: the whole stage, ~3x as busy as a chase, and half
 							-- the strikes land near someone who's out there so a LIVE disaster is actually felt)
@@ -2016,15 +2042,15 @@ return function(Ctx)
 										Config.SafeZoneZ - 6
 									)
 								)
-								task.spawn(H[kind], stage, near)
+								spawnStrike(H[kind], stage, near)
 							else
-								task.spawn(H[kind], stage)
+								spawnStrike(H[kind], stage)
 							end
 						end
 					end
 					if cfg.Extra and now >= nextExtra then
 						nextExtra = now + cfg.ExtraEvery
-						task.spawn(H[cfg.Extra], stage)
+						spawnStrike(H[cfg.Extra], stage)
 					end
 					if cfg.Gust and now >= nextGust then
 						nextGust = now + cfg.Gust
@@ -2054,7 +2080,14 @@ return function(Ctx)
 									if t.Z <= Config.SafeZoneZ - 4 then
 										t = Vector3.new(math.clamp(t.X, -HW + 3, HW - 3), 0, t.Z)
 										-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
-										task.spawn(H[cfg.Aim], stage, t, nil, cfg.Aim == "Tornado" and plr or nil, true)
+										spawnStrike(
+											H[cfg.Aim],
+											stage,
+											t,
+											nil,
+											cfg.Aim == "Tornado" and plr or nil,
+											true
+										)
 									end
 								end
 							end
@@ -2067,6 +2100,7 @@ return function(Ctx)
 			end
 			storming[stage.Key] = nil
 			workspace:SetAttribute("Storm_" .. stage.Key, nil)
+			cancelStrikes(stage)
 			-- (owner: "after u get caught the disasters fully stop"): clear what's still lying in this stage -
 			-- puddles, cracks, clouds, and strikes already in the air - for a few seconds, unless it storms again
 			-- (this stage, plus the stretch you ran home through - its strikes land there too - unless THAT
@@ -2114,7 +2148,7 @@ return function(Ctx)
 		-- aim a little ahead of where they're running
 		local target = kind == "Tornado" and Vector3.new(r.Position.X, 0, r.Position.Z) or meetPoint(r, kind, stage)
 		target = Vector3.new(math.clamp(target.X, -HW + 3, HW - 3), 0, target.Z)
-		task.spawn(fn, stage, target, plr)
+		spawnStrike(fn, stage, target, plr)
 		return kind
 	end
 
@@ -2398,7 +2432,7 @@ return function(Ctx)
 							0,
 							math.min(target.Z, Config.SafeZoneZ - 4)
 						)
-						task.spawn(H[kind], stage, target)
+						spawnStrike(H[kind], stage, target)
 					end
 				else
 					if kind == "BlackHole" and dist < 45 and math.floor(t * 2) ~= math.floor((t - dt) * 2) then

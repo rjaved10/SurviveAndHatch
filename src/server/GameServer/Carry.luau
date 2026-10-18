@@ -205,7 +205,9 @@ return function(Ctx)
 				table.insert(d.SecretMeta, { Mut = e.SecretMut, Power = e.SecretPower })
 			end
 			-- the nest stays empty until the night reset (it doesn't get this egg back)
-			e.Nest.TakenBy = nil
+			if e.Nest.Seq == e.NestSeq then -- (the nest refilled meanwhile: that's someone else's egg now)
+				e.Nest.TakenBy = nil
+			end
 			setAlert(e.Nest, false)
 			table.insert(got, { EggKey = e.EggKey, SizeKey = e.SizeKey })
 		end
@@ -279,8 +281,10 @@ return function(Ctx)
 		clear(plr)
 		local made = {}
 		for i, e in ipairs(eggs) do
-			e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
-			e.Nest.Dropped = true -- (lying on the ground: the Meadow top-up mustn't refill this nest)
+			if e.Nest.Seq == e.NestSeq then -- (only if the nest hasn't refilled since this egg left it)
+				e.Nest.TakenBy = nil -- still out of its nest (Taken), but nobody's carrying it
+				e.Nest.Dropped = true -- (lying on the ground: the Meadow top-up mustn't refill this nest)
+			end
 			setAlert(e.Nest, true)
 			-- (never right at the safe line, where someone could grab it from safety and be home at once)
 			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
@@ -325,6 +329,7 @@ return function(Ctx)
 				pickUp(who, entry)
 			end)
 			task.delay(DROP_TIME, function()
+				entries[m] = nil
 				if not entry.Gone then
 					entry.Gone = true
 					m:Destroy()
@@ -500,8 +505,11 @@ return function(Ctx)
 		end
 		entry.Gone = true
 		entry.Model:Destroy()
-		e.Nest.TakenBy = plr
-		e.Nest.Dropped = nil
+		if e.Nest.Seq == e.NestSeq then
+			e.Nest.TakenBy = plr
+			e.Nest.Dropped = nil
+		end
+		entries[entry.Model or entry] = nil
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
 		e.Model = nil
@@ -561,16 +569,44 @@ return function(Ctx)
 	end)
 
 	-- carriers who reach the SAFE ZONE keep their eggs (the chaser does the chasing)
+	-- ...by RUNNING there: a carrier who jumps further in one tick than their legs could take them (a teleport
+	-- exploit), with no game move to explain it (ACGrace), loses the egg instead of banking it - the anti-cheat
+	-- checks less often than this loop, so it used to come too late
+	local function tooFar(plr, c, root)
+		local now = os.clock()
+		local last, lastT = c.LastPos, c.LastT
+		c.LastPos, c.LastT = root.Position, now
+		if not last then
+			return false
+		end
+		if (plr:GetAttribute("ACGrace") or 0) > workspace:GetServerTimeNow() then
+			return false
+		end
+		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		local dt = math.max(now - lastT, 0.1)
+		local flat = ((root.Position - last) * Vector3.new(1, 0, 1)).Magnitude
+		return flat > math.max(hum and hum.WalkSpeed or 16, 16) * dt * 2.5 + 12
+	end
 	task.spawn(function()
 		while true do
 			task.wait(0.1)
 			for plr, c in pairs(Carrying) do
-				local root = rootOf(plr)
-				if not plr.Parent or not root or (c.Char and plr.Character ~= c.Char) then
-					returnEggs(plr)
-				elseif root.Position.Z >= Config.SafeZoneZ then
-					-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
-					secure(plr)
+				-- (one player's error mustn't stop every carrier's eggs for the rest of the server)
+				local ok, err = pcall(function()
+					local root = rootOf(plr)
+					if not plr.Parent or not root or (c.Char and plr.Character ~= c.Char) then
+						returnEggs(plr)
+					elseif tooFar(plr, c, root) then
+						returnEggs(plr)
+						CarryEvent:FireClient(plr, "Dropped")
+					elseif root.Position.Z >= Config.SafeZoneZ then
+						-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
+						secure(plr)
+					end
+				end)
+				if not ok then
+					warn("[Carry] " .. tostring(err))
+					pcall(returnEggs, plr)
 				end
 			end
 		end

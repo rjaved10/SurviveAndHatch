@@ -109,19 +109,24 @@ return function(Ctx)
 		end
 		local pos = root.Position
 		local last = st.Last
+		local now = os.clock()
+		local dtReal = math.clamp(now - (st.LastT or now), CHECK, 2) -- (a server hitch makes the gap longer)
+		local walk = math.max(hum.WalkSpeed, st.LastWalk or 0, 16) -- (a speed DROP - Slow Mode, caramel - takes a moment to reach you)
+		st.LastT, st.LastWalk = now, hum.WalkSpeed
 		if exempt(plr) or graced(plr) or nearDisaster(pos) or not last then
 			st.Last, st.Air = pos, 0
 			return
 		end
-		-- 1. speed / teleport (horizontal): your own walk speed + a belt + generous slack for lag
+		-- 1. speed / teleport (horizontal): your own walk speed + a belt + generous slack for lag, over the REAL time
+		-- since the last check (it assumed exactly CHECK seconds: a hitch struck every fast runner)
 		local dh = ((pos - last) * Vector3.new(1, 0, 1)).Magnitude
-		local allowed = (math.max(hum.WalkSpeed, 16) + (Config.BeltSpeed or 16)) * CHECK * 1.6 + 8
+		local allowed = (walk + (Config.BeltSpeed or 16)) * dtReal * 1.6 + 8
 		if dh > allowed then
 			return strike(
 				plr,
 				root,
 				"SPEED/TELEPORT",
-				string.format("%.0f studs in %.1fs, max %.0f", dh, CHECK, allowed)
+				string.format("%.0f studs in %.1fs, max %.0f", dh, dtReal, allowed)
 			)
 		end
 		-- 2. noclip: the straight line from there to here goes through a wall
@@ -153,7 +158,7 @@ return function(Ctx)
 		plr.CharacterAdded:Connect(function()
 			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (spawning in)
 			if state[plr] then
-				state[plr].Last, state[plr].Air = nil, 0
+				state[plr].Last, state[plr].Air, state[plr].LastT, state[plr].LastWalk = nil, 0, nil, nil
 			end
 		end)
 	end

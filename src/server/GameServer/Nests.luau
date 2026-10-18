@@ -638,6 +638,11 @@ return function(Ctx)
 			while workspace:GetAttribute("Resetting") and nest.Seq == seq do
 				task.wait(1)
 			end
+			-- (a rare egg lying dropped on the ground keeps its nest waiting for it: it flies back when the drop
+			-- runs out - refilling here made a dropped Secret Pet egg vanish without a word)
+			while nest.Seq == seq and nest.Dropped and (nest.SizeKey == "SecretPet" or nest.EggKey == "Secret") do
+				task.wait(1)
+			end
 			if nest.Seq == seq and nest.Taken then
 				-- (still being carried: the carrier keeps that egg, the nest just gets a new one - like the night refill)
 				nest.TakenBy = nil

@@ -8,7 +8,8 @@
 const GUN = S(0x3d434b), GUN2 = S(0x2b3036), STEEL = S(0x6f7782), BOLT = S(0xa3abb5), HAZY = S(0xf2c21a),
   HAZK = S(0x1d1d20), WARN = G(0xff6a1a), WARN2 = G(0xffb03a), BLUE = G(0x3ab8ff), BLUE2 = G(0xbfe9ff);
 const Y = V(0, 1, 0);
-const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(x1 - x0, y1 - y0, z1 - z0), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
+// (abs sizes: a negative depth - fz = -1 - turned the box inside out and it flickered)
+const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
 // a yellow/black hazard-striped panel lying ON a face: c = face centre (world), n = outward normal, w x h panel
 const hazard = (par, c, n, w, h, step) => {
   const N = V(n[0], n[1], n[2]).normalize(), U = Y.clone().cross(N);
@@ -116,12 +117,12 @@ bx(ARCH, GUN2, 17.2, 30.8, CB + 0.55, CB + 0.66, -0.6, 0.6);                // d
 bx(ARCH, GUN2, 22.1, 25.9, CB + 0.75, CT - 0.55, -0.95, 0.95);
 [-1, 1].forEach((fz) => {
   bx(ARCH, HAZY, 22.25, 25.75, CB + 0.88, CT - 0.68, fz * 0.95, fz * 0.99);
-  [-1, 0, 1].forEach((k) => {                                              // chevrons >>>  (pointing the walk-in way)
-    const x = 24 + k * 0.85;
-    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 1.35, fz * 1.07], [0, 0, -0.75]); // (in front of the plate: it flickered)
-    put(ARCH, box(0.62, 0.17, 0.04), HAZK, [x, CB + 0.95, fz * 1.07], [0, 0, 0.75]);
+  // (bold chevrons, no thin glow strip: thin slivers shimmered/"jittered" at a distance - owner)
+  [-1, 0, 1].forEach((k) => {
+    const x = 24 + k * 1.0;
+    put(ARCH, box(0.7, 0.3, 0.08), HAZK, [x, CB + 1.38, fz * 1.06], [0, 0, -0.7]);
+    put(ARCH, box(0.7, 0.3, 0.08), HAZK, [x, CB + 0.92, fz * 1.06], [0, 0, 0.7]);
   });
-  bx(ARCH, WARN, 22.25, 25.75, CT - 0.66, CT - 0.6, fz * 1.0, fz * 1.12); // (wholly in front of the sign box: its top face z-fought the box's)
 });
 // centre beacon on top of the gantry, bigger, on a little mast
 bx(ARCH, STEEL, 23.4, 24.6, CT, CT + 0.2, -0.6, 0.6);

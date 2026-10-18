@@ -1877,6 +1877,31 @@ hubIsQuiet = function()
 	local left = (GameState:GetAttribute("DayEnds") or server) - server
 	return left / dayLen < 0.03
 end
+-- PRELOAD every treadmill look and pen theme kit (mesh + texture): an upgrade swaps them in instantly instead of
+-- the new one being invisible for a moment while it downloads (owner: "it should instantly switch and be there")
+task.spawn(function()
+	local ids = {}
+	local okL, Looks = pcall(require, ReplicatedStorage:WaitForChild("TreadmillLooks", 30))
+	if okL and type(Looks) == "table" then
+		for _, L in ipairs(Looks) do
+			table.insert(ids, L.MeshId)
+			table.insert(ids, L.TextureID)
+		end
+	end
+	local assets = ReplicatedStorage:WaitForChild("V17Assets", 30)
+	local kits = assets and assets:WaitForChild("PenKits", 30)
+	if kits then
+		for _, d in ipairs(kits:GetDescendants()) do
+			if d:IsA("MeshPart") then
+				table.insert(ids, d) -- (preloading the part itself fetches its mesh + texture)
+			end
+		end
+	end
+	pcall(function()
+		game:GetService("ContentProvider"):PreloadAsync(ids)
+	end)
+end)
+
 -- load the sounds that must land on cue in the background (a first play otherwise starts ~0.3 s late)
 task.spawn(function()
 	local list = {}

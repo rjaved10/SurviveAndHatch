@@ -10,7 +10,7 @@ const WOOD = S(0xc0874a), WOOD2 = S(0x9a6436), WOODD = S(0x6e4423), ROPE = S(0xd
   ROOF = S(0xb8402e), ROOF2 = S(0x8e2e22), HAY = S(0xe8c25a), HAY2 = S(0xc99d3a), IRON = S(0x3a3330),
   STONE = S(0x8f8a80), LAMP = G(0xffc24a);
 // a box by its extents (world units)
-const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(x1 - x0, y1 - y0, z1 - z0), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
+const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
 // a little hanging/standing lantern: iron cap + base, glowing body, four corner bars
 const lantern = (par, x, y, z, s) => { // y = bottom
   bx(par, IRON, x - 0.32 * s, x + 0.32 * s, y, y + 0.12 * s, z - 0.32 * s, z + 0.32 * s);

@@ -9,7 +9,7 @@ let _s = 23; const rnd = () => { _s = (_s * 16807) % 2147483647; return (_s - 1)
 const R = (a, b) => a + (b - a) * rnd();
 const ST = S(0x8f8e8a), ST2 = S(0x77767a), ST3 = S(0xa3a19a), STD = S(0x4c4b50), MOSS = S(0x5f9e36), MOSS2 = S(0x437c27),
   IRON = S(0x2f2b29), WOODT = S(0x6b4528), FIRE = G(0xff7a1a), FIRE2 = G(0xffcf4a);
-const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(x1 - x0, y1 - y0, z1 - z0), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
+const bx = (par, mat, x0, x1, y0, y1, z0, z1, rot) => put(par, box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], rot);
 // a moss cushion sitting on a top face (y = top), clumpy
 const moss = (par, x, y, z, w, d) => {
   put(par, blob(w / 2, 0.14, d / 2, 1), MOSS, [x, y + 0.04, z]);

@@ -164,8 +164,12 @@ for (let i = 0; i < NV; i++) {
 // big jewelled keystone: hangs down into the curve (still well above the opening) and up through the frieze
 { const k = new T.CylinderGeometry(0.75, 0.5, 1.7, 4, 1); k.rotateY(Math.PI / 4); k.scale(1, 1, 1.9 / 1.06); put(ARCH, k, GOLD, [24, 8.5, 0]); }
 put(ARCH, box(1.1, 0.16, 2.04), GOLD2, [24, 9.32, 0]);
-put(ARCH, box(0.5, 0.95, 2.0), PUR2, [24, 8.5, 0]);
-[-1, 1].forEach((fz) => gem(ARCH, [24, 8.5, fz * 0.88], 0.27, RUBY, [0, 0, fz]));
+// (owner: "overlapping" - a purple bar poked out through the tapered keystone's faces: now a flat purple inset
+// sitting ON each face, the ruby in front of it)
+[-1, 1].forEach((fz) => {
+  put(ARCH, box(0.46, 0.8, 0.06), PUR2, [24, 8.45, fz * 0.95]);
+  gem(ARCH, [24, 8.45, fz * 1.02], 0.24, RUBY, [0, 0, fz]);
+});
 spike(ARCH, [24, 7.66, 0], [0, -1, 0], 0.3, 0.18, GOLD2, 4);
 // big sapphires in gold bezels on the wall over each column
 [-1, 1].forEach((sd) => [-1, 1].forEach((fz) => gem(ARCH, [24 + sd * 5.8, 7.85, fz * 0.84], 0.3, SAPH, [0, 0, fz])));

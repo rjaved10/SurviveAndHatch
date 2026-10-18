@@ -264,6 +264,13 @@ return function(Ctx)
 		end
 		return ok and mp or nil
 	end
+	-- load every level's mesh once at startup, in the background: a level-up then swaps instantly (owner: "it
+	-- should instantly switch and be there")
+	task.spawn(function()
+		for lv = 1, #Looks do
+			meshFor(lv)
+		end
+	end)
 	local FX_TEX = {
 		Fire = "rbxasset://textures/particles/fire_main.dds",
 		Smoke = "rbxasset://textures/particles/smoke_main.dds",

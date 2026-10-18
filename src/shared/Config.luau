@@ -3172,7 +3172,7 @@ Config.RaidKeepWounds = { Shadow = true }
 Config.KingslayerPet = "Abyss Warlord"
 Config.KingslayerBadgeId = 0
 -- joining a raid always pays a little (win or not): this many seconds of your own pets' income
-Config.RaidJoinSeconds = 300
+Config.RaidJoinSeconds = 60 -- (owner: a starter got $3M "for trying" at 300 s - now 1 minute of your income)
 -- the Shadow King gets longer: 4 players at 50B speed with Void Scythes beat it in ~2.5 min of hitting
 -- (no pets needed; good pets make it ~1 min)
 Config.RaidLengthFor = { Shadow = 4 * 60 }

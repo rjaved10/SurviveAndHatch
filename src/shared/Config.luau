@@ -2077,7 +2077,7 @@ Config.Sounds = {
 	Shadow = { Id = "rbxassetid://9114170094", Volume = 0.8 }, -- Dream Weirdness (ghostly wails)
 	SandBlast = { Id = "rbxassetid://9118771226", Volume = 0.6 }, -- (the raid's sand slide: a sand burst)
 	LobbyMusic = { Id = "rbxassetid://1836009208", Volume = 0.3 }, -- Classic Easter (APM) - hub
-	LobbyMusic2 = { Id = "rbxassetid://81929495044985", Volume = 0.3 }, -- Grieg: Morning Mood (Kalimba) - hub
+	LobbyMusic2 = { Id = "rbxassetid://1839900634", Volume = 0.3 }, -- Grieg: Morning (Peer Gynt), full orchestra (APM, Juice Music) - hub (owner: the real Morning Mood, was a kalimba cover)
 	StageMusic = { Id = "rbxassetid://1842374008", Volume = 0.25 }, -- Pirates' Playtime - out in the stages
 	-- each stage has its own AMBIENT SOUND instead of music (ClientFX picks it from the stage you're in)
 	MusicMeadow = { Id = "rbxassetid://91349582274593", Volume = 0.45 }, -- birds chirping

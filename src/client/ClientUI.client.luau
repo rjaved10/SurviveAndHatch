@@ -6597,6 +6597,12 @@ local function glassSlot(btn)
 	end
 end
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
+-- PETS IN THE HOTBAR (owner: "i wanted the pets to go to the hotbar"): a hatched pet waits in a hotbar slot
+-- ("#pet:<id>", one slot each) until you pick it and click your pen floor - like an egg. Sell it at the Sell Shop.
+local MAX_PET_SLOTS = 4 -- (the newest ones; the rest wait in the 🐾 pets list)
+local function petKeyId(k)
+	return type(k) == "string" and tonumber(string.match(k, "^#pet:(%d+)$")) or nil
+end
 local holdSecuredEgg -- set by the hotbar: picks the egg you just brought home (it stays in your hands)
 -- the picked egg is held in your hands (the server welds it: HoldEgg)
 task.spawn(function()
@@ -6606,7 +6612,7 @@ task.spawn(function()
 		task.wait(0.2)
 		if selectedEgg ~= sent then
 			sent = selectedEgg
-			HoldEvent:FireServer(selectedEgg)
+			HoldEvent:FireServer(not petKeyId(selectedEgg) and selectedEgg or nil)
 		end
 	end
 end)
@@ -6662,7 +6668,24 @@ end
 		return string.match(k, "^#p:(.+)$")
 	end
 	-- a slot's short name ("FROZEN", "SPEED") and full name ("🥚 Frozen Egg", "👟 Speed Potion")
+	local function petOf(k)
+		local id = petKeyId(k)
+		if not id or not data then
+			return nil
+		end
+		for _, p in ipairs(data.Pets or {}) do
+			if p.Id == id then
+				return p, Config.GetPetDef(p.Name)
+			end
+		end
+		return nil
+	end
 	function slotName(k, full)
+		if petKeyId(k) then
+			local p, def = petOf(k)
+			local nm = def and def.Name or (p and p.Name) or "Pet"
+			return full and ("🐾 " .. nm .. (p and p.KG and ("  " .. F(p.KG) .. " kg") or "")) or nm
+		end
 		local pk = potionKey(k)
 		if pk then
 			local pt = Config.Potions[pk]
@@ -6770,6 +6793,14 @@ end
 			SoundFX.Play("Click")
 		end
 	end)
+	if RunService:IsStudio() then -- (Studio tests: player:SetAttribute("SH_Pick", n) = press that number key)
+		player:GetAttributeChangedSignal("SH_Pick"):Connect(function()
+			local n = player:GetAttribute("SH_Pick")
+			if n and shown[n] then
+				pick(shown[n])
+			end
+		end)
+	end
 	local function order(key)
 		local egg, size = splitEggKey(key)
 		local ei = table.find(Config.EggOrder, egg) or 50
@@ -6793,7 +6824,23 @@ end
 				table.insert(keys, "#p:" .. pk)
 			end
 		end
+		-- pets not in your pen, newest first (one slot each)
+		local waiting = {}
+		for _, p in ipairs(d and d.Pets or {}) do
+			if not table.find(d.Equipped or {}, p.Id) then
+				table.insert(waiting, p.Id)
+			end
+		end
+		table.sort(waiting, function(a, b)
+			return a > b
+		end)
+		for i = 1, math.min(#waiting, MAX_PET_SLOTS) do
+			table.insert(keys, "#pet:" .. waiting[i])
+		end
 		local function countOf(k)
+			if petKeyId(k) then
+				return table.find(keys, k) and 1 or 0
+			end
 			local pk = potionKey(k)
 			return pk and (pinv[pk] or 0) or (inv[k] or 0)
 		end
@@ -6835,6 +6882,19 @@ end
 						ZIndex = 2,
 						Parent = b.Face,
 					})
+				elseif petKeyId(k) then
+					size = "Small"
+					local p, def = petOf(k)
+					if def then
+						local m = PetModels.Build(def, 1)
+						local cf = m:GetBoundingBox()
+						m:PivotTo(m:GetPivot() - cf.Position)
+						local _, vcam =
+							viewport(m, b.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
+						local _, pext = m:GetBoundingBox()
+						local pr = math.max(pext.X, pext.Y, pext.Z)
+						vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.3, -pr * 1.6), Vector3.zero)
+					end
 				else
 					local preview
 					if pk then
@@ -6862,6 +6922,15 @@ end
 					gloss:Destroy()
 				end
 				glassSlot(b)
+				local petDef = petKeyId(k) and select(2, petOf(k))
+				if petDef then -- (a pet: its rarity's colour round the slot)
+					new("UIStroke", {
+						Color = Config.RarityColors[petDef.Rarity] or WHITE,
+						Thickness = 3,
+						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+						Parent = b.Face,
+					})
+				end
 				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
 				local sz = Config.EggSizes[size]
 				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
@@ -6920,6 +6989,7 @@ end
 			s.Num.Text = tostring(i)
 			s.Badge.Visible = i <= 9 and not usingPad() -- (the same on phones as on PC; a controller uses LB / RB)
 			s.Count.Text = "x" .. countOf(k)
+			s.Count.Visible = not petKeyId(k) -- (one pet a slot: no count)
 			s.Btn.SetColor(
 				(k == selectedEgg or (potionKey(k) ~= nil and potionKey(k) == heldPotion())) and SLOT_PICKED
 					or SLOT_COLOR
@@ -7430,6 +7500,81 @@ end)();
 end)();
 
 -- =====================================================================
+-- A PET IN YOUR HAND (owner: "when u click on ur pet on hotbar it shows up in ur hand and the size shows too
+-- like how it would be in the pen"): the picked pet sits on your right hand at its REAL size - the same height its
+-- KG + rarity give it in the pen (Config.PetHeight) - so you see how big it is before you place it
+-- =====================================================================
+(function()
+	local held, heldKey
+	local function drop()
+		if held then
+			held:Destroy()
+			held, heldKey = nil, nil
+		end
+	end
+	local function holdPet(k)
+		local id = petKeyId(k)
+		if not id or not data or k == heldKey then
+			if not id then
+				drop()
+			end
+			return
+		end
+		drop()
+		local pet
+		for _, p in ipairs(data.Pets or {}) do
+			if p.Id == id then
+				pet = p
+			end
+		end
+		local def = pet and Config.GetPetDef(pet.Name)
+		local char = player.Character
+		if not def or not char then
+			return
+		end
+		local kg = tonumber(pet.KG) or 1
+		local m = PetModels.Build(def, Config.PetDisplayScale(kg, def.Rarity))
+		local _, ext = m:GetBoundingBox()
+		if ext.Y > 0.1 then -- (models aren't all built the same height: scale to its real one)
+			pcall(function()
+				m:ScaleTo(m:GetScale() * Config.PetHeight(kg, def.Rarity) / ext.Y)
+			end)
+		end
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = true, false, false, false, true
+			end
+		end
+		m.Name = "HeldPet"
+		m.Parent = char -- (inside your character: clicks on the pen floor go straight through it)
+		held, heldKey = m, k
+	end
+	hotbarChanged.Event:Connect(function(k)
+		if petKeyId(k) then
+			holdPet(k)
+		else
+			drop()
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if not held then
+			return
+		end
+		local char = player.Character
+		local hand = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if not hand or not root or held.Parent ~= char or petKeyId(selectedEgg) == nil then
+			drop()
+			return
+		end
+		local cf, ext = held:GetBoundingBox()
+		local footOff = held:GetPivot().Position.Y - (cf.Position.Y - ext.Y / 2)
+		-- sitting on your palm, facing the way you face (a giant one towers over you, like it will in the pen)
+		local palm = hand.Position + root.CFrame.LookVector * (0.6 + ext.Z * 0.25) + Vector3.new(0, 0.3, 0)
+		held:PivotTo(CFrame.new(palm.X, palm.Y + footOff, palm.Z) * root.CFrame.Rotation)
+	end)
+end)();
+-- =====================================================================
 -- PLACE an egg: pick it in the hotbar, then click / tap anywhere on your pen floor
 -- =====================================================================
 (function()
@@ -7454,6 +7599,18 @@ end)();
 	end
 	local function place(worldPos)
 		if not selectedEgg then
+			return
+		end
+		local petId = petKeyId(selectedEgg)
+		if petId then -- (a pet from the hotbar: into your pen)
+			local ok, msg = EquipFn:InvokeServer(petId, true)
+			if ok then
+				SoundFX.Play("Reward")
+				selectedEgg = nil
+				hotbarChanged:Fire(nil)
+			elseif msg then
+				toast(msg, "warn")
+			end
 			return
 		end
 		local ok, msg = PlaceFn:InvokeServer(selectedEgg, worldPos)
@@ -7486,9 +7643,10 @@ end)();
 		local atk = player.PlayerGui:FindFirstChild("RaidAttack", true)
 		local up = atk and atk:IsA("GuiObject") and atk.Visible
 		hint.Position = UDim2.new(0.5, 0, 1, up and -276 or -178) -- (above the round ATTACK button)
+		local what = petKeyId(selectedEgg) and "pet" or "egg"
 		hint.Text = here
-				and (usingPad() and ("🎮 Press " .. padKey("RT") .. " to place the egg where you stand") or ("👆 " .. TAP_WORD .. " your pen floor to place the egg"))
-			or "🏠 Go to your pen to place this egg"
+				and (usingPad() and ("🎮 Press " .. padKey("RT") .. " to place the " .. what .. " where you stand") or ("👆 " .. TAP_WORD .. " your pen floor to place the " .. what))
+			or ("🏠 Go to your pen to place this " .. what)
 	end)
 	-- click (computer) or tap (phone) anywhere on YOUR pen floor: the egg goes right there.
 	-- (mouse positions are viewport points, touch positions are screen points below the top bar)

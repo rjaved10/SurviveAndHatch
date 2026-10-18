@@ -1004,18 +1004,25 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 				Gender = rng:NextNumber() < 0.5 and "M" or "F",
 			}
 			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut, Power = power })
-			-- a free spot in the pen? the new pet goes in (after the hatch animation)
+			-- the new pet goes to your HOTBAR (owner: "i wanted the pets to go to the hotbar"), not into the pen (owner: "instead
+			-- of the pet being put into ur pen ... it goes to ur inventory and u can place it in ur pen if u want or
+			-- sell"). Only the tutorial still drops it straight into a free pen spot (a new player's first pet).
 			local petId = pet.Id
+			local petName = def.Name
 			task.delay(source == "pen" and 3.6 or 0.1, function()
-				if
-					plr.Parent
-					and Data[plr] == d
-					and findPet(d, petId)
-					and not table.find(d.Equipped, petId)
-					and #d.Equipped < maxEquip(plr)
-				then
+				if not plr.Parent or Data[plr] ~= d or not findPet(d, petId) or table.find(d.Equipped, petId) then
+					return
+				end
+				local tut = plr:GetAttribute("Tutorial")
+				if type(tut) == "number" and tut < 99 and #d.Equipped < maxEquip(plr) then
 					table.insert(d.Equipped, petId)
 					sync(plr)
+				else
+					notify(
+						plr,
+						"🐾 " .. petName .. " is in your hotbar! Pick it, then click your pen floor to place it.",
+						"hint"
+					)
 				end
 			end)
 			if mut then

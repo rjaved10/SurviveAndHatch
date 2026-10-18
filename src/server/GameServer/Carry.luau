@@ -77,7 +77,9 @@ return function(Ctx)
 				local m, eroot = EggVisual.BuildWelded(
 					e.EggKey,
 					e.SizeKey,
-					0.62 * EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG),
+					0.62
+						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG)
+						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
 				)
 				m.Name = "CarriedEgg"

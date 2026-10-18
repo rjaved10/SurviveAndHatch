@@ -108,7 +108,7 @@ return function(Ctx)
 		local size = Config.EggSizes[e.Size] or Config.EggSizes.Small
 		local grow = e.Growth or 1
 		-- grown eggs are bigger (x5000 = ~5.5x size); a Secret egg keeps its full nest size
-		local base = e.Size == "Secret" and 1 or 0.8
+		local base = (e.Size == "Secret" or e.Size == "SecretPet") and 1 or 0.8
 		local egg = EggVisual.Build(e.Egg, e.Size, base * math.min(grow, 5000) ^ 0.2, e.SecretMut)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m

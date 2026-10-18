@@ -318,15 +318,23 @@ return function(Ctx)
 		m.Name = "NestEgg"
 		local eggCF, eggExt = m:GetBoundingBox()
 		local eggTop = eggCF.Position + Vector3.new(0, eggExt.Y / 2, 0)
-		if nest.SizeKey == "Secret" then
+		local secretPet = nest.SizeKey == "SecretPet"
+		if nest.SizeKey == "Secret" or secretPet then
 			-- the SECRET EGG: a pillar of light you can see from anywhere in the stage
+			-- (the SECRET PET egg: a wider white one)
 			local beam = Instance.new("Part")
 			beam.Name = "SecretBeam"
 			beam.Shape = Enum.PartType.Cylinder
 			beam.Size = Vector3.new(160, 4, 4)
 			beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 80, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 			local mut = nest.SecretMut and Config.Mutations[nest.SecretMut]
-			beam.Color = mut and mut.Color or Color3.fromRGB(80, 255, 170) -- (its mutation's colour)
+			beam.Color = secretPet and Color3.fromRGB(255, 255, 255)
+				or mut and mut.Color
+				or Color3.fromRGB(80, 255, 170) -- (its mutation's colour)
+			if secretPet then
+				beam.Size = Vector3.new(220, 7, 7)
+				beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 110, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			end
 			beam.Material = Enum.Material.Neon
 			beam.Transparency = 0.55
 			beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch, beam.CastShadow =
@@ -343,8 +351,8 @@ return function(Ctx)
 			l.BackgroundTransparency = 1
 			l.Font = Enum.Font.FredokaOne
 			l.TextScaled = true
-			l.Text = "🥚 SECRET EGG!"
-			l.TextColor3 = Color3.fromRGB(90, 255, 170)
+			l.Text = secretPet and "💎 SECRET PET EGG!" or "🥚 SECRET EGG!"
+			l.TextColor3 = secretPet and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(90, 255, 170)
 			local st = Instance.new("UIStroke")
 			st.Thickness = 3
 			st.Parent = l
@@ -514,6 +522,26 @@ return function(Ctx)
 		return nest.Stage, nest.SecretMut
 	end
 
+	-- SECRET PET EGG: the stage's own egg turns HUGE and hatches a Secret-rarity pet (Config.EggSizes.SecretPet);
+	-- in a random free nest of one of Config.SecretPetStages (or this stage). Returns its stage.
+	function API.spawnSecretPet(stageKey)
+		local pool = {}
+		for _, nest in ipairs(Nests) do
+			local ok = stageKey and nest.Stage.Key == stageKey
+				or (not stageKey and table.find(Config.SecretPetStages, nest.Stage.Key))
+			if ok and not nest.Taken and not nest.RaidHidden and nest.EggKey and nest.EggKey ~= "Secret" then
+				table.insert(pool, nest)
+			end
+		end
+		if #pool == 0 then
+			return nil
+		end
+		local nest = pool[rng:NextInteger(1, #pool)]
+		nest.EggKey, nest.SizeKey = nest.Stage.Egg, "SecretPet"
+		showEgg(nest)
+		return nest.Stage
+	end
+
 	-- BIOME EGGS (each night): every stage rolls for a Golden / Rainbow / Void version of its own egg in one
 	-- free nest. Returns { {Stage, Mut}, ... } for the ones that appeared.
 	function API.spawnBiomeEggs(forceStageKey, forceMut)
@@ -523,7 +551,13 @@ return function(Ctx)
 		end
 		local byStage = {}
 		for _, nest in ipairs(Nests) do
-			if not nest.Taken and nest.EggKey and nest.EggKey ~= "Secret" and nest.SizeKey ~= "Secret" then
+			if
+				not nest.Taken
+				and nest.EggKey
+				and nest.EggKey ~= "Secret"
+				and nest.SizeKey ~= "Secret"
+				and nest.SizeKey ~= "SecretPet"
+			then
 				byStage[nest.Stage] = byStage[nest.Stage] or {}
 				table.insert(byStage[nest.Stage], nest)
 			end
@@ -553,7 +587,9 @@ return function(Ctx)
 	-- Disaster Forecast: every egg still sitting in this stage's nests turns into a Storm egg (and back)
 	function API.setForecast(stageKey, on)
 		for _, nest in ipairs(Nests) do
-			local special = nest.SizeKey == "Secret" or (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
+			local special = nest.SizeKey == "Secret"
+				or nest.SizeKey == "SecretPet"
+				or (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
 			if nest.Stage.Key == stageKey and nest.EggKey and not special then
 				-- (back to a freshly rolled size afterwards, not always Small)
 				if on then

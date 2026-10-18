@@ -901,6 +901,26 @@ end
 
 local function rollPet(plr, egg, sizeKey)
 	local size = Config.EggSizes[sizeKey or "Small"]
+	if size and size.Rarity then
+		-- (a SECRET PET egg: only that rarity's pets, by their own chances)
+		local pool, sum = {}, 0
+		for _, p in ipairs(egg.Pets) do
+			if p.Rarity == size.Rarity then
+				table.insert(pool, p)
+				sum += p.Chance
+			end
+		end
+		if #pool > 0 then
+			local r = rng:NextNumber() * sum
+			for _, p in ipairs(pool) do
+				r -= p.Chance
+				if r <= 0 then
+					return p
+				end
+			end
+			return pool[#pool]
+		end
+	end
 	local extraLuck = (1 + luckPct(plr) / 100) * (size and size.Luck or 1)
 	local total, weights = 0, {}
 	for i, p in ipairs(egg.Pets) do
@@ -2385,6 +2405,12 @@ do
 			end
 		end
 		return true, "Weapons reset (Bat only)"
+	end
+	-- a SECRET PET egg (guaranteed Secret-rarity pet) in Wasteland / Shadow (or this stage)
+	function cmds.SecretPetEgg(admin, stageKey)
+		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
+		local ok = DayNightApi.secretPetEgg(key)
+		return ok, ok and "Secret Pet egg spawned!" or "No free nest for it"
 	end
 	function cmds.SecretEgg(admin, stageKey, mutKey)
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil

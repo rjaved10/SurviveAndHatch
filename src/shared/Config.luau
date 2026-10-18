@@ -3073,6 +3073,20 @@ Config.EggSizes = {
 	Golden = { Name = "Golden", Scale = 1.15, KG = 1.5, Carry = 0.96, Hatch = 1, Icon = "⭐", Mut = "Golden" },
 	Rainbow = { Name = "Rainbow", Scale = 1.25, KG = 2, Carry = 0.93, Hatch = 1, Icon = "🌈", Mut = "Rainbow" },
 	Void = { Name = "Void", Scale = 1.35, KG = 3, Carry = 0.9, Hatch = 1, Icon = "🌌", Mut = "Void" },
+	-- SECRET PET EGG (owner: "random times after night ... a secret rarity egg spawned ... instantly hatch a secret
+	-- rarity pet", "make it super BIG", "u def should wait for it to hatch"): the stage's own egg, HUGE in its nest,
+	-- always a SECRET-rarity pet of that egg, hatching on the egg's normal timer. CarryShrink: how big it is in your
+	-- arms (the full size hid you)
+	SecretPet = {
+		Name = "Secret Pet",
+		Scale = 4,
+		KG = 1,
+		Carry = 0.85,
+		Hatch = 1,
+		Icon = "💎",
+		Rarity = "Secret",
+		CarryShrink = 0.4,
+	},
 }
 -- EGG WEIGHT (owner, 2026-10-17): every nest egg rolls its own KG when it appears, so you can see how heavy it
 -- is before you take it. Its weight is a x1 .. x5 multiplier on the hatched pet's KG (the pet still rolls its
@@ -3591,6 +3605,11 @@ Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 Config.SecretEggEvery = 20 * 60 -- (old town spawn, unused)
 Config.SecretEggNightChance = 0.01 -- each night reset: chance a SECRET EGG appears in a stage's nest (1%)
 Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new players rich in minutes)
+-- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
+-- SecretPetDelay seconds into the day, in a free nest of one of SecretPetStages - announced to the whole server
+Config.SecretPetEggChance = 1 / 3 -- (~1 day in 3: a day is Config.DayLength = 5 min)
+Config.SecretPetDelay = { 30, 240 }
+Config.SecretPetStages = { "Wasteland", "Shadow" }
 Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
 
 return Config

@@ -155,6 +155,16 @@ return function(Ctx)
 		end
 		-- BIOME EGGS: a Golden / Rainbow / Void version of a stage's own egg (Config.BiomeEggs)
 		task.delay(1, API.biomeEggs)
+		-- SECRET PET EGG: maybe one, at a random moment of this day (not if the next night has started)
+		if math.random() < (Config.SecretPetEggChance or 0) then
+			local d0, d1 = Config.SecretPetDelay[1], Config.SecretPetDelay[2]
+			local thisNight = GameState:GetAttribute("EggsReset")
+			task.delay(d0 + math.random() * (d1 - d0), function()
+				if GameState:GetAttribute("EggsReset") == thisNight and not workspace:GetAttribute("Resetting") then
+					API.secretPetEgg()
+				end
+			end)
+		end
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "NightReset")
 		end
@@ -190,6 +200,21 @@ return function(Ctx)
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
 			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, text)
+		end
+		return true
+	end
+
+	-- a SECRET PET EGG appears (Wasteland / Shadow): everyone gets the pop-up + a chat line
+	function API.secretPetEgg(stageKey)
+		local st = Ctx.Nests.spawnSecretPet and Ctx.Nests.spawnSecretPet(stageKey)
+		if not st then
+			return false
+		end
+		local text = "A SECRET PET EGG spawned in " .. st.Name .. "! It hatches a SECRET pet - steal it and survive!"
+		Ctx.Remotes.Announce:FireAllClients("💎 " .. text, "Secret Pet Egg")
+		for _, plr in ipairs(Players:GetPlayers()) do
+			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
+			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, "💎 " .. text)
 		end
 		return true
 	end

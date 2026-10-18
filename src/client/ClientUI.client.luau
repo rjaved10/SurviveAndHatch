@@ -1727,6 +1727,9 @@ end); -- (";": the next statement starts with "(")
 		}),
 	})
 	-- (on narrower screens the icons would touch the hotbar: then they sit just above the hotbar's height)
+	-- (this loop only works out the lift; the placing loop below is the ONE that moves the box - two loops both
+	-- setting Position made the icons jump back and forth by the cash counter)
+	local liftY = 0
 	task.spawn(function()
 		while box.Parent do
 			local bar = gui:FindFirstChild("Hotbar")
@@ -1745,10 +1748,7 @@ end); -- (";": the next statement starts with "(")
 			if right and bar and right + 6 > barLeft then
 				lift = bar.AbsoluteSize.Y / math.max(uiScale.Scale, 0.01) + 10
 			end
-			local want = UDim2.new(0, 260, 1, -14 - lift)
-			if box.Position ~= want then
-				box.Position = want
-			end
+			liftY = lift
 			task.wait(0.5)
 		end
 	end)
@@ -1855,7 +1855,10 @@ end); -- (";": the next statement starts with "(")
 			if st and st:IsA("GuiObject") and st.Visible then
 				local x = (st.AbsolutePosition.X + st.AbsoluteSize.X - gui.AbsolutePosition.X) / sc + 10
 				local bottom = (st.AbsolutePosition.Y + st.AbsoluteSize.Y - gui.AbsolutePosition.Y) / sc
-				box.Position = UDim2.fromOffset(x, bottom - 4)
+				local want = UDim2.fromOffset(math.floor(x + 0.5), math.floor(bottom - 4 - liftY + 0.5))
+				if box.Position ~= want then
+					box.Position = want
+				end
 			end
 			local f = tipKey and chips[tipKey]
 			if f and f.Visible and os.clock() < tipUntil then

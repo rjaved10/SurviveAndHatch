@@ -26,6 +26,7 @@ local F = Config.Format
 local TAPS = 3.5 -- steps a second while on the treadmill (the server allows ~3.8)
 local EFFORT = 0.5 -- (half the time you're actually tapping: walking, looking around, menus)
 local DT = 5
+local costs = {} -- [stage] = what things cost on arrival
 local TRIPS = 0.4 -- (the share of your time spent running to stages for eggs; the rest is the treadmill)
 
 for _, a in ipairs(process.args) do
@@ -103,6 +104,7 @@ local function run(label)
 		end
 		income = s * Config.PenLevels[pen].Mult
 	end
+	costs = {}
 	-- (the tutorial: a treadmill + one Meadow egg)
 	while t < 200 * 3600 do
 		-- the deepest stage you can reach
@@ -115,6 +117,14 @@ local function run(label)
 		local st = Config.Stages[stageIdx]
 		if not arrived[st.Key] then
 			arrived[st.Key] = t
+			-- what things cost when you get here, in minutes of your income (potions, the next +1 pet slot)
+			local perMin = math.max(income, 1e-9) * 60
+			local bits = {}
+			for _, k in ipairs(Config.PotionOrder) do
+				table.insert(bits, string.format("%s %.0fm", k, Config.PotionCost(k, income, speed) / perMin))
+			end
+			table.insert(bits, string.format("slot %.0fm", Config.ExtraSlotCost(slots) / perMin))
+			costs[st.Key] = string.format("income %s/s | %s", F(math.floor(income)), table.concat(bits, " "))
 		end
 		if stageIdx == #Config.Stages then
 			break
@@ -182,7 +192,7 @@ local function run(label)
 	for _, st in ipairs(Config.Stages) do
 		local a = arrived[st.Key]
 		if a then
-			print(string.format("  %-10s %6.1f h  (+%.1f h)", st.Key, a / 3600, (a - prev) / 3600))
+			print(string.format("  %-10s %6.1f h  (+%.1f h)   %s", st.Key, a / 3600, (a - prev) / 3600, costs[st.Key] or ""))
 			prev = a
 		else
 			print(string.format("  %-10s not reached in 200 h", st.Key))

@@ -3900,41 +3900,22 @@ end)();
 end)();
 
 -- =====================================================================
--- PET INDEX v2 (Figma "Pet Index v2"): egg rail on the left, the egg's
--- banner + version tabs + pet cards in the middle, a showcase on the right
+-- PET INDEX v4 - "big card grid" (owner: "im not liking this pet index" -> Figma "Index A - Big card grid"):
+-- egg tabs across the top, one progress bar with the reward + claim, version chips, then the egg's pets as big
+-- rarity-coloured cards with their spinning 3D model (dark "?" cards for ones you haven't found)
 -- =====================================================================
 (function()
 	local ClaimFn = Remotes:WaitForChild("ClaimIndex", 20)
 	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(980, 640))
-	do
-		local t = WIN.titleLabel(w)
-		if t then
-			t.Text = "Pet Index"
-		end
-	end
-	local DARK = Color3.fromRGB(31, 36, 66)
-	local CHIP = Color3.fromRGB(44, 51, 96)
+	local B = w.Body
+	local DARKC = Color3.fromRGB(46, 48, 62)
 	local VARIANTS = {
-		{ Key = "Normal", Text = "Normal", Color = WHITE, Bg = Color3.fromRGB(70, 78, 120) }, -- (dark when not picked: white text on white vanished)
-		{ Key = "Golden", Text = "✨ Golden", Color = Color3.fromRGB(255, 211, 77), Bg = Color3.fromRGB(107, 74, 0) },
-		{ Key = "Void", Text = "🌑 Void", Color = Color3.fromRGB(199, 155, 255), Bg = Color3.fromRGB(43, 20, 80) },
-		{
-			Key = "Rainbow",
-			Text = "🌈 Rainbow",
-			Color = Color3.fromRGB(255, 138, 216),
-			Bg = Color3.fromRGB(74, 26, 80),
-		},
+		{ Key = "Normal", Text = "Normal", Color = Color3.fromRGB(120, 128, 160) },
+		{ Key = "Golden", Text = "✨ Golden", Color = Color3.fromRGB(230, 170, 30) },
+		{ Key = "Void", Text = "🌑 Void", Color = Color3.fromRGB(130, 60, 210) },
+		{ Key = "Rainbow", Text = "🌈 Rainbow", Color = Color3.fromRGB(235, 90, 190) },
 	}
-	local PIP = { WHITE, Color3.fromRGB(255, 211, 77), Color3.fromRGB(155, 92, 255), Color3.fromRGB(255, 111, 208) }
-	local eggKey, variant, sel = Config.StageEggOrder[1], "Normal", nil
-	-- INDEX v3 (owner: "make ... index 10000x better" - 3D previews, rarity-styled cards, rewards that pop;
-	-- Figma "Survive & Hatch - Rebirth + Index redesign"): models spin, Legendary+ cards glow + shine,
-	-- NEW! on pets you found since you last looked, the reward pulses when it's ready and bursts when claimed
-	local spinners = {} -- { Cam, Center, Offset, Speed } turned every frame while the window is open
-	local GLOW = { Legendary = true, Mythic = true, Cosmic = true, Secret = true, Eternal = true, Omega = true }
-	local seen -- (pets already found when the Index first loaded: anything found after that is NEW until tapped)
-	local shines = {}
-
+	local eggKey, variant = Config.StageEggOrder[1], "Normal"
 	local function hasPet(name, v)
 		if not data then
 			return false
@@ -3952,9 +3933,6 @@ end)();
 			for _, mp in ipairs(m:GetDescendants()) do
 				if mp:IsA("MeshPart") and skin then
 					mp.TextureID = skin
-					if v == "Golden" then
-						mp.Reflectance = 0.18
-					end
 				elseif mp:IsA("BasePart") and not skin then
 					mp.Color = mp.Color:Lerp(
 						v == "Golden" and GOLD
@@ -3967,13 +3945,6 @@ end)();
 		end
 		return m
 	end
-	local function eggColors(key)
-		local egg = Config.Eggs[key]
-		local stage = Config.StageIndex[key]
-		local a = stage and stage.Top or (egg and egg.Color) or WHITE
-		local b = (egg and egg.Spots) or darken(a, 0.3)
-		return a, b
-	end
 	local function countFound(key, v)
 		local egg = Config.Eggs[key]
 		local f, t = 0, 0
@@ -3985,7 +3956,6 @@ end)();
 		end
 		return f, t
 	end
-	-- HUD v4: the red number on the Index pill = rewards ready to claim
 	table.insert(syncHooks, function(d)
 		local n = 0
 		for key in pairs(Config.IndexRewards) do
@@ -3996,613 +3966,196 @@ end)();
 		end
 		gui:SetAttribute("BadgeIndex", n)
 	end)
-	local function bar(parent, size, pos, color)
-		local back = new("Frame", {
+	-- a depth-stack card face (shadow + gradient + gloss + ink outline)
+	local function card(parent, size, pos, color, r, order)
+		local base = new("Frame", {
 			Size = size,
 			Position = pos or UDim2.new(),
-			BackgroundColor3 = Color3.fromRGB(20, 24, 48),
+			BackgroundColor3 = darken(color, 0.5),
+			LayoutOrder = order or 0,
 			Parent = parent,
-		}, { round() })
-		local fill = new(
-			"Frame",
-			{ Size = UDim2.fromScale(0, 1), BackgroundColor3 = color, Parent = back },
-			{ round() }
-		)
-		return back, fill
+		}, { corner(r or 14), stroke(INK, 3) })
+		local face = new("Frame", {
+			Name = "Face",
+			Size = UDim2.new(1, -6, 1, -9),
+			Position = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = color,
+			Parent = base,
+		}, { corner(math.max(4, (r or 14) - 2)), grad(WHITE, Color3.fromRGB(190, 190, 200), 90) })
+		new("Frame", {
+			Name = "Gloss",
+			Size = UDim2.new(1, -14, 0, 9),
+			Position = UDim2.fromOffset(7, 4),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.78,
+			BorderSizePixel = 0,
+			Parent = face,
+		}, { corner(5) })
+		return face, base
 	end
 
-	-- ---------- layout ----------
-	local body = w.Body
-	local rail = new("ScrollingFrame", {
-		Name = "EggRail",
-		Size = UDim2.new(0, 206, 1, 0),
+	-- egg tabs (scroll sideways)
+	local tabs = new("ScrollingFrame", {
+		Name = "EggTabs",
+		Size = UDim2.new(1, 0, 0, 56),
 		BackgroundTransparency = 1,
-		BackgroundColor3 = DARK,
-		BorderSizePixel = 0,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 4,
 		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 5,
-		ScrollBarImageColor3 = Color3.fromRGB(120, 130, 190),
-		Parent = body,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		Parent = B,
 	}, {
-		corner(16),
-		pad(8, 7, 9, 8),
-		new("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	local main = new("Frame", {
-		Name = "Main",
-		Size = UDim2.new(1, -206 - 230 - 24, 1, 0),
-		Position = UDim2.fromOffset(218, 0),
-		BackgroundTransparency = 1,
-		Parent = body,
-	})
-	local det = new("Frame", {
-		Name = "Details",
-		Size = UDim2.new(0, 230, 1, 0),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		BackgroundColor3 = WHITE,
-		Parent = body,
-	}, { corner(16), stroke(INK, 3), grad(Color3.fromRGB(46, 107, 214), Color3.fromRGB(27, 46, 106), 90) })
-
-	-- banner
-	local banner = new(
-		"Frame",
-		{ Name = "Banner", Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = WHITE, Parent = main },
-		{ corner(16), stroke(INK, 3) }
-	)
-	local bannerGrad = new("UIGradient", { Rotation = 0, Parent = banner })
-	local bannerTitle = label({
-		Size = UDim2.new(1, -200, 0, 34),
-		Position = UDim2.fromOffset(14, 14),
-		Text = "",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = banner,
-	}, { new("UIStroke", { Color = INK, Thickness = 3 }) })
-	local pBack, pFill = bar(banner, UDim2.new(1, -210, 0, 24), UDim2.fromOffset(14, 58), GOLD)
-	pBack.BackgroundColor3 = INK
-	pBack.BackgroundTransparency = 0.45
-	new(
-		"UIGradient",
-		{ Color = ColorSequence.new(Color3.fromRGB(255, 228, 90), Color3.fromRGB(255, 185, 40)), Parent = pFill }
-	)
-	local pText = label({
-		Size = UDim2.new(1, 0, 1, -4),
-		Position = UDim2.fromOffset(0, 2),
-		Text = "",
-		ZIndex = 2,
-		Parent = pBack,
-	})
-	local rew = new("Frame", {
-		Size = UDim2.fromOffset(176, 84),
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 0),
-		BackgroundColor3 = Color3.fromRGB(255, 222, 46),
-		Parent = banner,
-	}, { corner(12), stroke(INK, 3), grad(WHITE, Color3.fromRGB(235, 190, 120), 90) })
-	label({
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 3),
-		Text = "COMPLETE REWARD",
-		TextColor3 = Color3.fromRGB(90, 50, 0),
-		NoStroke = true,
-		Parent = rew,
-	})
-	local rewText = label({
-		Size = UDim2.new(1, -10, 0, 18),
-		Position = UDim2.fromOffset(5, 20),
-		Text = "",
-		TextColor3 = INK,
-		NoStroke = true,
-		Parent = rew,
-	})
-	local claim = button3D({
-		Size = UDim2.new(1, -14, 0, 38),
-		Position = UDim2.new(0, 7, 1, -42),
-		Color = Color3.fromRGB(110, 115, 135),
-		Text = "",
-		Parent = rew,
-		Radius = 10,
-	})
-	-- the reward box glows gold and the claim button pulses when it's ready; claiming bursts confetti
-	local claimReady = false
-	local rewGlow = new("UIStroke", {
-		Color = Color3.fromRGB(255, 220, 80),
-		Thickness = 4,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Enabled = false,
-		Parent = rew,
-	})
-	local function burst()
-		for i = 1, 28 do
-			local cf = new("Frame", {
-				Size = UDim2.fromOffset(8, 12),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Rotation = math.random(0, 360),
-				BackgroundColor3 = Color3.fromHSV(math.random(), 0.7, 1),
-				BorderSizePixel = 0,
-				ZIndex = 20,
-				Parent = rew,
-			})
-			local a = math.random() * math.pi * 2
-			local d = math.random(60, 160)
-			TweenService:Create(cf, TweenInfo.new(0.7 + math.random() * 0.4, Enum.EasingStyle.Quad), {
-				Position = UDim2.new(0.5, math.cos(a) * d, 0.5, math.sin(a) * d),
-				Rotation = cf.Rotation + math.random(-300, 300),
-				BackgroundTransparency = 1,
-			}):Play()
-			task.delay(1.2, function()
-				cf:Destroy()
-			end)
-			if i % 7 == 0 then
-				task.wait()
-			end
-		end
-	end
-	claim.Face.Activated:Connect(function()
-		if not ClaimFn then
-			return
-		end
-		local ok, msg = ClaimFn:InvokeServer(eggKey)
-		if msg then
-			toast(msg, ok and "legendary" or "warn")
-		end
-		if ok then
-			SoundFX.Play("Reward")
-			task.spawn(burst)
-		end
-	end)
-
-	-- version tabs
-	local tabsRow = new("Frame", {
-		Name = "VariantTabs",
-		Size = UDim2.new(1, 0, 0, 44),
-		Position = UDim2.fromOffset(0, 110),
-		BackgroundColor3 = DARK,
-		Parent = main,
-	}, {
-		corner(14),
-		pad(5),
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8), -- (5 touched on phones)
+			Padding = UDim.new(0, 8),
+			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
+		pad(2, 2, 2, 6),
 	})
-	local vTabs = {}
+	local tabBtns = {}
 	local refresh
-	for i, v in ipairs(VARIANTS) do
-		local b = new("TextButton", {
-			Size = UDim2.new(0.25, -6, 1, 0),
-			BackgroundColor3 = v.Bg,
-			AutoButtonColor = false,
-			Text = "",
-			LayoutOrder = i,
-			Parent = tabsRow,
-		}, { round(), stroke(INK, 2) })
-		local t = label({
-			Size = UDim2.new(1, -40, 1, -10),
-			Position = UDim2.fromOffset(6, 5),
-			Text = v.Text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			NoStroke = true,
-			TextColor3 = v.Color,
-			Parent = b,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
-		local cnt = new("Frame", {
-			Size = UDim2.fromOffset(32, 18),
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -5, 0.5, 0),
-			BackgroundColor3 = INK,
-			BackgroundTransparency = 0.45,
-			Parent = b,
-		}, { corner(8) })
-		local cl = label({
-			Size = UDim2.new(1, -4, 1, -2),
-			Position = UDim2.fromOffset(2, 1),
-			Text = "0/5",
-			Font = BODY,
-			NoStroke = true,
-			Parent = cnt,
-		})
-		local function pick()
-			variant = v.Key
-			SoundFX.Play("Click")
-			refresh()
-		end
-		b.Activated:Connect(pick)
-		UIKit.touchHit(b, b, pick, true) -- (phones: a bigger invisible tap area)
-		vTabs[v.Key] = { Btn = b, Text = t, Cnt = cl, CntBack = cnt, Def = v }
-	end
-
-	-- pet cards
-	-- (owner: 8 pets an egg = 4 on top + 4 on the bottom, not one row running off the side)
-	local grid = new("Frame", {
-		Name = "PetGrid",
-		Size = UDim2.new(1, 0, 1, -164),
-		Position = UDim2.fromOffset(0, 164),
-		BackgroundTransparency = 1,
-		Parent = main,
-	}, {
-		new("UIGridLayout", {
-			CellSize = UDim2.new(0.2, -7, 0.5, -5),
-			CellPadding = UDim2.fromOffset(8, 10),
-			FillDirectionMaxCells = 5,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
-	-- tip
-	local tip = new(
-		"Frame",
-		{ Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), BackgroundColor3 = DARK, Parent = main },
-		{ corner(12) }
-	)
-	tip.Visible = false -- (the Figma layout gives that room to the pet cards)
-	local tipL = label({
-		Size = UDim2.new(1, -20, 1, -10),
-		Position = UDim2.fromOffset(10, 5),
-		Text = "",
-		Font = BODY,
-		NoStroke = true,
-		TextColor3 = Color3.fromRGB(201, 210, 255),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextWrapped = true,
-		Parent = tip,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
-
-	-- showcase
-	local show = new("Frame", {
-		Size = UDim2.new(1, -16, 0, 190),
-		Position = UDim2.fromOffset(8, 8),
-		BackgroundTransparency = 1,
-		Parent = det,
-	})
-	for k, d in ipairs({ 180, 140, 100 }) do
-		new("Frame", {
-			Size = UDim2.fromOffset(d, d),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0, 92),
-			BackgroundColor3 = Color3.fromRGB(143, 196, 255),
-			BackgroundTransparency = 0.88 - k * 0.07,
-			Parent = show,
-		}, { round() })
-	end
-	local podium = new("Frame", {
-		Size = UDim2.fromOffset(150, 30),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 152),
-		BackgroundColor3 = WHITE,
-		Parent = show,
-	}, { round(), stroke(INK, 3), grad(Color3.fromRGB(191, 224, 255), Color3.fromRGB(92, 143, 224), 90) })
-	local showHolder =
-		new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Parent = show })
-	local dName = label(
-		{ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.fromOffset(8, 198), Text = "", Parent = det },
-		{ new("UIStroke", { Color = INK, Thickness = 3 }) }
-	)
-	local dPill = new("Frame", {
-		Size = UDim2.fromOffset(120, 26),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 234),
-		BackgroundColor3 = BLUE,
-		Parent = det,
-	}, { round(), stroke(INK, 2.5) })
-	local dPillL =
-		label({ Size = UDim2.new(1, -10, 1, -4), Position = UDim2.fromOffset(5, 2), Text = "", Parent = dPill })
-	local function statRow(y, ico, name)
-		local r = new("Frame", {
-			Size = UDim2.new(1, -20, 0, 30),
-			Position = UDim2.fromOffset(10, y),
-			BackgroundColor3 = INK,
-			BackgroundTransparency = 0.6,
-			Parent = det,
-		}, { corner(9) })
-		label({
-			Size = UDim2.fromOffset(24, 22),
-			Position = UDim2.fromOffset(6, 4),
-			Text = ico,
-			NoStroke = true,
-			Parent = r,
-		})
-		label({
-			Size = UDim2.fromOffset(70, 18),
-			Position = UDim2.fromOffset(34, 6),
-			Text = name,
-			Font = BODY,
-			NoStroke = true,
-			TextColor3 = Color3.fromRGB(201, 210, 255),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = r,
-		})
-		return label({
-			Size = UDim2.new(1, -110, 0, 20),
-			Position = UDim2.new(0, 104, 0, 5),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Right,
-			Parent = r,
-		})
-	end
-	local sChance = statRow(270, "🎲", "Chance")
-	local sEarn = statRow(306, "💵", "Earns")
-	local sFrom = statRow(342, "🥚", "From")
-	local sKG = statRow(378, "⚖️", "Best KG")
-	sKG.TextColor3 = Color3.fromRGB(255, 222, 46)
-	sEarn.TextColor3 = Color3.fromRGB(125, 255, 138)
-	sFrom.TextColor3 = Color3.fromRGB(255, 231, 168)
-	label({
-		Size = UDim2.new(1, 0, 0, 14),
-		Position = UDim2.fromOffset(0, 418),
-		Text = "VERSIONS FOUND",
-		Font = BODY,
-		NoStroke = true,
-		TextColor3 = Color3.fromRGB(201, 210, 255),
-		Parent = det,
-	})
-	local verRow = new(
-		"Frame",
-		{ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 436), BackgroundTransparency = 1, Parent = det },
-		{
-			new("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				Padding = UDim.new(0, 8),
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			}),
-		}
-	)
-	local verDots = {}
-	for i, v in ipairs(VARIANTS) do
-		local d = new(
-			"Frame",
-			{ Size = UDim2.fromOffset(38, 38), BackgroundColor3 = PIP[i], LayoutOrder = i, Parent = verRow },
-			{ round(), stroke(INK, 2.5) }
-		)
-		verDots[i] = {
-			Frame = d,
-			Label = label({
-				Size = UDim2.fromScale(0.6, 0.6),
-				Position = UDim2.fromScale(0.2, 0.2),
-				Text = string.sub(v.Key, 1, 1),
-				NoStroke = true,
-				Parent = d,
-			}),
-			Stroke = d:FindFirstChildOfClass("UIStroke"),
-		}
-	end
-
-	local showSpin
-	local function showPet(def)
-		showSpin = nil
-		for _, c in ipairs(showHolder:GetChildren()) do
-			c:Destroy()
-		end
-		if not def then
+	local order = 0
+	local function addTab(key)
+		local egg = Config.Eggs[key]
+		if not egg then
 			return
 		end
-		local has = hasPet(def.Name, variant)
-		local rc = Config.RarityColors[def.Rarity]
-		local vp, cam, m = viewport(
-			has and skinned(def, variant) or WIN.silhouette(def),
-			showHolder,
-			{ Size = UDim2.fromScale(1, 1), ZIndex = 2 }
-		)
-		do -- frame from the front so you see its face
-			local cf, ext = m:GetBoundingBox()
-			local r = math.max(ext.X, ext.Y, ext.Z)
-			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.7, r * 0.35, -r * 2.2), cf.Position)
-			showSpin = {
-				Cam = cam,
-				Center = cf.Position,
-				Offset = Vector3.new(-r * 0.7, r * 0.35, -r * 2.2),
-				Speed = 0.9,
-				Phase = 0,
-			}
-		end
-		dName.Text = has and def.Name or "???"
-		dPill.BackgroundColor3 = rc
-		dPillL.Text = string.upper(def.Rarity)
-		sChance.Text = (def.Chance or 0) .. "%"
-		local mult = variant ~= "Normal" and Config.MutMult(variant) or 1
-		sEarn.Text = has and ("$" .. F(Config.PetIncome(def, 1) * mult) .. "/s") or "???"
-		sFrom.Text = (Config.Eggs[def.Egg or eggKey] or Config.Eggs[eggKey]).DisplayName
-		local best = 0
-		for _, pt in ipairs(data and data.Pets or {}) do
-			if pt.Name == def.Name then
-				best = math.max(best, tonumber(pt.KG) or 0)
-			end
-		end
-		sKG.Text = best > 0 and (F(best) .. " kg") or "-"
-		for i, v in ipairs(VARIANTS) do
-			local on = hasPet(def.Name, v.Key)
-			local d = verDots[i]
-			d.Frame.BackgroundTransparency = on and 0 or 0.8
-			d.Label.Text = on and string.sub(v.Key, 1, 1) or "?"
-			d.Label.TextColor3 = on and Color3.fromRGB(42, 48, 82) or WHITE
-			d.Stroke.Color = on and INK or PIP[i]
-		end
+		order += 1
+		local stage = Config.StageIndex[key]
+		local b = button3D({
+			Size = UDim2.fromOffset(150, 46),
+			Color = Color3.fromRGB(70, 80, 130),
+			Text = (stage and (stage.Icon .. " " .. stage.Name)) or ("⭐ " .. egg.DisplayName:gsub(" Egg", "")),
+			LayoutOrder = order,
+			NoTilt = true,
+			Radius = 23,
+			Parent = tabs,
+			OnClick = function()
+				eggKey = key
+				refresh()
+			end,
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 17, Parent = b.Label })
+		tabBtns[key] = b
+	end
+	for _, k in ipairs(Config.StageEggOrder) do
+		addTab(k)
+	end
+	for _, k in ipairs(Config.LimitedEggOrder or {}) do
+		addTab(k)
 	end
 
-	-- a round progress ring: returns setter(frac) and its centre label
-	local function ringProgress(parent, px, pos, color)
-		local holder = new("Frame", {
-			Size = UDim2.fromOffset(px, px),
-			Position = pos,
-			BackgroundColor3 = Color3.fromRGB(24, 26, 40),
-			Parent = parent,
-		}, { round(), stroke(INK, 2) })
-		local halves = {}
-		for i, x in ipairs({ 0, 0.5 }) do
-			local clip = new("Frame", {
-				Size = UDim2.fromScale(0.5, 1),
-				Position = UDim2.fromScale(x, 0),
-				BackgroundTransparency = 1,
-				ClipsDescendants = true,
-				Parent = holder,
-			})
-			local disc = new("Frame", {
-				Size = UDim2.fromScale(2, 1),
-				Position = UDim2.fromScale(-x * 2, 0),
-				BackgroundColor3 = color,
-				Parent = clip,
-			}, { round() })
-			halves[i] = new("UIGradient", {
-				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0),
-					NumberSequenceKeypoint.new(0.499, 0),
-					NumberSequenceKeypoint.new(0.5, 1),
-					NumberSequenceKeypoint.new(1, 1),
-				}),
-				Parent = disc,
-			})
-		end
-		new("Frame", { -- the hole (makes it a ring)
-			Size = UDim2.fromScale(0.72, 0.72),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = Color3.fromRGB(28, 30, 46),
-			ZIndex = 3,
-			Parent = holder,
-		}, { round() })
-		local pct = label({
-			Size = UDim2.fromScale(0.62, 0.36),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Text = "",
-			ZIndex = 4,
-			Parent = holder,
-		})
-		local function set(f)
-			f = math.clamp(f, 0, 1)
-			-- right half fills first (clockwise from the top), then the left half
-			halves[2].Rotation = 180 * math.min(f * 2, 1)
-			halves[1].Rotation = 180 + 180 * math.clamp((f - 0.5) * 2, 0, 1)
-			halves[1].Parent.Visible = f > 0.5
-			halves[2].Parent.Visible = f > 0
-		end
-		return set, pct
-	end
-	local railChips = {}
-	local function buildRail()
-		for _, c in ipairs(rail:GetChildren()) do
-			if c:IsA("GuiObject") then
-				c:Destroy()
-			end
-		end
-		table.clear(railChips)
-		local order = 0
-		local function chip(key)
-			order += 1
-			local egg = Config.Eggs[key]
-			if not egg then
+	-- progress bar + reward + claim, and the version chips beside it
+	local barBack = new("Frame", {
+		Size = UDim2.new(1, -330, 0, 40),
+		Position = UDim2.fromOffset(0, 62),
+		BackgroundColor3 = Color3.fromRGB(34, 34, 44),
+		Parent = B,
+	}, { corner(20), stroke(INK, 3) })
+	local barFill = new("Frame", {
+		Size = UDim2.fromScale(0.1, 1),
+		BackgroundColor3 = WHITE,
+		Parent = barBack,
+	}, { corner(20), grad(Color3.fromRGB(150, 255, 120), Color3.fromRGB(50, 190, 60), 90) })
+	local barText = label({
+		Size = UDim2.new(1, -160, 1, -12),
+		Position = UDim2.fromOffset(14, 6),
+		Text = "",
+		ZIndex = 3,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = barBack,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
+	local claim = button3D({
+		Size = UDim2.fromOffset(140, 36),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -2, 0.5, 0),
+		Color = Color3.fromRGB(110, 115, 135),
+		Text = "",
+		Radius = 18,
+		NoTilt = true,
+		ZIndex = 3,
+		Parent = barBack,
+		OnClick = function()
+			if not ClaimFn then
 				return
 			end
-			local stage = Config.StageIndex[key]
-			local a, _ = eggColors(key)
-			local c = new("TextButton", {
-				Name = key,
-				Size = UDim2.new(1, -4, 0, 68),
-				BackgroundColor3 = CHIP,
-				AutoButtonColor = false,
-				Text = "",
-				LayoutOrder = order,
-				Parent = rail,
-			}, { corner(12), stroke(INK, 3), grad(WHITE, Color3.fromRGB(200, 200, 210), 90) })
-			new("Frame", { -- gloss
-				Size = UDim2.new(1, -12, 0, 8),
-				Position = UDim2.fromOffset(6, 4),
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.8,
-				BorderSizePixel = 0,
-				Parent = c,
-			}, { corner(5) })
-			local setRing, ringPct = ringProgress(c, 48, UDim2.fromOffset(10, 10), lighten(a, 0.1))
-			label({
-				Size = UDim2.new(1, -76, 0, 22),
-				Position = UDim2.fromOffset(68, 10),
-				Text = stage and stage.Name or (egg.DisplayName:gsub(" Egg", "")),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Parent = c,
-			}, { new("UITextSizeConstraint", { MaxTextSize = 20, MinTextSize = 13 }) })
-			local cnt = label({
-				Size = UDim2.new(1, -76, 0, 16),
-				Position = UDim2.fromOffset(68, 38),
-				Text = "",
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Color3.fromRGB(210, 215, 240),
-				Parent = c,
-			})
-			local doneChip = new("Frame", {
-				Size = UDim2.fromOffset(76, 20),
-				Position = UDim2.fromOffset(68, 37),
-				BackgroundColor3 = GOLD,
-				Visible = false,
-				Parent = c,
-			}, { round(), stroke(INK, 2) })
-			label({
-				Size = UDim2.new(1, -8, 1, -4),
-				Position = UDim2.fromOffset(4, 2),
-				Text = "✅ DONE",
-				TextColor3 = INK,
-				NoStroke = true,
-				Parent = doneChip,
-			})
-			c.Activated:Connect(function()
-				eggKey = key
-				sel = nil
-				SoundFX.Play("Click")
+			local ok, msg = ClaimFn:InvokeServer(eggKey)
+			if msg then
+				toast(msg, ok and "legendary" or "warn")
+			end
+			if ok then
+				SoundFX.Play("Reward")
+			end
+		end,
+	})
+	new("UITextSizeConstraint", { MaxTextSize = 15, Parent = claim.Label })
+	local vRow = new("Frame", {
+		Size = UDim2.fromOffset(320, 40),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 62),
+		BackgroundTransparency = 1,
+		Parent = B,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 6),
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local vBtns = {}
+	for i, v in ipairs(VARIANTS) do
+		local b = button3D({
+			Size = UDim2.fromOffset(76, 40),
+			Color = v.Color,
+			Text = v.Text,
+			LayoutOrder = i,
+			NoTilt = true,
+			Radius = 20,
+			Parent = vRow,
+			OnClick = function()
+				variant = v.Key
 				refresh()
-			end)
-			railChips[key] = {
-				Btn = c,
-				SetRing = setRing,
-				Pct = ringPct,
-				Cnt = cnt,
-				Done = doneChip,
-				Stroke = c:FindFirstChildOfClass("UIStroke"),
-			}
-		end
-		for _, k in ipairs(Config.StageEggOrder) do
-			chip(k)
-		end
-		order += 1
-		label({
-			Size = UDim2.new(1, 0, 0, 18),
-			Text = "⭐ LIMITED",
-			TextColor3 = GOLD,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			LayoutOrder = order,
-			Parent = rail,
+			end,
 		})
-		for _, k in ipairs(Config.LimitedEggOrder) do
-			chip(k)
-		end
+		new("UITextSizeConstraint", { MaxTextSize = 13, Parent = b.Label })
+		vBtns[v.Key] = b
 	end
-	buildRail()
-	local claimScale = new("UIScale", { Parent = claim.Base })
+
+	-- the cards
+	local grid = new("ScrollingFrame", {
+		Name = "Cards",
+		Size = UDim2.new(1, 0, 1, -114),
+		Position = UDim2.fromOffset(0, 112),
+		BackgroundTransparency = 1,
+		ScrollBarThickness = 6,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		Parent = B,
+	}, {
+		new("UIGridLayout", {
+			CellSize = UDim2.new(0.25, -9, 0, 214),
+			CellPadding = UDim2.fromOffset(10, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		pad(2, 2, 6, 4),
+	})
+	local spinners = {}
 	RunService.RenderStepped:Connect(function()
 		if not w.Frame.Visible then
 			return
 		end
 		local t = os.clock()
-		local function turn(sp)
-			local a = t * sp.Speed + sp.Phase
-			local o = sp.Offset
-			local ro = Vector3.new(o.X * math.cos(a) - o.Z * math.sin(a), o.Y, o.X * math.sin(a) + o.Z * math.cos(a))
-			sp.Cam.CFrame = CFrame.lookAt(sp.Center + ro, sp.Center)
-		end
 		for _, sp in ipairs(spinners) do
-			turn(sp)
+			local a = t * 0.6 + sp.Phase
+			local o = sp.Offset
+			sp.Cam.CFrame = CFrame.lookAt(
+				sp.Center
+					+ Vector3.new(o.X * math.cos(a) - o.Z * math.sin(a), o.Y, o.X * math.sin(a) + o.Z * math.cos(a)),
+				sp.Center
+			)
 		end
-		if showSpin then
-			turn(showSpin)
-		end
-		for _, sh in ipairs(shines) do
-			local u = ((t * 0.45 + sh.Phase) % 1.6) / 1.6 -- (sweeps, then rests a moment)
-			sh.Frame.Position = UDim2.new(-0.4 + u * 2.2, 0, -0.5, 0)
-		end
-		claimScale.Scale = claimReady and (1 + 0.05 * math.sin(t * 6)) or 1
-		rewGlow.Transparency = 0.25 + 0.25 * math.sin(t * 4)
 	end)
 
 	refresh = function()
@@ -4613,59 +4166,41 @@ end)();
 		if not egg then
 			return
 		end
-		local stage = Config.StageIndex[eggKey]
-		-- rail
-		for key, ch in pairs(railChips) do
+		for key, b in pairs(tabBtns) do
 			local f, t = countFound(key, "Normal")
-			local on = key == eggKey
 			local done = t > 0 and f == t
-			ch.Btn.BackgroundColor3 = on and Color3.fromRGB(80, 150, 230) or Color3.fromRGB(52, 58, 90)
-			ch.Stroke.Color = on and WHITE or INK
-			ch.Stroke.Thickness = on and 3 or 3
-			ch.SetRing(t > 0 and f / t or 0)
-			ch.Pct.Text = math.floor((t > 0 and f / t or 0) * 100) .. "%"
-			ch.Cnt.Text = f .. "/" .. t .. " pets"
-			ch.Cnt.Visible = not done
-			ch.Done.Visible = done
+			b.SetColor(
+				key == eggKey and Color3.fromRGB(255, 200, 50)
+					or done and Color3.fromRGB(70, 170, 80)
+					or Color3.fromRGB(70, 80, 130)
+			)
 		end
-		-- banner
-		local a, b = eggColors(eggKey)
-		bannerGrad.Color = ColorSequence.new(lighten(a, 0.2), darken(a, 0.25))
-		bannerTitle.Text = string.upper((stage and (stage.Icon .. " ") or "⭐ ") .. egg.DisplayName)
+		for k, b in pairs(vBtns) do
+			b.Base.BackgroundTransparency = k == variant and 0 or 0.35
+			b.Face.BackgroundTransparency = k == variant and 0 or 0.45
+		end
 		local f, t = countFound(eggKey, "Normal")
-		pFill.Size = UDim2.fromScale(t > 0 and f / t or 0, 1)
-		pText.Text = f .. " / " .. t .. " pets  •  " .. math.floor((t > 0 and f / t or 0) * 100) .. "%"
+		local frac = t > 0 and f / t or 0
+		barFill.Size = UDim2.fromScale(math.max(0.08, frac), 1)
 		local reward = Config.IndexRewards[eggKey] or {}
-		local parts = {}
+		local rw = {}
 		if reward.Cash then
-			table.insert(parts, "💵 $" .. F(reward.Cash))
+			table.insert(rw, "$" .. F(reward.Cash))
 		end
 		if reward.Speed then
-			table.insert(parts, "👟 +" .. F(reward.Speed))
+			table.insert(rw, "+" .. F(reward.Speed) .. " 👟")
 		end
-		rewText.Text = table.concat(parts, "  ")
+		local stage = Config.StageIndex[eggKey]
+		barText.Text = string.upper(stage and stage.Name or egg.DisplayName)
+			.. "  "
+			.. f
+			.. " / "
+			.. t
+			.. (#rw > 0 and ("  ·  🎁 " .. table.concat(rw, " ")) or "")
 		local claimed = data.IndexClaims and data.IndexClaims[eggKey]
 		local done = t > 0 and f == t
-		claim.SetText(
-			claimed and "Claimed ✓"
-				or done and "🎁 CLAIM!"
-				or ("🔒 " .. (t - f) .. " more pet" .. (t - f == 1 and "" or "s"))
-		)
+		claim.SetText(claimed and "Claimed ✓" or done and "🎁 CLAIM!" or ("🔒 " .. (t - f) .. " more"))
 		claim.SetColor((done and not claimed) and GREEN or Color3.fromRGB(110, 115, 135))
-		claimReady = done and not claimed
-		rewGlow.Enabled = claimReady
-		-- version tabs
-		for _, v in ipairs(VARIANTS) do
-			local tb = vTabs[v.Key]
-			local vf, vt = countFound(eggKey, v.Key)
-			local on = variant == v.Key
-			tb.Cnt.Text = vf .. "/" .. vt
-			tb.Btn.BackgroundColor3 = on and WHITE or v.Bg
-			tb.Text.TextColor3 = on and Color3.fromRGB(42, 48, 82) or v.Color
-			tb.Cnt.TextColor3 = on and Color3.fromRGB(42, 48, 82) or WHITE
-			tb.CntBack.BackgroundTransparency = on and 0.85 or 0.45
-			tb.Btn:FindFirstChildOfClass("UIStroke").Color = on and WHITE or INK
-		end
 		-- cards
 		for _, c in ipairs(grid:GetChildren()) do
 			if c:IsA("GuiObject") then
@@ -4673,221 +4208,81 @@ end)();
 			end
 		end
 		table.clear(spinners)
-		table.clear(shines)
-		if not seen then
-			seen = {}
-			for n in pairs(data.Index or {}) do
-				seen[n] = true
-			end
-		end
-		if not sel then
-			sel = egg.Pets[1]
-		end
 		for i, def in ipairs(egg.Pets) do
 			local has = hasPet(def.Name, variant)
-			local rc = Config.RarityColors[def.Rarity]
-			local isSel = sel == def
-			local card = new("TextButton", {
-				Name = def.Name,
-				BackgroundColor3 = WHITE,
-				AutoButtonColor = false,
-				Text = "",
-				LayoutOrder = i,
-				ClipsDescendants = true,
-				Parent = grid,
-			}, {
-				corner(14),
-				stroke(isSel and WHITE or INK, isSel and 4 or 3),
-				grad(
-					has and lighten(rc, 0.25) or Color3.fromRGB(58, 65, 112),
-					has and darken(rc, 0.35) or Color3.fromRGB(34, 38, 74),
-					90
-				),
-			})
-			new("Frame", { -- the round backdrop behind the pet (fits the card's free height)
-				Size = UDim2.new(1, -10, 1, -82),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 24),
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = has and 0.7 or 0.94,
-				Parent = card,
-			}, { round(), new("UIAspectRatioConstraint", { AspectRatio = 1 }) })
+			local rc = Config.RarityColors[def.Rarity] or WHITE
+			local face = card(grid, nil, nil, has and rc or DARKC, 16, i)
+			-- round backdrop + the spinning pet
 			new("Frame", {
-				Size = UDim2.fromOffset(24, 320),
-				Position = UDim2.new(1, -30, 0, -40),
-				Rotation = -26,
+				Size = UDim2.new(0.74, 0, 0.74, 0),
+				SizeConstraint = Enum.SizeConstraint.RelativeXX,
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 12),
 				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.87,
-				BorderSizePixel = 0,
-				Parent = card,
-			})
-			local ch = new("Frame", {
-				Size = UDim2.fromOffset(46, 18),
-				Position = UDim2.fromOffset(5, 5),
-				BackgroundColor3 = INK,
-				BackgroundTransparency = 0.45,
-				Parent = card,
-			}, { corner(8) })
-			label({
-				Size = UDim2.new(1, -4, 1, -2),
-				Position = UDim2.fromOffset(2, 1),
-				Text = (def.Chance or 0) .. "%",
-				Font = BODY,
-				NoStroke = true,
-				Parent = ch,
-			})
-			if not has then
-				label({
-					Size = UDim2.fromOffset(20, 20),
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -5, 0, 4),
-					Text = "🔒",
-					NoStroke = true,
-					Parent = card,
+				BackgroundTransparency = has and 0.75 or 0.94,
+				Parent = face,
+			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+			if has then
+				local _, cam, m = viewport(skinned(def, variant), face, {
+					Size = UDim2.new(1, 0, 0, 150),
+					Position = UDim2.fromOffset(0, 6),
+					ZIndex = 2,
 				})
-			end
-			local _, ccam, cm = viewport(
-				has and skinned(def, variant) or WIN.silhouette(def),
-				card,
-				{ Size = UDim2.new(1, 4, 1, -76), Position = UDim2.fromOffset(-2, 22) }
-			)
-			do -- fill the card: front 3/4 view, close up
-				local cf, ext = cm:GetBoundingBox()
+				local cf, ext = m:GetBoundingBox()
 				local r = math.max(ext.X, ext.Y, ext.Z)
-				-- (a wide / long model - the mythics - backs off a bit, or the 3/4 view crops it at the card edge)
-				local wide = math.max(ext.X, ext.Z) / math.max(0.1, ext.Y)
-				local k = wide > 1.15 and 1 + math.min(0.35, (wide - 1.15) * 0.5) or 1
-				ccam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k, cf.Position)
-				-- (it slowly turns on its spot; locked silhouettes too, so you can read their shape)
-				table.insert(spinners, {
-					Cam = ccam,
-					Center = cf.Position,
-					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95) * k,
-					Speed = 0.55,
-					Phase = i * 0.7,
-				})
-			end
-			-- LEGENDARY+ cards glow in their rarity colour and a shine sweeps across them
-			if has and GLOW[def.Rarity] then
-				local st = card:FindFirstChildOfClass("UIStroke")
-				if st and not isSel then
-					st.Color = lighten(rc, 0.45)
-					st.Thickness = 4
-				end
-				local shine = new("Frame", {
-					Size = UDim2.new(0, 34, 2, 0),
-					Position = UDim2.new(-0.4, 0, -0.5, 0),
-					Rotation = 22,
-					BackgroundColor3 = WHITE,
-					BackgroundTransparency = 0.55,
-					BorderSizePixel = 0,
-					ZIndex = 3,
-					Parent = card,
-				}, {
-					new("UIGradient", {
-						Transparency = NumberSequence.new({
-							NumberSequenceKeypoint.new(0, 1),
-							NumberSequenceKeypoint.new(0.5, 0.2),
-							NumberSequenceKeypoint.new(1, 1),
-						}),
-						Rotation = 0,
-					}),
-				})
-				table.insert(shines, { Frame = shine, Phase = i * 0.37 })
-			end
-			-- NEW!: found since the Index first loaded, not tapped yet
-			local isNew = has and variant == "Normal" and seen and not seen[def.Name]
-			if isNew then
-				local nb = new("Frame", { -- (under the chance pill + lock row, so it never covers them)
-					Size = UDim2.fromOffset(48, 20),
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.new(0.5, 0, 0, 26),
-					BackgroundColor3 = Color3.fromRGB(235, 40, 40),
-					ZIndex = 5,
-					Parent = card,
-				}, { round(), stroke(INK, 2) })
+				local off = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95)
+				table.insert(spinners, { Cam = cam, Center = cf.Position, Offset = off, Phase = i * 0.7 })
+			else
 				label({
-					Size = UDim2.new(1, -6, 1, -4),
-					Position = UDim2.fromOffset(3, 2),
-					Text = "NEW!",
-					ZIndex = 6,
-					Parent = nb,
+					Size = UDim2.new(1, 0, 0, 90),
+					Position = UDim2.fromOffset(0, 38),
+					Text = "?",
+					TextColor3 = Color3.fromRGB(110, 112, 130),
+					NoStroke = true,
+					Parent = face,
 				})
-				local nsc = new("UIScale", { Parent = nb })
-				TweenService:Create(
-					nsc,
-					TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-					{ Scale = 1.15 }
-				):Play()
 			end
-			label({
-				Size = UDim2.new(1, -8, 0, 18),
-				Position = UDim2.new(0, 4, 1, -54),
-				Text = has and def.Name or "???",
-				Parent = card,
-			})
-			local pips = new("Frame", {
-				Size = UDim2.new(1, 0, 0, 10),
-				Position = UDim2.new(0, 0, 1, -35),
-				BackgroundTransparency = 1,
-				Parent = card,
-			}, {
-				new("UIListLayout", {
-					FillDirection = Enum.FillDirection.Horizontal,
-					Padding = UDim.new(0, 4),
-					HorizontalAlignment = Enum.HorizontalAlignment.Center,
-				}),
-			})
-			for k, v in ipairs(VARIANTS) do
-				new("Frame", {
-					Size = UDim2.fromOffset(10, 10),
-					BackgroundColor3 = PIP[k],
-					BackgroundTransparency = hasPet(def.Name, v.Key) and 0 or 0.78,
-					LayoutOrder = k,
-					Parent = pips,
-				}, { round(), stroke(INK, 1.5) })
-			end
-			local rib = new("Frame", {
-				Size = UDim2.new(1, -16, 0, 18),
-				Position = UDim2.new(0, 8, 1, -23),
-				BackgroundColor3 = has and darken(rc, 0.3) or Color3.fromRGB(26, 30, 58),
-				BorderSizePixel = 0,
-				Parent = card,
-			})
+			-- chance chip
+			local ch = new("Frame", {
+				Size = UDim2.fromOffset(62, 22),
+				Position = UDim2.fromOffset(8, 8),
+				BackgroundColor3 = INK,
+				BackgroundTransparency = 0.4,
+				ZIndex = 3,
+				Parent = face,
+			}, { corner(11) })
 			label({
 				Size = UDim2.new(1, -8, 1, -6),
 				Position = UDim2.fromOffset(4, 3),
+				Text = (def.Chance or 0) .. "%",
+				ZIndex = 4,
+				Parent = ch,
+			})
+			label({
+				Size = UDim2.new(1, -12, 0, 24),
+				Position = UDim2.new(0, 6, 1, -66),
+				Text = has and def.Name or "???",
+				ZIndex = 3,
+				Parent = face,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 20 }) })
+			local pill = new("Frame", {
+				Size = UDim2.new(0.72, 0, 0, 22),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 1, -36),
+				BackgroundColor3 = has and darken(rc, 0.45) or Color3.fromRGB(30, 32, 42),
+				ZIndex = 3,
+				Parent = face,
+			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), stroke(INK, 2) })
+			label({
+				Size = UDim2.new(1, -10, 1, -6),
+				Position = UDim2.fromOffset(5, 3),
 				Text = string.upper(def.Rarity),
 				TextColor3 = has and WHITE or rc,
-				Parent = rib,
+				ZIndex = 4,
+				Parent = pill,
 			})
-			card.Activated:Connect(function()
-				sel = def
-				if seen and hasPet(def.Name, "Normal") then
-					seen[def.Name] = true
-				end
-				SoundFX.Play("Click")
-				refresh()
-			end)
 		end
-		local vf, vt = countFound(eggKey, variant)
-		tipL.Text = variant == "Normal"
-				and "💡 Hatch eggs in your pen to discover pets. Fuse 3 of a pet to find its Golden, Void & Rainbow versions!"
-			or (
-				"💡 "
-				.. vf
-				.. "/"
-				.. vt
-				.. " "
-				.. variant
-				.. " pets found here. "
-				.. variant
-				.. " pets earn x"
-				.. Config.MutMult(variant)
-				.. " cash!"
-			)
-		showPet(sel)
-		-- totals in the window title
+		-- title: total found
 		local all, got = 0, 0
 		for _, k in ipairs(Config.EggOrder) do
 			local ff, tt = countFound(k, "Normal")

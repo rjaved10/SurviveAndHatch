@@ -4114,7 +4114,7 @@ end)();
 			Parent = sec,
 		}, {
 			new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(98, 128),
+				CellSize = UDim2.fromOffset(98, 144),
 				CellPadding = UDim2.fromOffset(8, 8),
 				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
@@ -4161,8 +4161,17 @@ end)();
 			end
 			UIKit.text({
 				Size = UDim2.new(1, -8, 0, 18),
-				Position = UDim2.new(0, 4, 1, -40),
+				Position = UDim2.new(0, 4, 1, -56),
 				Text = has and def.Name or "???",
+				ZIndex = 4,
+				Parent = c,
+			})
+			-- its rarity, in the rarity's colour (owner: "where the rarity on the index")
+			UIKit.text({
+				Size = UDim2.new(1, -8, 0, 14),
+				Position = UDim2.new(0, 4, 1, -38),
+				Text = string.upper(def.Rarity),
+				TextColor3 = rc,
 				ZIndex = 4,
 				Parent = c,
 			})

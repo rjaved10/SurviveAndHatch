@@ -3069,7 +3069,9 @@ task.spawn(function()
 					if reach > cap then
 						-- (squeezed SOFTLY: a heavier giant always stays a bit bigger - the hard clamp made 10M and
 						-- 60M kg the same size - and the biggest hang a few studs over the fence, like long tails do)
-						local k = cap * (reach / cap) ^ 0.35 / reach
+						-- (^0.75: owner, "make pet size more dont top it out" - giants keep most of their size and tower
+						-- over the fence; ^0.35 squashed 60M .. 1.6B kg to nearly the same)
+						local k = cap * (reach / cap) ^ 0.75 / reach
 						pcall(function()
 							m:ScaleTo(m:GetScale() * k)
 						end)

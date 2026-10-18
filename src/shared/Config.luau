@@ -3330,7 +3330,7 @@ Config.PetFullSizeKG = 10000 -- a pet reaches its biggest look (2x its rarity's 
 -- GIANT PETS (owner, 2026-10-17: bigger pens + a real KG curve): a pet's height comes from its KG alone, read
 -- off this ladder on a log scale. Every 10x more KG is a clearly bigger pet all the way up (owner: "60 million
 -- and 10 million look the same" - the first curve hit the cap at ~5M), topping out under Config.PetMaxHeight
-Config.PetMaxHeight = 70
+Config.PetMaxHeight = 400 -- (only a safety limit: owner, "make pet size more dont top it out")
 Config.PetHeightLadder = { -- { kg, studs tall }
 	{ 1, 2 },
 	{ 100, 5 },
@@ -3344,7 +3344,11 @@ function Config.PetHeightForKG(kg: number?): number
 	local L = Config.PetHeightLadder
 	kg = math.max(L[1][1], kg or 1)
 	if kg >= L[#L][1] then
-		return math.min(Config.PetMaxHeight, L[#L][2])
+		-- past the ladder it KEEPS growing at the last step's pace (~26 studs every 10x more KG):
+		-- 180M ~78, 1B ~97, 5B ~115
+		local a, b = L[#L - 1], L[#L]
+		local perLog = (b[2] - a[2]) / math.log(b[1] / a[1])
+		return math.min(Config.PetMaxHeight, b[2] + perLog * math.log(kg / b[1]))
 	end
 	for i = 1, #L - 1 do
 		local a, b = L[i], L[i + 1]

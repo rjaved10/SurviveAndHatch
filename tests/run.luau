@@ -167,7 +167,7 @@ test("fusing adds the next mutation, then stops", function()
 	eq(Config.FuseResult("GoldenRainbowVoid"), nil, "maxed")
 end)
 
-test("pet size: one KG ladder - 1 kg 2 studs, 10K 12, 1M 32, 10M 46, 60M 66 (capped for the 88-wide pens)", function()
+test("pet size: one KG ladder - 1 kg 2 studs, 10K 12, 1M 32, 10M 46, 60M 66, and it keeps growing past that", function()
 	-- (owner, 2026-10-17: giant pets + bigger pens, replacing "up to 2x bigger")
 	local function studs(kg)
 		return Config.PetDisplayScale(kg, "Common") * 2.8
@@ -176,10 +176,11 @@ test("pet size: one KG ladder - 1 kg 2 studs, 10K 12, 1M 32, 10M 46, 60M 66 (cap
 	ok(studs(1e4) >= 10 and studs(1e4) <= 15, "10,000 kg is 10-15 studs (" .. studs(1e4) .. ")")
 	ok(studs(1e6) >= 30 and studs(1e6) <= 50, "1M kg is 30-50 studs (" .. studs(1e6) .. ")")
 	ok(studs(6e7) / studs(1e7) > 1.35, "60M kg is clearly bigger than 10M kg")
-	ok(studs(6e7) <= Config.PetMaxHeight + 1e-6, "60M kg is capped (" .. studs(6e7) .. ")")
+	ok(math.abs(studs(6e7) - 66) < 0.5, "60M kg is 66 studs (" .. studs(6e7) .. ")")
+	ok(studs(1e9) > studs(1.8e8) and studs(1.8e8) > studs(6e7), "no top-out: heavier than 60M keeps growing")
 	ok(Config.PetDisplayScale(500, "Mythic") == Config.PetDisplayScale(500, "Common"), "size is KG only")
 	local last = 0
-	for _, kg in { 0.5, 1, 2, 6, 36, 479, 1e4, 1e6, 6e7 } do
+	for _, kg in { 0.5, 1, 2, 6, 36, 479, 1e4, 1e6, 6e7, 1.8e8, 5e9 } do
 		local h = studs(kg)
 		ok(h >= last - 1e-9, "heavier pets are never smaller")
 		last = h

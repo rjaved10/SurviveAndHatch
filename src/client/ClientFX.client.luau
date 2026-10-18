@@ -1889,9 +1889,9 @@ task.spawn(function()
 		end
 	end
 	local assets = ReplicatedStorage:WaitForChild("V17Assets", 30)
-	local kits = assets and assets:WaitForChild("PenKits", 30)
-	if kits then
-		for _, d in ipairs(kits:GetDescendants()) do
+	for _, folder in ipairs({ "PenKits", "TreadKits" }) do
+		local kits = assets and assets:FindFirstChild(folder)
+		for _, d in ipairs(kits and kits:GetDescendants() or {}) do
 			if d:IsA("MeshPart") then
 				table.insert(ids, d) -- (preloading the part itself fetches its mesh + texture)
 			end

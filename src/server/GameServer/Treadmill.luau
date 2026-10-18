@@ -315,7 +315,93 @@ return function(Ctx)
 		end
 		return list
 	end
+	-- CLAUDE DESIGN TREADMILLS (owner: "redo the treadmills in Claude Design, all 26"): V17Assets.TreadKits.Lv<level>
+	-- = the whole machine as one Model (pivot = the ground under the treadmill pivot). Cloned in at once (no
+	-- download wait); a level without a kit falls back to the old baked look below.
+	local FX_KIND = { flame = "Fire", embers = "Fire", smoke = "Smoke", stars = "Stars", souls = "Smoke" }
+	local function kitFor(level)
+		local a = ReplicatedStorage:FindFirstChild("V17Assets")
+		local k = a and a:FindFirstChild("TreadKits")
+		return k and k:FindFirstChild("Lv" .. level)
+	end
+	local function finishLook(m, look, key, anchorPart, piv)
+		-- out with the old (the place's original "Baked" mesh, or the last level's look)
+		for _, name in ipairs({ "Baked", "LevelLook" }) do
+			local old = m.Model:FindFirstChild(name)
+			if old then
+				for _, d in ipairs(lookParts(old)) do
+					m.Looks[d] = nil
+				end
+				old:Destroy()
+			end
+		end
+		look.Parent = m.Model
+		m.LookLv = key
+		for _, d in ipairs(lookParts(look)) do
+			if d:IsA("BasePart") then
+				m.Looks[d] = { Kind = "Part", T = d.Transparency, C = false }
+				if m.Shown == false then
+					d.Transparency = 1
+				end
+			elseif d:IsA("ParticleEmitter") or d:IsA("Light") then
+				m.Looks[d] = { Kind = "Gui" }
+				d.Enabled = m.Shown ~= false
+			end
+		end
+		if m.LevelUpFx and m.Shown ~= false and anchorPart then -- the level-up moment: a big burst
+			m.LevelUpFx = nil
+			local at = Instance.new("Attachment")
+			at.Parent = anchorPart
+			at.WorldPosition = piv.Position + Vector3.new(0, 3, 0)
+			local e = effect("Sparkle", Color3.fromRGB(255, 230, 120), at)
+			e.Speed = NumberRange.new(10, 18)
+			e:Emit(60)
+			e.Enabled = false
+			task.delay(2, function()
+				at:Destroy()
+			end)
+		end
+	end
 	local function applyLook(m, lv)
+		local kit = kitFor(lv)
+		if kit then
+			local key = "kit" .. lv
+			if m.LookLv == key then
+				return
+			end
+			m.LookWant = key
+			local piv = m.Model:GetPivot()
+			local look = kit:Clone()
+			look.Name = "LevelLook"
+			look:PivotTo(piv * CFrame.new(0, -0.4, 0))
+			local first = look:FindFirstChildWhichIsA("BasePart")
+			local ok, list = pcall(function()
+				return game:GetService("HttpService"):JSONDecode(kit:GetAttribute("FX") or "[]")
+			end)
+			if ok and first then
+				for i, f in ipairs(list) do
+					if i > 4 then
+						break
+					end
+					local at = Instance.new("Attachment")
+					at.Parent = first
+					at.WorldCFrame = piv
+						* CFrame.new(0, -0.4, 0)
+						* CFrame.new(f.pos[1], f.pos[2], f.pos[3])
+						* CFrame.Angles(math.rad(90), 0, 0)
+					local function c3(h)
+						return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256)
+					end
+					effect(
+						FX_KIND[f.preset] or (f.preset == "snow" and "Snow") or "Sparkle",
+						c3(f.color or 0xffffff),
+						at
+					)
+				end
+			end
+			finishLook(m, look, key, first, piv)
+			return
+		end
 		local def = Config.TreadLevels[lv]
 		lv = math.clamp(def and def.Look or lv, 1, #Looks) -- (several cheap early levels share a look)
 		if m.LookLv == lv or m.LookWant == lv then

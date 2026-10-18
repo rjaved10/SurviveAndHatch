@@ -351,7 +351,9 @@ return function(Ctx)
 			l.BackgroundTransparency = 1
 			l.Font = Enum.Font.FredokaOne
 			l.TextScaled = true
-			l.Text = secretPet and "💎 SECRET PET EGG!" or "🥚 SECRET EGG!"
+			l.Text = secretPet
+					and ("💎 SECRET PET EGG!\nNeeds " .. Config.Format(Config.SecretPetSpeed(nest.Stage)) .. " Speed")
+				or "🥚 SECRET EGG!"
 			l.TextColor3 = secretPet and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(90, 255, 170)
 			local st = Instance.new("UIStroke")
 			st.Thickness = 3

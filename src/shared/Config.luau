@@ -3610,6 +3610,16 @@ Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new pla
 Config.SecretPetEggChance = 1 / 3 -- (~1 day in 3: a day is Config.DayLength = 5 min)
 Config.SecretPetDelay = { 30, 240 }
 Config.SecretPetStages = { "Wasteland", "Shadow" }
+-- the Speed you need to pick one up (owner: "u should need more speed for it to be pickable"): the NEXT stage's
+-- sign - you've outgrown its stage (the last stage: its own step up, like the speed ladder - Shadow 50B -> 500B)
+function Config.SecretPetSpeed(stage)
+	local nextStage = stage and stage.Index and Config.Stages[stage.Index + 1]
+	if nextStage then
+		return nextStage.Speed
+	end
+	local prev = stage and stage.Index and Config.Stages[stage.Index - 1]
+	return (stage and stage.Speed or 0) * (prev and stage.Speed / math.max(1, prev.Speed) or 10)
+end
 Config.SurvivalMaxTier = 4 -- survivors win at most a Cosmic Egg
 
 return Config

@@ -400,6 +400,19 @@ return function(Ctx)
 	end
 	Ctx.isChased = API.isChased
 
+	-- a SECRET PET egg needs the next stage's Speed to lift (Config.SecretPetSpeed)
+	local function secretPetOK(plr, sizeKey, stage)
+		if sizeKey ~= "SecretPet" then
+			return true
+		end
+		local need = Config.SecretPetSpeed(stage)
+		if (tonumber(plr:GetAttribute("Speed")) or 0) >= need then
+			return true
+		end
+		notify(plr, "💎 You need " .. Config.Format(need) .. " Speed to lift the Secret Pet Egg!", "warn")
+		return false
+	end
+
 	-- E "Take" at a nest
 	Ctx.onTake = function(plr, nest)
 		local d = Data[plr]
@@ -417,6 +430,9 @@ return function(Ctx)
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
 			notify(plr, "Your hands are full! Run back to the SAFE ZONE!", "hint")
+			return
+		end
+		if not secretPetOK(plr, nest.SizeKey, nest.Stage) then
 			return
 		end
 		local info = Nests.take(nest, plr)
@@ -477,6 +493,9 @@ return function(Ctx)
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
 			notify(plr, "Your hands are full!", "hint")
+			return
+		end
+		if not secretPetOK(plr, e.SizeKey, e.Stage) then
 			return
 		end
 		entry.Gone = true

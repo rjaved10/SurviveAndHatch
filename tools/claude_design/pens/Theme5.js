@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 5 Neon","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#ff2ea6","bg":"#0c0a18","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 5 NEON (pen levels 13-15): matte black cyber hardware lit by hot pink + electric cyan neon. Posts are
 // black blocks with neon corner strips, neon bands and a spinning-cube beacon on top; rails are black beams carrying
 // glowing neon tubes with struts between; the gate is a black cyber frame with angled fins, neon chevrons up the

@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 6 Royal","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#ffc93a","bg":"#1a0a2a","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 6 ROYAL (pen levels 16-18, the best): polished gold + royal purple. Posts are purple shafts edged in gold
 // with a jewelled band and a little jewelled crown; rails are a gold handrail over a purple velvet band, gold
 // balusters and velvet swags with gold tassels; the gate is a GRAND golden arch - fluted gold columns on purple

@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 1 Farm","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#ffc24a","bg":"#24301a","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 1 - FARM (pen levels 1-3): warm, cosy farmyard. Chunky honey-wood posts with a pyramid cap and a rope
 // lashing, two planks + a twisted rope for rails, a wooden gate with a little red shingle roof and a hanging lantern,
 // and corner hay-bale stacks with a lantern post. One glow colour only: warm lantern gold.
@@ -70,9 +71,9 @@ const ARCH = joint('Arch', [24, 0, 0], { type: 'move', axis: [0, 1, 0], amp: 0, 
 // crossbeam (bottom at 8.2: the walkway below stays clear), a bit longer than the gate
 const BB = 8.2, BT = 9.0;
 bx(ARCH, WOOD, 16.4, 31.6, BB, BT, -0.75, 0.75);
-bx(ARCH, WOOD2, 16.4, 31.6, BB, BB + 0.1, -0.8, 0.8);
-bx(ARCH, WOODD, 16.4, 31.6, BB + 0.38, BB + 0.46, -0.78, 0.78);
-[-1, 1].forEach((sd) => bx(ARCH, WOOD2, 24 + sd * 7.6 - 0.1, 24 + sd * 7.6 + 0.1, BB - 0.05, BT + 0.05, -0.8, 0.8)); // log ends
+bx(ARCH, WOOD2, 16.35, 31.65, BB - 0.02, BB + 0.1, -0.8, 0.8); // (a hair proud of the beam: no shared faces)
+bx(ARCH, WOODD, 16.37, 31.63, BB + 0.38, BB + 0.46, -0.78, 0.78);
+[-1, 1].forEach((sd) => bx(ARCH, WOOD2, 24 + sd * 7.6 - 0.1, 24 + sd * 7.6 + 0.1, BB - 0.05, BT + 0.05, -0.86, 0.86)); // log ends
 // shingle roof: two sloped slabs of shingle rows, a ridge beam, eaves overhanging the legs
 const PITCH = 0.24, RIDGE = 10.75;
 // gable wall under the roof: vertical boards
@@ -92,7 +93,7 @@ put(ARCH, new T.CylinderGeometry(0.42, 0.42, 0.74, 10), LAMP, [24, WY, 0], [Math
   for (let r = 0; r < 4; r++) {
     const u0 = r * 1.8, u1 = u0 + 2.05;                 // distance down the slope from the ridge
     const xm = 24 + sd * ((u0 + u1) / 2) * Math.cos(PITCH), ym = RIDGE - 0.05 - ((u0 + u1) / 2) * Math.sin(PITCH) + r * 0.04;
-    put(ARCH, box(u1 - u0, 0.42, 2.2), r % 2 ? ROOF2 : ROOF, [xm, ym, 0], [0, 0, -sd * PITCH]);
+    put(ARCH, box(u1 - u0, 0.42, 2.2 + r * 0.08), r % 2 ? ROOF2 : ROOF, [xm, ym, 0], [0, 0, -sd * PITCH]); // (each row a bit deeper: the overlapping rows' ends were coplanar and flickered)
   }
 });
 bx(ARCH, WOODD, 23.55, 24.45, RIDGE - 0.2, RIDGE + 0.32, -1.1, 1.1);    // ridge beam

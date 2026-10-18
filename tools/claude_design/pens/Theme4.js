@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 4 Crystal","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#5ef2ff","bg":"#141a2c","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 4 CRYSTAL (pen levels 10-12): pale lilac-grey stone carved in clean blocks, cracked open by glowing
 // cyan crystal. Posts wear a crystal crown, rails are two stone beams with a row of glowing diamond shards held
 // between them, the gate is a stone arch bristling with crystal spikes that cradles a big FLOATING gem inside a glow

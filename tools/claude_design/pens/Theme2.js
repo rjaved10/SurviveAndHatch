@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 2 Stone","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#ff8a2a","bg":"#1f2226","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 2 - STONE (pen levels 4-6): old castle masonry. Posts of stacked, slightly skewed grey blocks with mossy
 // tops and a ball finial, a stone balustrade rail (coping + squat balusters + base beam), a proper stone archway with
 // a ring of voussoirs, a big keystone, a cornice with battlements and wall torches, and corner braziers on fluted

@@ -1,5 +1,6 @@
 // META {"name":"Pen Theme 3 Steel","rarity":"Kit","egg":"Pen","anim":"Kit","accent":"#3ab8ff","bg":"#16191e","cam":[20,9,26],"look":[20,3,0]}
 // ==== MODEL START
+ZF_PAD = 0.012; // (anti-flicker: see pet_lib put)
 // PEN THEME 3 - STEEL (pen levels 7-9): a heavy industrial compound. Dark gunmetal posts on bolted base plates with
 // yellow/black hazard sleeves and a caged warning light, twin steel I-beam rails with X-bracing and a hazard band,
 // a truss gantry gate with hazard-striped chords, hydraulic rams on the legs and spinning-beacon warning lights,

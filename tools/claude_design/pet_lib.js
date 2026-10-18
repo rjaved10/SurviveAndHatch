@@ -43,7 +43,20 @@ const joint = (name, pos, motion) => { // a moving part (Roblox: its own MeshPar
   parts.push({ name, g, motion: motion || {} });
   return g;
 };
+// ANTI-FLICKER (pen kits set `let ZF_PAD = 0.012` before building): every piece grows by a slightly DIFFERENT tiny
+// amount (1..4 x pad per side), so two pieces built flush never share a surface - shared surfaces z-fight
+// ("overlapping glitchy" - owner). 0 = off (pets).
+let ZF_PAD = 0, _zfN = 0;
 const put = (parent, geo, mat, p, rot) => {
+  if (ZF_PAD > 0 && geo.attributes && geo.attributes.position) {
+    geo = geo.clone();
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox, c = new T.Vector3(), sz = new T.Vector3();
+    bb.getCenter(c); bb.getSize(sz);
+    const pad = ZF_PAD * (1 + (_zfN++ % 4));
+    const k = (d) => (d > 1e-4 ? (d + 2 * pad) / d : 1);
+    geo.translate(-c.x, -c.y, -c.z); geo.scale(k(sz.x), k(sz.y), k(sz.z)); geo.translate(c.x, c.y, c.z);
+  }
   const m = new T.Mesh(geo, mat);
   if (p) { const q = loc(parent, p); m.position.set(q[0], q[1], q[2]); }
   if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);

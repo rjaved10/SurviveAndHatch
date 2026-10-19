@@ -655,7 +655,14 @@ return function(Ctx)
 		local d = Data[plr]
 		local nextMeta = eggKey == "Secret" and d and type(d.SecretMeta) == "table" and d.SecretMeta[1]
 		local mutKey = nextMeta and nextMeta.Mut or nil
-		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, 0.62, mutKey) -- same size as a carried egg
+		-- the SAME size as when you carried it (owner: "the secret eggs and the big eggs appear the small size in ur
+		-- hand"): sized by its weight (its saved factor x its stage's base kg) and its size tier, giants shrunk in arms
+		local f = d and type(d.EggKG) == "table" and type(d.EggKG[key]) == "table" and tonumber(d.EggKG[key][1]) or 1
+		local st = Config.StageIndex[eggKey]
+		local stIdx = st and st.Index or Config.PotionStage(d and d.Speed or 0) -- (a Secret egg: your stage)
+		local kg = Config.EggKGBase(stIdx) * f
+		local mul = 0.62 * EggVisual.KGScale(eggKey, sizeKey, kg) * ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
+		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, mul, mutKey)
 		if not ok or not m or not eroot then
 			return
 		end

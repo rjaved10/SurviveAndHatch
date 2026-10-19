@@ -80,15 +80,16 @@ Config.PassInfo = {
 	},
 }
 
--- CASH PACKS grow with you: Base cash at the least, or Minutes of your pets' cash
+-- CASH PACKS grow with you: Base cash at the least, or Minutes of your pets' cash (halved 2026-10-18 - owner: "cash
+-- packs give too much")
 -- (Config.CashPackAmount) - so a pack is always worth buying, early or late
 Config.ProductInfo = {
-	{ Key = "Cash1", Icon = "💵", Title = "Pocket Cash", Base = 400000, Minutes = 10, Price = 25 },
-	{ Key = "Cash2", Icon = "💵", Title = "Small Cash", Base = 7.2e6, Minutes = 45, Price = 99 },
-	{ Key = "Cash3", Icon = "💵", Title = "Big Cash", Base = 3.8e7, Minutes = 120, Price = 249 },
-	{ Key = "Cash4", Icon = "💵", Title = "Mega Cash", Base = 1.2e8, Minutes = 300, Price = 599 },
-	{ Key = "Cash5", Icon = "💵", Title = "Huge Cash", Base = 2.5e8, Minutes = 600, Price = 999 },
-	{ Key = "Cash6", Icon = "💵", Title = "Insane Cash", Base = 1.2e9, Minutes = 2400, Price = 3999 },
+	{ Key = "Cash1", Icon = "💵", Title = "Pocket Cash", Base = 200000, Minutes = 5, Price = 25 },
+	{ Key = "Cash2", Icon = "💵", Title = "Small Cash", Base = 3.6e6, Minutes = 22, Price = 99 },
+	{ Key = "Cash3", Icon = "💵", Title = "Big Cash", Base = 1.9e7, Minutes = 60, Price = 249 },
+	{ Key = "Cash4", Icon = "💵", Title = "Mega Cash", Base = 6e7, Minutes = 150, Price = 599 },
+	{ Key = "Cash5", Icon = "💵", Title = "Huge Cash", Base = 1.25e8, Minutes = 300, Price = 999 },
+	{ Key = "Cash6", Icon = "💵", Title = "Insane Cash", Base = 6e8, Minutes = 1200, Price = 3999 },
 }
 -- tidy amounts: 2 significant digits, rounded up
 local function tidy(n)

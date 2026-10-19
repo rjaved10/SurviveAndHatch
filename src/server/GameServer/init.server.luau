@@ -1434,8 +1434,10 @@ local Ctx = {
 }
 local PensApi = require(script:WaitForChild("Pens"))(Ctx)
 Ctx.PensApi = PensApi
-potionIncomeOf = function(plr) -- (your best pets, in the pen or not: see Pens.bestIncomeOf)
-	return math.max(PensApi.incomeOf(plr), PensApi.bestIncomeOf(plr, maxEquip(plr)))
+-- what your pen ACTUALLY earns now, no Cash Potion (owner, 2026-10-18: potions felt too pricey - they were priced on
+-- your best pets in or out of the pen). The stage floor in Config.PotionCost still stops "empty the pen first".
+potionIncomeOf = function(plr)
+	return PensApi.incomeOf(plr)
 end
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
 local refreshPen, inOwnPen = PensApi.refreshPen, PensApi.inOwnPen

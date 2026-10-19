@@ -545,8 +545,7 @@ local function updateTag(plr)
 		tag.MaxDistance = 90
 		tag.LightInfluence = 0
 		tag.AlwaysOnTop = false
-		-- (everyone ELSE sees it: your own tag sat in the middle of your screen, over whatever you looked at)
-		tag.PlayerToHideFrom = plr
+		-- (you see your own tag too - owner 2026-10-18: "keep it on")
 		local list = Instance.new("UIListLayout")
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -584,9 +583,7 @@ local function updateTag(plr)
 	if hasPass(plr, "VIP") then
 		table.insert(bits, "💎 VIP")
 	end
-	if d.Streak >= 2 then
-		table.insert(bits, "🔥 " .. d.Streak)
-	end
+	-- (no 🔥 streak over heads - owner 2026-10-18: "remove streaks")
 	local rb = d.Rebirths or 0
 	if rb > 0 then
 		table.insert(bits, 1, "♻️ " .. rb)

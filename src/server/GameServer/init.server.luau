@@ -2113,7 +2113,9 @@ do
 			local ok, rank = pcall(plr.GetRankInGroup, plr, game.CreatorId)
 			groupRank[plr] = ok and rank or 0
 		end
-		return groupRank[plr] >= 254
+		-- (only the group OWNER, rank 255 - owner 2026-10-18: "remove the admin panel from auto"; rank 254 "Admin" in
+		-- the group no longer gets the panel automatically. Add others to Config.AdminIds.)
+		return groupRank[plr] >= 255
 	end
 	local function mark(plr)
 		task.spawn(function()

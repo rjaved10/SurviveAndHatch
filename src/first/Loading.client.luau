@@ -233,22 +233,41 @@ collect(assets and assets:FindFirstChild("Pets3D"))
 collect(assets and assets:FindFirstChild("Eggs3D"))
 collect(workspace:FindFirstChild("Hub"))
 collect(game:GetService("Lighting"))
-local CHUNK = 120
-local t0 = os.clock()
-for i = 1, #list, CHUNK do
-	local chunk = table.move(list, i, math.min(i + CHUNK - 1, #list), 1, {})
-	pcall(function()
-		ContentProvider:PreloadAsync(chunk)
-	end)
-	setProgress(0.25 + 0.7 * math.min(i + CHUNK, #list) / math.max(#list, 1), "Loading pets & eggs...")
-	if os.clock() - t0 > 45 then
-		break -- (never stuck here: the rest loads in the background)
+local CHUNK = 60
+-- (in the background: one slow asset can hold a PreloadAsync batch for a long time - the screen moves on after
+-- MAX_WAIT no matter what, and the rest keeps loading behind the game)
+local MAX_WAIT = 25
+local done = 0
+local finished = false
+task.spawn(function()
+	for i = 1, #list, CHUNK do
+		local chunk = table.move(list, i, math.min(i + CHUNK - 1, #list), 1, {})
+		pcall(function()
+			ContentProvider:PreloadAsync(chunk)
+		end)
+		done = math.min(i + CHUNK - 1, #list)
 	end
+	finished = true
+end)
+local t0 = os.clock()
+while not finished and os.clock() - t0 < MAX_WAIT do
+	setProgress(0.25 + 0.7 * done / math.max(#list, 1), "Loading pets & eggs...")
+	task.wait(0.2)
 end
 setProgress(1, "Ready!")
 task.wait(0.3)
 
--- 3) LOW or HIGH quality (phones and touch devices default to LOW)
+-- 3) LOW or HIGH quality (phones and touch devices default to LOW) - asked ONCE: the choice is saved with your
+-- data (GameServer "SetGfx" / the GfxPref attribute) and changed later in ⚙️ Settings
+local saved: string? = nil
+do
+	local w0 = os.clock()
+	while not player:GetAttribute("GfxChecked") and os.clock() - w0 < 12 do
+		task.wait(0.1)
+	end
+	local g = player:GetAttribute("GfxPref")
+	saved = (g == "Low" or g == "High") and g or nil
+end
 local function qualityButton(label: string, sub: string, color: Color3, x: number)
 	local b = make("TextButton", {
 		Size = UDim2.fromOffset(250, 96),
@@ -263,34 +282,44 @@ local function qualityButton(label: string, sub: string, color: Color3, x: numbe
 	text({ Size = UDim2.new(1, -20, 0, 22), Position = UDim2.fromOffset(10, 60), Text = sub, Parent = b }, 2)
 	return b
 end
+local picked: boolean? = nil
+if saved then
+	picked = saved == "Low"
+end
 barBack.Visible = false
 tip.Visible = false
-status.Position = UDim2.fromOffset(450, 366)
-status.Text = "Pick your graphics:"
-local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local low = qualityButton("⚡ LOW", "Smooth on any device", Color3.fromRGB(70, 170, 90), 300)
-local high = qualityButton("✨ HIGH", "Shadows + effects", Color3.fromRGB(80, 120, 230), 600)
-text({
-	Size = UDim2.fromOffset(600, 20),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.fromOffset(450, 512),
-	Text = phone and "(Low is recommended on phones)" or "(Pick Low if the game feels laggy)",
-	TextColor3 = Color3.fromRGB(205, 200, 220),
-	Parent = canvas,
-}, 2)
-local picked: boolean? = nil
-low.Activated:Connect(function()
-	picked = true
-end)
-high.Activated:Connect(function()
-	picked = false
-end)
-local waitUntil = os.clock() + 20 -- (nobody answers: phones go Low, the rest High)
-while picked == nil and os.clock() < waitUntil do
-	task.wait(0.1)
-end
 if picked == nil then
-	picked = phone
+	status.Position = UDim2.fromOffset(450, 366)
+	status.Text = "Pick your graphics:"
+	local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local low = qualityButton("⚡ LOW", "Smooth on any device", Color3.fromRGB(70, 170, 90), 300)
+	local high = qualityButton("✨ HIGH", "Shadows + effects", Color3.fromRGB(80, 120, 230), 600)
+	text({
+		Size = UDim2.fromOffset(600, 20),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromOffset(450, 512),
+		Text = phone and "(Low is recommended on phones)" or "(Pick Low if the game feels laggy)",
+		TextColor3 = Color3.fromRGB(205, 200, 220),
+		Parent = canvas,
+	}, 2)
+	low.Activated:Connect(function()
+		picked = true
+	end)
+	high.Activated:Connect(function()
+		picked = false
+	end)
+	local waitUntil = os.clock() + 20 -- (nobody answers: phones go Low, the rest High)
+	while picked == nil and os.clock() < waitUntil do
+		task.wait(0.1)
+	end
+	if picked == nil then
+		picked = phone
+	end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local ev = remotes and remotes:FindFirstChild("SetGfx")
+	if ev and ev:IsA("RemoteEvent") then
+		ev:FireServer(picked and "Low" or "High")
+	end
 end
 player:SetAttribute("LowGraphics", picked == true)
 

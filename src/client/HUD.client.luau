@@ -949,7 +949,7 @@ end)
 -- ---------------------------------------------------------------- right edge: Egg / Paw
 local right = new("Frame", {
 	Name = "RightButtons",
-	Size = UDim2.fromOffset(52, 124),
+	Size = UDim2.fromOffset(52, 194),
 	AnchorPoint = Vector2.new(1, 0),
 	Position = UDim2.new(1, -9, 0, 290),
 	BackgroundTransparency = 1,
@@ -966,6 +966,94 @@ end
 local eggBtn = square(1, "hud_eggs", Color3.fromRGB(232, 30, 30), Color3.fromRGB(60, 8, 8), "Growing")
 square(2, "hud_pets", Color3.fromRGB(246, 140, 40), Color3.fromRGB(70, 30, 6), "Pets")
 local setEggBadge = numberBadge(eggBtn, Color3.fromRGB(40, 180, 40), UDim2.new(1, -2, 1, -10))
+-- ⚙️ SETTINGS (owner, 2026-10-18: "under the pet button put a settings button where u can adjust low and high
+-- graphics"): a small card beside the buttons - LOW / HIGH, saved with your data (GameServer "SetGfx")
+do
+	local holder, face = flatButton(
+		"Settings",
+		UDim2.fromOffset(50, 53),
+		Color3.fromRGB(110, 118, 140),
+		Color3.fromRGB(30, 32, 44),
+		right,
+		3
+	)
+	text({
+		Size = UDim2.new(1, 0, 1, -4),
+		Text = "⚙️",
+		TextSize = 30,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 3,
+		Parent = face,
+	}, NUMBER_FONT, 0)
+	local card = new("Frame", {
+		Name = "SettingsCard",
+		Size = UDim2.fromOffset(250, 112),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(0, -12, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(24, 25, 34),
+		Visible = false,
+		ZIndex = 10,
+		Parent = holder,
+	}, { UIKit.corner(12), UIKit.border(INK, 3) })
+	text({
+		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 8),
+		Text = "GRAPHICS",
+		TextSize = 22,
+		ZIndex = 11,
+		Parent = card,
+	}, LABEL_FONT, 2)
+	local function opt(label: string, x: number, color: Color3)
+		local b = new("TextButton", {
+			Size = UDim2.fromOffset(110, 56),
+			Position = UDim2.fromOffset(x, 44),
+			BackgroundColor3 = color,
+			AutoButtonColor = true,
+			Text = "",
+			ZIndex = 11,
+			Parent = card,
+		}, { UIKit.corner(10) })
+		local st =
+			new("UIStroke", { Color = INK, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
+		text({
+			Size = UDim2.fromScale(1, 1),
+			Text = label,
+			TextSize = 24,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			ZIndex = 12,
+			Parent = b,
+		}, LABEL_FONT, 2)
+		return b, st
+	end
+	local lowB, lowS = opt("⚡ LOW", 10, Color3.fromRGB(70, 170, 90))
+	local highB, highS = opt("✨ HIGH", 130, Color3.fromRGB(80, 120, 230))
+	local function show()
+		local low = player:GetAttribute("LowGraphics") == true
+		lowS.Color, lowS.Thickness = low and Color3.new(1, 1, 1) or INK, low and 4 or 3
+		highS.Color, highS.Thickness = (not low) and Color3.new(1, 1, 1) or INK, (not low) and 4 or 3
+	end
+	local function set(low: boolean)
+		player:SetAttribute("LowGraphics", low)
+		local ev = Remotes:FindFirstChild("SetGfx")
+		if ev and ev:IsA("RemoteEvent") then
+			ev:FireServer(low and "Low" or "High")
+		end
+		SoundFX.Play("Click")
+		show()
+	end
+	lowB.Activated:Connect(function()
+		set(true)
+	end)
+	highB.Activated:Connect(function()
+		set(false)
+	end)
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(show)
+	show()
+	UIKit.press(face, holder, function()
+		card.Visible = not card.Visible
+		show()
+	end)
+end
 -- egg count = eggs in your hotbar + eggs growing in your pen
 Remotes:WaitForChild("DataChanged").OnClientEvent:Connect(function(d)
 	if type(d) ~= "table" then

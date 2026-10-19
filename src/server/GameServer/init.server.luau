@@ -122,6 +122,7 @@ local HatchedEvent = remote("RemoteEvent", "Hatched")
 local RoundEvent = remote("RemoteEvent", "RoundEvent")
 local FxEvent = remote("RemoteEvent", "Fx")
 local SyncEvent = remote("RemoteEvent", "RequestSync")
+local GfxEvent = remote("RemoteEvent", "SetGfx") -- ("Low" / "High": saved, so the loading screen asks only once)
 local EquipFn = remote("RemoteFunction", "EquipPet")
 local EquipBestFn = remote("RemoteFunction", "EquipBest")
 local DeletePetFn = remote("RemoteFunction", "DeletePet")
@@ -174,6 +175,7 @@ local applyTrailHook = nil
 local function defaultData()
 	return {
 		Money30 = false, -- (true once this save's cash was scaled for Config.MoneyScale = 30)
+		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
 		Coins = 0,
@@ -1290,6 +1292,13 @@ end
 
 -- (quests are removed - owner: "remove quests from the game". Saved quest data is left as it is.)
 
+GfxEvent.OnServerEvent:Connect(function(plr, v)
+	local d = Data[plr]
+	if d and (v == "Low" or v == "High") then
+		d.Gfx = v
+		plr:SetAttribute("GfxPref", v)
+	end
+end)
 SyncEvent.OnServerEvent:Connect(function(plr)
 	sync(plr)
 end)
@@ -2915,6 +2924,12 @@ local function onPlayerAdded(plr)
 		return
 	end
 	assignPen(plr)
+	-- the graphics choice you made before (the loading screen skips its question when there is one)
+	do
+		local g = Data[plr] and Data[plr].Gfx
+		plr:SetAttribute("GfxPref", (g == "Low" or g == "High") and g or nil)
+		plr:SetAttribute("GfxChecked", true)
+	end
 	-- offline earnings: your pets kept working (at half speed) while you were away
 	do
 		local d = Data[plr]

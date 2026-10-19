@@ -59,9 +59,9 @@ return function(Ctx)
 			sg.AlwaysOnTop = false
 			sg.Parent = face == Enum.NormalId.Back and front or glow -- (Back = the hub side, +Z)
 			local l = Instance.new("TextLabel")
-			-- (low on the wall, under the forecast board that hangs in front of its top half: 4..19 studs up)
-			l.Size = UDim2.fromScale(0.9, 15 / WALL_H)
-			l.Position = UDim2.fromScale(0.05, (WALL_H - 19) / WALL_H)
+			l.Size = UDim2.fromScale(0.9, 0.36)
+			l.AnchorPoint = Vector2.new(0, 0.5)
+			l.Position = UDim2.fromScale(0.05, 0.5) -- (the middle of the wall; the forecast board in front is gone)
 			l.BackgroundTransparency = 1
 			l.TextScaled = true
 			l.Font = Enum.Font.FredokaOne

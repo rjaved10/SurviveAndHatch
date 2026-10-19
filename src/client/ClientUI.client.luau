@@ -4016,7 +4016,20 @@ end)();
 			return
 		end
 		local t = os.clock()
+		-- (owner: "index lags when scrolling") only the cards on screen spin; the rest are hidden, so ~100
+		-- 3D views aren't redrawn every frame
+		local top = scroller.AbsolutePosition.Y
+		local bottom = top + scroller.AbsoluteSize.Y
 		for _, sp in ipairs(spinners) do
+			local vp = sp.VP
+			local y = vp.AbsolutePosition.Y
+			local on = vp.Parent ~= nil and y + vp.AbsoluteSize.Y > top and y < bottom
+			if vp.Visible ~= on then
+				vp.Visible = on
+			end
+			if not on then
+				continue
+			end
 			local a = t * 0.6 + sp.Phase
 			local o = sp.Offset
 			sp.Cam.CFrame = CFrame.lookAt(
@@ -4148,7 +4161,7 @@ end)();
 			end
 			-- the pet, spinning - a dark silhouette until you find it (owner: "keep the sillouets of the pets")
 			do
-				local _, cam, m = viewport(has and skinned(def, variant) or WIN.silhouette(def), c, {
+				local vp, cam, m = viewport(has and skinned(def, variant) or WIN.silhouette(def), c, {
 					Size = UDim2.new(1, 0, 0, 96),
 					Position = UDim2.fromOffset(0, 4),
 					ZIndex = 3,
@@ -4156,6 +4169,7 @@ end)();
 				local cf, ext = m:GetBoundingBox()
 				local r = math.max(ext.X, ext.Y, ext.Z)
 				table.insert(spinners, {
+					VP = vp,
 					Cam = cam,
 					Center = cf.Position,
 					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95),
@@ -6662,6 +6676,10 @@ end
 	local slots = {}
 	local slotName, showHeld -- (below)
 	local promoted = {} -- keys picked in the ` inventory: they go to the front of the hotbar
+	-- a pet still being revealed (its egg is cracking on the pen floor) waits before it shows in the hotbar /
+	-- inventory (owner: "u get the pet in ur inventory before it even hatches")
+	local revealUntil = {}
+	local REVEAL_TIME = 3.6 -- (= the hatch animation; GameServer's "you got" note waits the same)
 	local allKeys = {} -- every item you carry (the hotbar shows the first 9)
 	local countOf = function(_k)
 		return 0
@@ -6970,7 +6988,7 @@ end
 		-- pets not in your pen, newest first (one slot each)
 		local waiting = {}
 		for _, p in ipairs(d and d.Pets or {}) do
-			if not table.find(d.Equipped or {}, p.Id) then
+			if not table.find(d.Equipped or {}, p.Id) and os.clock() >= (revealUntil[p.Id] or 0) then
 				table.insert(waiting, p.Id)
 			end
 		end
@@ -7051,6 +7069,21 @@ end
 	end
 	table.insert(syncHooks, function(d, old)
 		render(d)
+	end)
+	Remotes:WaitForChild("Fx").OnClientEvent:Connect(function(kind, info)
+		local id = kind == "EggHatch"
+			and type(info) == "table"
+			and info.Owner == player.UserId
+			and type(info.Info) == "table"
+			and info.Info.Id
+		if id then
+			revealUntil[id] = os.clock() + REVEAL_TIME
+			render(data)
+			task.delay(REVEAL_TIME + 0.05, function()
+				revealUntil[id] = nil
+				render(data)
+			end)
+		end
 	end)
 	-- THE BAT: always the first slot (key 1). Out in the stages, hit someone carrying an egg to steal it
 	-- (GameServer > Bat). Roblox's own backpack bar is off: this slot equips / puts away the bat.
@@ -8080,8 +8113,9 @@ end)();
 	end
 	local function inMyPen()
 		local pen = myPen()
-		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
-		local sz = pen and pen:GetAttribute("SizeZ") or s
+		local c, s =
+			pen and pen:GetAttribute("Center"), pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
+		local sz = pen and (pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or s
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not (c and s and root) then
 			return false
@@ -8154,7 +8188,8 @@ end)();
 			return
 		end
 		local pen = myPen()
-		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		local c, s =
+			pen and pen:GetAttribute("Center"), pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
 		if not (c and s) or not inMyPen() then
 			return
 		end
@@ -8169,7 +8204,7 @@ end)();
 		end
 		local pos = hit.Position
 		local rel = pos - c
-		local sz = pen:GetAttribute("SizeZ") or s
+		local sz = (pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or s
 		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
 			place(pos)
 		end
@@ -8193,7 +8228,8 @@ end)();
 			return
 		end
 		local pen = myPen()
-		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		local c, s =
+			pen and pen:GetAttribute("Center"), pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not (c and s and root) or not inMyPen() then
 			return
@@ -8206,7 +8242,7 @@ end)();
 		end
 		local pos = hit.Position
 		local rel = pos - c
-		local sz = pen:GetAttribute("SizeZ") or s
+		local sz = (pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or s
 		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
 			place(pos)
 		end
@@ -8260,7 +8296,8 @@ end)();
 		-- eggs only (pets go in with one click anywhere; potions aren't placed)
 		local isEgg = k ~= nil and not petKeyId(k) and not string.match(k, "^#")
 		local pen = isEgg and myPen()
-		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		local c, s =
+			pen and pen:GetAttribute("Center"), pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
 		if
 			not (c and s)
 			or UserInputService.TouchEnabled and not UserInputService.MouseEnabled and not usingPad()
@@ -8286,7 +8323,7 @@ end)();
 			local r = workspace.CurrentCamera:ViewportPointToRay(mp.X, mp.Y)
 			hit = workspace:Raycast(r.Origin, r.Direction * 500, ray)
 		end
-		local sz = pen:GetAttribute("SizeZ") or s
+		local sz = (pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or s
 		local rel = hit and hit.Position - c
 		if not (hit and math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and hit.Position.Y < 3) then
 			if ghost then
@@ -9644,8 +9681,8 @@ end)();
 	local function inPen()
 		local pen = myPen()
 		local c = pen and pen:GetAttribute("Center")
-		local sx = pen and (pen:GetAttribute("SizeX") or pen:GetAttribute("Size"))
-		local sz = pen and (pen:GetAttribute("SizeZ") or sx)
+		local sx = pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
+		local sz = pen and ((pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or sx)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not (c and sx and root) then
 			return false

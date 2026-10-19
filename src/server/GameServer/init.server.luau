@@ -1073,7 +1073,7 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 				Power = power,
 				Gender = rng:NextNumber() < 0.5 and "M" or "F",
 			}
-			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut, Power = power })
+			table.insert(infos, { KG = pet.KG, Gender = pet.Gender, Mut = mut, Power = power, Id = pet.Id })
 			-- the new pet goes to your HOTBAR (owner: "i wanted the pets to go to the hotbar"), not into the pen (owner: "instead
 			-- of the pet being put into ur pen ... it goes to ur inventory and u can place it in ur pen if u want or
 			-- sell"). Only the tutorial still drops it straight into a free pen spot (a new player's first pet).

@@ -1994,9 +1994,14 @@ do
 			local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local pen = hrp and perDay > 0 and myPen()
 			if pen and hrp then
-				local cf, size = pen:GetBoundingBox()
-				local p = cf:PointToObjectSpace(hrp.Position)
-				show = math.abs(p.X) <= size.X / 2 and math.abs(p.Z) <= size.Z / 2
+				-- the pen FLOOR's own edges (Pens sets Center / Size / SizeZ) - the model's box also takes in the
+				-- treadmill and sign out in front of the gate (owner: "when outside pen i shouldn't see the you earn")
+				local c, sx = pen:GetAttribute("Center"), pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size")
+				local sz = pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ") or sx
+				if typeof(c) == "Vector3" and sx then
+					local rel = hrp.Position - c
+					show = math.abs(rel.X) <= sx / 2 and math.abs(rel.Z) <= sz / 2
+				end
 			end
 			if show then
 				label.Text = 'You earn <font color="#3CFF2A">$' .. F(perDay) .. "</font>/Day offline! 😈"

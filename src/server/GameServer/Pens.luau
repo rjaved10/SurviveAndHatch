@@ -364,6 +364,11 @@ return function(Ctx)
 		pen.Model:SetAttribute("SizeX", W)
 		pen.Model:SetAttribute("SizeZ", D)
 		pen.Model:SetAttribute("Center", center)
+		-- (Size / SizeZ are the pen's own width / length; a side pen is turned 90 degrees, so on the map its
+		-- length runs along X: these are the floor's real extents along the world axes)
+		local sideways = math.abs(math.sin(yaw)) > 0.5
+		pen.Model:SetAttribute("WorldSizeX", sideways and D or W)
+		pen.Model:SetAttribute("WorldSizeZ", sideways and W or D)
 		f.Parent = pen.Model
 		API.showBank(pen)
 	end

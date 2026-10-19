@@ -3555,7 +3555,11 @@ task.spawn(function()
 	end
 
 	-- emoji speech bubble over a pet for a couple of seconds
+	local PET_BUBBLES = false -- (owner 2026-10-18: "the little reactions remove them")
 	function bubble(p, emoji)
+		if not PET_BUBBLES then
+			return
+		end
 		local bb = Instance.new("BillboardGui")
 		bb.Size = UDim2.fromOffset(46, 46)
 		local _, ext = p.Model:GetBoundingBox()

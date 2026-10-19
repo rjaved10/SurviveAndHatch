@@ -521,7 +521,8 @@ local function isOwner(plr)
 			return true
 		end
 	end
-	if game:GetService("RunService"):IsStudio() then
+	-- (Studio: only the offline test players - a Team Test guest is NOT the owner, owner: "remove it from this guy too")
+	if game:GetService("RunService"):IsStudio() and plr.UserId <= 0 then
 		return true
 	end
 	if game.CreatorType == Enum.CreatorType.Group then
@@ -2095,7 +2096,8 @@ do
 	local AnnounceEvent = Remotes:FindFirstChild("Announce") or remote("RemoteEvent", "Announce")
 	local groupRank = {}
 	local function isAdmin(plr)
-		if RunService:IsStudio() then
+		-- (Studio: only the offline test players get it free - in a Team Test the others go by the rules below)
+		if RunService:IsStudio() and plr.UserId <= 0 then
 			return true
 		end
 		if table.find(Config.AdminIds or {}, plr.UserId) then

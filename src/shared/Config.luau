@@ -161,7 +161,7 @@ Config.PremiumBonus = 1.1 -- Roblox Premium players get +10% coins
 -- Hatch Town: queue pads + pens
 -- ---------------------------------------------------------------
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.
-Config.AdminIds = {} -- (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18)
+Config.AdminIds = { 369252717 } -- Axcertyy (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18; rank 254 group Admins no longer get it automatically)
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer
 Config.PadRotate = 25 -- an empty pad switches to a new map + difficulty this often
 Config.HardDoubleChance = 0.45 -- HARD pads: chance of a double disaster

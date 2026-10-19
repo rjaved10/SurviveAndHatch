@@ -6596,7 +6596,8 @@ end
 local selectedEgg = nil -- inventory key ("Meadow" or "Meadow|Giant") picked in the hotbar
 -- PETS IN THE HOTBAR (owner: "i wanted the pets to go to the hotbar"): a hatched pet waits in a hotbar slot
 -- ("#pet:<id>", one slot each) until you pick it and click your pen floor - like an egg. Sell it at the Sell Shop.
-local MAX_PET_SLOTS = 4 -- (the newest ones; the rest wait in the 🐾 pets list)
+local MAX_PET_SLOTS = 4 -- (the newest ones on the hotbar; the rest wait in the ` inventory / 🐾 pets list)
+local MAX_ITEM_SLOTS = 9 -- (slot 1 is the bat; keys 2-9 and 0 hold items)
 local function petKeyId(k)
 	return type(k) == "string" and tonumber(string.match(k, "^#pet:(%d+)$")) or nil
 end
@@ -6654,6 +6655,13 @@ end
 	end
 	local slots = {}
 	local slotName, showHeld -- (below)
+	local promoted = {} -- keys picked in the ` inventory: they go to the front of the hotbar
+	local allKeys = {} -- every item you carry (the hotbar shows the first 9)
+	local countOf = function(_k)
+		return 0
+	end
+	local renderInv, toggleBatKey -- (below)
+	local invOpen = false -- the big ` inventory
 	local shown = {} -- inventory keys in hotbar order (slot 1, 2, 3...); potions are "#p:<key>"
 	-- POTION bottles (GameServer > Potions): pick one to hold it, click / tap to drink it
 	local PotionBottle = require(ReplicatedStorage:WaitForChild("PotionBottle"))
@@ -6757,11 +6765,16 @@ end
 		end
 	end
 	holdSecuredEgg = function(k)
+		local at = table.find(promoted, k)
+		if at then
+			table.remove(promoted, at)
+		end
+		table.insert(promoted, 1, k)
 		if selectedEgg ~= k then
 			pick(k)
 		end
 	end
-	-- number keys 1-9 pick that slot (press it again to put the egg away)
+	-- number keys: 1 = the bat, 2-9 and 0 pick that slot (press it again to put the egg away)
 	local NUM = {
 		Enum.KeyCode.One,
 		Enum.KeyCode.Two,
@@ -6772,6 +6785,7 @@ end
 		Enum.KeyCode.Seven,
 		Enum.KeyCode.Eight,
 		Enum.KeyCode.Nine,
+		Enum.KeyCode.Zero,
 	}
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or UserInputService:GetFocusedTextBox() then
@@ -6788,9 +6802,14 @@ end
 				Enum.KeyCode.KeypadSeven,
 				Enum.KeyCode.KeypadEight,
 				Enum.KeyCode.KeypadNine,
+				Enum.KeyCode.KeypadZero,
 			}, input.KeyCode)
-		if n and shown[n] then
-			pick(shown[n])
+		if n == 1 then
+			if toggleBatKey then
+				toggleBatKey()
+			end
+		elseif n and shown[n - 1] then
+			pick(shown[n - 1])
 			SoundFX.Play("Click")
 		end
 	end)
@@ -6807,6 +6826,123 @@ end
 		local ei = table.find(Config.EggOrder, egg) or 50
 		local si = table.find(Config.EggSizeOrder, size) or 1
 		return ei * 10 + si
+	end
+	-- one hotbar / inventory cell: the item's picture, its name, x count and the key number
+	local function buildSlot(k, parent, onClick)
+		local pk = potionKey(k)
+		local egg, size = splitEggKey(k)
+		local b = button3D({
+			Size = UDim2.fromOffset(76, 76),
+			Color = SLOT_COLOR,
+			Text = "",
+			Parent = parent,
+			Radius = 12,
+			OnClick = onClick,
+		})
+		local art = pk and Config.Potions[pk] and Config.Potions[pk].Art
+		if art then
+			-- a potion: its painted bottle (FLUX, Config.Potions.Art)
+			size = "Small"
+			new("ImageLabel", {
+				Size = UDim2.new(1, -8, 1, -20),
+				Position = UDim2.fromOffset(4, 1),
+				BackgroundTransparency = 1,
+				Image = art,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 2,
+				Parent = b.Face,
+			})
+		elseif petKeyId(k) then
+			size = "Small"
+			local p, def = petOf(k)
+			if def then
+				local m = PetModels.Build(def, 1)
+				local cf = m:GetBoundingBox()
+				m:PivotTo(m:GetPivot() - cf.Position)
+				local _, vcam =
+					viewport(m, b.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
+				local _, pext = m:GetBoundingBox()
+				local pr = math.max(pext.X, pext.Y, pext.Z)
+				vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.3, -pr * 1.6), Vector3.zero)
+			end
+		else
+			local preview
+			if pk then
+				preview = PotionBottle.Build(pk)
+				preview:PivotTo(CFrame.Angles(0, 0, math.rad(-12)))
+				local cf = preview:GetBoundingBox()
+				preview:PivotTo(preview:GetPivot() - cf.Position)
+				size = "Small"
+			else
+				preview = eggPreview(egg)
+			end
+			local _, vcam = viewport(
+				preview,
+				b.Face,
+				{ Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) } -- (room for the name)
+			)
+			-- (closer: the item fills its slot instead of a small thing in the middle)
+			local _, pext = preview:GetBoundingBox()
+			local pr = math.max(pext.X, pext.Y, pext.Z)
+			vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.35, -pr * 1.7), Vector3.zero)
+		end
+		-- (no grey shine box behind the item: it looked like a dull grey square)
+		local gloss = b.Face:FindFirstChild("Gloss")
+		if gloss then
+			gloss:Destroy()
+		end
+		glassSlot(b)
+		-- its NAME along the bottom, like the BAT slot: you can see what you're holding
+		local sz = Config.EggSizes[size]
+		local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
+		label({
+			Name = "SlotName",
+			Size = UDim2.new(1, -6, 0, 18),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -1),
+			Text = string.upper(slotName(k)),
+			TextScaled = true,
+			ZIndex = 3,
+			TextColor3 = mut and mut.Color or WHITE,
+			Parent = b.Face,
+		})
+		local count = label({
+			Size = UDim2.fromOffset(36, 18),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -3, 0, 2),
+			Text = "x1",
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 3,
+			Parent = b.Face,
+		})
+		if size ~= "Small" and sz and not pk then
+			label({
+				Size = UDim2.fromOffset(56, 14),
+				Position = UDim2.fromOffset(4, 21),
+				Text = string.upper(sz.Name),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 3,
+				TextColor3 = mut and mut.Color
+					or (size == "Giant" and Color3.fromRGB(255, 130, 70) or Color3.fromRGB(120, 220, 255)),
+				Parent = b.Face,
+			})
+		end
+		-- slot number for the 1-9 keys: plain text inside the slot's top-left corner
+		local badge = new("Frame", {
+			Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.fromOffset(4, 3),
+			BackgroundTransparency = 1,
+			ZIndex = 4,
+			Parent = b.Face,
+		})
+		local num = label({
+			Size = UDim2.fromScale(1, 1),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 5,
+			Parent = badge,
+		})
+		return { Base = b.Base, Btn = b, Count = count, Num = num, Badge = badge }
 	end
 	local function render(d)
 		local inv = d and d.EggInv or {}
@@ -6837,18 +6973,45 @@ end
 		end)
 		local tut = player:GetAttribute("Tutorial")
 		local inTut = type(tut) == "number" and tut < 99 -- (the tutorial's pet walks into the pen by itself)
-		for i = 1, inTut and 0 or math.min(#waiting, MAX_PET_SLOTS) do
-			table.insert(keys, "#pet:" .. waiting[i])
+		local all = table.clone(keys) -- eggs, potions, then every pet waiting outside your pen
+		for i = 1, inTut and 0 or #waiting do
+			table.insert(all, "#pet:" .. waiting[i])
 		end
-		local function countOf(k)
+		local valid = {}
+		for _, k in ipairs(all) do
+			valid[k] = true
+		end
+		for i = #promoted, 1, -1 do
+			if not valid[promoted[i]] then
+				table.remove(promoted, i)
+			end
+		end
+		-- the hotbar: what you picked from the inventory first, then eggs, potions and the newest pets
+		keys = table.clone(promoted)
+		local pets = 0
+		for _, k in ipairs(all) do
+			if not table.find(keys, k) then
+				if petKeyId(k) then
+					pets += 1
+				end
+				if not petKeyId(k) or pets <= MAX_PET_SLOTS then
+					table.insert(keys, k)
+				end
+			end
+		end
+		while #keys > MAX_ITEM_SLOTS do
+			table.remove(keys)
+		end
+		countOf = function(k)
 			if petKeyId(k) then
-				return table.find(keys, k) and 1 or 0
+				return valid[k] and 1 or 0
 			end
 			local pk = potionKey(k)
 			return pk and (pinv[pk] or 0) or (inv[k] or 0)
 		end
 		shown = keys
-		if selectedEgg and not table.find(keys, selectedEgg) then
+		allKeys = all
+		if selectedEgg and not valid[selectedEgg] then
 			selectedEgg = nil
 		end
 		for k, s in pairs(slots) do
@@ -6860,127 +7023,14 @@ end
 		for i, k in ipairs(keys) do
 			local s = slots[k]
 			if not s then
-				local pk = potionKey(k)
-				local egg, size = splitEggKey(k)
-				local b = button3D({
-					Size = UDim2.fromOffset(76, 76),
-					Color = SLOT_COLOR,
-					Text = "",
-					Parent = bar,
-					Radius = 12,
-					OnClick = function()
-						pick(k)
-					end,
-				})
-				local art = pk and Config.Potions[pk] and Config.Potions[pk].Art
-				if art then
-					-- a potion: its painted bottle (FLUX, Config.Potions.Art)
-					size = "Small"
-					new("ImageLabel", {
-						Size = UDim2.new(1, -8, 1, -20),
-						Position = UDim2.fromOffset(4, 1),
-						BackgroundTransparency = 1,
-						Image = art,
-						ScaleType = Enum.ScaleType.Fit,
-						ZIndex = 2,
-						Parent = b.Face,
-					})
-				elseif petKeyId(k) then
-					size = "Small"
-					local p, def = petOf(k)
-					if def then
-						local m = PetModels.Build(def, 1)
-						local cf = m:GetBoundingBox()
-						m:PivotTo(m:GetPivot() - cf.Position)
-						local _, vcam =
-							viewport(m, b.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
-						local _, pext = m:GetBoundingBox()
-						local pr = math.max(pext.X, pext.Y, pext.Z)
-						vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.3, -pr * 1.6), Vector3.zero)
-					end
-				else
-					local preview
-					if pk then
-						preview = PotionBottle.Build(pk)
-						preview:PivotTo(CFrame.Angles(0, 0, math.rad(-12)))
-						local cf = preview:GetBoundingBox()
-						preview:PivotTo(preview:GetPivot() - cf.Position)
-						size = "Small"
-					else
-						preview = eggPreview(egg)
-					end
-					local _, vcam = viewport(
-						preview,
-						b.Face,
-						{ Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) } -- (room for the name)
-					)
-					-- (closer: the item fills its slot instead of a small thing in the middle)
-					local _, pext = preview:GetBoundingBox()
-					local pr = math.max(pext.X, pext.Y, pext.Z)
-					vcam.CFrame = CFrame.lookAt(Vector3.new(-pr * 0.75, pr * 0.35, -pr * 1.7), Vector3.zero)
-				end
-				-- (no grey shine box behind the item: it looked like a dull grey square)
-				local gloss = b.Face:FindFirstChild("Gloss")
-				if gloss then
-					gloss:Destroy()
-				end
-				glassSlot(b)
-				-- its NAME along the bottom, like the BAT slot: you can see what you're holding
-				local sz = Config.EggSizes[size]
-				local mut = sz and sz.Mut and Config.Mutations[sz.Mut]
-				label({
-					Name = "SlotName",
-					Size = UDim2.new(1, -6, 0, 18),
-					AnchorPoint = Vector2.new(0.5, 1),
-					Position = UDim2.new(0.5, 0, 1, -1),
-					Text = string.upper(slotName(k)),
-					TextScaled = true,
-					ZIndex = 3,
-					TextColor3 = mut and mut.Color or WHITE,
-					Parent = b.Face,
-				})
-				local count = label({
-					Size = UDim2.fromOffset(36, 18),
-					AnchorPoint = Vector2.new(1, 0),
-					Position = UDim2.new(1, -3, 0, 2),
-					Text = "x1",
-					TextXAlignment = Enum.TextXAlignment.Right,
-					ZIndex = 3,
-					Parent = b.Face,
-				})
-				if size ~= "Small" and sz and not pk then
-					label({
-						Size = UDim2.fromOffset(56, 14),
-						Position = UDim2.fromOffset(4, 21),
-						Text = string.upper(sz.Name),
-						TextXAlignment = Enum.TextXAlignment.Left,
-						ZIndex = 3,
-						TextColor3 = mut and mut.Color
-							or (size == "Giant" and Color3.fromRGB(255, 130, 70) or Color3.fromRGB(120, 220, 255)),
-						Parent = b.Face,
-					})
-				end
-				-- slot number for the 1-9 keys: plain text inside the slot's top-left corner
-				local badge = new("Frame", {
-					Size = UDim2.fromOffset(18, 18),
-					Position = UDim2.fromOffset(4, 3),
-					BackgroundTransparency = 1,
-					ZIndex = 4,
-					Parent = b.Face,
-				})
-				local num = label({
-					Size = UDim2.fromScale(1, 1),
-					Text = "",
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 5,
-					Parent = badge,
-				})
-				s = { Base = b.Base, Btn = b, Count = count, Num = num, Badge = badge }
+				s = buildSlot(k, bar, function()
+					pick(k)
+				end)
 				slots[k] = s
 			end
 			s.Base.LayoutOrder = i
-			s.Num.Text = tostring(i)
-			s.Badge.Visible = i <= 9 and not usingPad() -- (the same on phones as on PC; a controller uses LB / RB)
+			s.Num.Text = i < 9 and tostring(i + 1) or "0" -- (the bat is 1)
+			s.Badge.Visible = not usingPad() -- (a controller uses LB / RB)
 			s.Count.Text = "x" .. countOf(k)
 			s.Count.Visible = not petKeyId(k) -- (one pet a slot: no count)
 			s.Btn.SetColor(
@@ -6989,11 +7039,14 @@ end
 			)
 		end
 		bar.Visible = (#keys > 0 or batShown()) and not windowOpen()
+		if renderInv then
+			renderInv()
+		end
 	end
 	table.insert(syncHooks, function(d, old)
 		render(d)
 	end)
-	-- THE BAT: always the first slot (Q). Out in the stages, hit someone carrying an egg to steal it
+	-- THE BAT: always the first slot (key 1). Out in the stages, hit someone carrying an egg to steal it
 	-- (GameServer > Bat). Roblox's own backpack bar is off: this slot equips / puts away the bat.
 	pcall(function()
 		game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
@@ -7057,7 +7110,7 @@ end
 	local batIcon -- (set below: Roblox's own picture of the controller's weapon button)
 	local batKey = label({
 		Size = UDim2.fromScale(1, 1),
-		Text = "Q",
+		Text = "1",
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 5,
 		Parent = batBadge,
@@ -7147,10 +7200,10 @@ end
 	-- the key tags on the slots follow what you're playing with (Q / 1-9 on a keyboard, Y on a controller)
 	local function keyTags()
 		local pad = usingPad()
-		-- (a phone / tablet with no keyboard: no key tags at all - "Q" and "1-9" mean nothing there)
+		-- (a phone / tablet with no keyboard: no key tags at all - "1-0" mean nothing there)
 		local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and not pad
 		batBadge.Visible = not touchOnly
-		batKey.Text = pad and "" or "Q"
+		batKey.Text = pad and "" or "1"
 		local icon = pad and UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonY) or ""
 		batIcon.Image = icon
 		batIcon.Visible = pad and icon ~= ""
@@ -7158,20 +7211,18 @@ end
 			batKey.Text = padKey("Y") -- (no picture for this pad: its name instead)
 		end
 		for _, sl in pairs(slots) do
-			sl.Badge.Visible = not pad and not touchOnly and tonumber(sl.Num.Text) ~= nil and tonumber(sl.Num.Text) <= 9
+			sl.Badge.Visible = not pad and not touchOnly
 		end
 	end
 	UserInputService.LastInputTypeChanged:Connect(keyTags)
 	hotbarChanged.Event:Connect(function()
 		task.defer(keyTags)
 	end)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.Q and not UserInputService:GetFocusedTextBox() then
-			if batBtn.Base.Visible then
-				toggleBat()
-			end
+	toggleBatKey = function() -- (key 1)
+		if batBtn.Base.Visible then
+			toggleBat()
 		end
-	end)
+	end
 	RunService.Heartbeat:Connect(function()
 		local show = batShown()
 		batBtn.Base.Visible = show
@@ -7217,11 +7268,384 @@ end
 				end
 			end
 			local half = math.min(mid - left, right - mid) - 10
-			local n = #shown + (batShown() and 1 or 0)
+			local n = invOpen and 10 or (#shown + (batShown() and 1 or 0)) -- (open: all 10 slots, empty ones too)
 			local need = (n * 84 - 8) * uiScale.Scale -- (76 px slots + 8 px gaps)
 			fit.Scale = n > 0 and math.clamp(2 * half / math.max(need, 1), 0.5, 1) or 1
 			task.wait(0.25)
 		end
+	end)
+
+	-- =====================================================================
+	-- THE INVENTORY (owner 2026-10-18: press ` for the big one, like Roblox's backpack): every pet, egg and
+	-- item you carry in Pets / Eggs / Gear tabs. Click one: it goes on the hotbar and into your hands.
+	-- While it's open the hotbar shows all 10 slots, the empty ones too.
+	-- =====================================================================
+	local GLASS = Color3.fromRGB(10, 12, 20)
+	local invRoot = new("Frame", {
+		Name = "Inventory",
+		Size = UDim2.fromOffset(796, 330),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -106),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = gui,
+	})
+	local invScale = new("UIScale", { Parent = invRoot })
+	local panel = new("Frame", {
+		Name = "Panel",
+		Size = UDim2.new(1, -76, 1, 0),
+		Position = UDim2.fromOffset(76, 0),
+		BackgroundColor3 = GLASS,
+		BackgroundTransparency = 0.45,
+		Parent = invRoot,
+	}, { corner(12) })
+	local invTitle = label({
+		Size = UDim2.fromOffset(300, 30),
+		Position = UDim2.fromOffset(12, 8),
+		Text = "All Items",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	local invSub = label({
+		Size = UDim2.fromOffset(300, 20),
+		Position = UDim2.fromOffset(12, 38),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = panel,
+	})
+	local search = new("TextBox", {
+		Name = "Search",
+		Size = UDim2.fromOffset(150, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 10),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.82,
+		PlaceholderText = "search",
+		PlaceholderColor3 = Color3.fromRGB(200, 200, 210),
+		Text = "",
+		TextColor3 = WHITE,
+		Font = TITLE,
+		TextSize = 18,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		Parent = panel,
+	}, { corner(8), new("UIPadding", { PaddingLeft = UDim.new(0, 8) }) })
+	local grid = new("ScrollingFrame", {
+		Name = "Grid",
+		Size = UDim2.new(1, -20, 1, -72),
+		Position = UDim2.fromOffset(10, 66),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 6,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = panel,
+	}, {
+		new("UIGridLayout", {
+			CellSize = UDim2.fromOffset(76, 76),
+			CellPadding = UDim2.fromOffset(8, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 2) }),
+	})
+	-- your weapon, tilted, for a cell / tab picture (a copy of the real tool)
+	local function weaponModel()
+		local tool = batTool()
+		if not (tool and tool:FindFirstChild("Handle")) then
+			return nil
+		end
+		local m = Instance.new("Model")
+		for _, c in ipairs(tool:GetChildren()) do
+			if c:IsA("BasePart") and c.Name ~= "Handle" then
+				local cp = c:Clone()
+				cp:ClearAllChildren()
+				cp.CFrame = tool.Handle.CFrame:ToObjectSpace(c.CFrame)
+				cp.Parent = m
+			end
+		end
+		m:PivotTo(CFrame.Angles(0, 0, math.rad(45)) * CFrame.Angles(0, math.rad(90), 0) * m:GetPivot())
+		local cf = m:GetBoundingBox()
+		m:PivotTo(m:GetPivot() - cf.Position)
+		return m
+	end
+	local function weaponView(parent, props)
+		local m = weaponModel()
+		if not m then
+			return
+		end
+		local _, cam = viewport(m, parent, props)
+		local _, ext = m:GetBoundingBox()
+		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -math.max(ext.X, ext.Y) * 1.75), Vector3.zero)
+	end
+	-- the tabs down the left side
+	local TABS = {
+		{ Key = "Pets", Art = "hud_pets" },
+		{ Key = "Eggs", Art = "hud_eggs" },
+		{ Key = "Gear" },
+	}
+	local tab = "Pets"
+	local tabBtns = {}
+	for i, t in ipairs(TABS) do
+		local b = new("TextButton", {
+			Name = t.Key,
+			Size = UDim2.fromOffset(66, 66),
+			Position = UDim2.fromOffset(0, (i - 1) * 74),
+			BackgroundColor3 = GLASS,
+			BackgroundTransparency = 0.45,
+			AutoButtonColor = false,
+			Text = "",
+			Parent = invRoot,
+		}, { corner(10) })
+		local edge = new("UIStroke", {
+			Color = WHITE,
+			Thickness = 3,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Parent = b,
+		})
+		label({
+			Size = UDim2.new(1, -4, 0, 18),
+			Position = UDim2.fromOffset(2, 3),
+			Text = t.Key,
+			Parent = b,
+		})
+		local pic = new("Frame", {
+			Size = UDim2.new(1, -16, 1, -28),
+			Position = UDim2.fromOffset(8, 23),
+			BackgroundTransparency = 1,
+			Parent = b,
+		})
+		if t.Art then
+			local img = new("ImageLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = pic,
+			})
+			HUDArt.apply(img, t.Art)
+		else
+			task.spawn(function() -- (the weapon arrives with your character)
+				for _ = 1, 60 do
+					if batTool() then
+						weaponView(pic, {})
+						return
+					end
+					task.wait(1)
+				end
+			end)
+		end
+		b.Activated:Connect(function()
+			if tab ~= t.Key then
+				tab = t.Key
+				SoundFX.Play("Click")
+				renderInv()
+			end
+		end)
+		tabBtns[t.Key] = edge
+	end
+	-- the cells
+	local cells = {}
+	local function tabOf(k)
+		if k == "#weapon" or potionKey(k) then
+			return "Gear"
+		end
+		return petKeyId(k) and "Pets" or "Eggs"
+	end
+	local function choose(k)
+		if k == "#weapon" then
+			toggleBat()
+			return
+		end
+		local at = table.find(promoted, k)
+		if at then
+			table.remove(promoted, at)
+		end
+		table.insert(promoted, 1, k)
+		render(data)
+		if selectedEgg ~= k then
+			pick(k)
+		end
+	end
+	local function weaponCell()
+		local b = button3D({
+			Size = UDim2.fromOffset(76, 76),
+			Color = SLOT_COLOR,
+			Text = "",
+			Parent = grid,
+			Radius = 12,
+			OnClick = function()
+				choose("#weapon")
+			end,
+		})
+		local gloss = b.Face:FindFirstChild("Gloss")
+		if gloss then
+			gloss:Destroy()
+		end
+		glassSlot(b)
+		weaponView(b.Face, { Size = UDim2.new(1, -4, 1, -18), Position = UDim2.fromOffset(2, 0) })
+		local tool = batTool()
+		local def = tool and Config.WeaponByKey[tool:GetAttribute("WeaponKey") or "Bat"]
+		label({
+			Name = "SlotName",
+			Size = UDim2.new(1, -6, 0, 18),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -1),
+			Text = string.upper(def and def.Name or "Bat"),
+			TextScaled = true,
+			ZIndex = 3,
+			Parent = b.Face,
+		})
+		return { Base = b.Base, Btn = b }
+	end
+	renderInv = function()
+		if not invOpen then
+			return
+		end
+		local list = {}
+		if tab == "Gear" and batTool() then
+			table.insert(list, "#weapon")
+		end
+		for _, k in ipairs(allKeys) do
+			if tabOf(k) == tab then
+				table.insert(list, k)
+			end
+		end
+		local want = {}
+		for _, k in ipairs(list) do
+			want[k] = true
+		end
+		for k, c in pairs(cells) do
+			if not want[k] then
+				c.Base:Destroy()
+				cells[k] = nil
+			end
+		end
+		local q = string.lower(search.Text)
+		for i, k in ipairs(list) do
+			local c = cells[k]
+			if not c then
+				if k == "#weapon" then
+					c = weaponCell()
+				else
+					c = buildSlot(k, grid, function()
+						choose(k)
+					end)
+				end
+				cells[k] = c
+			end
+			c.Base.LayoutOrder = i
+			local name = k == "#weapon" and "bat weapon" or string.lower(slotName(k, true))
+			c.Base.Visible = q == "" or string.find(name, q, 1, true) ~= nil
+			if c.Badge then
+				c.Badge.Visible = false
+				c.Count.Text = "x" .. countOf(k)
+				c.Count.Visible = not petKeyId(k)
+			end
+			local held = (k == "#weapon" and player.Character ~= nil and player.Character:FindFirstChild("Bat") ~= nil)
+				or k == selectedEgg
+				or (potionKey(k) ~= nil and potionKey(k) == heldPotion())
+			c.Btn.SetColor(held and SLOT_PICKED or SLOT_COLOR)
+		end
+		for key, edge in pairs(tabBtns) do
+			edge.Transparency = key == tab and 0 or 1
+		end
+		invTitle.Text = tab == "Pets" and "All Pets" or tab == "Eggs" and "All Eggs" or "All Gear"
+		if tab == "Pets" then
+			invSub.Text = "Pets: " .. #(data and data.Pets or {}) .. "/" .. ((data and data.MaxPets) or Config.MaxPets)
+		else
+			local n = 0
+			for _, k in ipairs(list) do
+				n += k == "#weapon" and 1 or countOf(k)
+			end
+			invSub.Text = (tab == "Eggs" and "Eggs: " or "Items: ") .. n
+		end
+	end
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		renderInv()
+	end)
+	-- empty slots on the hotbar while the inventory is open (all 10 keys, like Roblox's backpack)
+	local empties = {}
+	for j = 1, 10 do
+		local e = new("Frame", {
+			Name = "Empty",
+			Size = UDim2.fromOffset(76, 76),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1000 + j,
+			Visible = false,
+			Parent = bar,
+		})
+		new("Frame", {
+			Size = UDim2.new(1, -6, 1, -9),
+			Position = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = GLASS,
+			BackgroundTransparency = 0.45,
+			Parent = e,
+		}, { corner(10) })
+		local num = label({
+			Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.fromOffset(7, 6),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ZIndex = 5,
+			Parent = e,
+		})
+		empties[j] = { Frame = e, Num = num }
+	end
+	local function setInv(open)
+		invOpen = open
+		if open then
+			renderInv()
+			invScale.Scale = 0.9
+			TweenService:Create(invScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		else
+			search:ReleaseFocus()
+		end
+		SoundFX.Play("Click")
+	end
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.KeyCode == Enum.KeyCode.Backquote and not processed and not UserInputService:GetFocusedTextBox() then
+			setInv(not invOpen)
+		end
+	end)
+	if RunService:IsStudio() then -- (Studio tests: player:SetAttribute("SH_Inv", true / false))
+		player:GetAttributeChangedSignal("SH_Inv"):Connect(function()
+			setInv(player:GetAttribute("SH_Inv") == true)
+		end)
+	end
+	-- phones / tablets have no ` key: a small bag button at the end of the hotbar opens it
+	if UserInputService.TouchEnabled then
+		local bag = button3D({
+			Size = UDim2.fromOffset(56, 76),
+			Color = SLOT_COLOR,
+			Text = "🎒",
+			Parent = bar,
+			Radius = 12,
+			OnClick = function()
+				setInv(not invOpen)
+			end,
+		})
+		bag.Base.LayoutOrder = 2000
+		local gloss = bag.Face:FindFirstChild("Gloss")
+		if gloss then
+			gloss:Destroy()
+		end
+		glassSlot(bag)
+	end
+	RunService.Heartbeat:Connect(function()
+		local show = invOpen and bar.Visible
+		if invRoot.Visible ~= show then
+			invRoot.Visible = show
+		end
+		local used = #shown + 1 -- (slot 1 is always the bat's key)
+		for j, e in ipairs(empties) do
+			local slotN = used + j
+			local on = show and slotN <= 10
+			e.Frame.Visible = on
+			if on then
+				e.Num.Text = slotN == 10 and "0" or tostring(slotN)
+			end
+		end
+		-- (the panel sits right on top of the hotbar, which shrinks to fit on small screens)
+		invRoot.Position = UDim2.new(0.5, 0, 1, -12 - 92 * fit.Scale)
 	end)
 end)();
 

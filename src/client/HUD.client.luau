@@ -1966,15 +1966,16 @@ end
 do
 	local label = text({
 		Name = "OfflineEarn",
-		Size = UDim2.fromOffset(900, 40),
+		Size = UDim2.fromOffset(1000, 56),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 16),
+		Position = UDim2.new(0.5, 0, 0, 14),
 		Text = "",
-		TextSize = 32,
+		TextSize = 46,
+		RichText = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Visible = false,
 		Parent = root,
-	}, NUMBER_FONT, 3.2)
+	}, Font.fromEnum(Enum.Font.FredokaOne), 4.6) -- (owner's reference: chunky round white text, the cash in green)
 	local function myPen(): Model?
 		local hub = workspace:FindFirstChild("Hub")
 		local pens = hub and hub:FindFirstChild("Pens")
@@ -1998,7 +1999,7 @@ do
 				show = math.abs(p.X) <= size.X / 2 and math.abs(p.Z) <= size.Z / 2
 			end
 			if show then
-				label.Text = "You earn $" .. F(perDay) .. "/Day offline! 💤"
+				label.Text = 'You earn <font color="#3CFF2A">$' .. F(perDay) .. "</font>/Day offline! 😈"
 			end
 			label.Visible = show
 			task.wait(0.25)

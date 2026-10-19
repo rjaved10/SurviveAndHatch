@@ -1353,6 +1353,8 @@ return function(Ctx)
 		end
 	end
 
+	-- strikes that cover the whole width at once (no side to dodge to): never dropped where a runner is going
+	local FULL_WIDTH = { PrismBeam = true }
 	-- PRISM BEAM (Crystal): a band across the lane flashes, then a rainbow laser blasts along it
 	function H.PrismBeam(stage, target)
 		local pos = target or randomPoint(stage)
@@ -1996,6 +1998,12 @@ return function(Ctx)
 							local hs = huntedPlr
 								and (Ctx.effSpeed and Ctx.effSpeed(huntedPlr) or huntedPlr:GetAttribute("Speed"))
 							if huntedPlr and Config.OutgrewStage(stage, hs) then
+								who = nil
+							end
+							-- (a beam across the WHOLE path at once can't be sidestepped: aimed where you'll be, it
+							-- caught everyone - owner: "crystal is unbeatable ... i had 3 billion". It fires back at
+							-- the disaster instead, so it only gets you if you're slow or you stop.)
+							if FULL_WIDTH[kind] then
 								who = nil
 							end
 							local x = rng:NextNumber(-HW + 6, HW - 6)

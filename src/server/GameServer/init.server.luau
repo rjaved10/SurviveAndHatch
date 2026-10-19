@@ -651,7 +651,7 @@ local function sync(plr)
 	end
 	local ls = plr:FindFirstChild("leaderstats")
 	if ls then
-		(ls:FindFirstChild("Cash") :: NumberValue).Value = math.floor(d.Coins)
+		(ls:FindFirstChild("Cash") :: StringValue).Value = Format(d.Coins)
 		local rbv = ls:FindFirstChild("Rebirths")
 		if rbv then
 			rbv.Value = d.Rebirths or 0
@@ -659,7 +659,7 @@ local function sync(plr)
 		plr:SetAttribute("Rebirths", d.Rebirths or 0)
 		local sp = ls:FindFirstChild("Speed")
 		if sp then
-			sp.Value = math.floor(effSpeed(plr) or d.Speed or 0)
+			sp.Value = Format(effSpeed(plr) or d.Speed or 0)
 		end
 	end
 	local names = {}
@@ -2873,11 +2873,14 @@ end
 local function onPlayerAdded(plr)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	local cash = Instance.new("NumberValue")
+	-- (text, in the game's own short format: Roblox's list stops at "B" - "17,600B" instead of "17.6T")
+	local cash = Instance.new("StringValue")
 	cash.Name = "Cash"
+	cash.Value = "0"
 	cash.Parent = ls
-	local speed = Instance.new("NumberValue")
+	local speed = Instance.new("StringValue")
 	speed.Name = "Speed"
+	speed.Value = "0"
 	speed.Parent = ls
 	local rebirths = Instance.new("IntValue")
 	rebirths.Name = "Rebirths"

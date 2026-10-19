@@ -541,7 +541,7 @@ local function updateTag(plr)
 		tag = Instance.new("BillboardGui")
 		tag.Name = "SFETag"
 		tag.Size = UDim2.new(7, 0, 2.4, 0) -- in studs: same size on everyone's screen at any distance
-		tag.StudsOffset = Vector3.new(0, 4.1, 0)
+		tag.StudsOffset = Vector3.new(0, 2.3, 0) -- (owner: "bring it more closer to my head")
 		tag.MaxDistance = 90
 		tag.LightInfluence = 0
 		tag.AlwaysOnTop = false

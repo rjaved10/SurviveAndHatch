@@ -445,6 +445,33 @@ return function(Ctx)
 		m *= boostMult()
 		return m
 	end
+	-- the cash BOOSTS on top (VIP x2, Cash Potion, friends, cash events) - the HUD shows them as "(x2)" next to
+	-- your money (owner: "shouldn't money have x2 next to it cause i have vip"); pen level / rebirths aren't boosts
+	local function cashBoost(plr, d)
+		local m = hasPass(plr, "VIP") and 2 or 1
+		m *= 1 + (plr:GetAttribute("FriendBoost") or 0) / 100
+		m *= boostMult()
+		if potionOn(d, "Cash") then
+			m *= 2
+		end
+		return m
+	end
+	task.spawn(function()
+		while true do
+			for plr, d in pairs(Data) do
+				if typeof(plr) == "Instance" and plr.Parent then
+					local ok, m = pcall(cashBoost, plr, d)
+					if ok then
+						local v = math.floor(m * 100 + 0.5) / 100
+						if plr:GetAttribute("CashBoost") ~= v then
+							plr:SetAttribute("CashBoost", v)
+						end
+					end
+				end
+			end
+			task.wait(1)
+		end
+	end)
 	local function penPets(plr)
 		local d = Data[plr]
 		if not d then

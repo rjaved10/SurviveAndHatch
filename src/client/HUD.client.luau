@@ -823,13 +823,39 @@ local multText = text({
 	Parent = speedRow,
 }, NUMBER_FONT, 3)
 HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
-local cashText = text({
-	Size = UDim2.fromOffset(200, 48),
+-- "$1.2M (x2)": your cash, then your cash BOOSTS (VIP, Cash Potion, friends, events - GameServer > Pens CashBoost)
+local cashRow = new("Frame", {
+	Size = UDim2.fromOffset(320, 48),
 	Position = UDim2.fromOffset(78, 50),
+	BackgroundTransparency = 1,
+	Parent = stats,
+}, {
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+local cashText = text({
+	Size = UDim2.fromOffset(0, 48),
+	AutomaticSize = Enum.AutomaticSize.X,
 	Text = "$0",
 	TextSize = 46,
 	TextColor3 = Color3.fromRGB(110, 255, 40),
-	Parent = stats,
+	LayoutOrder = 1,
+	Parent = cashRow,
+}, NUMBER_FONT, 3)
+local cashMultText = text({
+	Name = "CashMult",
+	Size = UDim2.fromOffset(0, 48),
+	AutomaticSize = Enum.AutomaticSize.X,
+	Text = "(x2)",
+	TextSize = 46,
+	TextColor3 = Color3.fromRGB(255, 215, 50),
+	LayoutOrder = 2,
+	Visible = false,
+	Parent = cashRow,
 }, NUMBER_FONT, 3)
 local function pop(t: TextLabel)
 	local s = t:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = t })
@@ -886,6 +912,30 @@ local function updCash()
 end
 player:GetAttributeChangedSignal("Cash"):Connect(updCash)
 updCash()
+-- the cash boost "(x2)": pops in when it goes up, then breathes like the speed one
+local cashMultScale = new("UIScale", { Parent = cashMultText })
+local shownCashMult = tonumber(player:GetAttribute("CashBoost")) or 1
+local function updCashMult()
+	local m = tonumber(player:GetAttribute("CashBoost")) or 1
+	cashMultText.Visible = m > 1.001
+	cashMultText.Text = "(x" .. (m == math.floor(m) and tostring(m) or string.format("%.1f", m)) .. ")"
+	if m > shownCashMult then
+		cashMultScale.Scale = 1.8
+		TweenService:Create(cashMultScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	shownCashMult = m
+end
+player:GetAttributeChangedSignal("CashBoost"):Connect(updCashMult)
+updCashMult()
+task.spawn(function()
+	local t = 0
+	while cashMultText.Parent do
+		t += task.wait(0.03)
+		if cashMultText.Visible and cashMultScale.Scale < 1.1 then
+			cashMultScale.Scale = 1 + 0.05 * math.sin(t * 4 + 1)
+		end
+	end
+end)
 RunService.RenderStepped:Connect(function(dt)
 	if shown ~= target then
 		shown += (target - shown) * math.min(1, dt * 8)

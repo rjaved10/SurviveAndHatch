@@ -2428,6 +2428,7 @@ end)();
 		end
 		UIKit.bob(art, 4, 2, i)
 		local pill = new("Frame", {
+			Visible = false, -- (owner 2026-10-18: "remove these for now" - the damage / shield stats)
 			Size = UDim2.new(1, -30, 0, 40),
 			Position = UDim2.new(0, 15, 1, -112),
 			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
@@ -2519,9 +2520,9 @@ end)();
 (function()
 	local WeaponFn = Remotes:WaitForChild("Weapon", 20)
 	local ORANGE = Color3.fromRGB(240, 110, 40)
-	local w = makeWindow("Item Shop", "⚔️", ORANGE, UDim2.fromOffset(880, 480))
+	local w = makeWindow("Weapon Shop", "⚔️", ORANGE, UDim2.fromOffset(880, 480))
 	if w.Title then
-		w.Title.Text = "ITEM SHOP"
+		w.Title.Text = "WEAPON SHOP"
 	end
 	-- swords bobbing along the title bar
 	do
@@ -2626,6 +2627,7 @@ end)();
 		end
 		UIKit.bob(art, 4, 2, i)
 		local pill = new("Frame", {
+			Visible = false, -- (owner 2026-10-18: "remove these for now" - the damage / shield stats)
 			Size = UDim2.new(1, -30, 0, 40),
 			Position = UDim2.new(0, 15, 1, -112),
 			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
@@ -2704,7 +2706,7 @@ end)();
 		end
 	end
 	refresh()
-	refreshers["Item Shop"] = refresh
+	refreshers["Weapon Shop"] = refresh
 	-- cards pop in one after another each time the shop opens
 	w.Frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not w.Frame.Visible then
@@ -5982,7 +5984,7 @@ end)();
 			run("GivePotion", who(), key)
 		end)
 	end
-	section("⚔️ Give weapons (Item Shop)")
+	section("⚔️ Give weapons (Weapon Shop)")
 	local rw = row()
 	for _, w in ipairs(Config.Weapons) do
 		btn(rw, w.Name, w.C2 or ORANGE, function()
@@ -10126,7 +10128,7 @@ end
 		Raid = {
 			"⚔️",
 			"A Raid Has Started!",
-			"Press <b>GO</b> and hit it with your weapon! More <b>speed</b> + a better <b>Item Shop</b> weapon = more damage. Dodge its attacks!\n"
+			"Press <b>GO</b> and hit it with your weapon! More <b>speed</b> + a better <b>Weapon Shop</b> weapon = more damage. Dodge its attacks!\n"
 				.. "Fighters win cash, <b>Storm eggs</b> and maybe a <b>Raid Titan</b>. Beat the <b>Shadow King</b>: <b>KINGSLAYER</b>!",
 		},
 	}

@@ -2374,6 +2374,7 @@ Config.PotionOrder = { "Speed", "Hatch", "Luck", "Cash" }
 -- (owner: "potion prices very unfair" - it was x6 a stage while income grows ~x2.6, so a Cash Potion cost 9 hours of
 -- income at Meadow and thousands of hours late; now every potion = a few minutes of income at every stage)
 Config.PotionStageMult = 2.6
+Config.PotionMeadowMult = 0.02 -- (the Meadow floor: new players can afford a potion in a few minutes)
 function Config.PotionStage(speed)
 	local n = 1
 	for i, st in ipairs(Config.Stages) do
@@ -2388,7 +2389,10 @@ function Config.PotionCost(key, incomePerSec, speed)
 	if not pt then
 		return 0
 	end
-	local bySpeed = (pt.Cost or 0) * Config.PotionStageMult ^ (Config.PotionStage(speed) - 1)
+	local st = Config.PotionStage(speed)
+	-- (Meadow: a brand-new player with $0 saw $1.2M-$4M potions - owner: "why are potions in the millions when
+	-- i have 0 dollars and 20 speed". In the Meadow the floor is 2% of that: ~$24K-$80K)
+	local bySpeed = (pt.Cost or 0) * Config.PotionStageMult ^ (st - 1) * (st == 1 and Config.PotionMeadowMult or 1)
 	local c = math.max(bySpeed, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
 	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
 	return math.ceil(c / mag) * mag

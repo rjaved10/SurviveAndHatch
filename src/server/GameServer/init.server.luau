@@ -1857,7 +1857,7 @@ do
 	end
 	-- the ITEM SHOP booth (weapons; between the Fuse Machine and SELL, built in the place)
 	local items = shops:FindFirstChild("ItemShop")
-	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Items", "Item Shop", "Item Shop")
+	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Weapons", "Weapon Shop", "Weapon Shop")
 	-- (no second "POTION SHOP" on its own sign: the floating label below is the shop's one name - owner, "2 potion
 	-- shop icons")
 	local sign = nil
@@ -1940,7 +1940,7 @@ do
 	floatLabel(seen(sell), "SELL", Color3.fromRGB(235, 30, 30), 2)
 	floatLabel(seen(trails), "TRAILS SHOP", Color3.fromRGB(250, 210, 20), 2)
 	if items then
-		floatLabel(seen(items), "ITEM SHOP", Color3.fromRGB(255, 130, 40), 2)
+		floatLabel(seen(items), "WEAPON SHOP", Color3.fromRGB(255, 130, 40), 2)
 	end
 	floatLabel(seen(potion), "POTION SHOP", Color3.fromRGB(190, 120, 255), 2) -- (from its visible model, like the others: it floated too high)
 	-- FREE GIFT chest (Hub.ShopModels.FreeChest, built in the place): prompt + big green "FREE!"

@@ -132,7 +132,7 @@ return function(Ctx)
 		local eggDef = Config.Eggs[e.Egg] or EggVisual.Extra[e.Egg]
 		local nameL = label(
 			bb,
-			(e.Size ~= "Small" and e.Size ~= e.Egg and (string.upper(e.Size) .. " ") or "")
+			(e.Size ~= "Small" and e.Size ~= e.Egg and (string.upper(size.Name or e.Size) .. " ") or "")
 				.. (eggDef and eggDef.DisplayName or "Egg"),
 			UDim2.new(1, 0, 0.36, 0),
 			UDim2.new(),

@@ -3646,11 +3646,11 @@ Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 
 -- secret egg event (also startable from the admin panel)
 Config.SecretEggEvery = 20 * 60 -- (old town spawn, unused)
-Config.SecretEggNightChance = 0.01 -- each night reset: chance a SECRET EGG appears in a stage's nest (1%)
+Config.SecretEggNightChance = 0.25 -- each night reset: chance a SECRET EGG appears in a stage's nest (~1 in 4 nights = every ~20 min, like Steal an Egg - owner 2026-10-18; was 1%)
 Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new players rich in minutes)
 -- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
 -- SecretPetDelay seconds into the day, in a free nest of one of SecretPetStages - announced to the whole server
-Config.SecretPetEggChance = 1 / 3 -- (~1 day in 3 a GIANT pet egg spawns: a day is Config.DayLength = 5 min)
+Config.SecretPetEggChance = 0.83 -- (most days a GIANT pet egg spawns - a day is 5 min: Cosmic ~10 min, Secret Pet ~20 min, Eternal ~1 h; was 1/3)
 Config.SecretPetDelay = { 30, 240 }
 Config.SecretPetStages = { "Crystal", "Wasteland", "Shadow" }
 -- which giant egg it is (owner: rarer = less often): weights

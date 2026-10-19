@@ -3491,6 +3491,10 @@ Config.Rebirth = {
 	Speed = 50e9, -- the speed you need (= the Shadow stage)
 	CashPer = 0.5, -- +50% pet cash per rebirth
 	SpeedPer = 0.25, -- +25% treadmill speed per rebirth
+	-- each rebirth needs Grow x the last one's Speed (owner, 2026-10-18: "after 1 rebirth is just hella easy" - x2 made
+	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
+	-- treadmill's top level and walls at rebirth 5)
+	Grow = 3,
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
 		{ At = 1, Text = "Reborn trail" },
 		{ At = 3, Text = "Gold ♻️ name tag" },
@@ -3498,10 +3502,9 @@ Config.Rebirth = {
 		{ At = 10, Text = "Rainbow ♻️ name tag" },
 	},
 }
--- the speed you need for your NEXT rebirth: 50B, then x2 each time (100B, 200B, 400B...) so every run
--- stays ~10 h even with the boosts (sim: rebirth 1-4 ~10 h, then longer - a long-term goal)
+-- the speed you need for your NEXT rebirth: 50B, then x Rebirth.Grow each time (150B, 450B, 1.3T...)
 function Config.RebirthNeed(r)
-	return Config.Rebirth.Speed * 2 ^ (tonumber(r) or 0)
+	return Config.Rebirth.Speed * (Config.Rebirth.Grow or 2) ^ (tonumber(r) or 0)
 end
 function Config.RebirthCashMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer

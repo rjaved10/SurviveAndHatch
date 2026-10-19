@@ -1105,116 +1105,6 @@ do
 		}, { corner(6) })
 		return face, base
 	end
-	-- header: rebirth now -> next
-	local title = label({
-		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.fromOffset(0, 0),
-		Text = "",
-		TextColor3 = YELLOW,
-		Parent = B,
-	})
-	-- BIG glowing progress bar
-	local barBack = new("Frame", {
-		Size = UDim2.new(1, -20, 0, 52),
-		Position = UDim2.fromOffset(10, 40),
-		BackgroundColor3 = Color3.fromRGB(36, 36, 46),
-		Parent = B,
-	}, { corner(26), stroke(INK, 4) })
-	local fill = new("Frame", {
-		Size = UDim2.fromScale(0.05, 1),
-		BackgroundColor3 = WHITE,
-		Parent = barBack,
-	}, { corner(26), grad(Color3.fromRGB(225, 160, 255), Color3.fromRGB(140, 60, 240), 90) })
-	local glow = new("UIStroke", {
-		Color = Color3.fromRGB(220, 150, 255),
-		Thickness = 3,
-		Transparency = 0.3,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Parent = fill,
-	})
-	new("Frame", {
-		Size = UDim2.new(1, -16, 0, 9),
-		Position = UDim2.fromOffset(8, 6),
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.72,
-		BorderSizePixel = 0,
-		Parent = fill,
-	}, { corner(5) })
-	local barText = label({
-		Size = UDim2.new(1, -20, 0, 30),
-		Position = UDim2.fromOffset(10, 11),
-		Text = "",
-		ZIndex = 3,
-		Parent = barBack,
-	})
-	local toGo = label({
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 96),
-		Text = "",
-		TextColor3 = Color3.fromRGB(205, 205, 225),
-		Parent = B,
-	})
-	label({
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 118),
-		Text = "NEXT REBIRTH GIVES YOU",
-		TextColor3 = Color3.fromRGB(225, 225, 240),
-		Parent = B,
-	})
-	-- reward showcase: three big cards
-	local function rewardCard(i, color)
-		local face = cardFace(B, UDim2.new(1 / 3, -14, 0, 124), UDim2.new((i - 1) / 3, 7, 0, 140), color, 16)
-		new("Frame", {
-			Size = UDim2.fromOffset(52, 52),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 10),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.72,
-			Parent = face,
-		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-		local icon = label({
-			Size = UDim2.fromOffset(40, 40),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 16),
-			Text = "",
-			NoStroke = true,
-			Parent = face,
-		})
-		local big =
-			label({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.fromOffset(8, 64), Text = "", Parent = face })
-		local sub = label({
-			Size = UDim2.new(1, -16, 0, 16),
-			Position = UDim2.fromOffset(8, 96),
-			Text = "",
-			TextColor3 = INK,
-			NoStroke = true,
-			Parent = face,
-		})
-		return icon, big, sub
-	end
-	local cashI, cashBig, cashSub = rewardCard(1, LIME)
-	local spdI, spdBig, spdSub = rewardCard(2, SKYC)
-	local unlI, unlBig, unlSub = rewardCard(3, YELLOW)
-	cashI.Text, spdI.Text = "💰", "👟"
-	cashSub.Text, spdSub.Text = "CASH FOREVER", "SPEED FOREVER"
-	-- the REBIRTH ROAD: rebirth 1, 2, 3 ... with its unlocks along it, you marked on it
-	label({
-		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 272),
-		Text = "REBIRTH ROAD",
-		TextColor3 = Color3.fromRGB(225, 225, 240),
-		Parent = B,
-	})
-	local road = new("ScrollingFrame", {
-		Size = UDim2.new(1, -20, 0, 92),
-		Position = UDim2.fromOffset(10, 292),
-		BackgroundColor3 = Color3.fromRGB(46, 46, 54),
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 5,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.None,
-		Parent = B,
-	}, { corner(14), stroke(INK, 3) })
 	local ICON = { trail = "✨", tag = "🏷️", phoenix = "🔥", rainbow = "🌈" }
 	local function rewardIcon(text)
 		local t = string.lower(text)
@@ -1223,141 +1113,168 @@ do
 			or string.find(t, "tag") and ICON.tag
 			or ICON.trail
 	end
-	local roadFor = -1
-	local function drawRoad(r)
-		if roadFor == r then
-			return
-		end
-		roadFor = r
-		road:ClearAllChildren()
-		corner(14).Parent = road
-		stroke(INK, 3).Parent = road
-		local last = r + 4
-		for _, rw in ipairs(Config.Rebirth.Rewards) do
-			last = math.max(last, rw.At + 1)
-		end
-		last = math.max(last, 10)
-		local STEP = 74
-		new("Frame", {
-			Size = UDim2.fromOffset((last - 1) * STEP + 8, 8),
-			Position = UDim2.fromOffset(40, 46),
-			BackgroundColor3 = Color3.fromRGB(90, 90, 105),
-			BorderSizePixel = 0,
-			Parent = road,
-		}, { corner(4) })
-		new("Frame", {
-			Size = UDim2.fromOffset(math.max(0, r - 1) * STEP + 8, 8),
-			Position = UDim2.fromOffset(40, 46),
-			BackgroundColor3 = YELLOW,
-			BorderSizePixel = 0,
-			Visible = r >= 1,
-			Parent = road,
-		}, { corner(4) })
-		for n = 1, last do
-			local reward
-			for _, rw in ipairs(Config.Rebirth.Rewards) do
-				if rw.At == n then
-					reward = rw
-				end
-			end
-			local sz = reward and 46 or 32
-			local done = n <= r
-			local col = done and YELLOW or (reward and Color3.fromRGB(150, 70, 235) or Color3.fromRGB(80, 80, 96))
-			local x = 44 + (n - 1) * STEP
-			local node = new("Frame", {
-				Size = UDim2.fromOffset(sz, sz),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(x, 50),
-				BackgroundColor3 = col,
-				Parent = road,
-			}, {
-				new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-				stroke(INK, 3),
-				grad(WHITE, Color3.fromRGB(200, 200, 205), 90),
-			})
-			label({
-				Size = UDim2.fromScale(0.62, 0.62),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Text = done and "✔" or (reward and rewardIcon(reward.Text) or "💰"),
-				NoStroke = not done,
-				Parent = node,
-			})
-			label({
-				Size = UDim2.fromOffset(40, 14),
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromOffset(x, 50 - sz / 2 - 2),
-				Text = tostring(n),
-				Parent = road,
-			})
-			if reward then
-				label({
-					Size = UDim2.fromOffset(84, 12),
-					AnchorPoint = Vector2.new(0.5, 0),
-					Position = UDim2.fromOffset(x, 50 + sz / 2 + 2),
-					Text = reward.Text,
-					TextColor3 = YELLOW,
-					Parent = road,
-				})
-			end
-		end
-		-- YOU: on your latest rebirth (or before the first one)
-		local youX = r >= 1 and (44 + (r - 1) * STEP) or 14
-		local you = new("Frame", {
-			Size = UDim2.fromOffset(50, 20),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromOffset(math.max(28, youX), 2),
-			BackgroundColor3 = Color3.fromRGB(222, 18, 18),
-			ZIndex = 4,
-			Parent = road,
-		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), stroke(INK, 2) })
+	-- REBIRTH v3 (owner, 2026-10-18: "this needs a full redesign" - too crowded, flat, confusing road, ugly
+	-- keep/reset boxes -> Figma "Rebirth v3 - big hero"): one big glowing orb in the middle, the two forever
+	-- boosts either side, one progress bar, one big button, the road as 4 chips, keep/reset as one quiet line
+	local PURPLE_HI = Color3.fromRGB(195, 140, 255)
+	local PURPLE_LO = Color3.fromRGB(122, 59, 232)
+	-- the glow + slowly spinning rays behind the orb
+	local heroC = UDim2.new(0.5, 0, 0, 118)
+	local halo = new("Frame", {
+		Size = UDim2.fromOffset(330, 330),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = heroC,
+		BackgroundColor3 = PURPLE_HI,
+		BackgroundTransparency = 0.55,
+		Parent = B,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.2),
+				NumberSequenceKeypoint.new(0.5, 0.75),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Rotation = 90,
+		}),
+	})
+	local rays = UIKit.rays(B, heroC, 2.2, Color3.fromRGB(240, 220, 255), 1)
+	rays.ImageTransparency = 0.55
+	-- the ORB
+	local orbBase = new("Frame", {
+		Size = UDim2.fromOffset(168, 168),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = heroC + UDim2.fromOffset(0, 6),
+		BackgroundColor3 = Color3.fromRGB(59, 26, 122),
+		Parent = B,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	local orb = new("Frame", {
+		Size = UDim2.fromOffset(168, 168),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = heroC,
+		BackgroundColor3 = WHITE,
+		Parent = B,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(243, 221, 255)),
+				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(176, 107, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 31, 194)),
+			}),
+			Rotation = 60,
+		}),
+		new("UIStroke", { Color = INK, Thickness = 5 }),
+	})
+	local orbScale = new("UIScale", { Parent = orb })
+	new("Frame", { -- shine
+		Size = UDim2.fromOffset(70, 34),
+		Position = UDim2.fromOffset(34, 18),
+		Rotation = -18,
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.55,
+		Parent = orb,
+	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	label({
+		Size = UDim2.fromOffset(96, 96),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.53),
+		Text = "♻️",
+		NoStroke = true,
+		Parent = orb,
+	})
+	-- "REBIRTH #1" + what it unlocks
+	local title = label({
+		Size = UDim2.fromOffset(360, 40),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 206),
+		Text = "",
+		TextColor3 = YELLOW,
+		Parent = B,
+	}, { new("UIStroke", { Color = INK, Thickness = 4 }) })
+	local unlockFace =
+		cardFace(B, UDim2.fromOffset(330, 40), UDim2.new(0.5, -165, 0, 248), Color3.fromRGB(255, 200, 40), 20)
+	local unlockText = label({
+		Size = UDim2.new(1, -16, 1, -8),
+		Position = UDim2.fromOffset(8, 3),
+		Text = "",
+		Parent = unlockFace,
+	})
+	-- the two forever boosts, either side of the orb
+	local function boostPill(xScale, xOff, color, icon, sub)
+		local face = cardFace(B, UDim2.fromOffset(196, 100), UDim2.new(xScale, xOff, 0, 66), color, 18)
 		label({
-			Size = UDim2.new(1, -8, 1, -4),
-			Position = UDim2.fromOffset(4, 2),
-			Text = "YOU",
-			ZIndex = 5,
-			Parent = you,
+			Size = UDim2.fromOffset(38, 38),
+			Position = UDim2.fromOffset(10, 22),
+			Text = icon,
+			NoStroke = true,
+			Parent = face,
 		})
-		road.CanvasSize = UDim2.fromOffset(44 + (last - 1) * STEP + 50, 0)
-		task.defer(function()
-			road.CanvasPosition = Vector2.new(math.max(0, youX - road.AbsoluteSize.X / 2), 0)
-		end)
+		local big = label({
+			Size = UDim2.new(1, -60, 0, 40),
+			Position = UDim2.fromOffset(52, 12),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = face,
+		}, { new("UIStroke", { Color = INK, Thickness = 3.5 }) })
+		label({
+			Size = UDim2.new(1, -60, 0, 18),
+			Position = UDim2.fromOffset(54, 54),
+			Text = sub,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = face,
+		})
+		return big
 	end
-	-- keep / reset chips
-	local keepF = cardFace(B, UDim2.new(0, 220, 0, 46), UDim2.fromOffset(10, 396), Color3.fromRGB(64, 196, 54), 12)
-	label({
-		Size = UDim2.new(1, -12, 1, -12),
-		Position = UDim2.fromOffset(6, 6),
-		Text = "✅ KEEP: pets, eggs, trails, passes, index",
-		Parent = keepF,
+	local cashBig = boostPill(0, 22, LIME, "💰", "CASH FOREVER")
+	local spdBig = boostPill(1, -218, SKYC, "👟", "SPEED FOREVER")
+	-- ONE progress bar
+	local barBack = new("Frame", {
+		Size = UDim2.fromOffset(520, 44),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 300),
+		BackgroundColor3 = Color3.fromRGB(13, 14, 20),
+		Parent = B,
+	}, { corner(22), stroke(INK, 3) })
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0.05, 1),
+		BackgroundColor3 = WHITE,
+		Parent = barBack,
+	}, { corner(22), grad(PURPLE_HI, PURPLE_LO, 0) })
+	local glow = new("UIStroke", {
+		Color = Color3.fromRGB(220, 150, 255),
+		Thickness = 3,
+		Transparency = 0.4,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = fill,
 	})
-	local resetF = cardFace(B, UDim2.new(0, 220, 0, 42), UDim2.fromOffset(10, 448), Color3.fromRGB(200, 60, 60), 12)
-	label({
-		Size = UDim2.new(1, -12, 1, -12),
-		Position = UDim2.fromOffset(6, 6),
-		Text = "♻️ RESETS: cash, speed, treadmill, pen",
-		Parent = resetF,
+	local barText = label({
+		Size = UDim2.new(1, -24, 0, 26),
+		Position = UDim2.fromOffset(12, 9),
+		Text = "",
+		ZIndex = 3,
+		Parent = barBack,
 	})
-	-- HOLD TO REBIRTH: hold for a second (no accidental resets), a bar fills while you hold
-	local holdFace, holdBase = cardFace(B, UDim2.new(1, -250, 0, 92), UDim2.fromOffset(240, 398), LIME, 18)
+	-- ONE big button (still HOLD to rebirth: no accidental resets)
+	local holdFace, holdBase = cardFace(B, UDim2.fromOffset(420, 70), UDim2.new(0.5, -210, 0, 354), PURPLE_LO, 20)
 	local holdText = label({
-		Size = UDim2.new(1, -30, 0, 40),
-		Position = UDim2.fromOffset(15, 10),
+		Size = UDim2.new(1, -40, 0, 36),
+		Position = UDim2.fromOffset(20, 8),
 		Text = "HOLD TO REBIRTH!",
 		Parent = holdFace,
-	})
+	}, { new("UIStroke", { Color = INK, Thickness = 4 }) })
 	local holdBack = new("Frame", {
-		Size = UDim2.new(1, -60, 0, 12),
-		Position = UDim2.fromOffset(30, 58),
-		BackgroundColor3 = Color3.fromRGB(20, 60, 10),
+		Size = UDim2.new(1, -80, 0, 8),
+		Position = UDim2.fromOffset(40, 48),
+		BackgroundColor3 = Color3.fromRGB(40, 16, 80),
 		Parent = holdFace,
-	}, { corner(6), stroke(INK, 2) })
+	}, { corner(4) })
 	local holdFill = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
 		Parent = holdBack,
-	}, { corner(6) })
+	}, { corner(4) })
 	local hit = new("TextButton", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -1366,6 +1283,80 @@ do
 		Parent = holdBase,
 	})
 	local holdScale = new("UIScale", { Parent = holdBase })
+	-- the ROAD: just its rewards, as chips (✔ once you have them)
+	local roadRow = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 28),
+		Position = UDim2.fromOffset(0, 438),
+		BackgroundTransparency = 1,
+		Parent = B,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local chips = {}
+	for i, rw in ipairs(Config.Rebirth.Rewards) do
+		local chip = new("Frame", {
+			Size = UDim2.fromOffset(0, 26),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.92,
+			LayoutOrder = i,
+			Parent = roadRow,
+		}, {
+			corner(13),
+			new("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 6),
+			}),
+			new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) }),
+		})
+		local dot = new("Frame", {
+			Size = UDim2.fromOffset(28, 20),
+			BackgroundColor3 = PURPLE_LO,
+			Parent = chip,
+		}, { corner(10) })
+		local n = label({
+			Size = UDim2.fromScale(1, 1),
+			Text = tostring(rw.At),
+			Parent = dot,
+		})
+		label({
+			Size = UDim2.fromOffset(0, 18),
+			AutomaticSize = Enum.AutomaticSize.X,
+			TextScaled = false,
+			TextSize = 15,
+			Text = rewardIcon(rw.Text) .. " " .. rw.Text,
+			TextColor3 = Color3.fromRGB(230, 220, 245),
+			NoStroke = true,
+			Parent = chip,
+		})
+		chips[i] = { At = rw.At, Dot = dot, Num = n }
+	end
+	-- keep / reset: one quiet line
+	label({
+		Size = UDim2.new(1, -20, 0, 16),
+		Position = UDim2.fromOffset(10, 474),
+		Text = "Keeps pets, eggs, trails & passes  ·  Resets cash, speed, treadmill & pen",
+		TextColor3 = Color3.fromRGB(156, 147, 181),
+		NoStroke = true,
+		Parent = B,
+	})
+	-- the orb breathes, the rays turn (only while the window is open)
+	RunService.RenderStepped:Connect(function()
+		if not w.Frame.Visible then
+			return
+		end
+		local t = os.clock()
+		rays.Rotation = (t * 12) % 360
+		orbScale.Scale = 1 + 0.035 * math.sin(t * 2.4)
+		halo.BackgroundTransparency = 0.55 + 0.12 * math.sin(t * 2.4)
+	end)
 	local HOLD = 1.1
 	local holding, holdT0, firing = false, 0, false
 	local function ready()
@@ -1613,39 +1604,39 @@ do
 			return
 		end
 		local r = data.Rebirths or 0
-		title.Text = "REBIRTH #" .. r .. "  →  #" .. (r + 1)
+		title.Text = "REBIRTH #" .. (r + 1)
 		local function pct(x)
 			return math.floor((x - 1) * 100 + 0.5)
 		end
-		cashBig.Text = "+" .. pct(Config.RebirthCashMult(r + 1)) .. "%"
-		spdBig.Text = "+" .. pct(Config.RebirthSpeedMult(r + 1)) .. "%"
+		-- (what THIS rebirth adds: +50% / +25% each time)
+		cashBig.Text = "+" .. (pct(Config.RebirthCashMult(r + 1)) - pct(Config.RebirthCashMult(r))) .. "%"
+		spdBig.Text = "+" .. (pct(Config.RebirthSpeedMult(r + 1)) - pct(Config.RebirthSpeedMult(r))) .. "%"
 		local nextR
 		for _, rw in ipairs(Config.Rebirth.Rewards) do
 			if rw.At > r and (not nextR or rw.At < nextR.At) then
 				nextR = rw
 			end
 		end
-		if nextR and nextR.At == r + 1 then
-			unlI.Text, unlBig.Text, unlSub.Text = rewardIcon(nextR.Text), "UNLOCK!", string.upper(nextR.Text)
-		elseif nextR then
-			unlI.Text, unlBig.Text, unlSub.Text =
-				rewardIcon(nextR.Text), "AT #" .. nextR.At, "NEXT: " .. string.upper(nextR.Text)
-		else
-			unlI.Text, unlBig.Text, unlSub.Text = "👑", "MAXED", "ALL REWARDS UNLOCKED"
+		unlockText.Text = nextR
+				and (nextR.At == r + 1 and ("✨ UNLOCKS: " .. string.upper(nextR.Text)) or ("NEXT UNLOCK AT #" .. nextR.At .. ": " .. string.upper(
+					nextR.Text
+				)))
+			or "👑 ALL REWARDS UNLOCKED"
+		for _, c in ipairs(chips) do
+			local got = r >= c.At
+			c.Dot.BackgroundColor3 = got and Color3.fromRGB(255, 200, 40) or PURPLE_LO
+			c.Num.Text = got and "✔" or tostring(c.At)
 		end
 		local sp = data.Speed or 0
 		local need = Config.RebirthNeed(r)
 		local frac = math.clamp(sp / need, 0, 1)
-		fill.Size = UDim2.fromScale(math.max(frac, 0.06), 1)
+		fill.Size = UDim2.fromScale(math.max(frac, 0.08), 1)
 		glow.Transparency = frac >= 1 and 0 or 0.4
-		barText.Text = "👟 " .. F(sp) .. " / " .. F(need) .. " SPEED   " .. math.floor(frac * 100) .. "%"
-		toGo.Text = frac >= 1 and "✨ READY TO REBIRTH! ✨" or (F(need - sp) .. " to go")
-		toGo.TextColor3 = frac >= 1 and YELLOW or Color3.fromRGB(205, 205, 225)
+		barText.Text = "👟 " .. F(sp) .. " / " .. F(need) .. " SPEED"
 		local ok = frac >= 1
-		holdFace.BackgroundColor3 = ok and LIME or Color3.fromRGB(110, 115, 135)
+		holdFace.BackgroundColor3 = ok and PURPLE_LO or Color3.fromRGB(110, 115, 135)
 		holdBase.BackgroundColor3 = darken(holdFace.BackgroundColor3, 0.45)
 		holdText.Text = ok and "HOLD TO REBIRTH!" or "🔒 NEED " .. F(need) .. " SPEED"
-		drawRoad(r)
 	end
 	task.spawn(function()
 		while true do

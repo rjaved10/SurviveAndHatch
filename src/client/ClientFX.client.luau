@@ -1864,7 +1864,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 -- =====================================================================
--- Carrying an egg (or holding one from the hotbar): arms hugging it in
+-- Carrying an egg (or holding an egg / pet from the hotbar): arms hugging it in
 -- front (drawn on every screen for every player)
 -- =====================================================================
 do
@@ -1912,7 +1912,14 @@ do
 	RunService.PreSimulation:Connect(function()
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local char = plr.Character
-			if char and ((plr:GetAttribute("CarryCount") or 0) > 0 or plr:GetAttribute("Holding") ~= nil) then
+			if
+				char
+				and (
+					(plr:GetAttribute("CarryCount") or 0) > 0
+					or plr:GetAttribute("Holding") ~= nil
+					or char:FindFirstChild("HeldPet") ~= nil -- (a pet picked in the hotbar: arms up holding it)
+				)
+			then
 				for _, j in ipairs(joints(char)) do
 					pcall(function()
 						j[1].Transform = j[2]

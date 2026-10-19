@@ -318,7 +318,8 @@ return function(Ctx)
 		m.Name = "NestEgg"
 		local eggCF, eggExt = m:GetBoundingBox()
 		local eggTop = eggCF.Position + Vector3.new(0, eggExt.Y / 2, 0)
-		local secretPet = nest.SizeKey == "SecretPet"
+		local secretPet = Config.isGiantPetEgg(nest.SizeKey) -- (Secret / Cosmic / Eternal Pet egg)
+		local giant = secretPet and Config.EggSizes[nest.SizeKey]
 		if nest.SizeKey == "Secret" or secretPet then
 			-- the SECRET EGG: a pillar of light you can see from anywhere in the stage
 			-- (the SECRET PET egg: a wider white one)
@@ -328,7 +329,7 @@ return function(Ctx)
 			beam.Size = Vector3.new(160, 4, 4)
 			beam.CFrame = CFrame.new(nest.Center + Vector3.new(0, 80, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 			local mut = nest.SecretMut and Config.Mutations[nest.SecretMut]
-			beam.Color = secretPet and Color3.fromRGB(255, 255, 255)
+			beam.Color = giant and (giant.Beam or Config.RarityColors[giant.Rarity])
 				or mut and mut.Color
 				or Color3.fromRGB(80, 255, 170) -- (its mutation's colour)
 			if secretPet then
@@ -351,10 +352,12 @@ return function(Ctx)
 			l.BackgroundTransparency = 1
 			l.Font = Enum.Font.FredokaOne
 			l.TextScaled = true
-			l.Text = secretPet
-					and ("💎 SECRET PET EGG!\nNeeds " .. Config.Format(Config.SecretPetSpeed(nest.Stage)) .. " Speed")
+			l.Text = giant
+					and (giant.Icon .. " " .. string.upper(giant.Name) .. " EGG!\nNeeds " .. Config.Format(
+						Config.SecretPetSpeed(nest.Stage)
+					) .. " Speed")
 				or "🥚 SECRET EGG!"
-			l.TextColor3 = secretPet and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(90, 255, 170)
+			l.TextColor3 = giant and (giant.Beam or Config.RarityColors[giant.Rarity]) or Color3.fromRGB(90, 255, 170)
 			local st = Instance.new("UIStroke")
 			st.Thickness = 3
 			st.Parent = l
@@ -524,9 +527,10 @@ return function(Ctx)
 		return nest.Stage, nest.SecretMut
 	end
 
-	-- SECRET PET EGG: the stage's own egg turns HUGE and hatches a Secret-rarity pet (Config.EggSizes.SecretPet);
-	-- in a random free nest of one of Config.SecretPetStages (or this stage). Returns its stage.
-	function API.spawnSecretPet(stageKey)
+	-- GIANT PET EGG: the stage's own egg turns HUGE and hatches a pet of one rarity (Config.EggSizes.SecretPet /
+	-- CosmicPet / EternalPet - sizeKey, or rolled from Config.GiantPetEggs); in a random free nest of one of
+	-- Config.SecretPetStages (or this stage). Returns its stage and the egg kind.
+	function API.spawnSecretPet(stageKey, sizeKey)
 		local pool = {}
 		for _, nest in ipairs(Nests) do
 			local ok = stageKey and nest.Stage.Key == stageKey
@@ -539,9 +543,10 @@ return function(Ctx)
 			return nil
 		end
 		local nest = pool[rng:NextInteger(1, #pool)]
-		nest.EggKey, nest.SizeKey = nest.Stage.Egg, "SecretPet"
+		local kind = Config.isGiantPetEgg(sizeKey) and sizeKey or Config.rollGiantPetEgg(rng:NextNumber())
+		nest.EggKey, nest.SizeKey = nest.Stage.Egg, kind
 		showEgg(nest)
-		return nest.Stage
+		return nest.Stage, kind
 	end
 
 	-- BIOME EGGS (each night): every stage rolls for a Golden / Rainbow / Void version of its own egg in one
@@ -558,7 +563,7 @@ return function(Ctx)
 				and nest.EggKey
 				and nest.EggKey ~= "Secret"
 				and nest.SizeKey ~= "Secret"
-				and nest.SizeKey ~= "SecretPet"
+				and not Config.isGiantPetEgg(nest.SizeKey)
 			then
 				byStage[nest.Stage] = byStage[nest.Stage] or {}
 				table.insert(byStage[nest.Stage], nest)
@@ -590,7 +595,7 @@ return function(Ctx)
 	function API.setForecast(stageKey, on)
 		for _, nest in ipairs(Nests) do
 			local special = nest.SizeKey == "Secret"
-				or nest.SizeKey == "SecretPet"
+				or Config.isGiantPetEgg(nest.SizeKey)
 				or (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
 			if nest.Stage.Key == stageKey and nest.EggKey and not special then
 				-- (back to a freshly rolled size afterwards, not always Small)
@@ -640,7 +645,11 @@ return function(Ctx)
 			end
 			-- (a rare egg lying dropped on the ground keeps its nest waiting for it: it flies back when the drop
 			-- runs out - refilling here made a dropped Secret Pet egg vanish without a word)
-			while nest.Seq == seq and nest.Dropped and (nest.SizeKey == "SecretPet" or nest.EggKey == "Secret") do
+			while
+				nest.Seq == seq
+				and nest.Dropped
+				and (Config.isGiantPetEgg(nest.SizeKey) or nest.EggKey == "Secret")
+			do
 				task.wait(1)
 			end
 			if nest.Seq == seq and nest.Taken then

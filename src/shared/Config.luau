@@ -3088,8 +3088,39 @@ Config.EggSizes = {
 		Icon = "💎",
 		Rarity = "Secret",
 		CarryShrink = 0.4,
+		Giant = true,
+		Beam = Color3.fromRGB(255, 255, 255),
+	},
+	-- COSMIC / ETERNAL PET EGGS (owner, 2026-10-18: "add eternal and cosmic egg spawns"): the same giant egg,
+	-- always a pet of that rarity (Config.GiantPetEggs picks which kind spawns)
+	CosmicPet = {
+		Name = "Cosmic Pet",
+		Scale = 4,
+		KG = 1,
+		Carry = 0.85,
+		Hatch = 1,
+		Icon = "🌠",
+		Rarity = "Cosmic",
+		CarryShrink = 0.4,
+		Giant = true,
+	},
+	EternalPet = {
+		Name = "Eternal Pet",
+		Scale = 4,
+		KG = 1,
+		Carry = 0.85,
+		Hatch = 1,
+		Icon = "♾️",
+		Rarity = "Eternal",
+		CarryShrink = 0.4,
+		Giant = true,
 	},
 }
+-- a GIANT pet egg (Secret / Cosmic / Eternal Pet): huge, one rarity only, needs the next stage's Speed
+function Config.isGiantPetEgg(sizeKey)
+	local s = Config.EggSizes[sizeKey or ""]
+	return s ~= nil and s.Giant == true
+end
 -- EGG WEIGHT (owner, 2026-10-17): every nest egg rolls its own KG when it appears, so you can see how heavy it
 -- is before you take it. Its weight is a x1 .. x5 multiplier on the hatched pet's KG (the pet still rolls its
 -- rarity KG at hatch), most eggs are light, and a heavy egg slows you down a little while you carry it.
@@ -3612,9 +3643,25 @@ Config.SecretEggNightChance = 0.01 -- each night reset: chance a SECRET EGG appe
 Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new players rich in minutes)
 -- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
 -- SecretPetDelay seconds into the day, in a free nest of one of SecretPetStages - announced to the whole server
-Config.SecretPetEggChance = 1 / 3 -- (~1 day in 3: a day is Config.DayLength = 5 min)
+Config.SecretPetEggChance = 1 / 3 -- (~1 day in 3 a GIANT pet egg spawns: a day is Config.DayLength = 5 min)
 Config.SecretPetDelay = { 30, 240 }
-Config.SecretPetStages = { "Wasteland", "Shadow" }
+Config.SecretPetStages = { "Crystal", "Wasteland", "Shadow" }
+-- which giant egg it is (owner: rarer = less often): weights
+Config.GiantPetEggs = { { "CosmicPet", 60 }, { "SecretPet", 30 }, { "EternalPet", 10 } }
+function Config.rollGiantPetEgg(r) -- r: 0..1
+	local sum = 0
+	for _, g in ipairs(Config.GiantPetEggs) do
+		sum += g[2]
+	end
+	local x = (r or math.random()) * sum
+	for _, g in ipairs(Config.GiantPetEggs) do
+		x -= g[2]
+		if x <= 0 then
+			return g[1]
+		end
+	end
+	return Config.GiantPetEggs[1][1]
+end
 -- the Speed you need to pick one up (owner: "u should need more speed for it to be pickable"): the NEXT stage's
 -- sign - you've outgrown its stage (the last stage: its own step up, like the speed ladder - Shadow 50B -> 500B)
 function Config.SecretPetSpeed(stage)

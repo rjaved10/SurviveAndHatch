@@ -405,16 +405,17 @@ return function(Ctx)
 	end
 	Ctx.isChased = API.isChased
 
-	-- a SECRET PET egg needs the next stage's Speed to lift (Config.SecretPetSpeed)
+	-- a GIANT pet egg (Secret / Cosmic / Eternal Pet) needs the next stage's Speed to lift (Config.SecretPetSpeed)
 	local function secretPetOK(plr, sizeKey, stage)
-		if sizeKey ~= "SecretPet" then
+		if not Config.isGiantPetEgg(sizeKey) then
 			return true
 		end
 		local need = Config.SecretPetSpeed(stage)
 		if (tonumber(plr:GetAttribute("Speed")) or 0) >= need then
 			return true
 		end
-		notify(plr, "💎 You need " .. Config.Format(need) .. " Speed to lift the Secret Pet Egg!", "warn")
+		local g = Config.EggSizes[sizeKey]
+		notify(plr, g.Icon .. " You need " .. Config.Format(need) .. " Speed to lift the " .. g.Name .. " Egg!", "warn")
 		return false
 	end
 

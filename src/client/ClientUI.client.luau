@@ -6013,7 +6013,13 @@ end)();
 		run("SecretEgg")
 	end)
 	btn(r8, "💎 Secret Pet Egg", Color3.fromRGB(120, 120, 140), function()
-		run("SecretPetEgg")
+		run("SecretPetEgg", "", "SecretPet")
+	end)
+	btn(r8, "🌠 Cosmic Pet Egg", Config.RarityColors.Cosmic, function()
+		run("SecretPetEgg", "", "CosmicPet")
+	end)
+	btn(r8, "♾️ Eternal Pet Egg", Color3.fromRGB(40, 160, 150), function()
+		run("SecretPetEgg", "", "EternalPet")
 	end)
 	for _, mk in ipairs(Config.MutationOrder) do -- a Golden / Rainbow / Void egg in the Meadow
 		local mi = Config.Mutations[mk]
@@ -7959,6 +7965,43 @@ end)();
 			if d:IsA("BasePart") then
 				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.Massless = true, false, false, false, true
 			end
+		end
+		-- its tag rides along (owner: "it should keep the attributes like name kg and rarity"): rarity (+ mutation)
+		-- in its colour, the name, the KG - like the pen's tag
+		local adornee = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+		if adornee then
+			local cf, bext = m:GetBoundingBox()
+			local mi = pet.Mut and Config.Mutations[pet.Mut]
+			local bb = Instance.new("BillboardGui")
+			bb.Name = "HeldTag"
+			bb.Size = UDim2.fromOffset(160, 60)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, (cf.Position.Y + bext.Y / 2) - adornee.Position.Y + 1.4, 0)
+			bb.LightInfluence = 0
+			bb.MaxDistance = 75
+			bb.Adornee = adornee
+			local function line(text, y, h, color)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Size = UDim2.new(1, 0, 0, h)
+				l.Position = UDim2.fromOffset(0, y)
+				l.Text = text
+				l.TextScaled = true
+				l.Font = Enum.Font.FredokaOne
+				l.TextColor3 = color
+				local st = Instance.new("UIStroke")
+				st.Thickness = 2
+				st.Parent = l
+				l.Parent = bb
+			end
+			line(
+				mi and (mi.Icon .. " " .. string.upper(mi.Name) .. " " .. def.Rarity) or def.Rarity,
+				0,
+				18,
+				mi and mi.Color or Config.RarityColors[def.Rarity] or WHITE
+			)
+			line(def.Name, 18, 21, WHITE)
+			line(F(kg) .. " KG", 39, 19, Color3.fromRGB(255, 226, 120))
+			bb.Parent = m
 		end
 		m.Name = "HeldPet"
 		m.Parent = char -- (inside your character: clicks on the pen floor go straight through it)

@@ -2488,11 +2488,12 @@ do
 		end
 		return true, "Weapons reset (Bat only)"
 	end
-	-- a SECRET PET egg (guaranteed Secret-rarity pet) in Wasteland / Shadow (or this stage)
-	function cmds.SecretPetEgg(admin, stageKey)
+	-- a GIANT pet egg (guaranteed Secret / Cosmic / Eternal pet) in Crystal / Wasteland / Shadow (or this stage)
+	function cmds.SecretPetEgg(admin, stageKey, sizeKey)
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil
-		local ok = DayNightApi.secretPetEgg(key)
-		return ok, ok and "Secret Pet egg spawned!" or "No free nest for it"
+		local kind = Config.isGiantPetEgg(sizeKey) and sizeKey or "SecretPet"
+		local ok = DayNightApi.secretPetEgg(key, kind)
+		return ok, ok and (Config.EggSizes[kind].Name .. " egg spawned!") or "No free nest for it"
 	end
 	function cmds.SecretEgg(admin, stageKey, mutKey)
 		local key = stageKey ~= nil and stageKey ~= "" and tostring(stageKey) or nil

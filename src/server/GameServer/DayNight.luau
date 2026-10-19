@@ -208,17 +208,29 @@ return function(Ctx)
 		return true
 	end
 
-	-- a SECRET PET EGG appears (Wasteland / Shadow): everyone gets the pop-up + a chat line
-	function API.secretPetEgg(stageKey)
-		local st = Ctx.Nests.spawnSecretPet and Ctx.Nests.spawnSecretPet(stageKey)
+	-- a GIANT PET EGG appears (Cosmic / Secret / Eternal - Crystal / Wasteland / Shadow): everyone gets the
+	-- pop-up + a chat line
+	function API.secretPetEgg(stageKey, sizeKey)
+		local st, kind
+		if Ctx.Nests.spawnSecretPet then
+			st, kind = Ctx.Nests.spawnSecretPet(stageKey, sizeKey)
+		end
 		if not st then
 			return false
 		end
-		local text = "A SECRET PET EGG spawned in " .. st.Name .. "! It hatches a SECRET pet - steal it and survive!"
-		Ctx.Remotes.Announce:FireAllClients("💎 " .. text, "Secret Pet Egg")
+		local g = Config.EggSizes[kind] or Config.EggSizes.SecretPet
+		local R = string.upper(g.Rarity)
+		local text = "A "
+			.. R
+			.. " PET EGG spawned in "
+			.. st.Name
+			.. "! It hatches a "
+			.. R
+			.. " pet - steal it and survive!"
+		Ctx.Remotes.Announce:FireAllClients(g.Icon .. " " .. text, g.Name .. " Egg")
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "Announce")
-			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, "💎 " .. text)
+			Ctx.FxEvent:FireClient(plr, "SecretEgg", st.Key, st.Name, g.Icon .. " " .. text)
 		end
 		return true
 	end

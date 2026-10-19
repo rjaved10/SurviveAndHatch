@@ -18,7 +18,7 @@ return function(Ctx)
 	local HW = Config.PathHalfWidth
 	local force = false
 
-	local WALL_H = 80 -- (tall: the camera can't look over it into the stages)
+	local WALL_H = 40
 	local function makeWall()
 		local m = Instance.new("Model")
 		m.Name = "ResetWall"

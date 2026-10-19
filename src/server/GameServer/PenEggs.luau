@@ -124,7 +124,9 @@ return function(Ctx)
 		local bb = Instance.new("BillboardGui")
 		bb.Size = UDim2.fromOffset(120, 60)
 		bb.StudsOffsetWorldSpace = Vector3.new(0, ext.Y / 2 + 1.6, 0)
-		bb.MaxDistance = 32 -- (only up close: every pen's labels piled up on screen)
+		-- (only up close: every pen's labels piled up on screen - but a GIANT egg's label sits up at its top, so it
+		-- reaches further: owner "it dont show time and things for the big egg in pen")
+		bb.MaxDistance = 32 + ext.Y * 1.5
 		bb.LightInfluence = 0
 		bb.Parent = anchor
 		local eggDef = Config.Eggs[e.Egg] or EggVisual.Extra[e.Egg]

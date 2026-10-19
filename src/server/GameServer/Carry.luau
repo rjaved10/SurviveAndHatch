@@ -2,9 +2,9 @@
 --  CARRY  (GameServer > Carry)
 --  Take an egg from a nest -> carry it in front of you (bigger = slower).
 --  The stage's disaster chases you until you cross the SAFE ZONE line.
---  Caught: "CAUGHT!", you ragdoll where you were hit and DROP the egg right there:
---  anyone can grab it (and gets chased home); untouched for DROP_TIME it flies
---  back to its nest. Made it: the egg goes to your hotbar. Nothing else is ever lost.
+--  Caught: "CAUGHT!", you ragdoll / get thrown back and the egg flies back to its nest.
+--  (A Bat hit DROPS the egg right there: anyone can grab it; untouched for DROP_TIME it
+--  flies back.) Made it: the egg goes to your hotbar. Nothing else is ever lost.
 -- =====================================================================
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -351,7 +351,10 @@ return function(Ctx)
 		flinging[plr] = true
 		local root = rootOf(plr)
 		local at = root and root.Position or pos
-		dropEggs(plr, at)
+		-- the egg flies straight back to its nest (owner, 2026-10-18: being caught and grabbing your own dropped egg
+		-- again "saved" your progress - leapfrogging home from stages you're too slow for). A Bat hit still knocks
+		-- eggs loose for anyone to steal (dropEggs).
+		returnEggs(plr)
 		plr:SetAttribute("LastCaughtBy", kind) -- what got you (shown in tests / logs)
 		CarryEvent:FireClient(plr, "Caught", kind)
 		-- caught past the first stage: thrown back 2 stages (the deeper you are, the bigger the throw;

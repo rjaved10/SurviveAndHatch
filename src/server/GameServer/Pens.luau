@@ -492,9 +492,12 @@ return function(Ctx)
 				income += inc
 			end
 		end
-		income *= incomeMult(plr, d)
-		if potionOn(d, "Cash") then
-			income *= 2
+		local mult = incomeMult(plr, d) * (potionOn(d, "Cash") and 2 or 1)
+		income *= mult
+		-- (each pet's tag shows what it REALLY earns - VIP, pen level, rebirths, boosts included. Owner: "dog gives 67
+		-- im getting 624" - the tag showed its base pay)
+		for _, e in ipairs(shown) do
+			e.Income = math.floor(e.Income * mult + 0.5)
 		end
 		return shown, income
 	end
@@ -777,6 +780,7 @@ return function(Ctx)
 				if d and pen.Income and pen.Income > 0 then
 					if hasPass(plr, "AutoCollect") then
 						d.Coins += pen.Income
+						plr:SetAttribute("Cash", math.floor(d.Coins)) -- (the HUD's money ticks up every second)
 						pen.AutoTick = (pen.AutoTick or 0) + 1
 						if pen.AutoTick % 4 == 0 then
 							Ctx.sync(plr)

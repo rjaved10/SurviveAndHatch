@@ -2738,7 +2738,7 @@ do
 	-- the pet wearing its mutation skin (Golden / Rainbow / Void, or a mix)
 	function WIN.petMut(def, mut)
 		local m = WIN.pet(def)
-		if mut and mut ~= "" then
+		if mut and mut ~= "" and Config.MutationLooks ~= false then
 			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
 			local key = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
 			local skin = skins
@@ -3921,7 +3921,7 @@ end)();
 	end
 	local function skinned(def, v)
 		local m = WIN.pet(def)
-		if v ~= "Normal" then
+		if v ~= "Normal" and Config.MutationLooks ~= false then
 			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
 			local skin = skins and skins:GetAttribute("Pet_" .. string.gsub(def.Name, " ", "") .. "_" .. v)
 			for _, mp in ipairs(m:GetDescendants()) do

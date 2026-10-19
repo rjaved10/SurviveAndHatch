@@ -972,19 +972,20 @@ do
 	local holder, face = flatButton(
 		"Settings",
 		UDim2.fromOffset(50, 53),
-		Color3.fromRGB(110, 118, 140),
-		Color3.fromRGB(30, 32, 44),
+		Color3.fromRGB(58, 66, 92),
+		Color3.fromRGB(16, 18, 30),
 		right,
 		3
 	)
-	text({
-		Size = UDim2.new(1, 0, 1, -4),
-		Text = "⚙️",
-		TextSize = 30,
-		TextXAlignment = Enum.TextXAlignment.Center,
+	new("ImageLabel", { -- (the painted gear: FLUX, owner "ask flux to make an icon")
+		Size = UDim2.new(1, -10, 1, -10),
+		Position = UDim2.fromOffset(5, 5),
+		BackgroundTransparency = 1,
+		Image = "rbxassetid://91340385858755",
+		ScaleType = Enum.ScaleType.Fit,
 		ZIndex = 3,
 		Parent = face,
-	}, NUMBER_FONT, 0)
+	})
 	local card = new("Frame", {
 		Name = "SettingsCard",
 		Size = UDim2.fromOffset(250, 112),

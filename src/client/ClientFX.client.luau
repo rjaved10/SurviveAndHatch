@@ -3173,7 +3173,7 @@ task.spawn(function()
 					}
 					rainbowParts = mut == "Rainbow" and {} or nil
 					for _, part in ipairs(m:GetDescendants()) do
-						if part:IsA("BasePart") and not skip[part.Name] then
+						if Config.MutationLooks ~= false and part:IsA("BasePart") and not skip[part.Name] then
 							if mut == "Golden" then
 								part.Color = part.Color:Lerp(Color3.fromRGB(255, 200, 50), 0.65)
 								part.Reflectance = 0.25
@@ -3188,7 +3188,8 @@ task.spawn(function()
 					local skins = game:GetService("ReplicatedStorage"):FindFirstChild("PetSkins")
 					-- the skin for this exact MIX of mutations (e.g. GoldenVoid), else the strongest one
 					local petKey = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
-					local skin = skins
+					local skin = Config.MutationLooks ~= false
+						and skins
 						and (
 							skins:GetAttribute(petKey .. Config.MutKey(mutInfo.List))
 							or skins:GetAttribute(petKey .. mut)
@@ -3206,7 +3207,7 @@ task.spawn(function()
 					end
 					if skin and mut ~= "Rainbow" then
 						-- the skin says it all (sparkles below still play)
-					elseif m:FindFirstChildWhichIsA("MeshPart", true) then
+					elseif Config.MutationLooks ~= false and m:FindFirstChildWhichIsA("MeshPart", true) then
 						local hl = Instance.new("Highlight")
 						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50)
 							or mut == "Void" and Color3.fromRGB(70, 20, 120)

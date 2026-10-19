@@ -3176,6 +3176,9 @@ function Config.EggCarrySlow(factor: number?): number
 end
 -- each night reset, EVERY stage rolls for one special egg in one of its nests (rarest checked first)
 Config.BiomeEggs = { { "Void", 0.015 }, { "Rainbow", 0.05 }, { "Golden", 0.12 } }
+-- (owner, 2026-10-18: "remove rainbow golden textures for now ... void too - keep everything the same"): mutated pets
+-- keep their mutation, cash bonus, name tag, sparkles + glowing studs - only the recolour / skin / highlight is off
+Config.MutationLooks = false
 Config.BiomeEggsOn = false -- (owner, 2026-10-18: "remove the golden rainbow egg pet spawns for now" - true brings them back)
 
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes

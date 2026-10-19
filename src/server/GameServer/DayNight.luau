@@ -18,6 +18,7 @@ return function(Ctx)
 	local HW = Config.PathHalfWidth
 	local force = false
 
+	local WALL_H = 80 -- (tall: the camera can't look over it into the stages)
 	local function makeWall()
 		local m = Instance.new("Model")
 		m.Name = "ResetWall"
@@ -25,25 +26,28 @@ return function(Ctx)
 		wall.Name = "Wall"
 		wall.Anchored = true
 		wall.CanCollide = true
-		wall.Size = Vector3.new(HW * 2 + 4, 40, 2)
-		wall.CFrame = CFrame.new(0, 20, Config.SafeZoneZ - 3)
-		wall.Material = Enum.Material.ForceField
-		wall.Color = Color3.fromRGB(120, 200, 255)
-		wall.Transparency = 0.1
+		wall.Size = Vector3.new(HW * 2 + 4, WALL_H, 2)
+		wall.CFrame = CFrame.new(0, WALL_H / 2, Config.SafeZoneZ - 3)
+		-- SOLID (owner: "so u cant see through it"): the night reset happens out of sight. (It was ForceField,
+		-- which is always see-through.)
+		wall.Material = Enum.Material.SmoothPlastic
+		wall.Color = Color3.fromRGB(40, 90, 170)
+		wall.Transparency = 0
 		wall.Parent = m
 		local glow = wall:Clone()
 		glow.Name = "Glow"
 		glow.Material = Enum.Material.Neon
 		glow.Transparency = 0.75
 		glow.CanCollide = false
-		glow.Size = Vector3.new(HW * 2 + 4, 40, 0.6)
+		glow.Size = Vector3.new(HW * 2 + 4, WALL_H, 0.6)
+		glow.CFrame = wall.CFrame * CFrame.new(0, 0, -1.4) -- (just on the stage side (-Z) of the solid wall, or it's hidden)
 		glow.Parent = m
 		-- the hub side's text sits on its own see-through panel IN FRONT of the forecast board's
 		-- pillars (they stand at the safe line, just in front of the wall, and used to cover the words)
 		local front = glow:Clone()
 		front.Name = "TextPanel"
 		front.Transparency = 1
-		front.CFrame = CFrame.new(0, 20, Config.SafeZoneZ + 3)
+		front.CFrame = CFrame.new(0, WALL_H / 2, Config.SafeZoneZ + 3)
 		front.Parent = m
 		local labels = {}
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
@@ -56,8 +60,8 @@ return function(Ctx)
 			sg.Parent = face == Enum.NormalId.Back and front or glow -- (Back = the hub side, +Z)
 			local l = Instance.new("TextLabel")
 			-- (low on the wall, under the forecast board that hangs in front of its top half: 4..19 studs up)
-			l.Size = UDim2.fromScale(0.9, 0.36)
-			l.Position = UDim2.fromScale(0.05, 0.52)
+			l.Size = UDim2.fromScale(0.9, 15 / WALL_H)
+			l.Position = UDim2.fromScale(0.05, (WALL_H - 19) / WALL_H)
 			l.BackgroundTransparency = 1
 			l.TextScaled = true
 			l.Font = Enum.Font.FredokaOne
@@ -173,7 +177,7 @@ return function(Ctx)
 			if p:IsA("BasePart") then
 				p.CanCollide = false
 				TweenService
-					:Create(p, TweenInfo.new(0.8), { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 40, 0) })
+					:Create(p, TweenInfo.new(0.8), { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, WALL_H, 0) })
 					:Play()
 			end
 		end

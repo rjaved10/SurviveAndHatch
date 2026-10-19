@@ -201,9 +201,13 @@ return function(Ctx)
 		})
 		corner(gloss, UDim.new(0, 4))
 		-- the weight, big
-		local kgTxt = nest.EggKG >= 1000 and Config.Format(nest.EggKG)
-			or nest.EggKG >= 100 and string.format("%.0f", nest.EggKG)
-			or string.format("%.1f", nest.EggKG)
+		-- (a GIANT pet egg shows its x10 weight - owner: "that is not 163 kg". Only the card: EggKG itself sizes the
+		-- egg, and the hatched pet's x10 comes from EggSizes.KG)
+		local shownKG = nest.EggKG
+			* (Config.isGiantPetEgg(nest.SizeKey) and (Config.EggSizes[nest.SizeKey].KG or 1) or 1)
+		local kgTxt = shownKG >= 1000 and Config.Format(shownKG)
+			or shownKG >= 100 and string.format("%.0f", shownKG)
+			or string.format("%.1f", shownKG)
 		local big = text(face, {
 			Name = "KG",
 			Size = UDim2.new(1, -12, 0, 30),
@@ -353,9 +357,9 @@ return function(Ctx)
 			l.Font = Enum.Font.FredokaOne
 			l.TextScaled = true
 			l.Text = giant
-					and (giant.Icon .. " " .. string.upper(giant.Name) .. " EGG!\nNeeds " .. Config.Format(
+					and (giant.Icon .. " " .. string.upper(giant.Name) .. " EGG!" .. (Config.GiantEggNeedsSpeed and ("\nNeeds " .. Config.Format(
 						Config.SecretPetSpeed(nest.Stage)
-					) .. " Speed")
+					) .. " Speed") or ""))
 				or "🥚 SECRET EGG!"
 			l.TextColor3 = giant and (giant.Beam or Config.RarityColors[giant.Rarity]) or Color3.fromRGB(90, 255, 170)
 			local st = Instance.new("UIStroke")
@@ -363,7 +367,11 @@ return function(Ctx)
 			st.Parent = l
 			l.Parent = tag
 			tag.Adornee = beam
-			tag.StudsOffsetWorldSpace = Vector3.new(0, -70, 0)
+			-- (owner: labels overlapped + floated too high) right above the egg's top, sized in STUDS so it shrinks
+			-- with distance like the egg (a fixed pixel size made two far-off labels pile on top of each other)
+			-- (above the weight card that sits on the egg's top)
+			tag.Size = UDim2.fromScale(36, 7)
+			tag.StudsOffsetWorldSpace = Vector3.new(0, eggTop.Y + 11 - beam.Position.Y, 0)
 			tag.Parent = beam
 			local light = Instance.new("PointLight")
 			light.Color, light.Range, light.Brightness = Color3.fromRGB(80, 255, 170), 22, 3

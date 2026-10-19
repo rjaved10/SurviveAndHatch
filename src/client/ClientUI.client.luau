@@ -7927,6 +7927,7 @@ end)();
 -- =====================================================================
 (function()
 	local held, heldKey
+	local heldMid, heldExt = Vector3.zero, Vector3.one -- (the held pet's box: middle from its pivot, and size)
 	local function drop()
 		if held then
 			held:Destroy()
@@ -8003,6 +8004,29 @@ end)();
 			line(F(kg) .. " KG", 39, 19, Color3.fromRGB(255, 226, 120))
 			bb.Parent = m
 		end
+		-- measured once here (not every frame), in the pet's own facing: GetBoundingBox follows the PrimaryPart's
+		-- turn, so a sideways one was measured long-ways and held too far out
+		m:PivotTo(CFrame.new())
+		local mn, mx = Vector3.one * math.huge, -Vector3.one * math.huge
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local h = d.Size / 2
+				for _, c in ipairs({
+					Vector3.new(1, 1, 1),
+					Vector3.new(1, 1, -1),
+					Vector3.new(1, -1, 1),
+					Vector3.new(1, -1, -1),
+				}) do
+					for _, sgn in ipairs({ 1, -1 }) do
+						local w = d.CFrame * (h * c * sgn)
+						mn, mx = mn:Min(w), mx:Max(w)
+					end
+				end
+			end
+		end
+		if mx.X > mn.X then
+			heldMid, heldExt = (mn + mx) / 2, mx - mn
+		end
 		m.Name = "HeldPet"
 		m.Parent = char -- (inside your character: clicks on the pen floor go straight through it)
 		held, heldKey = m, k
@@ -8032,11 +8056,14 @@ end)();
 			drop()
 			return
 		end
-		local cf, ext = held:GetBoundingBox()
-		local footOff = held:GetPivot().Position.Y - (cf.Position.Y - ext.Y / 2)
-		-- sitting on your palm, facing the way you face (a giant one towers over you, like it will in the pen)
-		local palm = hand.Position + root.CFrame.LookVector * (0.6 + ext.Z * 0.25) + Vector3.new(0, 0.3, 0)
-		held:PivotTo(CFrame.new(palm.X, palm.Y + footOff, palm.Z) * root.CFrame.Rotation)
+		-- held in your arms (owner: "looks like its floating"): its body rests down on both hands, its back
+		-- against your chest, facing the way you face (a giant one towers over you, like it will in the pen)
+		local left = char:FindFirstChild("LeftHand") or char:FindFirstChild("Left Arm")
+		local hands = left and (hand.Position + left.Position) / 2 or hand.Position
+		local look = root.CFrame.LookVector
+		local mid = Vector3.new(root.Position.X, hands.Y + heldExt.Y * 0.25, root.Position.Z)
+			+ look * (0.25 + heldExt.Z / 2) -- (its back right against your chest)
+		held:PivotTo(CFrame.new(mid) * root.CFrame.Rotation * CFrame.new(-heldMid))
 	end)
 end)();
 -- =====================================================================
@@ -8183,6 +8210,103 @@ end)();
 		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
 			place(pos)
 		end
+	end)
+	-- PREVIEW (owner: "when placing down an egg make a preview on the ground to where to place it down"): a
+	-- see-through copy of the egg + a glowing ring on your pen floor where a click would put it (a controller:
+	-- right in front of you, where RT puts it). Phones tap straight away - no pointer to follow.
+	local ghost, ghostKey, ghostLift = nil, nil, 0
+	local ring = Instance.new("Part")
+	ring.Name = "PlacePreviewRing"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(90, 255, 140)
+	ring.Transparency = 0.45
+	ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch, ring.CastShadow = true, false, false, false, false
+	local function clearGhost()
+		if ghost then
+			ghost:Destroy()
+		end
+		ghost, ghostKey = nil, nil
+		ring.Parent = nil
+	end
+	local function buildGhost(k)
+		clearGhost()
+		local egg, size = splitEggKey(k)
+		local ok, m = pcall(EggVisual.Build, egg, size, 0.8) -- (the size it lands at on the pen floor: PenEggs base 0.8)
+		if not ok or not m then
+			return
+		end
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+				d.Transparency = 1 - (1 - d.Transparency) * 0.45
+			elseif d:IsA("Decal") or d:IsA("Texture") then
+				d.Transparency = 1 - (1 - d.Transparency) * 0.45
+			elseif d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("BillboardGui") then
+				d:Destroy()
+			end
+		end
+		m:PivotTo(CFrame.new())
+		local cf, ext = m:GetBoundingBox()
+		ghostLift = ext.Y / 2 - cf.Position.Y -- (pivot height so its bottom sits on the floor)
+		local w = math.max(ext.X, ext.Z) + 1.5
+		ring.Size = Vector3.new(0.12, w, w)
+		m.Name = "PlacePreview"
+		m.Parent = workspace.CurrentCamera
+		ghost, ghostKey = m, k
+	end
+	RunService.RenderStepped:Connect(function()
+		local k = selectedEgg
+		-- eggs only (pets go in with one click anywhere; potions aren't placed)
+		local isEgg = k ~= nil and not petKeyId(k) and not string.match(k, "^#")
+		local pen = isEgg and myPen()
+		local c, s = pen and pen:GetAttribute("Center"), pen and pen:GetAttribute("Size")
+		if
+			not (c and s)
+			or UserInputService.TouchEnabled and not UserInputService.MouseEnabled and not usingPad()
+			or player:GetAttribute("Chased") == true
+			or (openWindow ~= nil and openWindow ~= "How It Works")
+			or not inMyPen()
+		then
+			if ghost then
+				clearGhost()
+			end
+			return
+		end
+		ray.FilterDescendantsInstances = { player.Character :: Instance, workspace.CurrentCamera }
+		local hit
+		if usingPad() then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local at = root.Position + root.CFrame.LookVector * 3
+				hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), ray)
+			end
+		else
+			local mp = UserInputService:GetMouseLocation()
+			local r = workspace.CurrentCamera:ViewportPointToRay(mp.X, mp.Y)
+			hit = workspace:Raycast(r.Origin, r.Direction * 500, ray)
+		end
+		local sz = pen:GetAttribute("SizeZ") or s
+		local rel = hit and hit.Position - c
+		if not (hit and math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and hit.Position.Y < 3) then
+			if ghost then
+				ghost.Parent = nil
+			end
+			ring.Parent = nil
+			return
+		end
+		if ghostKey ~= k then
+			buildGhost(k)
+		end
+		if not ghost then
+			return
+		end
+		local pos = hit.Position
+		ghost:PivotTo(CFrame.new(pos + Vector3.new(0, ghostLift, 0)) * CFrame.Angles(0, os.clock() * 0.8, 0))
+		ghost.Parent = workspace.CurrentCamera
+		ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		ring.Transparency = 0.45 + 0.15 * math.sin(os.clock() * 5)
+		ring.Parent = workspace.CurrentCamera
 	end)
 end)()
 

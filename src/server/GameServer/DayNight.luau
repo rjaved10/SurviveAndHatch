@@ -220,11 +220,13 @@ return function(Ctx)
 		end
 		local g = Config.EggSizes[kind] or Config.EggSizes.SecretPet
 		local R = string.upper(g.Rarity)
-		local text = "A "
+		local A = string.find("AEIOU", string.sub(R, 1, 1), 1, true) and "AN " or "A " -- ("AN ETERNAL")
+		local text = A
 			.. R
 			.. " PET EGG spawned in "
 			.. st.Name
-			.. "! It hatches a "
+			.. "! It hatches "
+			.. string.lower(A)
 			.. R
 			.. " pet - steal it and survive!"
 		Ctx.Remotes.Announce:FireAllClients(g.Icon .. " " .. text, g.Name .. " Egg")

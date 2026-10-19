@@ -407,7 +407,7 @@ return function(Ctx)
 
 	-- a GIANT pet egg (Secret / Cosmic / Eternal Pet) needs the next stage's Speed to lift (Config.SecretPetSpeed)
 	local function secretPetOK(plr, sizeKey, stage)
-		if not Config.isGiantPetEgg(sizeKey) then
+		if not Config.GiantEggNeedsSpeed or not Config.isGiantPetEgg(sizeKey) then
 			return true
 		end
 		local need = Config.SecretPetSpeed(stage)

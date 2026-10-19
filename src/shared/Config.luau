@@ -3082,7 +3082,7 @@ Config.EggSizes = {
 	SecretPet = {
 		Name = "Secret Pet",
 		Scale = 4,
-		KG = 1,
+		KG = 10, -- (x10 like the Secret egg: the giant egg weighs giant - owner: "that is not 163 kg")
 		Carry = 0.85,
 		Hatch = 1,
 		Icon = "💎",
@@ -3096,7 +3096,7 @@ Config.EggSizes = {
 	CosmicPet = {
 		Name = "Cosmic Pet",
 		Scale = 4,
-		KG = 1,
+		KG = 10, -- (x10 like the Secret egg: the giant egg weighs giant - owner: "that is not 163 kg")
 		Carry = 0.85,
 		Hatch = 1,
 		Icon = "🌠",
@@ -3107,7 +3107,7 @@ Config.EggSizes = {
 	EternalPet = {
 		Name = "Eternal Pet",
 		Scale = 4,
-		KG = 1,
+		KG = 10, -- (x10 like the Secret egg: the giant egg weighs giant - owner: "that is not 163 kg")
 		Carry = 0.85,
 		Hatch = 1,
 		Icon = "♾️",
@@ -3662,7 +3662,9 @@ function Config.rollGiantPetEgg(r) -- r: 0..1
 	end
 	return Config.GiantPetEggs[1][1]
 end
--- the Speed you need to pick one up (owner: "u should need more speed for it to be pickable"): the NEXT stage's
+-- OFF (owner 2026-10-18: "let anyone pick it up there gonna die instantly lol"): anyone can lift a giant egg
+Config.GiantEggNeedsSpeed = false
+-- the Speed you'd need to pick one up when that's on (owner earlier: "u should need more speed for it to be pickable"): the NEXT stage's
 -- sign - you've outgrown its stage (the last stage: its own step up, like the speed ladder - Shadow 50B -> 500B)
 function Config.SecretPetSpeed(stage)
 	local nextStage = stage and stage.Index and Config.Stages[stage.Index + 1]

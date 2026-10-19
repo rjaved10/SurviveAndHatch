@@ -3149,6 +3149,11 @@ end
 Config.EggSpeedLadder = 0.25
 function Config.EggSpeedNeeded(stage, factor: number?): number
 	local k = math.clamp(((factor or 1) - 1) / (Config.EggKGMaxFactor - 1), 0, 1)
+	-- (the MEADOW: any egg comes home at the starting 20 Speed - owner: "fix tutorial because speed is at 20 u cant
+	-- grab an egg": a heavy Meadow egg needed a bit more, and a caught egg now flies back to its nest)
+	if stage and stage.Index == 1 then
+		k = 0
+	end
 	if not stage or not stage.Speed or k <= 0 then
 		return stage and stage.Speed or 0
 	end

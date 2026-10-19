@@ -214,10 +214,14 @@ test("egg weight: rolled per nest, mostly light, x1-x5 pet KG, mild carry slowdo
 		eq(Config.EggSpeedNeeded(st, 1), st.Speed, st.Key .. ": a light egg needs the sign")
 		local hv = Config.EggSpeedNeeded(st, Config.EggKGMaxFactor)
 		local nx = Config.Stages[i + 1]
-		ok(
-			hv > st.Speed and (not nx or hv < nx.Speed),
-			st.Key .. ": the heaviest needs more, but less than the next sign"
-		)
+		if i == 1 then -- (the Meadow: any egg comes home at the starting Speed - the tutorial)
+			eq(hv, st.Speed, st.Key .. ": even the heaviest Meadow egg needs only the sign")
+		else
+			ok(
+				hv > st.Speed and (not nx or hv < nx.Speed),
+				st.Key .. ": the heaviest needs more, but less than the next sign"
+			)
+		end
 	end
 	local last = 0
 	for i = 1, #Config.Stages do

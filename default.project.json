@@ -42,6 +42,13 @@
         "$path": "src/shared/PotionBottle.luau"
       }
     },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "$ignoreUnknownInstances": true,
+      "Loading": {
+        "$path": "src/first/Loading.client.luau"
+      }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "$ignoreUnknownInstances": true,

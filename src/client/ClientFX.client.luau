@@ -3099,9 +3099,12 @@ task.spawn(function()
 	local function rebuild(pen)
 		local st = states[pen] or { Pets = {} }
 		states[pen] = st
+		-- (LOW graphics: other players' pets are drawn lighter - no glow parts, sparkles or lights; yours stay full)
+		local lite = player:GetAttribute("LowGraphics") == true and pen:GetAttribute("Owner") ~= player.UserId
 		local sig = (pen:GetAttribute("PetList") or "")
 			.. "|"
 			.. tostring(pen:GetAttribute("SizeZ") or pen:GetAttribute("Size"))
+			.. (lite and "|lite" or "")
 		if st.Sig == sig then
 			return
 		end
@@ -3132,6 +3135,15 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
+				if lite then
+					for _, d in ipairs(m:GetDescendants()) do
+						if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") then
+							d:Destroy()
+						elseif d:IsA("BasePart") and string.sub(d.Name, 1, 4) == "Glow" then
+							d.Transparency = 1
+						end
+					end
+				end
 				-- real height for its KG + rarity, giants squeezed softly to fit the pen (fitPet - the hatch reveal
 				-- uses the same sizer, so what pops out of the egg is what walks in your pen)
 				local fitMult, petReach = fitPet(m, def, kg, area)
@@ -3523,6 +3535,12 @@ task.spawn(function()
 		watch(pen)
 	end
 	pens.ChildAdded:Connect(watch)
+	-- (Low / High graphics picked on the loading screen: redraw the other pens' pets)
+	player:GetAttributeChangedSignal("LowGraphics"):Connect(function()
+		for _, pen in ipairs(pens:GetChildren()) do
+			task.defer(rebuild, pen)
+		end
+	end)
 
 	-- floating "+$12" over pets in YOUR pen
 	local function pop(p)

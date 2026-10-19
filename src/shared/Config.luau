@@ -2744,7 +2744,7 @@ Config.StageLengths = {
 Config.PathHalfWidth = 100 -- the path is 200 studs wide (owner: wider; was 140 - tools/widen_stages.luau)
 -- the global leaderboards (OrderedDataStores) live under this version: bump it to start every board
 -- fresh. The old boards aren't deleted - switch back to bring them back. (v1 -> v2: owner reset, Oct 2026)
-Config.BoardVersion = "v2"
+Config.BoardVersion = "v3" -- (2026-10-18 owner: "reset leaderboard" - pre-launch, empty boards; old v2 data stays untouched)
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 Config.Stages = {
 	{

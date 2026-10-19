@@ -977,6 +977,8 @@ do
 		right,
 		3
 	)
+	-- (phones / tablets: no settings for now - owner 2026-10-18 "for mobile fully remove the settings")
+	holder.Visible = not (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
 	new("ImageLabel", { -- (the painted gear: FLUX, owner "ask flux to make an icon")
 		Size = UDim2.new(1, -10, 1, -10),
 		Position = UDim2.fromOffset(5, 5),

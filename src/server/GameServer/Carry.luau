@@ -196,6 +196,8 @@ return function(Ctx)
 			gems += (e.Stage and e.Stage.Index or 1) * (e.SizeKey == "Giant" and 2 or 1)
 			local key = e.SizeKey == "Small" and e.EggKey or (e.EggKey .. "|" .. e.SizeKey)
 			d.EggInv[key] = (d.EggInv[key] or 0) + 1
+			d.EggsHome = (d.EggsHome or 0) + 1 -- (the 🥚 MOST EGGS STOLEN board)
+			d.BestStage = math.max(d.BestStage or 0, e.Stage and e.Stage.Index or 0) -- (⬇️ DEEPEST STAGE)
 			-- its weight goes along: placed on the pen floor it starts at x EggF KG (oldest brought home first)
 			d.EggKG = type(d.EggKG) == "table" and d.EggKG or {}
 			d.EggKG[key] = d.EggKG[key] or {}
@@ -224,9 +226,6 @@ return function(Ctx)
 			)
 		end
 		Ctx.questProgress(plr, "Steal", #got)
-		if Ctx.addXP then
-			Ctx.addXP(plr, 15 * #got)
-		end
 		Ctx.sync(plr)
 		if not quiet then
 			CarryEvent:FireClient(plr, "Secured", got)

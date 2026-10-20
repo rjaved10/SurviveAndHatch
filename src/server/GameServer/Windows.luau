@@ -202,7 +202,6 @@ return function(Ctx)
 		keep.KG = math.floor(kg * 10) / 10 -- 3 small ≈ 1 big
 		keep.Level = math.max(pets[1].Level or 1, pets[2].Level or 1, pets[3].Level or 1)
 		Ctx.questProgress(plr, "Fuse", 1)
-		Ctx.addXP(plr, Config.RankXP.Fuse)
 		-- (two pets left the pen, and the kept one changed: redraw it and redo speed/jump perks)
 		if Ctx.refreshPen then
 			Ctx.refreshPen(plr)

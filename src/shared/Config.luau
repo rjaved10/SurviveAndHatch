@@ -139,53 +139,12 @@ function Config.SpeedPackAmount(key, speed)
 	return 0
 end
 
--- ---------------------------------------------------------------
--- Rounds
--- ---------------------------------------------------------------
-Config.IntermissionTime = 75 -- lobby time: hatch eggs, do quests, vote
-Config.ExploreTime = 15 -- players look around the map first
-Config.WarningTime = 15 -- clues about the coming disaster
-Config.RoundTime = 90 -- how long you must survive
-Config.DoubleExtraTime = 20 -- extra seconds on DOUBLE DISASTER rounds
-Config.ReviveGrace = 15 -- if the LAST player dies, they get this long to revive
-Config.DoubleChance = 0.18 -- chance of a DOUBLE DISASTER round
-Config.MinPlayers = 1
-Config.ArenaRadius = 175 -- swim this far from the arena centre = eliminated
-Config.SurviveCoinsBase = 60
-Config.SurviveCoinsTier = 30 -- extra coins per disaster tier
-Config.ConsolationCoins = 10
-Config.StreakBonusPer = 0.05 -- +5% coins per win streak
-Config.StreakBonusMax = 1.0 -- capped at +100%
-Config.StreakEggBonusAt = 10 -- streak 10+ = egg one tier better
 Config.PremiumBonus = 1.1 -- Roblox Premium players get +10% coins
--- ---------------------------------------------------------------
--- Hatch Town: queue pads + pens
--- ---------------------------------------------------------------
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.
 Config.AdminIds = { 369252717 } -- Axcertyy (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18; rank 254 group Admins no longer get it automatically)
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer
-Config.PadRotate = 25 -- an empty pad switches to a new map + difficulty this often
-Config.HardDoubleChance = 0.45 -- HARD pads: chance of a double disaster
-Config.PadWait = 12 -- seconds a pad waits for more players before starting anyway (so solo players can always play)
-Config.PadFullWait = 3 -- seconds once a pad is full
-Config.PadFullBonus = { [2] = 0.10, [3] = 0.20, [4] = 0.30, [7] = 0.50 } -- extra coins when the pad was full
--- every pad plays on its own island out on the sea (several games can run at once)
--- every queue pad (Easy/Medium/Hard x Solo..Party) has its own arena far out at sea:
--- 15 spots in a ring 5200 studs from the hub, about 2100 studs apart, so floods,
--- debris and tall maps never reach the hub or another game
-Config.PadKinds = { "Solo", "Duo", "Trio", "Squad", "Party" }
-Config.PadIslands = {}
-do
-	local i = 0
-	for _, dk in ipairs({ "Easy", "Medium", "Hard" }) do
-		for _, kind in ipairs(Config.PadKinds) do
-			local a = math.rad(i * 24)
-			Config.PadIslands[dk .. kind] =
-				Vector3.new(math.floor(math.sin(a) * 5200), 0, math.floor(-math.cos(a) * 5200))
-			i += 1
-		end
-	end
-end
+-- (the old round-based game's settings - rounds, queue pads, sea islands, map voting, difficulties, diamonds, ranks -
+-- were removed 2026-10-20: owner "clean leftovers"; they're in git history)
 -- pen levels: a cash multiplier, luck, offline hours and the price. Pet slots DON'T grow with the pen
 -- (owner: more slots only from "+1 EQUIP" in the pets window); Slots = the base every pen has
 -- (balanced by a progression sim: a free player reaches Shadow in ~35 h, an upgrade every 30-90 min.
@@ -216,123 +175,6 @@ Config.PenLevels = { -- Luck = % better odds for rare pets, Offline = hours your
 
 Config.FriendBoost = 10 -- +% coins for every friend playing in the same server...
 Config.FriendBoostMax = 4 -- ...counting up to this many friends (so +40% max)
-Config.DamageScale = 0.85 -- all disaster damage x this (lower = easier, 1 = full)
-Config.BeginnerWins = 3 -- players with fewer wins than this...
-Config.BeginnerDamage = 0.5 -- ...take this much of the damage (beginner shield)
-
--- ---------------------------------------------------------------
--- Maps (each lobby, 3 random maps are put up for a vote)
--- ---------------------------------------------------------------
-Config.Maps = {
-	Village = {
-		Name = "Sunny Village",
-		Icon = "🏡",
-		Color = Color3.fromRGB(90, 190, 90),
-		Desc = "Market square, clock tower, windmill hill and a farm",
-	},
-	Desert = {
-		Name = "Desert Oasis",
-		Icon = "🐪",
-		Color = Color3.fromRGB(235, 175, 80),
-		Desc = "Climb the great pyramid, a bazaar, mesa and oasis",
-	},
-	Frozen = {
-		Name = "Frozen Peaks",
-		Icon = "🏔️",
-		Color = Color3.fromRGB(120, 190, 255),
-		Desc = "A huge mountain, cabins and a frozen lake",
-	},
-	City = {
-		Name = "Downtown",
-		Icon = "🏙️",
-		Color = Color3.fromRGB(120, 130, 160),
-		Desc = "Skyscrapers, a crane, a mall and Central Park",
-	},
-	Pirate = {
-		Name = "Pirate Cove",
-		Icon = "⚓",
-		Color = Color3.fromRGB(60, 170, 200),
-		Desc = "A galleon in the bay, a cannon fort and a lighthouse",
-	},
-	Jungle = {
-		Name = "Jungle Temple",
-		Icon = "🌴",
-		Color = Color3.fromRGB(40, 150, 70),
-		Desc = "A huge temple, treehouses and a waterfall cliff",
-	},
-	Funfair = {
-		Name = "Funfair",
-		Icon = "🎡",
-		Color = Color3.fromRGB(240, 90, 150),
-		Desc = "A ferris wheel, coaster and drop tower",
-	},
-	Castle = {
-		Name = "Castle Keep",
-		Icon = "🏰",
-		Color = Color3.fromRGB(150, 140, 125),
-		Desc = "Walk the walls, climb the keep, cross the moat",
-	},
-	Sky = {
-		Name = "Sky Islands",
-		Icon = "☁️",
-		Color = Color3.fromRGB(150, 210, 255),
-		Desc = "Floating islands linked by bridges",
-	},
-	Cruise = {
-		Name = "Cruise Ship",
-		Icon = "🛳️",
-		Color = Color3.fromRGB(70, 150, 230),
-		Desc = "A giant cruise ship: pool, water slide and funnels",
-	},
-}
-Config.MapOrder = { "Village", "Desert", "Frozen", "City", "Pirate", "Jungle", "Funfair", "Castle", "Sky", "Cruise" }
-Config.MapChoices = 3 -- how many maps to vote on each lobby
-Config.VoteStartPercent = 0.75 -- once this share of players has voted, the lobby skips ahead
-Config.VoteStartTime = 5 -- ...to this many seconds left
-Config.VoteMinLobby = 20 -- but the lobby always lasts at least this long (time to hatch eggs and claim quests)
-
--- ---------------------------------------------------------------
--- Difficulty (picked at random every round)
--- Damage = how much disasters hurt, Rate = how fast they spawn,
--- Coins = coin multiplier for surviving, EggBonus = better egg tiers,
--- PetXP = multiplier for pet experience
--- ---------------------------------------------------------------
-Config.Difficulties = {
-	Easy = {
-		Name = "EASY",
-		Icon = "🌱",
-		Color = Color3.fromRGB(80, 220, 110),
-		Weight = 35,
-		Damage = 0.7,
-		Rate = 1.05,
-		Coins = 1,
-		EggBonus = 0,
-		PetXP = 1,
-	},
-	Medium = {
-		Name = "MEDIUM",
-		Icon = "🔥",
-		Color = Color3.fromRGB(255, 160, 50),
-		Weight = 40,
-		Damage = 1.3,
-		Rate = 1.25,
-		Coins = 1.75,
-		EggBonus = 0,
-		PetXP = 1.5,
-	},
-	Hard = {
-		Name = "HARD",
-		Icon = "💀",
-		Color = Color3.fromRGB(255, 60, 60),
-		Weight = 25,
-		Damage = 1.8,
-		Rate = 1.6,
-		Coins = 3,
-		EggBonus = 1,
-		PetXP = 2,
-	},
-}
-Config.DifficultyOrder = { "Easy", "Medium", "Hard" }
 
 -- ---------------------------------------------------------------
 -- Disasters  (Tier decides which egg survivors win)
@@ -443,24 +285,6 @@ Config.Disasters.FlashFlood = {
 		"🏞️ A loud roar is coming down the valley...",
 	},
 	HintFx = { Sound = "Rain", Dark = true },
-}
-Config.DisasterOrder = {
-	"Meteor",
-	"Tsunami",
-	"Tornado",
-	"Quake",
-	"Volcano",
-	"Lightning",
-	"AcidRain",
-	"Blizzard",
-	"Sandstorm",
-	"BlackHole",
-	"FlashFlood",
-}
-Config.NoPairs = { -- these two can't happen together
-	{ "Tsunami", "Volcano" },
-	{ "FlashFlood", "Tsunami" },
-	{ "FlashFlood", "Volcano" },
 }
 
 -- ---------------------------------------------------------------
@@ -2683,44 +2507,6 @@ Config.Trails = {
 	},
 }
 
--- 💎 DIAMONDS: won for surviving a disaster round (more on harder difficulties),
--- spent at the Potion Shop and the Trail Boutique in the hub
-Config.DiamondReward = { Easy = 1, Medium = 3, Hard = 6 }
-Config.DiamondWinBonus = 2 -- extra diamonds for winning (last ones standing / full survive)
--- new players can only play EASY; Medium and Hard unlock at a rank + a one-time cash price
-Config.DiffUnlock = {
-	Medium = { Rank = 3, Cash = 25000 }, -- rank 3 = Survivor
-	Hard = { Rank = 5, Cash = 250000 }, -- rank 5 = Expert
-}
-Config.SecretEggChance = 0.005 -- each minute, 0.5% chance a Secret Egg appears in the hub
-
--- ranks over your name: earn XP by playing, surviving and hatching
-Config.Ranks = {
-	{ XP = 0, Name = "Noob", Color = Color3.fromRGB(190, 190, 190) },
-	{ XP = 300, Name = "Rookie", Color = Color3.fromRGB(150, 230, 150) },
-	{ XP = 1500, Name = "Survivor", Color = Color3.fromRGB(90, 220, 110) },
-	{ XP = 5000, Name = "Pro", Color = Color3.fromRGB(80, 170, 255) },
-	{ XP = 15000, Name = "Expert", Color = Color3.fromRGB(60, 120, 255) },
-	{ XP = 40000, Name = "Elite", Color = Color3.fromRGB(170, 100, 255) },
-	{ XP = 100000, Name = "Master", Color = Color3.fromRGB(230, 80, 255) },
-	{ XP = 300000, Name = "Champion", Color = Color3.fromRGB(255, 130, 60) },
-	{ XP = 1000000, Name = "Legend", Color = Color3.fromRGB(255, 200, 40) },
-	{ XP = 5000000, Name = "Mythic", Color = Color3.fromRGB(255, 70, 160) },
-	{ XP = 50000000, Name = "Godly", Color = Color3.fromRGB(255, 255, 255) },
-	{ XP = 10000000000, Name = "Hacker", Color = Color3.fromRGB(0, 255, 90) },
-}
-Config.RankXP = { Play = 20, Survive = 60, PerTier = 25, Hatch = 8, Fuse = 30 }
-function Config.RankFor(xp)
-	local idx = 1
-	for i, r in ipairs(Config.Ranks) do
-		if (xp or 0) >= r.XP then
-			idx = i
-		end
-	end
-	return idx, Config.Ranks[idx]
-end
--- (rank rewards were removed with the ranks)
-
 -- =====================================================================
 -- v17: OPEN WORLD - stages, speed, egg sizes, day/night
 -- =====================================================================
@@ -3654,7 +3440,7 @@ Config.DayLength = 5 * 60 -- seconds of day
 Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
 
 -- secret egg event (also startable from the admin panel)
-Config.SecretEggEvery = 20 * 60 -- (old town spawn, unused)
+
 Config.SecretEggNightChance = 0.25 -- each night reset: chance a SECRET EGG appears in a stage's nest (~1 in 4 nights = every ~20 min, like Steal an Egg - owner 2026-10-18; was 1%)
 Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new players rich in minutes)
 -- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
@@ -3736,12 +3522,6 @@ do
 			p.Base *= M -- (a Robux cash pack's minimum amount)
 		end
 	end
-	for _, u in pairs(Config.DiffUnlock or {}) do
-		if u.Cash then
-			u.Cash *= M
-		end
-	end
-	Config.ConsolationCoins = (Config.ConsolationCoins or 0) * M
 end
 
 return Config

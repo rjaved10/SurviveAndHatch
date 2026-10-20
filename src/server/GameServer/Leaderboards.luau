@@ -17,6 +17,8 @@ return function(Ctx)
 		stores.Cash = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_" .. Config.BoardVersion)
 		stores.Rarest = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rarest_" .. Config.BoardVersion)
 		stores.Rebirths = DataStoreService:GetOrderedDataStore("SurviveForEggs_Rebirths_" .. Config.BoardVersion)
+		stores.EggsHome = DataStoreService:GetOrderedDataStore("SurviveForEggs_EggsHome_" .. Config.BoardVersion)
+		stores.Deepest = DataStoreService:GetOrderedDataStore("SurviveForEggs_Deepest_" .. Config.BoardVersion)
 	end)
 	local folder = workspace:WaitForChild("Hub"):WaitForChild("Boards")
 	local INFO = {
@@ -24,6 +26,9 @@ return function(Ctx)
 		Cash = { Title = "💵 TOTAL CASH", Color = Color3.fromRGB(130, 255, 120) },
 		Rarest = { Title = "⭐ RAREST PET", Color = Color3.fromRGB(255, 200, 70) },
 		Rebirths = { Title = "♻️ MOST REBIRTHS", Color = Color3.fromRGB(205, 140, 255) },
+		-- (replace the old Wins / Best Streak boards - owner, 2026-10-20)
+		EggsHome = { Title = "🥚 MOST EGGS STOLEN", Color = Color3.fromRGB(255, 170, 90) },
+		Deepest = { Title = "⬇️ DEEPEST STAGE", Color = Color3.fromRGB(120, 230, 220) },
 	}
 	local function label(parent, text, size, pos, color, align)
 		local l = Instance.new("TextLabel")
@@ -116,7 +121,7 @@ return function(Ctx)
 		end
 		if #panels > 0 then
 			local N = #panels
-			local ORDER = { "Speed", "Cash", "Rebirths" }
+			local ORDER = { "Speed", "Cash", "Rebirths", "EggsHome", "Deepest" }
 			local pageSets, dotSets = {}, {}
 			for k, panel in ipairs(panels) do
 				local sg = gui(panel)
@@ -142,7 +147,7 @@ return function(Ctx)
 					pages[i] = pg
 					local dot = Instance.new("Frame")
 					dot.AnchorPoint = Vector2.new(0.5, 0.5)
-					dot.Position = UDim2.fromScale(0.5 + (i - 2) * 0.04, 0.95)
+					dot.Position = UDim2.fromScale(0.5 + (i - (#ORDER + 1) / 2) * 0.04, 0.95)
 					dot.BackgroundColor3 = INFO[kind].Color
 					local c = Instance.new("UICorner")
 					c.CornerRadius = UDim.new(1, 0)
@@ -231,6 +236,12 @@ return function(Ctx)
 		if kind == "Rebirths" then
 			return d.Rebirths or 0
 		end
+		if kind == "EggsHome" then
+			return d.EggsHome or 0
+		end
+		if kind == "Deepest" then
+			return d.BestStage or 0
+		end
 		return bestScore(d)
 	end
 	local function show(kind, v)
@@ -242,6 +253,13 @@ return function(Ctx)
 		end
 		if kind == "Rebirths" then
 			return "♻️ " .. Format(v)
+		end
+		if kind == "EggsHome" then
+			return "🥚 " .. Format(v)
+		end
+		if kind == "Deepest" then
+			local st = Config.Stages[math.floor(v)]
+			return st and st.Name or "-"
 		end
 		return Config.RarestName(v)
 	end
@@ -297,7 +315,7 @@ return function(Ctx)
 					entries = {}
 					for plr, d in pairs(Data) do
 						local v = plr.Parent and value(kind, plr, d) or 0
-						if plr.Parent and (v > 0 or kind ~= "Rebirths") then -- (no "0 rebirths" rows)
+						if plr.Parent and (v > 0 or kind == "Speed" or kind == "Cash") then -- (no "0 rebirths / eggs" rows)
 							table.insert(entries, { Name = plr.DisplayName, Value = v })
 						end
 					end

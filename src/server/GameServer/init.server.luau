@@ -119,7 +119,6 @@ end
 local DataEvent = remote("RemoteEvent", "DataChanged")
 local NotifyEvent = remote("RemoteEvent", "Notify")
 local HatchedEvent = remote("RemoteEvent", "Hatched")
-local RoundEvent = remote("RemoteEvent", "RoundEvent")
 local FxEvent = remote("RemoteEvent", "Fx")
 local SyncEvent = remote("RemoteEvent", "RequestSync")
 local GfxEvent = remote("RemoteEvent", "SetGfx") -- ("Low" / "High": saved, so the loading screen asks only once)
@@ -147,18 +146,15 @@ GameState:SetAttribute("MapOptions", "")
 GameState:SetAttribute("Votes", "")
 GameState:SetAttribute("Map", "")
 GameState:SetAttribute("Hint", "")
-GameState:SetAttribute("Difficulty", "")
-GameState:SetAttribute("Grace", 0)
 GameState.Parent = ReplicatedStorage
 
 -- =====================================================================
 -- Player data
 -- =====================================================================
-local store, winsStore = nil, nil
-local streakStore, cashStore = nil, nil -- Hall of Fame boards
+local store = nil
+local cashStore = nil -- (the TOTAL CASH board: written with each save)
 pcall(function()
 	store = DataStoreService:GetDataStore("SurviveForEggs_v1")
-	winsStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Wins_" .. Config.BoardVersion)
 end)
 
 local Data, Passes, LoadFailed = {}, {}, {}
@@ -175,6 +171,8 @@ local applyTrailHook = nil
 local function defaultData()
 	return {
 		Money30 = false, -- (true once this save's cash was scaled for Config.MoneyScale = 30)
+		EggsHome = 0, -- (eggs you brought home - the 🥚 MOST EGGS STOLEN board)
+		BestStage = 0, -- (the deepest stage you brought an egg home from - the ⬇️ DEEPEST STAGE board)
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
@@ -213,7 +211,6 @@ local function defaultData()
 		Tips = {}, -- one-time explainers already seen (Night, Raid)
 		AdminPasses = {},
 		Diamonds = 0,
-		DiffUnlocked = { Easy = true },
 		-- v17
 		Speed = Config.StartSpeed or 20,
 		TreadLevel = 1,
@@ -265,7 +262,6 @@ local function reconcile(saved)
 		d.TreadLevel = Config.TreadLevelFromOld[math.clamp(old, 1, #Config.TreadLevelFromOld)]
 	end
 	d.TreadV2 = true
-	d.DiffUnlocked.Easy = true
 	if type(d.Quests.List) ~= "table" then
 		d.Quests = { Day = 0, List = {}, Bonus = false }
 	end
@@ -573,10 +569,7 @@ local function updateTag(plr)
 	owner.Visible = isOwner(plr)
 	owner.Text = "👑 OWNER"
 	owner.TextColor3 = Color3.fromRGB(255, 70, 70)
-	local _, rank = Config.RankFor(d.XP)
-	rankL.Text = "[" .. rank.Name .. "]"
-	rankL.TextColor3 = rank.Color
-	rankL.Visible = false -- owner: no rank line over heads (ranks still work in the menu)
+	rankL.Visible = false -- (ranks are retired: the line is only for KINGSLAYER)
 	if d.Kingslayer then -- (beat the 1B Shadow King: a glowing purple title)
 		rankL.Visible = true
 		rankL.Text = "⚔️ KINGSLAYER"
@@ -597,7 +590,6 @@ local function updateTag(plr)
 		or rb >= 3 and Color3.fromRGB(255, 205, 60) -- (3: gold)
 		or hasPass(plr, "VIP") and Color3.fromRGB(110, 210, 255)
 		or Color3.fromRGB(255, 150, 60)
-	plr:SetAttribute("Rank", rank.Name)
 end
 
 local function applyStats(plr, heal)
@@ -709,7 +701,6 @@ local function sync(plr)
 		MaxPets = maxPets(plr),
 		Tutorial = d.Tutorial,
 		Diamonds = d.Diamonds,
-		DiffUnlocked = d.DiffUnlocked,
 		Speed = d.Speed,
 		TreadLevel = d.TreadLevel,
 		Rebirths = d.Rebirths or 0,
@@ -908,16 +899,7 @@ local function saveData(plr, leaving)
 					LastBackup[plr] = os.time()
 				end
 			end
-			if winsStore then
-				pcall(function()
-					winsStore:SetAsync(tostring(plr.UserId), d.Wins)
-				end)
-			end
-			if streakStore then
-				pcall(function()
-					streakStore:SetAsync(tostring(plr.UserId), math.floor(d.BestStreak))
-				end)
-			end
+			-- (the old Wins / Best Streak boards are gone - nothing showed them: owner, 2026-10-20 "clean leftovers")
 			if cashStore then
 				pcall(function()
 					cashStore:SetAsync(tostring(plr.UserId), math.floor(d.Coins))
@@ -1128,9 +1110,6 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 			table.insert(d.Pets, pet)
 		end
 		d.Hatched += 1
-		if addXP then
-			addXP(plr, Config.RankXP.Hatch)
-		end
 		if source == "shop" or source == "pen" then
 			questProgress(plr, "Hatch", 1)
 		end
@@ -1318,7 +1297,6 @@ local function getName(userId)
 end
 
 pcall(function()
-	streakStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_BestStreak_" .. Config.BoardVersion)
 	cashStore = DataStoreService:GetOrderedDataStore("SurviveForEggs_Cash_" .. Config.BoardVersion)
 end)
 local hallBoards = { Streak = {}, Cash = {} }
@@ -1566,15 +1544,9 @@ do
 end
 
 -- ---------------- XP ----------------
--- (ranks are removed - owner: "remove anything that's not there". XP is still counted for later; no payouts.)
-addXP = function(plr, amount)
-	local d = Data[plr]
-	if not d or amount <= 0 then
-		return
-	end
-	d.XP = (d.XP or 0) + math.floor(amount)
-	updateTag(plr)
-end
+-- (ranks + XP are retired - owner, 2026-10-20: "clean leftovers". Saved XP stays in old saves, nothing adds to it,
+-- and the head tag isn't rebuilt on every egg any more.)
+addXP = function(_plr, _amount) end
 
 -- ---------------- TRAILS ----------------
 local trailById = {}
@@ -2001,95 +1973,8 @@ Players.PlayerRemoving:Connect(function(plr)
 	claimBusy[plr] = nil
 end)
 
--- ---------------- SECRET EGG EVENT ----------------
-local secretEgg = nil
-local function spawnSecretEgg()
-	if secretEgg and secretEgg.Parent then
-		return false
-	end
-	local a = rng:NextNumber(0, math.pi * 2)
-	local r = rng:NextNumber(70, 220)
-	local pos =
-		Vector3.new(math.clamp(math.cos(a) * r, -200, 200), 3.5, math.clamp(math.sin(a) * r * 0.4 + 35, -40, 115))
-	local hit = workspace:Raycast(pos + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0))
-	if hit then
-		pos = hit.Position + Vector3.new(0, 3, 0)
-	end
-	local m = PetModels.BuildEgg(Config.Eggs.Secret, 1.4)
-	m.Name = "SecretEgg"
-	m:PivotTo(CFrame.new(pos))
-	for _, p in ipairs(m:GetDescendants()) do
-		if p:IsA("BasePart") then
-			p.Anchored = true
-			p.CanCollide = false
-		end
-	end
-	local touch = Instance.new("Part")
-	touch.Name = "SecretTouch"
-	touch.Size = Vector3.new(6, 7, 6)
-	touch.Transparency = 1
-	touch.Anchored, touch.CanCollide = true, false
-	touch.CFrame = CFrame.new(pos)
-	touch.Parent = m
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = Color3.fromRGB(0, 255, 140), 24, 3
-	light.Parent = touch
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(220, 60)
-	bb.StudsOffset = Vector3.new(0, 5, 0)
-	bb.AlwaysOnTop = true
-	bb.LightInfluence = 0
-	bb.MaxDistance = 450 -- hub only: arenas are thousands of studs away
-	bb.Name = "SecretEggTag"
-	bb:SetAttribute("HideInMatch", true)
-	m:SetAttribute("HideInMatch", true)
-	local l = Instance.new("TextLabel")
-	l.Size = UDim2.fromScale(1, 1)
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.Text = "🥚 SECRET EGG!"
-	l.TextColor3 = Color3.fromRGB(0, 255, 150)
-	local st = Instance.new("UIStroke")
-	st.Thickness = 3
-	st.Parent = l
-	l.Parent = bb
-	bb.Parent = touch
-	m.Parent = workspace
-	secretEgg = m
-	local taken = false
-	touch.Touched:Connect(function(hit2)
-		local plr = Players:GetPlayerFromCharacter(hit2.Parent)
-		if taken or not plr or not Data[plr] then
-			return
-		end
-		taken = true
-		m:Destroy()
-		giveEgg(plr, "Secret")
-		local ann = Remotes:FindFirstChild("Announce")
-		if ann then
-			ann:FireAllClients("🥚 " .. plr.DisplayName .. " found the SECRET EGG!", "Hatch Town")
-		end
-	end)
-	local ann = Remotes:FindFirstChild("Announce")
-	if ann then
-		ann:FireAllClients("🥚✨ A SECRET EGG appeared somewhere in town! Find it first!", "Hatch Town")
-	end
-	task.delay(180, function()
-		if m.Parent and not taken then
-			m:Destroy()
-		end
-	end)
-	return true
-end
-task.spawn(function()
-	while true do
-		task.wait(60) -- one roll a minute
-		if false and #Players:GetPlayers() > 0 and rng:NextNumber() < (Config.SecretEggChance or 0.005) then
-			spawnSecretEgg()
-		end
-	end
-end)
+-- (the old hub SECRET EGG EVENT is gone - the night reset spawns Secret Eggs now: DayNight)
+-- (the old once-a-minute hub Secret Egg roll is gone: Secret Eggs come with the night reset - DayNight)
 
 -- ---------------- ADMIN PANEL (owners only) ----------------
 do
@@ -2337,7 +2222,6 @@ do
 				for k, v in pairs(fresh) do
 					d[k] = v
 				end
-				d.DiffUnlocked = d.DiffUnlocked or { Easy = true }
 				d.__ResetOK = true -- lets the wipe guard allow this one empty save
 				-- everything they had in the world goes too: eggs being carried (back to their nests),
 				-- the egg in their hands, the eggs on their pen floor and the pets in their pen

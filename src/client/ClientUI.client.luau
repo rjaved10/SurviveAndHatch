@@ -2513,7 +2513,7 @@ end)();
 	local ORANGE = Color3.fromRGB(240, 110, 40)
 	local w = makeWindow("Weapon Shop", "⚔️", ORANGE, UDim2.fromOffset(880, 480))
 	if w.Title then
-		w.Title.Text = "WEAPON SHOP"
+		w.Title.Text = "GEAR SHOP" -- (weapons + sack upgrades - the window's key stays "Weapon Shop")
 	end
 	-- swords bobbing along the title bar
 	do
@@ -2550,6 +2550,82 @@ end)();
 		}),
 		pad(6, 8, 8, 14),
 	})
+	-- 🎒 THE SACK card (first): +1 egg slot per upgrade (GameServer "BuySack")
+	local SackFn = Remotes:WaitForChild("BuySack", 20)
+	local sackCard = new("Frame", {
+		Name = "Sack",
+		Size = UDim2.fromOffset(244, 340),
+		BackgroundColor3 = WHITE,
+		LayoutOrder = 0,
+		ClipsDescendants = true,
+		Parent = scroll,
+	}, {
+		corner(14),
+		stroke(Color3.fromRGB(24, 20, 36), 3),
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.fromRGB(150, 110, 70), Color3.fromRGB(60, 38, 22)),
+		}),
+	})
+	local sackScale = new("UIScale", { Parent = sackCard })
+	UIKit.rays(sackCard, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
+	label({
+		Size = UDim2.new(1, -16, 0, 40),
+		Position = UDim2.fromOffset(8, 10),
+		Text = "Sack",
+		ZIndex = 3,
+		Parent = sackCard,
+	})
+	local sackIcon = label({
+		Size = UDim2.fromOffset(120, 120),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Text = "🎒",
+		NoStroke = true,
+		ZIndex = 3,
+		Parent = sackCard,
+	})
+	UIKit.bob(sackIcon, 4, 2, 0)
+	local sackInfo = label({
+		Size = UDim2.new(1, -20, 0, 34),
+		Position = UDim2.new(0, 10, 1, -112),
+		Text = "",
+		ZIndex = 3,
+		Parent = sackCard,
+	})
+	local sackBtn = button3D({
+		Size = UDim2.new(1, -30, 0, 56),
+		Position = UDim2.new(0, 15, 1, -66),
+		Color = GREEN,
+		Text = "",
+		ZIndex = 4,
+		NoTilt = true,
+		Parent = sackCard,
+		OnClick = function()
+			if not SackFn then
+				return
+			end
+			local ok, msg = SackFn:InvokeServer()
+			SoundFX.Play(ok and "Purchase" or "Error")
+			if msg then
+				toast(msg, ok and "good" or "warn")
+			end
+		end,
+	})
+	local function refreshSack()
+		local size = player:GetAttribute("SackSize") or Config.SackSize or 3
+		local nextU = Config.SackUpgrades[size - (Config.SackSize or 3) + 1]
+		if nextU then
+			sackInfo.Text = "🥚 " .. size .. " → " .. nextU.Slots .. " eggs"
+			sackBtn.SetText("$" .. F(nextU.Cost))
+			sackBtn.SetColor((data and (data.Coins or 0) >= nextU.Cost) and GREEN or Color3.fromRGB(110, 115, 135))
+		else
+			sackInfo.Text = "🥚 " .. size .. " eggs"
+			sackBtn.SetText("MAXED")
+			sackBtn.SetColor(Color3.fromRGB(110, 115, 135))
+		end
+	end
+	player:GetAttributeChangedSignal("SackSize"):Connect(refreshSack)
 	local models = ReplicatedStorage:WaitForChild("WeaponModels", 30)
 	local function owns(t)
 		return t.Cost == 0 or (data and data.Weapons and data.Weapons[t.Key]) and true or false
@@ -2679,6 +2755,7 @@ end)();
 		end
 	end)
 	local function refresh()
+		refreshSack()
 		for key, c in pairs(cards) do
 			local t = c.Def
 			local equipped = data and (data.Weapon or "Bat") == key
@@ -2703,6 +2780,8 @@ end)();
 		if not w.Frame.Visible then
 			return
 		end
+		sackScale.Scale = 0.6
+		TweenService:Create(sackScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		for i, t in ipairs(Config.Weapons) do
 			local entry = cards[t.Key]
 			entry.Scale.Scale = 0.6

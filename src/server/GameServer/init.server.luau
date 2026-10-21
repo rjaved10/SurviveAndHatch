@@ -173,6 +173,7 @@ local function defaultData()
 		Money30 = false, -- (true once this save's cash was scaled for Config.MoneyScale = 30)
 		EggsHome = 0, -- (eggs you brought home - the 🥚 MOST EGGS STOLEN board)
 		BestStage = 0, -- (the deepest stage you brought an egg home from - the ⬇️ DEEPEST STAGE board)
+		SackExtra = 0, -- (Gear Shop sack upgrades bought: +1 egg slot each)
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
@@ -1669,6 +1670,27 @@ WeaponFn.OnServerInvoke = function(plr, key)
 	return true, (bought and "🛒 Bought the " or "⚔️ Equipped the ") .. w.Name .. "!", bought
 end
 
+-- SACK UPGRADE (the Gear Shop): the next +1 egg slot for cash
+local SackFn = remote("RemoteFunction", "BuySack")
+SackFn.OnServerInvoke = function(plr)
+	local d = Data[plr]
+	if not d then
+		return false
+	end
+	local nextU = Config.SackUpgrades[(d.SackExtra or 0) + 1]
+	if not nextU then
+		return false, "🎒 Your sack is already the biggest!"
+	end
+	if (d.Coins or 0) < nextU.Cost then
+		return false, "You need $" .. Format(nextU.Cost) .. "!"
+	end
+	d.Coins -= nextU.Cost
+	d.SackExtra = (d.SackExtra or 0) + 1
+	plr:SetAttribute("SackSize", (Config.SackSize or 3) + d.SackExtra)
+	sync(plr)
+	return true, "🎒 Your sack holds " .. nextU.Slots .. " eggs now!"
+end
+
 -- ---------------- REBIRTH ----------------
 -- reach the Shadow stage's speed, then start over stronger: pets, eggs, trails, passes, diamonds and the
 -- index stay; cash, speed, treadmill + pen levels reset; +50% cash and +25% treadmill speed per rebirth
@@ -1841,7 +1863,7 @@ do
 	end
 	-- the ITEM SHOP booth (weapons; between the Fuse Machine and SELL, built in the place)
 	local items = shops:FindFirstChild("ItemShop")
-	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Weapons", "Weapon Shop", "Weapon Shop")
+	shopPrompt(items and items:FindFirstChild("ItemCounter"), "Shop Gear", "Gear Shop", "Weapon Shop")
 	-- (no second "POTION SHOP" on its own sign: the floating label below is the shop's one name - owner, "2 potion
 	-- shop icons")
 	local sign = nil
@@ -1924,7 +1946,7 @@ do
 	floatLabel(seen(sell), "SELL", Color3.fromRGB(235, 30, 30), 2)
 	floatLabel(seen(trails), "TRAILS SHOP", Color3.fromRGB(250, 210, 20), 2)
 	if items then
-		floatLabel(seen(items), "WEAPON SHOP", Color3.fromRGB(255, 130, 40), 2)
+		floatLabel(seen(items), "GEAR SHOP", Color3.fromRGB(255, 130, 40), 2)
 	end
 	floatLabel(seen(potion), "POTION SHOP", Color3.fromRGB(190, 120, 255), 2) -- (from its visible model, like the others: it floated too high)
 	-- FREE GIFT chest (Hub.ShopModels.FreeChest, built in the place): prompt + big green "FREE!"
@@ -2818,6 +2840,7 @@ local function onPlayerAdded(plr)
 	do
 		local g = Data[plr] and Data[plr].Gfx
 		plr:SetAttribute("GfxPref", (g == "Low" or g == "High") and g or nil)
+		plr:SetAttribute("SackSize", (Config.SackSize or 3) + (Data[plr] and Data[plr].SackExtra or 0))
 		plr:SetAttribute("GfxChecked", true)
 	end
 	-- offline earnings: your pets kept working (at half speed) while you were away

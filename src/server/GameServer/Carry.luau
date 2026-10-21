@@ -24,14 +24,10 @@ return function(Ctx)
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
-	local function capacity(_plr)
-		return Config.SackSize or 3 -- (the sack: DESIGN_runs_and_bosses.md - more slots from upgrades later)
-	end
-	Players.PlayerAdded:Connect(function(plr)
-		plr:SetAttribute("SackSize", capacity(plr)) -- (the sack strip over the hotbar)
-	end)
-	for _, plr in ipairs(Players:GetPlayers()) do
-		plr:SetAttribute("SackSize", capacity(plr))
+	local function capacity(plr)
+		-- the sack: 3 + the Gear Shop's sack upgrades (GameServer sets the SackSize attribute for the HUD)
+		local d = Data[plr]
+		return (Config.SackSize or 3) + (d and tonumber(d.SackExtra) or 0)
 	end
 
 	API.capacity = capacity -- (Studio perk test reads it)

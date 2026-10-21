@@ -20,7 +20,14 @@ root.Name = "Dressing"
 
 local fl = mp.Floor:FindFirstChildWhichIsA("BasePart")
 local HALF = fl.Size.X / 2
-local Z0, Z1 = fl.Position.Z + fl.Size.Z / 2, fl.Position.Z - fl.Size.Z / 2
+-- (the whole floor: a long stage's floor is split into pieces under the 2048-stud part limit - tools/remap_runs.luau)
+local Z0, Z1 = -math.huge, math.huge
+for _, p in ipairs(mp.Floor:GetChildren()) do
+	if p:IsA("BasePart") then
+		Z0 = math.max(Z0, p.Position.Z + p.Size.Z / 2)
+		Z1 = math.min(Z1, p.Position.Z - p.Size.Z / 2)
+	end
+end
 local TOPY = 41
 for _, p in ipairs(mp.BrickWalls:GetChildren()) do
 	if p.Name == "Cap" then
@@ -33,7 +40,7 @@ mp:SetAttribute("EdgeKeep", CH + 2)
 
 local rng = Random.new(#STAGE * 7919)
 local count = 0
-local function part(parent, size, cf, color, mat, o)
+local function part1(parent, size, cf, color, mat, o)
 	o = o or {}
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -64,6 +71,22 @@ local function part(parent, size, cf, color, mat, o)
 	p.Parent = parent
 	count += 1
 	return p
+end
+-- a part along the track longer than Roblox's 2048-stud limit (Wasteland / Shadow after tools/remap_runs.luau) is
+-- built as several pieces end to end - one long part would be quietly clamped and leave a gap
+local function part(parent, size, cf, color, mat, o)
+	if size.Z <= 2000 or math.abs(cf.LookVector.Z) < 0.999 then
+		return part1(parent, size, cf, color, mat, o)
+	end
+	local n = math.ceil(size.Z / 2000)
+	local seg = size.Z / n
+	local first
+	for i = 0, n - 1 do
+		local off = (i + 0.5) * seg - size.Z / 2
+		local p = part1(parent, Vector3.new(size.X, size.Y, seg), cf * CFrame.new(0, 0, off), color, mat, o)
+		first = first or p
+	end
+	return first
 end
 local function light(p, color, range, bright)
 	local l = Instance.new("PointLight")
@@ -292,11 +315,14 @@ for _, s in ipairs({ -1, 1 }) do
 	local cx = s * (HALF - CH / 2 + 0.35)
 	if T.Liquid == "water" then
 		-- real animated water (terrain), shallow: you wade through it
-		workspace.Terrain:FillBlock(
-			CFrame.new(cx, 0.45, (Z0 + Z1) / 2),
-			Vector3.new(CH - 0.8, 0.9, LEN),
-			Enum.Material.Water
-		)
+		for z = Z0, Z1 + 1, -1000 do -- (in chunks: very long blocks)
+			local zb = math.max(z - 1000, Z1)
+			workspace.Terrain:FillBlock(
+				CFrame.new(cx, 0.45, (z + zb) / 2),
+				Vector3.new(CH - 0.8, 0.9, z - zb),
+				Enum.Material.Water
+			)
+		end
 		part(
 			walls,
 			Vector3.new(CH - 0.8, 0.1, LEN),

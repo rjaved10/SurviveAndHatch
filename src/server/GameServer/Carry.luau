@@ -623,39 +623,116 @@ return function(Ctx)
 		hook.Parent = game:GetService("ServerStorage")
 	end
 
-	-- CHECKPOINT GATES: a glowing gate across every stage's entrance (walk through = bank). The Meadow's is the
-	-- safe line. Built here so the gates and the banking rule can't drift apart.
+	-- CHECKPOINT GATES (walk through = bank; the Meadow's is the safe line). Owner: "these check points and safe zone
+	-- arches look bad" -> "themed stone gate per stage": two chunky stepped stone pillars in the stage's own stone, a
+	-- glowing crystal + a hanging banner on each, and a glowing line across the floor - nothing across the path.
 	do
 		local folder = Instance.new("Folder")
 		folder.Name = "Checkpoints"
 		local HW = Config.PathHalfWidth or 100
-		local GREEN = Color3.fromRGB(124, 240, 90)
-		local function piece(name, size, cf, transp, parent)
+		local GLOW = {
+			Meadow = Color3.fromRGB(124, 240, 90),
+			Desert = Color3.fromRGB(255, 196, 70),
+			Frozen = Color3.fromRGB(120, 220, 255),
+			Volcano = Color3.fromRGB(255, 110, 40),
+			Storm = Color3.fromRGB(255, 240, 90),
+			Cosmic = Color3.fromRGB(190, 120, 255),
+			Jungle = Color3.fromRGB(120, 255, 110),
+			Abyss = Color3.fromRGB(70, 220, 255),
+			Candy = Color3.fromRGB(255, 120, 200),
+			Crystal = Color3.fromRGB(150, 240, 255),
+			Wasteland = Color3.fromRGB(170, 255, 60),
+			Shadow = Color3.fromRGB(200, 80, 255),
+		}
+		local MAT = {
+			Desert = Enum.Material.Sandstone,
+			Frozen = Enum.Material.Ice,
+			Volcano = Enum.Material.Basalt,
+			Crystal = Enum.Material.Glass,
+			Candy = Enum.Material.SmoothPlastic,
+		}
+		local function part(parent, name, size, cf, color, mat, glow)
 			local p = Instance.new("Part")
 			p.Name = name
 			p.Size = size
 			p.CFrame = cf
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-			p.Material = Enum.Material.Neon
-			p.Color = GREEN
-			p.Transparency = transp
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, not glow, false, false
+			p.CastShadow = not glow
+			p.Color = color
+			p.Material = glow and Enum.Material.Neon or (mat or Enum.Material.Slate)
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 			p.Parent = parent
 			return p
 		end
 		for _, st in ipairs(Config.Stages) do
 			local z = st.Z0
-			-- (the Meadow's gate stands on the safe line itself: new players learn what a checkpoint looks like there)
 			if z and z <= Config.SafeZoneZ then
+				local home = z >= Config.SafeZoneZ
 				local m = Instance.new("Model")
 				m.Name = "Checkpoint_" .. st.Key
-				local H = 34
-				piece("PillarL", Vector3.new(4, H, 4), CFrame.new(-HW + 2, H / 2, z), 0.1, m)
-				piece("PillarR", Vector3.new(4, H, 4), CFrame.new(HW - 2, H / 2, z), 0.1, m)
-				local top = piece("Top", Vector3.new(HW * 2, 3, 4), CFrame.new(0, H, z), 0.1, m)
-				piece("Curtain", Vector3.new(HW * 2 - 8, H - 3, 0.3), CFrame.new(0, (H - 3) / 2, z), 0.88, m)
+				local glow = home and Color3.fromRGB(124, 240, 90) or GLOW[st.Key] or Color3.fromRGB(124, 240, 90)
+				local stone = (st.Wall and st.Wall[1]) or Color3.fromRGB(140, 130, 120)
+				local stone2 = stone:Lerp(Color3.new(0, 0, 0), 0.25)
+				local mat = MAT[st.Key]
+				local k = home and 1.35 or 1 -- (the safe line: a bigger gate)
+				for _, sd in ipairs({ -1, 1 }) do
+					local x = sd * (HW - 12)
+					-- a stepped pillar: a wide base, a tall shaft, a capital
+					part(m, "Base", Vector3.new(12, 4, 12) * k, CFrame.new(x, 2 * k, z), stone2, mat)
+					part(m, "Shaft", Vector3.new(8, 18, 8) * k, CFrame.new(x, (4 + 9) * k, z), stone, mat)
+					part(m, "Band", Vector3.new(8.6, 1.2, 8.6) * k, CFrame.new(x, 10 * k, z), glow, nil, true)
+					part(m, "Capital", Vector3.new(11, 3, 11) * k, CFrame.new(x, 23.5 * k, z), stone2, mat)
+					-- the crystal on top (it slowly spins - ClientFX leaves anchored neon alone, so it's just bright)
+					local gem = part(
+						m,
+						"Crystal",
+						Vector3.new(4, 6, 4) * k,
+						CFrame.new(x, 28.5 * k, z) * CFrame.Angles(0, math.pi / 4, 0),
+						glow,
+						nil,
+						true
+					)
+					local l = Instance.new("PointLight")
+					l.Color, l.Range, l.Brightness = glow, 24, 1.5
+					l.Parent = gem
+					-- a banner hanging off the inner side of the capital, in the stage's glow colour
+					part(
+						m,
+						"BannerPole",
+						Vector3.new(0.6, 0.6, 7) * k,
+						CFrame.new(x - sd * 5.6 * k, 22 * k, z),
+						stone2,
+						mat
+					)
+					local banner = part(
+						m,
+						"Banner",
+						Vector3.new(0.3, 9, 5) * k,
+						CFrame.new(x - sd * 5.9 * k, 17 * k, z),
+						glow:Lerp(Color3.new(0, 0, 0), 0.35),
+						Enum.Material.Fabric
+					)
+					banner.CanCollide = false
+					part(
+						m,
+						"BannerTrim",
+						Vector3.new(0.35, 1, 5.2) * k,
+						CFrame.new(x - sd * 5.9 * k, 12.6 * k, z),
+						glow,
+						nil,
+						true
+					)
+				end
+				-- the line on the floor between them (where you bank)
+				local line = part(m, "Line", Vector3.new(HW * 2 - 30, 0.2, 2), CFrame.new(0, 0.12, z), glow, nil, true)
+				line.Transparency = 0.15
+				part(m, "LineGlow", Vector3.new(HW * 2 - 30, 0.1, 6), CFrame.new(0, 0.08, z), glow, nil, true).Transparency =
+					0.75
+				-- the name, between the pillars
+				local tag = part(m, "Tag", Vector3.one, CFrame.new(0, 14 * k, z), glow, nil, true)
+				tag.Transparency = 1
 				local bb = Instance.new("BillboardGui")
-				bb.Size = UDim2.fromScale(40, 7)
-				bb.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+				bb.Size = UDim2.fromScale(34, 5)
 				bb.LightInfluence = 0
 				bb.MaxDistance = 400
 				local l = Instance.new("TextLabel")
@@ -663,14 +740,15 @@ return function(Ctx)
 				l.BackgroundTransparency = 1
 				l.Font = Enum.Font.FredokaOne
 				l.TextScaled = true
-				l.TextColor3 = GREEN
-				l.Text = z >= Config.SafeZoneZ and "🏠 HOME · SAFE ZONE"
+				l.TextColor3 = glow
+				l.Text = home and "🏠 HOME · SAFE ZONE"
 					or ("🚩 " .. string.upper(st.Name or st.Key) .. " CHECKPOINT")
 				local stroke = Instance.new("UIStroke")
 				stroke.Thickness = 3
+				stroke.Color = Color3.fromRGB(20, 14, 10)
 				stroke.Parent = l
 				l.Parent = bb
-				bb.Parent = top
+				bb.Parent = tag
 				m.Parent = folder
 			end
 		end

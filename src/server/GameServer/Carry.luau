@@ -626,7 +626,48 @@ return function(Ctx)
 	-- CHECKPOINT GATES (walk through = bank; the Meadow's is the safe line). Owner: "these check points and safe zone
 	-- arches look bad" -> "themed stone gate per stage": two chunky stepped stone pillars in the stage's own stone, a
 	-- glowing crystal + a hanging banner on each, and a glowing line across the floor - nothing across the path.
-	do
+	local okCP, CheckpointModels = pcall(require, script.Parent:WaitForChild("CheckpointModels", 5))
+	if not okCP or type(CheckpointModels) ~= "table" then
+		CheckpointModels = {}
+	end
+	local cpCache = {}
+	local function checkpointMesh(spec)
+		local c = cpCache[spec.Mesh .. spec.Tex]
+		if c == nil then
+			local ok, mp = pcall(function()
+				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+			end)
+			if ok and mp then
+				mp.TextureID = spec.Tex
+				mp.Anchored, mp.CanQuery, mp.CanTouch = true, false, false
+				mp.CanCollide = not spec.Glow
+				mp.Material = spec.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				mp.Color = Color3.new(1, 1, 1)
+				mp.CastShadow = not spec.Glow
+				c = mp
+			else
+				c = false
+			end
+			cpCache[spec.Mesh .. spec.Tex] = c
+		end
+		return c or nil
+	end
+	task.spawn(function() -- (the meshes take a moment: built in the background)
+		-- (all the meshes load at once - ~1 s each one after another was half a minute)
+		local left = 0
+		for _, spec in pairs(CheckpointModels) do
+			for _, ps in ipairs(spec) do
+				left += 1
+				task.spawn(function()
+					checkpointMesh(ps)
+					left -= 1
+				end)
+			end
+		end
+		local t0 = os.clock()
+		while left > 0 and os.clock() - t0 < 20 do
+			task.wait(0.1)
+		end
 		local folder = Instance.new("Folder")
 		folder.Name = "Checkpoints"
 		local HW = Config.PathHalfWidth or 100
@@ -675,53 +716,38 @@ return function(Ctx)
 				local stone2 = stone:Lerp(Color3.new(0, 0, 0), 0.25)
 				local mat = MAT[st.Key]
 				local k = home and 1.35 or 1 -- (the safe line: a bigger gate)
+				-- the two pillars: the stage's Claude Design model (CheckpointModels, meshes made at runtime) - or plain
+				-- stone blocks if the meshes can't load. Each pillar's banner leans in over the path.
+				local spec = CheckpointModels[home and "Meadow" or st.Key]
 				for _, sd in ipairs({ -1, 1 }) do
 					local x = sd * (HW - 12)
-					-- a stepped pillar: a wide base, a tall shaft, a capital
-					part(m, "Base", Vector3.new(12, 4, 12) * k, CFrame.new(x, 2 * k, z), stone2, mat)
-					part(m, "Shaft", Vector3.new(8, 18, 8) * k, CFrame.new(x, (4 + 9) * k, z), stone, mat)
-					part(m, "Band", Vector3.new(8.6, 1.2, 8.6) * k, CFrame.new(x, 10 * k, z), glow, nil, true)
-					part(m, "Capital", Vector3.new(11, 3, 11) * k, CFrame.new(x, 23.5 * k, z), stone2, mat)
-					-- the crystal on top (it slowly spins - ClientFX leaves anchored neon alone, so it's just bright)
-					local gem = part(
-						m,
-						"Crystal",
-						Vector3.new(4, 6, 4) * k,
-						CFrame.new(x, 28.5 * k, z) * CFrame.Angles(0, math.pi / 4, 0),
-						glow,
-						nil,
-						true
-					)
+					local placed = false
+					if spec then
+						local s = k * 1.05
+						-- (the model's banner is on its +X side; the meshes load turned half round)
+						local base = CFrame.new(x, 0, z) * CFrame.Angles(0, sd < 0 and 0 or math.pi, 0)
+						for _, pspec in ipairs(spec) do
+							local mp = checkpointMesh(pspec)
+							if mp then
+								local c = mp:Clone()
+								c.Size = pspec.Size * s
+								c.CFrame = base * CFrame.new(pspec.Centre * s) * CFrame.Angles(0, math.pi, 0)
+								c.Parent = m
+								placed = true
+							end
+						end
+					end
+					if not placed then
+						part(m, "Base", Vector3.new(12, 4, 12) * k, CFrame.new(x, 2 * k, z), stone2, mat)
+						part(m, "Shaft", Vector3.new(8, 18, 8) * k, CFrame.new(x, (4 + 9) * k, z), stone, mat)
+						part(m, "Band", Vector3.new(8.6, 1.2, 8.6) * k, CFrame.new(x, 10 * k, z), glow, nil, true)
+						part(m, "Capital", Vector3.new(11, 3, 11) * k, CFrame.new(x, 23.5 * k, z), stone2, mat)
+					end
 					local l = Instance.new("PointLight")
-					l.Color, l.Range, l.Brightness = glow, 24, 1.5
-					l.Parent = gem
-					-- a banner hanging off the inner side of the capital, in the stage's glow colour
-					part(
-						m,
-						"BannerPole",
-						Vector3.new(0.6, 0.6, 7) * k,
-						CFrame.new(x - sd * 5.6 * k, 22 * k, z),
-						stone2,
-						mat
-					)
-					local banner = part(
-						m,
-						"Banner",
-						Vector3.new(0.3, 9, 5) * k,
-						CFrame.new(x - sd * 5.9 * k, 17 * k, z),
-						glow:Lerp(Color3.new(0, 0, 0), 0.35),
-						Enum.Material.Fabric
-					)
-					banner.CanCollide = false
-					part(
-						m,
-						"BannerTrim",
-						Vector3.new(0.35, 1, 5.2) * k,
-						CFrame.new(x - sd * 5.9 * k, 12.6 * k, z),
-						glow,
-						nil,
-						true
-					)
+					l.Color, l.Range, l.Brightness = glow, 26, 1.6
+					local lp = part(m, "Light", Vector3.one, CFrame.new(x, 32 * k, z), glow, nil, true)
+					lp.Transparency = 1
+					l.Parent = lp
 				end
 				-- the line on the floor between them (where you bank)
 				local line = part(m, "Line", Vector3.new(HW * 2 - 30, 0.2, 2), CFrame.new(0, 0.12, z), glow, nil, true)
@@ -753,7 +779,7 @@ return function(Ctx)
 			end
 		end
 		folder.Parent = workspace
-	end
+	end)
 
 	-- 🏠 GO HOME (the banked toast's button): straight back to the hub - only with an EMPTY sack (eggs still have to be
 	-- run to a checkpoint), never mid-fling

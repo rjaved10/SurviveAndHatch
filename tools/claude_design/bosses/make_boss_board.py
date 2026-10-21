@@ -29,7 +29,7 @@ button.on{background:%(accent)s;color:#1a0e0a}
 #now{position:absolute;right:24px;top:20px;font-size:30px;color:%(accent)s}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="ui"><h1>%(name)s</h1><div class="sub">BOSS RIG · 21 BONES · drag to turn</div></div>
+<div id="ui"><h1>%(name)s</h1><div class="sub">drag to turn</div></div>
 <div id="now"></div><div id="btns"></div>
 <script>
 const T = THREE;

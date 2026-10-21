@@ -96,6 +96,8 @@ local MAX_LENGTH = {
 	EggCrack = 2.5,
 	HatchFanfare4 = 4,
 	GuardianNotice = 3,
+	BeeSwarm = 3,
+	BeeDive = 1.4,
 	-- (boss fight: long library clips cut to a punch)
 	BossStep = 0.9,
 	BossSlam = 2.6,

@@ -169,11 +169,12 @@ return function(Ctx)
 	-- invisible disasters)
 	local strikeThreads = {}
 	local caramelFn -- (set below, once H.Caramel exists)
+	local honeyFn -- (Meadow's honey puddle: the same, it lets go of you itself)
 	local function spawnStrike(fn, stage, ...)
 		local th = task.spawn(fn, stage, ...)
 		-- (Caramel slows players and puts their speed back at its end: it stops itself when its pool is cleaned up
 		-- instead of being cancelled halfway)
-		if stage and fn ~= caramelFn and coroutine.status(th) ~= "dead" then
+		if stage and fn ~= caramelFn and fn ~= honeyFn and coroutine.status(th) ~= "dead" then
 			local list = strikeThreads[stage.Key] or {}
 			strikeThreads[stage.Key] = list
 			table.insert(list, th)
@@ -1270,15 +1271,18 @@ return function(Ctx)
 	Players.PlayerRemoving:Connect(function(plr)
 		stuckIn[plr] = nil
 	end)
-	function H.Caramel(stage, target)
+	function H.Caramel(stage, target, honey)
 		local pos = target or randomPoint(stage)
-		warnCircle(pos, 9, Color3.fromRGB(230, 150, 60), 1.2)
+		warnCircle(pos, 9, honey and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(230, 150, 60), 1.2)
 		task.wait(1.2)
+		if honey then
+			stageSound(stage, "Splash")
+		end
 		local pool = part({
 			Name = "Caramel",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(0.4, 18, 18),
-			Color = Color3.fromRGB(200, 120, 40),
+			Color = honey and Color3.fromRGB(255, 180, 30) or Color3.fromRGB(200, 120, 40),
 			Material = Enum.Material.SmoothPlastic,
 			Reflectance = 0.15,
 			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
@@ -1318,6 +1322,69 @@ return function(Ctx)
 	end
 
 	caramelFn = H.Caramel
+	-- HONEY (Meadow's bee swarm): a splat of sticky honey that slows you (the caramel pool, in gold)
+	function H.Honey(stage, target)
+		return H.Caramel(stage, target, true)
+	end
+	honeyFn = H.Honey
+
+	-- STINGER DIVE (Meadow's bee swarm - owner: "giant bee swarm"): a red circle on the ground, then a big angry bee
+	-- dive-bombs out of the sky and stings it (dodge out of the circle)
+	function H.StingerDive(stage, target)
+		local pos = target or randomPoint(stage)
+		local R = 6
+		warnCircle(pos, R, Color3.fromRGB(255, 50, 40), 1.1)
+		stageSound(stage, "BeeDive")
+		-- the bee: a striped body, a dark head with red eyes, a stinger, two wings
+		local bee = Instance.new("Model")
+		bee.Name = "Bee"
+		local function bp(size, off, color, mat)
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p.Size = size
+			p.Color = color
+			p.Material = mat or Enum.Material.SmoothPlastic
+			p:SetAttribute("Off", off)
+			p.Parent = bee
+			return p
+		end
+		local Y, B = Color3.fromRGB(255, 200, 60), Color3.fromRGB(28, 22, 18)
+		bp(Vector3.new(3, 3, 1.2), Vector3.new(0, 0, 0.8), Y)
+		bp(Vector3.new(3.1, 3.1, 0.9), Vector3.new(0, 0, 1.8), B)
+		bp(Vector3.new(2.6, 2.6, 1), Vector3.new(0, 0, 2.7), Y)
+		bp(Vector3.new(2.8, 2.8, 2), Vector3.new(0, 0.3, -0.9), B)
+		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(-0.7, 0.6, -1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(0.7, 0.6, -1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+		bp(Vector3.new(0.5, 0.5, 2.2), Vector3.new(0, -0.2, 4.2), Color3.fromRGB(40, 40, 40))
+		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(-2.2, 1.9, 0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
+		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(2.2, 1.9, 0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
+		bee.Parent = folder
+		-- it buzzes in high from behind, then dives nose-first (stinger) into the circle
+		local from = pos + Vector3.new(rng:NextNumber(-20, 20), 60, -25)
+		local t0 = os.clock()
+		local dur = 1.1
+		while os.clock() - t0 < dur and bee.Parent do
+			local u = (os.clock() - t0) / dur
+			local p = from:Lerp(pos + Vector3.new(0, 2.5, 0), u * u)
+			local look = CFrame.lookAt(p, pos)
+				* CFrame.Angles(0, math.pi, 0)
+				* CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.06)
+			for _, c in ipairs(bee:GetChildren()) do
+				c.CFrame = look * CFrame.new(c:GetAttribute("Off"))
+			end
+			task.wait()
+		end
+		-- STING
+		stageSound(stage, "EggTap")
+		burst(pos + Vector3.new(0, 1, 0), Color3.fromRGB(255, 210, 80), 14, 2)
+		hitNear(pos, R + 0.5, "StingerDive", stage)
+		task.wait(0.35)
+		for _, c in ipairs(bee:GetChildren()) do
+			TweenService:Create(c, TweenInfo.new(0.5), { Transparency = 1, CFrame = c.CFrame + Vector3.new(0, 30, 0) })
+				:Play()
+		end
+		Debris:AddItem(bee, 0.6)
+	end
 
 	-- CRYSTAL SPIKES (Crystal): a ring of crystal spears bursts up out of the floor
 	function H.CrystalSpikes(stage, target)
@@ -1621,7 +1688,16 @@ return function(Ctx)
 	--   Ambient = random strikes all over (one every Gap s), Aim = one at each carrier every AimEvery s,
 	--   Extra = a big one every ExtraEvery s, Gust = a sandstorm gust every Gust s
 	local STORM = {
-		Meadow = { Name = "⛰️ AVALANCHE!", Ambient = { "Boulder" }, Gap = 1.4, Aim = "Boulder", AimEvery = 2.4 },
+		-- (owner: the bee swarm - stinger dives + honey)
+		Meadow = {
+			Name = "🐝 BEE SWARM!",
+			Ambient = { "StingerDive" },
+			Gap = 1.4,
+			Aim = "StingerDive",
+			AimEvery = 2.4,
+			Extra = "Honey",
+			ExtraEvery = 5,
+		},
 		Desert = {
 			Name = "🌪️ SANDSTORM!",
 			Ambient = { "SandBurst", "SandBurst", "Tornado" },
@@ -1717,6 +1793,8 @@ return function(Ctx)
 		Lightning = 1.0,
 		Icicles = 1.1,
 		Boulder = 1.3,
+		StingerDive = 1.1,
+		Honey = 1.2,
 		Tornado = 1.6,
 		AcidRain = 1.1,
 		Tsunami = 1.0,

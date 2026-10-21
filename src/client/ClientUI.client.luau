@@ -7915,7 +7915,7 @@ end)();
 			local st = Config.StageIndex[c]
 			-- the whole stage goes off (Hazards.storm): name the disaster
 			local STORM = {
-				Meadow = "⛰️ AVALANCHE!",
+				Meadow = "🐝 BEE SWARM!",
 				Desert = "🌪️ SANDSTORM!",
 				Frozen = "🧊 BLIZZARD!",
 				Volcano = "🌋 ERUPTION!",

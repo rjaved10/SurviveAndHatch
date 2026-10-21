@@ -502,7 +502,7 @@ local MOTION = {
 }
 local ATTACK_EVERY = { Boulder = 3.4, Tornado = 6.5, Icicles = 1.7, Meteor = 1.9, Lightning = 1.7, BlackHole = 7.5 }
 local SUMMON_SOUND = {
-	Meadow = "Crumble",
+	Meadow = "BeeSwarm",
 	Desert = "Wind",
 	Frozen = "Wind",
 	Volcano = "Explosion",
@@ -518,7 +518,7 @@ local SUMMON_SOUND = {
 
 -- spinning disaster parts: axis + speed (radians / second)
 local SPIN = {
-	Meadow = { "X", 5 },
+	Meadow = { "Y", 2.6 }, -- (the bee swarm: the workers orbit the queen)
 	Desert = { "Y", 7 },
 	Frozen = { "Y", 1.6 },
 	Volcano = { "X", 2.5 },
@@ -539,20 +539,16 @@ local G_FLOAT = { Storm = 3, Cosmic = 1, Abyss = 1, Shadow = 2 }
 -- how each DISASTER moves while chasing. Returns: lift, squash Y, squash XZ, extra rotation, speed multiplier, landed (thud)
 local STYLE = {}
 
--- MEADOW living boulder: rolls after you, bouncing over bumps (each thud shakes the ground)
+-- MEADOW bee swarm: hovers along buzzing (a fast jitter + a slow bob), nose down, and every few seconds lunges
 function STYLE.Meadow(e, t)
-	local p = (t * 2.2) % 1
-	e.CurP = p
-	local sy, sxz = 1, 1
-	if p < 0.1 then
-		sy, sxz = 0.9, 1.06
-	end
-	return math.sin(p * math.pi) * 0.9,
-		sy,
-		sxz,
-		CFrame.Angles(0, 0, math.sin(t * 2.2) * 0.05),
-		(t % 5 > 4.2) and 1.6 or 1,
-		p < e.LastP
+	e.CurP = 0
+	local lunge = (t % 4) > 3.3
+	return 1.5 + math.sin(t * 2.4) * 1.2 + math.sin(t * 31) * 0.12,
+		1 + math.sin(t * 9) * 0.03,
+		1,
+		CFrame.Angles(-0.12 + (lunge and -0.15 or 0), math.sin(t * 1.3) * 0.08, math.sin(t * 2.1) * 0.1),
+		lunge and 1.6 or 1,
+		false
 end
 
 -- DESERT sandstorm: a spinning twister that sways and suddenly lurches at you
@@ -689,6 +685,113 @@ return function(Ctx)
 	local assets = ReplicatedStorage:WaitForChild("V17Assets")
 	local gTemplates = assets:WaitForChild("Guardians")
 	local dTemplates = assets:FindFirstChild("Disasters")
+	-- NEW DISASTERS made with tools/claude_design (baked meshes, built here at start - nothing in the place file):
+	-- they replace that stage's old template. Meadow = the BEE SWARM (owner: "giant bee swarm" - its ring of workers
+	-- is the Spin part, orbiting the queen). Pieces: design size + centre (studs, front -Z in design).
+	local NEW_DISASTERS = {
+		Meadow = {
+			Height = 12.5,
+			Radius = 10,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://96032269358480",
+					Tex = "rbxassetid://86737900257387",
+					Size = Vector3.new(12.992, 9.748, 16.678),
+					Centre = Vector3.new(0, 9.96, 1.949),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://96935055296988",
+					Tex = "rbxassetid://128968701595947",
+					Size = Vector3.new(5.616, 6.408, 1.248),
+					Centre = Vector3.new(0, 12.324, -6.264),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://74743816312889",
+					Tex = "rbxassetid://83056722324578",
+					Size = Vector3.new(23.872, 7.11, 24.376),
+					Centre = Vector3.new(0, 9.31, 0.926),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://103905042039295",
+					Tex = "rbxassetid://89662446848285",
+					Size = Vector3.new(21.106, 5.489, 17.329),
+					Centre = Vector3.new(0, 10.416, -2.834),
+					Glow = true,
+				},
+			},
+		},
+	}
+	if dTemplates then
+		local AssetService = game:GetService("AssetService")
+		for key, spec in pairs(NEW_DISASTERS) do
+			local m = Instance.new("Model")
+			m.Name = key
+			local rootP = Instance.new("Part")
+			rootP.Name = "Root"
+			rootP.Size = Vector3.one
+			rootP.Transparency = 1
+			rootP.Anchored, rootP.CanCollide = true, false
+			rootP.CFrame = CFrame.new()
+			rootP.Parent = m
+			m.PrimaryPart = rootP
+			local left, okAll = #spec.Parts, true
+			for _, ps in ipairs(spec.Parts) do
+				task.spawn(function()
+					local ok, mp = pcall(function()
+						return AssetService:CreateMeshPartAsync(Content.fromUri(ps.Mesh))
+					end)
+					if ok and mp then
+						mp.Name = ps.Name
+						mp.TextureID = ps.Tex
+						mp.Size = ps.Size
+						mp.Color = Color3.new(1, 1, 1)
+						mp.Material = ps.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
+						-- (the game's disasters face +Z: the design's -Z front, turned round)
+						mp.CFrame = CFrame.new(-ps.Centre.X, ps.Centre.Y, -ps.Centre.Z)
+						if ps.Name == "SpinGlow" then
+							mp:SetAttribute("Spin", true)
+						end
+						if ps.Name == "Body" and key == "Meadow" then
+							-- the swarm's own buzz, heard from where it is (only while it's out: offstage = silent)
+							local buzz = Instance.new("Sound")
+							buzz.Name = "Buzz"
+							buzz.SoundId = "rbxassetid://9112883318"
+							buzz.Volume = 0.8
+							buzz.Looped = true
+							buzz.RollOffMaxDistance = 140
+							buzz.RollOffMinDistance = 12
+							buzz.Playing = true
+							buzz.Parent = mp
+						end
+						mp.Parent = m
+					else
+						okAll = false
+					end
+					left -= 1
+				end)
+			end
+			local t0 = os.clock()
+			while left > 0 and os.clock() - t0 < 15 do
+				task.wait(0.05)
+			end
+			if okAll then
+				m:SetAttribute("Height", spec.Height)
+				m:SetAttribute("Radius", spec.Radius)
+				local old = dTemplates:FindFirstChild(key)
+				if old then
+					old.Name = key .. "_Old"
+				end
+				m.Parent = dTemplates
+			else
+				warn("[Guardians] new disaster " .. key .. " didn't load - keeping the old one")
+			end
+		end
+	end
 	local offstage = Instance.new("Folder")
 	offstage.Name = "DisastersOffstage"
 	offstage.Parent = ServerStorage

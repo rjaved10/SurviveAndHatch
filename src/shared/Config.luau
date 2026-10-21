@@ -1895,6 +1895,9 @@ Config.Codes = { -- code = reward (case-insensitive)
 -- Sounds (Roblox-owned / free library audio, or files built into Roblox)
 -- ---------------------------------------------------------------
 Config.Sounds = {
+	-- Meadow's bee swarm (licensed: Pro Sound Effects)
+	BeeSwarm = { Id = "rbxassetid://9112883318", Volume = 0.9 }, -- Sylph Angry: an intense angry bee swarm
+	BeeDive = { Id = "rbxassetid://9113414621", Volume = 1, Speed = 1.15 }, -- a single bee buzzing in
 	-- BOSS FIGHT sound design (BossClient): licensed sounds the game already uses, retuned / layered per move
 	BossStep = { Id = "rbxassetid://9118577751", Volume = 0.9, Speed = 0.5 }, -- (Rock Burst, slowed: a heavy footfall)
 	BossWhoosh = { Id = "rbxassetid://114339845055217", Volume = 1, Speed = 0.45 }, -- (the bat swing, slowed: a huge swing)
@@ -2620,7 +2623,7 @@ Config.Stages = {
 		Floor = { Color3.fromRGB(110, 205, 70), Color3.fromRGB(96, 190, 60) },
 		Wall = { Color3.fromRGB(150, 110, 70), Color3.fromRGB(132, 96, 60) },
 		Top = Color3.fromRGB(90, 210, 70),
-		Disasters = { "Boulder" },
+		Disasters = { "StingerDive", "Honey" },
 		Giant = 0, -- egg sizes removed: every nest egg is the same
 		Medium = 0,
 		ChaseSpeed = 17,

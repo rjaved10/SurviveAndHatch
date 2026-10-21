@@ -40,6 +40,9 @@
       },
       "PotionBottle": {
         "$path": "src/shared/PotionBottle.luau"
+      },
+      "BossRigData": {
+        "$path": "src/shared/BossRigData.luau"
       }
     },
     "ReplicatedFirst": {

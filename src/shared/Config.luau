@@ -1895,6 +1895,13 @@ Config.Codes = { -- code = reward (case-insensitive)
 -- Sounds (Roblox-owned / free library audio, or files built into Roblox)
 -- ---------------------------------------------------------------
 Config.Sounds = {
+	-- BOSS FIGHT sound design (BossClient): licensed sounds the game already uses, retuned / layered per move
+	BossStep = { Id = "rbxassetid://9118577751", Volume = 0.9, Speed = 0.5 }, -- (Rock Burst, slowed: a heavy footfall)
+	BossWhoosh = { Id = "rbxassetid://114339845055217", Volume = 1, Speed = 0.45 }, -- (the bat swing, slowed: a huge swing)
+	BossSlam = { Id = "rbxassetid://9113220485", Volume = 1, Speed = 0.75 }, -- (Avalanche Rocky Destruction: the ground breaks)
+	MeteorFall = { Id = "rbxasset://sounds/action_falling.mp3", Volume = 0.8, Speed = 1.35 }, -- (a falling whistle)
+	BossBoing = { Id = "rbxassetid://9113730239", Volume = 1, Speed = 0.55 }, -- (Catch Ball, low: the dizzy stun BOING)
+	ChargeRush = { Id = "rbxassetid://9113324097", Volume = 1, Speed = 1.5 }, -- (swirling wind, fast: the charge rushing past)
 	-- the guardian SLAP when you get caught (ClientFX playSlap) - a free Creator Store slap sound
 	Slap = { Id = "rbxassetid://140165921656547", Volume = 1 },
 	-- raid boss deaths (GameServer > RaidDeaths)

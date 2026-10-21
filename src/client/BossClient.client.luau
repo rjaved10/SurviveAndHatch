@@ -103,6 +103,16 @@ local function boom(pos, color, radius)
 	burst(pos, color, 26, 60, 2.4, "rbxasset://textures/particles/fire_main.dds")
 end
 
+-- SOUND: several layered at once ({ name, pitch } ...) - a big hit is a stack of sounds, not one
+local function sfx(...)
+	for _, e in ipairs({ ... }) do
+		if type(e) == "table" then
+			SoundFX.Play(e[1], e[2])
+		else
+			SoundFX.Play(e)
+		end
+	end
+end
 -- camera shake (added on top of the camera each frame)
 local shakeUntil, shakePow = 0, 0
 local function shake(pow, dur)
@@ -529,12 +539,16 @@ ATTACK.LavaSlam = {
 		local c = (data.Origin or Fight.Center) + Vector3.new(0, 0.15, 0)
 		warnRing(c, 10, Color3.fromRGB(255, 90, 30), data.Wind)
 		popNumber((data.Origin or Fight.Center) + Vector3.new(0, 4, 18), "JUMP!", Color3.fromRGB(255, 255, 255), true)
+		sfx({ "BeastGroan", 0.9 })
+		task.delay(math.max(0, data.Wind - 0.25), function()
+			sfx({ "BossWhoosh", 0.8 })
+		end)
 	end,
 	Hit = function(data)
 		local c = (data.Origin or Fight.Center) + Vector3.new(0, 0.6, 0)
 		shake(2.6, 0.5)
 		screenFlash(Color3.fromRGB(255, 200, 150), 0.3)
-		SoundFX.Play("Explosion")
+		sfx("Explosion", { "BossSlam", 0.8 }, "Rumble")
 		boom(c, Color3.fromRGB(255, 120, 40), 14)
 		-- THE SHOCKWAVE: a ring of lava rolling out to the wall (the server checks the same radius)
 		local ring = fxPart({
@@ -623,6 +637,9 @@ ATTACK.MeteorRain = {
 				if not Fight then
 					return
 				end
+				if i == 1 then
+					sfx({ "MeteorFall", 1.2 })
+				end
 				local m = fxPart({
 					Shape = Enum.PartType.Ball,
 					Size = Vector3.one * 5,
@@ -655,7 +672,7 @@ ATTACK.MeteorRain = {
 	end,
 	Hit = function(data)
 		shake(1.8, 0.4)
-		SoundFX.Play("Explosion")
+		sfx("Explosion", { "LavaBurst", 0.9 }, { "Crumble", 1.3 })
 		for _, s in ipairs(data.Spots) do
 			local c = Fight.Center + s + Vector3.new(0, 1, 0)
 			boom(c, Color3.fromRGB(255, 120, 40), data.Radius + 2)
@@ -703,10 +720,11 @@ ATTACK.FlameSweep = {
 			tween(ray, data.Wind, { Transparency = 0.3, Color = Color3.fromRGB(255, 140, 40) }, Enum.EasingStyle.Linear)
 			Debris:AddItem(ray, data.Wind + 0.05)
 		end
+		sfx({ "BeastGroan", 1.15 }, { "Sizzle", 0.8 })
 	end,
 	Hit = function(data)
 		shake(1.4, 0.4)
-		SoundFX.Play("Fire")
+		sfx({ "BossWhoosh", 0.6 }, "Fire", { "GeyserBlast", 0.7 })
 		local c = (data.Origin or Fight.Center) + Vector3.new(0, 3, 0)
 		local half = R(data.Angle / 2)
 		local base = math.atan2(data.Dir.Z, data.Dir.X)
@@ -761,6 +779,7 @@ ATTACK.Eruption = {
 				data.Wind * 0.8,
 				{ Size = Vector3.new(data.Width * 0.35, 0.2, L), CFrame = CFrame.lookAt(c + dir * L / 2, c + dir * L) }
 			)
+			sfx({ "Rumble", 0.8 }, { "BossStep", 0.7 })
 			local zone = fxPart({
 				Size = Vector3.new(data.Width, 0.15, L),
 				CFrame = CFrame.lookAt(c + dir * L / 2, c + dir * L),
@@ -773,7 +792,7 @@ ATTACK.Eruption = {
 	end,
 	Hit = function(data)
 		shake(2.2, 0.6)
-		SoundFX.Play("Explosion")
+		sfx("Explosion", { "GeyserBlast", 0.6 }, { "LavaBurst", 0.8 }, { "Rumble", 1.2 })
 		local c = (data.Origin or Fight.Center)
 		for _, a in ipairs(data.Angles) do
 			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
@@ -843,6 +862,9 @@ ATTACK.Charge = {
 		tween(lane, data.Wind, { Transparency = 0.35 }, Enum.EasingStyle.Linear)
 		Debris:AddItem(lane, data.Wind + 0.05)
 		popNumber(c + Vector3.new(0, 4, 0), "MOVE!", Color3.fromRGB(255, 255, 255), true)
+		task.delay(math.max(0, data.Wind - 0.3), function()
+			sfx("ChargeRush", { "BeastGroan", 1.3 })
+		end)
 		-- it charges in from the arena's edge and out the other side
 		if disasterRig then
 			local from = c - data.Dir * L / 2 + Vector3.new(0, 0, 0)
@@ -874,7 +896,7 @@ ATTACK.Charge = {
 	end,
 	Hit = function()
 		shake(1.6, 0.4)
-		SoundFX.Play("Rumble")
+		sfx("Rumble", { "BossSlam", 1.2 })
 	end,
 }
 
@@ -1168,7 +1190,7 @@ RunService:BindToRenderStep("BossCine", Enum.RenderPriority.Camera.Value + 1, fu
 	cam.FieldOfView = fov or 70
 end)
 local function headOf(rig)
-	return rig.Root.Position + Vector3.new(0, rig.Height * 0.8, 0)
+	return rig.HeadPos or (rig.Root.Position + Vector3.new(0, rig.Height * 0.8, 0))
 end
 local function frontOf(rig)
 	local lv = rig.Root.CFrame.LookVector
@@ -1282,6 +1304,12 @@ ATTACK.LeapSlam = {
 		Debris:AddItem(sh, data.Wind + 0.05)
 		Debris:AddItem(ring, data.Wind + 0.05)
 		popNumber(c + Vector3.new(0, 5, 0), "RUN!", Color3.fromRGB(255, 255, 255), true)
+		task.delay(0.38, function()
+			sfx({ "BossWhoosh", 0.35 }, { "BossStep", 0.6 })
+		end)
+		task.delay(math.max(0, data.Wind - 0.7), function()
+			sfx({ "MeteorFall", 0.8 })
+		end)
 		-- launch dust
 		burst(data.Origin + Vector3.new(0, 1, 0), Color3.fromRGB(120, 90, 70), 30, 40, 4, SMOKE_TEX)
 		shake(0.8, 0.3)
@@ -1291,7 +1319,7 @@ ATTACK.LeapSlam = {
 		Fight.Pos = data.Land
 		shake(3.5, 0.7)
 		screenFlash(Color3.fromRGB(255, 190, 140), 0.5)
-		SoundFX.Play("Explosion")
+		sfx("Explosion", { "BossSlam", 0.65 }, { "Rumble", 0.8 }, { "Thunder", 0.6 })
 		boom(c, Fight.Cfg.Color, data.Radius + 6)
 		-- the crater: a dark ring of broken rock + a glowing rim that cools
 		local crater = disc(c - Vector3.new(0, 0.85, 0), data.Radius, Color3.fromRGB(30, 18, 14), 0, 0.25)
@@ -1338,6 +1366,229 @@ ATTACK.LeapSlam = {
 		end
 	end,
 }
+
+-- ---------------------------------------------------------------- THE SKELETON RIG (owner: "proper rig + real animations")
+-- A boss made in tools/claude_design/bosses: one mesh per bone (BossFights builds them in ReplicatedStorage.BossRigs)
+-- driven by the keyframes in BossRigData - the very animations the boss board plays. Each frame: pick the animation
+-- (attack / walk / idle / stunned / roar / death), crossfade from the last pose, add a flinch when it's hit and turn its
+-- neck toward you, then forward-kinematics through the 21 bones.
+local okRig, RigData = pcall(require, ReplicatedStorage:WaitForChild("BossRigData", 20))
+if not okRig then
+	RigData = {}
+end
+local function skEase(e, u)
+	u = math.clamp(u, 0, 1)
+	if e == "l" then
+		return u
+	elseif e == "o" then
+		return 1 - (1 - u) ^ 3
+	elseif e == "i" then
+		return u ^ 3
+	elseif e == "b" then
+		local c = 1.9
+		return 1 + (c + 1) * (u - 1) ^ 3 + c * (u - 1) ^ 2
+	end
+	return u * u * (3 - 2 * u)
+end
+local function lerpKey(k0, k1, u)
+	local out = {}
+	for n, v in pairs(k0.B) do
+		local w = k1.B[n] or { 0, 0, 0 }
+		out[n] = Vector3.new(v[1] + (w[1] - v[1]) * u, v[2] + (w[2] - v[2]) * u, v[3] + (w[3] - v[3]) * u)
+	end
+	for n, w in pairs(k1.B) do
+		if not k0.B[n] then
+			out[n] = Vector3.new(w[1] * u, w[2] * u, w[3] * u)
+		end
+	end
+	return out, k0.Y + (k1.Y - k0.Y) * u, k0.F + (k1.F - k0.F) * u
+end
+-- the pose of an animation at time t (seconds): bones (degrees), lift, forward
+local function animPose(a, t)
+	local keys = a.Keys
+	if a.Loop then
+		t = t % a.Dur
+	else
+		t = math.clamp(t, 0, a.Dur)
+	end
+	local i = 1
+	while i < #keys and keys[i + 1].T <= t do
+		i += 1
+	end
+	local k0 = keys[i]
+	if i == #keys then
+		if a.Loop then
+			local span = a.Dur - k0.T
+			return lerpKey(k0, keys[1], span > 0 and skEase(keys[1].E, (t - k0.T) / span) or 0)
+		end
+		return lerpKey(k0, k0, 0)
+	end
+	local k1 = keys[i + 1]
+	return lerpKey(k0, k1, skEase(k1.E, (t - k0.T) / math.max(k1.T - k0.T, 1e-3)))
+end
+local function buildSkeleton(key)
+	local rd = RigData[key]
+	local rigs = ReplicatedStorage:FindFirstChild("BossRigs") or ReplicatedStorage:WaitForChild("BossRigs", 5)
+	local src = rigs and rigs:FindFirstChild(key)
+	if not rd or not src or #src:GetChildren() < #rd.Parts * 0.8 then
+		return nil
+	end
+	local m = src:Clone()
+	local s = (Config.Bosses[key] and Config.Bosses[key].Scale) or 1.7
+	local bonePos = {}
+	for _, b in ipairs(rd.Bones) do
+		bonePos[b.Name] = b.Pos
+	end
+	local parts = {}
+	for _, spec in ipairs(rd.Parts) do
+		local p = m:FindFirstChild(spec.Name)
+		if p then
+			p.Size = spec.Size * s
+			-- (the meshes load turned half round: their rest pose in the boss's own space)
+			local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
+			table.insert(parts, { Part = p, Bone = spec.Bone, Rel = CFrame.new(bonePos[spec.Bone]):Inverse() * rest })
+		end
+	end
+	local rootPart = Instance.new("Part")
+	rootPart.Name = "Root"
+	rootPart.Size = Vector3.one
+	rootPart.Transparency = 1
+	rootPart.Anchored, rootPart.CanCollide, rootPart.CanQuery, rootPart.CanTouch = true, false, false, false
+	rootPart.Parent = m
+	local hl = Instance.new("Highlight")
+	hl.FillColor = Color3.new(1, 1, 1)
+	hl.FillTransparency = 1
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded
+	hl.Parent = m
+	m.Parent = fxFolder
+	return {
+		Model = m,
+		Root = rootPart,
+		Parts = parts,
+		Height = rd.Height * s,
+		Lift = 0,
+		Highlight = hl,
+		Skeleton = rd,
+		S = s,
+		BonePos = bonePos,
+	}
+end
+-- forward kinematics: every bone's frame in the boss's own space, then each mesh placed in the world
+local function poseSkeleton(rig, pos, face, bones, y, f)
+	local rd, s, bp = rig.Skeleton, rig.S, rig.BonePos
+	local place = CFrame.lookAt(pos, pos + face) -- (the boss faces -Z in its own space = the look direction)
+	local W = {}
+	local D = math.pi / 180
+	for _, b in ipairs(rd.Bones) do
+		local a = bones[b.Name]
+		local rot = a and CFrame.Angles(a.X * D, a.Y * D, a.Z * D) or CFrame.identity
+		if b.Parent then
+			W[b.Name] = W[b.Parent] * CFrame.new(b.Pos - bp[b.Parent]) * rot
+		else
+			W[b.Name] = CFrame.new(0, y, -f) * CFrame.new(b.Pos) * rot
+		end
+	end
+	local list, cfs = {}, {}
+	for _, x in ipairs(rig.Parts) do
+		local d = W[x.Bone] * x.Rel
+		table.insert(list, x.Part)
+		table.insert(cfs, place * CFrame.new(d.Position * s) * d.Rotation)
+	end
+	workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	rig.Root.CFrame = place * CFrame.Angles(0, math.pi, 0) -- (the old rigs' convention: LookVector = backwards)
+	rig.HeadPos = place * ((W.Head and W.Head.Position or Vector3.new(0, rd.Height * 0.8, 0)) * s)
+end
+-- which animation, and how far into it, from what the fight is doing
+local function skeletonFrame(F, rig, an, kind, t, pos, face, moving, stunned, dt, tsec)
+	local rd = rig.Skeleton
+	local name, at, speed = "Idle", tsec, 1
+	local intro = 0
+	if kind == "Intro" then
+		if t < 1.2 then
+			name, at = "Idle", tsec
+			intro = -rd.Height * (1 - ease(t / 1.2))
+		else
+			name, at = "Roar", t - 1.2
+		end
+	elseif kind == "Attack" and an.Data and rd.Anims[an.Data.Key] then
+		local a = rd.Anims[an.Data.Key]
+		-- (timed so the blow lands exactly when the server says it does)
+		speed = (a.Hit and an.Data.Wind and an.Data.Wind > 0) and (a.Hit / an.Data.Wind) or 1
+		name, at = an.Data.Key, t * speed
+		if at > a.Dur and stunned then
+			name, at = "Stunned", tsec
+		end
+	elseif stunned then
+		name, at = "Stunned", tsec
+	elseif kind == "Phase" then
+		name, at = "Roar", t
+	elseif kind == "Dead" then
+		name, at = "Death", t
+	elseif kind == "Laugh" then
+		name, at = "Laugh", tsec
+	elseif moving then
+		name = "Walk"
+		F.WalkT = (F.WalkT or 0) + dt * 1.1
+		at = F.WalkT
+	end
+	local a = rd.Anims[name] or rd.Anims.Idle
+	local bones, y, f = animPose(a, at)
+	-- crossfade: a new animation blends in from wherever the last one left it
+	local ck = name .. (kind == "Attack" and tostring(an.T0) or "")
+	if F.SkName ~= ck then
+		F.SkFrom = F.SkLast
+		F.SkFromT = tsec
+		F.SkName = ck
+	end
+	if F.SkFrom then
+		local k = math.clamp((tsec - F.SkFromT) / 0.2, 0, 1)
+		k = k * k * (3 - 2 * k)
+		if k < 1 then
+			local fb = F.SkFrom
+			local out = {}
+			for n, v in pairs(bones) do
+				out[n] = (fb.Bones[n] or Vector3.zero):Lerp(v, k)
+			end
+			for n, v in pairs(fb.Bones) do
+				if not bones[n] then
+					out[n] = v:Lerp(Vector3.zero, k)
+				end
+			end
+			bones = out
+			y = fb.Y + (y - fb.Y) * k
+			f = fb.F + (f - fb.F) * k
+		end
+	end
+	F.SkLast = { Bones = bones, Y = y, F = f }
+	-- a bat hit: the flinch is layered on top of whatever it's doing
+	local final = table.clone(bones)
+	if F.FlinchAt and rd.Anims.Flinch then
+		local u = tsec - F.FlinchAt
+		if u < rd.Anims.Flinch.Dur then
+			local fb = animPose(rd.Anims.Flinch, u)
+			local amt = F.FlinchBig and 1.4 or 0.8
+			for n, v in pairs(fb) do
+				final[n] = (final[n] or Vector3.zero) + v * amt
+			end
+		end
+	end
+	-- it watches you: the neck turns toward you while it walks or stands
+	if (name == "Idle" or name == "Walk") and kind ~= "Dead" then
+		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if me then
+			local want = (me.Position - pos) * Vector3.new(1, 0, 1)
+			if want.Magnitude > 1 then
+				local fwd = face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1)
+				local ang = math.deg(math.atan2(fwd:Cross(want.Unit).Y, fwd:Dot(want.Unit)))
+				F.NeckYaw = (F.NeckYaw or 0) + (math.clamp(ang, -35, 35) - (F.NeckYaw or 0)) * math.min(1, dt * 4)
+				final.Neck = (final.Neck or Vector3.zero) + Vector3.new(0, F.NeckYaw * 0.6, 0)
+				final.Head = (final.Head or Vector3.zero) + Vector3.new(0, F.NeckYaw * 0.4, 0)
+			end
+		end
+	end
+	poseSkeleton(rig, pos, face, final, y + intro, f)
+end
 
 -- ---------------------------------------------------------------- the fight on screen
 local Anim = { Kind = "Idle", T0 = 0 }
@@ -1449,7 +1700,7 @@ end
 local function startFight(key, center, st, t0)
 	stopFight()
 	local b = Config.Bosses[key]
-	local rig = buildRig(key)
+	local rig = buildSkeleton(key) or buildRig(key)
 	Fight = {
 		Key = key,
 		Center = center,
@@ -1493,9 +1744,10 @@ local function startFight(key, center, st, t0)
 			return a:Lerp(bcf, u), 47 + 23 * u
 		end)
 	end
+	sfx("Rumble", { "LavaBurst", 0.7 })
 	task.delay(1.2, function()
 		if Fight and Fight.Key == key then
-			SoundFX.Play("BossRoar")
+			sfx("BossRoar", { "DinoRoar", 0.7 })
 			shake(1.6, 1.2)
 			bigCard(string.upper(b.Name), b.Color, 2)
 		end
@@ -1625,8 +1877,8 @@ RunService.RenderStepped:Connect(function()
 		roll = R(4) * math.sin(tsec * 43)
 		squash = 1 + 0.08 * t
 		snap = 40
-		rig.Highlight.FillTransparency = math.clamp(1 - t / 1.4, 0, 1)
-		if t > 1.4 and not Anim.Popped then
+		rig.Highlight.FillTransparency = math.clamp(1 - t / (rig.Skeleton and 2.3 or 1.4), 0, 1)
+		if t > (rig.Skeleton and 2.3 or 1.4) and not Anim.Popped then
 			Anim.Popped = true
 			local c = rig.Root.Position
 			for _, x in ipairs(rig.Parts) do
@@ -1643,7 +1895,7 @@ RunService.RenderStepped:Connect(function()
 			boom(c, F.Cfg.Color, 30)
 			screenFlash(Color3.new(1, 1, 1), 0.7)
 			shake(3, 0.8)
-			SoundFX.Play("Explosion")
+			sfx("Explosion", { "BossSlam", 0.6 }, { "Thunder", 0.7 }, { "GlassShatter", 0.7 })
 			for _ = 1, 4 do
 				burst(
 					c + Vector3.new(math.random(-10, 10), math.random(0, 20), math.random(-10, 10)),
@@ -1680,7 +1932,8 @@ RunService.RenderStepped:Connect(function()
 			LegP = CFrame.Angles(-R(8) * math.sin(tsec * 1.8), 0, 0),
 		}
 		snap = 10
-		local headTop = rig.Root.Position + Vector3.new(0, rig.Height * 0.95, 0)
+		local headTop = (rig.HeadPos and rig.HeadPos + Vector3.new(0, 5, 0))
+			or (rig.Root.Position + Vector3.new(0, rig.Height * 0.95, 0))
 		for i = 1, 3 do
 			local st = stars[i]
 			if not st or not st.Parent then
@@ -1720,6 +1973,7 @@ RunService.RenderStepped:Connect(function()
 			if foot ~= F.LastFoot then
 				F.LastFoot = foot
 				shake(0.25, 0.12)
+				sfx({ "BossStep", 0.85 + math.random() * 0.25 })
 				burst(
 					pos + Vector3.new(0, 0.5, 0),
 					Color3.fromRGB(120, 90, 70),
@@ -1793,17 +2047,33 @@ RunService.RenderStepped:Connect(function()
 	if kind == "Intro" then
 		S.lift = lift -- (it rises exactly out of the floor)
 	end
-	poseRig(
-		rig,
-		pos,
-		face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1),
-		S.lean,
-		S.lift,
-		S.twist,
-		S.P,
-		squash,
-		S.roll
-	)
+	if rig.Skeleton then
+		skeletonFrame(
+			F,
+			rig,
+			Anim,
+			kind,
+			t,
+			pos,
+			face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1),
+			moving,
+			stunned,
+			dt,
+			tsec
+		)
+	else
+		poseRig(
+			rig,
+			pos,
+			face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1),
+			S.lean,
+			S.lift,
+			S.twist,
+			S.P,
+			squash,
+			S.roll
+		)
+	end
 	-- phase 3: its disaster prowls INSIDE the arena between charges - hovering, rocking, always facing you
 	if disasterRig and not disasterRig:GetAttribute("Charging") then
 		local a = tsec * 0.9
@@ -1856,7 +2126,10 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		Fight.StunUntil = a
 		Fight.StunAt = now()
 		Fight.StunLen = a - now()
-		SoundFX.Play("Reward")
+		sfx("BossBoing", { "Reward", 0.9 })
+		task.delay(0.5, function()
+			sfx({ "BossBoing", 0.75 })
+		end)
 		local _ = stunScale
 	elseif kind == "BossHit" then
 		local mine = a == player.UserId
@@ -1875,7 +2148,11 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		if mine then
 			shake(c and 0.9 or 0.4, 0.15)
 			onMyHit(c)
-			SoundFX.Play(c and "Explosion" or "Crumble")
+			if c then
+				sfx({ "Explosion", 1.3 }, { "BossSlam", 1.4 }) -- (owner: no slap sound on boss hits)
+			else
+				sfx({ "EggCrack", 0.9 + math.random() * 0.2 })
+			end
 		end
 		-- sparks + a flash where the bat lands, it flinches
 		local who = Players:GetPlayerByUserId(a)
@@ -1923,7 +2200,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		bigCard("KNOCKED OUT!", Color3.fromRGB(255, 90, 90), 2)
 	elseif kind == "Phase" then
 		setAnim("Phase", nil, b)
-		SoundFX.Play("BossRoar")
+		sfx("BossRoar", { "DinoRoar", 0.75 }, { "Thunder", 0.8 })
 		shake(2.2, 1.6)
 		screenFlash(Fight.Cfg.Color, 0.5)
 		bigCard(a == 3 and "PHASE 3 — IT'S FURIOUS!" or ("PHASE " .. a .. "!"), Fight.Cfg.Color, 1.8)
@@ -1946,6 +2223,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		Fight.StunUntil = 0
 		if a then
 			setAnim("Dead")
+			sfx({ "BossRoar", 0.6 }, { "Rumble", 0.7 })
 			-- slow orbit round it as it shakes apart and explodes
 			cinematic(3.6, function(t, rg)
 				local mid = rg.Root.Position + Vector3.new(0, rg.Height * 0.45, 0)

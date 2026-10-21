@@ -96,6 +96,15 @@ local MAX_LENGTH = {
 	EggCrack = 2.5,
 	HatchFanfare4 = 4,
 	GuardianNotice = 3,
+	-- (boss fight: long library clips cut to a punch)
+	BossStep = 0.9,
+	BossSlam = 2.6,
+	MeteorFall = 1.3,
+	ChargeRush = 1.6,
+	Rumble = 3,
+	LavaBurst = 2.5,
+	GeyserBlast = 2.2,
+	Fire = 2.5,
 }
 
 local function def(name)

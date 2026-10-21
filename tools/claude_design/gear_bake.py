@@ -63,7 +63,10 @@ for o in objs:
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
     glow = o.name.startswith("Glow")  # (glow parts: flat colours, no shading - Neon in game)
-    img = bpy.data.images.new("T_" + o.name, 512 if glow else 1024, 512 if glow else 1024)
+    # (big pieces get a 1024 texture, small ones 512, glow 256 - a boss has ~30 pieces)
+    big = o.name in ("Body", "Hips", "Spine", "Chest", "Head", "Tail1") or len(objs) <= 3
+    res = 256 if glow and len(objs) > 3 else (512 if glow else (1024 if big else 512))
+    img = bpy.data.images.new("T_" + o.name, res, res)
     for slot in o.material_slots:
         m = bake_mat(slot.material, not glow)
         n = m.node_tree.nodes.new("ShaderNodeTexImage")

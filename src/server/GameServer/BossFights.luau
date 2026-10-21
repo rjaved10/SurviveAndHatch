@@ -193,6 +193,52 @@ return function(Ctx)
 	arenaFolder.Parent = workspace
 	gateFolder.Parent = workspace
 
+	-- THE BOSS RIGS (owner: "proper rig + real animations"): each boss's meshes (one per bone - BossRigData, made with
+	-- tools/claude_design/bosses) are made here at runtime and put in ReplicatedStorage.BossRigs.<Key> for every
+	-- player's game to clone and animate (BossClient). Nothing in the place file.
+	task.spawn(function()
+		local okData, RigData = pcall(require, ReplicatedStorage:WaitForChild("BossRigData"))
+		if not okData then
+			return
+		end
+		local AssetService = game:GetService("AssetService")
+		local rigs = Instance.new("Folder")
+		rigs.Name = "BossRigs"
+		for key, rd in pairs(RigData) do
+			local m = Instance.new("Model")
+			m.Name = key
+			local okAll = true
+			local left = #rd.Parts
+			for _, spec in ipairs(rd.Parts) do
+				task.spawn(function() -- (all at once: ~1 s each, one after another took half a minute)
+					local ok, mp = pcall(function()
+						return AssetService:CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+					end)
+					if ok and mp then
+						mp.Name = spec.Name
+						mp.TextureID = spec.Tex
+						mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+						mp.Material = spec.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
+						mp.Color = Color3.new(1, 1, 1)
+						mp.CastShadow = not spec.Glow
+						mp.Parent = m
+					else
+						okAll = false
+						warn("[BossFights] boss mesh didn't load: " .. spec.Name .. " " .. tostring(mp))
+					end
+					left -= 1
+				end)
+			end
+			local t0 = os.clock()
+			while left > 0 and os.clock() - t0 < 30 do
+				task.wait(0.1)
+			end
+			m:SetAttribute("Complete", okAll)
+			m.Parent = rigs
+		end
+		rigs.Parent = ReplicatedStorage
+	end)
+
 	-- ---------------------------------------------------------------- fights
 	local fighterOf = {} -- [plr] = fight
 	local bossPos

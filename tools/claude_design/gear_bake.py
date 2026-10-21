@@ -22,7 +22,7 @@ def lin(v):
     return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
 
-def bake_mat(src):
+def bake_mat(src, ao_on=True):
     col = next((n.inputs["Base Color"].default_value for n in src.node_tree.nodes if n.type == "BSDF_PRINCIPLED"),
                src.diffuse_color) if src.use_nodes else src.diffuse_color
     m = bpy.data.materials.new("B_" + src.name)
@@ -37,7 +37,7 @@ def bake_mat(src):
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.inputs["Distance"].default_value = 0.35
     soft = nt.nodes.new("ShaderNodeMapRange")  # (AO 0..1 -> 0.55..1: shading, never black)
-    soft.inputs["To Min"].default_value = 0.55
+    soft.inputs["To Min"].default_value = 0.55 if ao_on else 1.0
     nt.links.new(ao.outputs["AO"], soft.inputs["Value"])
     mul = nt.nodes.new("ShaderNodeMix")
     mul.data_type = "RGBA"
@@ -51,28 +51,31 @@ def bake_mat(src):
     return m
 
 
-o = next(o for o in sc.objects if o.type == "MESH")
-bpy.context.view_layer.objects.active = o
-o.select_set(True)
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.mesh.remove_doubles(threshold=0.0005)
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004, scale_to_bounds=False)
-bpy.ops.object.mode_set(mode="OBJECT")
-o.name = "Body"
-img = bpy.data.images.new("T_Body", 1024, 1024)
-for slot in o.material_slots:
-    m = bake_mat(slot.material)
-    n = m.node_tree.nodes.new("ShaderNodeTexImage")
-    n.image = img
-    m.node_tree.nodes.active = n
-    slot.material = m
-sc.render.bake.margin = 6
-bpy.ops.object.bake(type="EMIT")
-img.filepath_raw = os.path.join(D, "tex_Body.png")
-img.file_format = "PNG"
-img.save()
+objs = [o for o in sc.objects if o.type == "MESH"]
+for o in objs:
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.0005)
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    glow = o.name.startswith("Glow")  # (glow parts: flat colours, no shading - Neon in game)
+    img = bpy.data.images.new("T_" + o.name, 512 if glow else 1024, 512 if glow else 1024)
+    for slot in o.material_slots:
+        m = bake_mat(slot.material, not glow)
+        n = m.node_tree.nodes.new("ShaderNodeTexImage")
+        n.image = img
+        m.node_tree.nodes.active = n
+        slot.material = m
+    sc.render.bake.margin = 6
+    bpy.ops.object.bake(type="EMIT")
+    img.filepath_raw = os.path.join(D, "tex_" + o.name + ".png")
+    img.file_format = "PNG"
+    img.save()
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.fbx(filepath=os.path.join(D, "pet.fbx"), use_selection=True, apply_scale_options="FBX_SCALE_UNITS",
                          mesh_smooth_type="FACE", path_mode="STRIP", axis_forward="-Z", axis_up="Y")
-print("DONE", len(o.data.polygons))
+print("DONE", [o.name for o in objs])

@@ -2572,7 +2572,7 @@ end)();
 	label({
 		Size = UDim2.new(1, -16, 0, 40),
 		Position = UDim2.fromOffset(8, 10),
-		Text = "Sack",
+		Text = "Backpack",
 		ZIndex = 3,
 		Parent = sackCard,
 	})
@@ -2612,15 +2612,45 @@ end)();
 			end
 		end,
 	})
+	-- the NEXT backpack in 3D (server builds ReplicatedStorage.Backpacks: one Model per tier), else the 🎒
+	local sackVP, sackVPTier = nil, nil
+	local function showSackModel(tier)
+		if sackVPTier == tier then
+			return
+		end
+		local bps = ReplicatedStorage:FindFirstChild("Backpacks")
+		local src = bps and bps:FindFirstChild(tostring(tier))
+		if not src then
+			return
+		end
+		if sackVP then
+			sackVP:Destroy()
+		end
+		sackVPTier = tier
+		local mdl = src:Clone()
+		local vp, cam = viewport(mdl, sackCard, {
+			Size = UDim2.fromOffset(150, 150),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 48),
+			ZIndex = 3,
+		})
+		-- (look at the back of the bag - the side everyone sees - from up and to the side)
+		local bcf, ext = mdl:GetBoundingBox()
+		local r = math.max(ext.X, ext.Y, ext.Z)
+		cam.CFrame = CFrame.lookAt(bcf.Position + Vector3.new(r * 1.0, r * 0.45, r * 2.3), bcf.Position)
+		sackVP = vp
+		sackIcon.Visible = false
+	end
 	local function refreshSack()
-		local size = player:GetAttribute("SackSize") or Config.SackSize or 3
-		local nextU = Config.SackUpgrades[size - (Config.SackSize or 3) + 1]
+		local size = player:GetAttribute("SackSize") or Config.SackSize or 2
+		local nextU = Config.SackUpgrades[size - (Config.SackSize or 2) + 1]
+		task.spawn(showSackModel, math.min(size - (Config.SackSize or 2) + 2, #Config.SackUpgrades + 1))
 		if nextU then
-			sackInfo.Text = "🥚 " .. size .. " → " .. nextU.Slots .. " eggs"
+			sackInfo.Text = (nextU.Name or "Backpack") .. " · 🥚" .. nextU.Slots
 			sackBtn.SetText("$" .. F(nextU.Cost))
 			sackBtn.SetColor((data and (data.Coins or 0) >= nextU.Cost) and GREEN or Color3.fromRGB(110, 115, 135))
 		else
-			sackInfo.Text = "🥚 " .. size .. " eggs"
+			sackInfo.Text = (Config.SackUpgrades[#Config.SackUpgrades].Name or "Backpack") .. " · 🥚" .. size
 			sackBtn.SetText("MAXED")
 			sackBtn.SetColor(Color3.fromRGB(110, 115, 135))
 		end
@@ -7998,7 +8028,7 @@ end)();
 		end
 		strip.Size = UDim2.fromOffset(4 + n * 46 + 92, 48)
 	end
-	buildSlots(player:GetAttribute("SackSize") or 3)
+	buildSlots(player:GetAttribute("SackSize") or Config.SackSize or 2)
 	local flame = label({
 		Size = UDim2.fromOffset(22, 22),
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -8039,7 +8069,7 @@ end)();
 		strip.Visible = n > 0
 	end
 	player:GetAttributeChangedSignal("SackSize"):Connect(function()
-		buildSlots(player:GetAttribute("SackSize") or 3)
+		buildSlots(player:GetAttribute("SackSize") or Config.SackSize or 2)
 		redraw()
 	end)
 	-- the checkpoint chip

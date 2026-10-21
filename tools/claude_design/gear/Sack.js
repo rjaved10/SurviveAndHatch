@@ -1,4 +1,4 @@
-// META {"name":"Adventure Sack","rarity":"Rare","egg":"Gear","anim":"None","accent":"#ffc83c","bg":"#1a2030","cam":[4.2,3.2,6.4],"look":[0,1.0,0.3]}
+// META {"name":"Adventure Sack","rarity":"Rare","egg":"Gear","anim":"None","accent":"#ffc83c","bg":"#1a2030","cam":[4.2,3.2,6.4],"look":[0,1.0,0.3],"top":2.2}
 // ==== MODEL START
 // THE WEARABLE RUN SACK (owner: "a real 3d model made by studs"): a chunky adventurer's backpack built like the stud
 // pets - blocky pieces with REAL round 3D studs on their tops (no stud texture). Design units = game studs. The

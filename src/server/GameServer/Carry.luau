@@ -25,9 +25,9 @@ return function(Ctx)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
 	local function capacity(plr)
-		-- the sack: 3 + the Gear Shop's sack upgrades (GameServer sets the SackSize attribute for the HUD)
+		-- the sack: Config.SackSize (2) + the Gear Shop's sack upgrades (GameServer sets the SackSize attribute for the HUD)
 		local d = Data[plr]
-		return (Config.SackSize or 3) + (d and tonumber(d.SackExtra) or 0)
+		return (Config.SackSize or 2) + (d and tonumber(d.SackExtra) or 0)
 	end
 
 	API.capacity = capacity -- (Studio perk test reads it)
@@ -765,27 +765,49 @@ return function(Ctx)
 		flinging[plr] = nil
 	end)
 	-- THE SACK YOU WEAR (owner: "this should be like actually wearable"): a backpack welded to your back, always on.
-	-- Eggs 2+ you carry sit in it, peeking out of the top. It grows a little with each Gear Shop sack upgrade.
-	-- the baked sack mesh (Claude Design + Blender, uploaded to the group: model 78049087935739). Made at runtime
-	-- with CreateMeshPartAsync, so nothing lives in the place file. Until / unless it loads: the part-built sack.
-	local SACK_MESH, SACK_TEX = "rbxassetid://78153343126877", "rbxassetid://130195226249318"
-	local SACK_SIZE, SACK_SCALE = Vector3.new(2.36, 2.9, 1.54), 0.85
-	local sackTemplate, sackTried = nil, false
-	local function sackMesh()
-		if not sackTried then
-			sackTried = true
+	-- Eggs 2+ you carry sit in it. Each sack tier is its OWN model (owner: "the starter should be small and short the
+	-- upgrades should look crazy"): Starter Satchel -> Adventure Sack -> Explorer Pack -> Expedition Jetpack -> Dragon
+	-- Hoard. Claude Design models with real 3D studs, baked in Blender (tools/claude_design/gear), data in
+	-- BackpackModels. Meshes are made at runtime with CreateMeshPartAsync, so nothing lives in the place file.
+	local BackpackModels = require(script.Parent:WaitForChild("BackpackModels"))
+	local SACK_SCALE = 0.85 -- (design units = studs; a touch smaller on the character)
+	local meshCache = {} -- [mesh id] = template MeshPart | false
+	local function meshPart(spec)
+		local c = meshCache[spec.Mesh]
+		if c == nil then
 			local ok, mp = pcall(function()
-				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(SACK_MESH))
+				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
 			end)
 			if ok and mp then
-				mp.TextureID = SACK_TEX
-				mp.Material = Enum.Material.SmoothPlastic
-				sackTemplate = mp
+				mp.TextureID = spec.Tex
+				if spec.Glow then
+					mp.Material = Enum.Material.Neon
+					mp.Color = Color3.new(1, 1, 1)
+				else
+					mp.Material = Enum.Material.SmoothPlastic
+				end
+				mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.Massless = false, false, false, false, true
+				c = mp
 			else
-				warn("[Carry] sack mesh didn't load: " .. tostring(mp))
+				warn("[Carry] backpack mesh didn't load: " .. tostring(mp))
+				c = false
 			end
+			meshCache[spec.Mesh] = c
 		end
-		return sackTemplate
+		return c or nil
+	end
+	local function tierOf(plr)
+		local dbg = game:GetService("RunService"):IsStudio() and plr:GetAttribute("DebugSackTier") -- (Studio test hook)
+		if dbg then
+			return math.clamp(dbg, 1, #BackpackModels)
+		end
+		return math.clamp(capacity(plr) - (Config.SackSize or 2) + 1, 1, #BackpackModels)
+	end
+	-- design point -> the torso: the model's Top sits at the shoulders, design +z = out of the back (the meshes load
+	-- turned 180 degrees, hence the half turn)
+	local function placeOn(torso, bp, spec, s)
+		local anchor = torso.CFrame * CFrame.new(0, torso.Size.Y / 2 + 0.1 - bp.Top * s, torso.Size.Z / 2)
+		return anchor * CFrame.new(spec.Centre * s) * CFrame.Angles(0, math.pi, 0)
 	end
 	local function wearSack(plr)
 		local char = plr.Character
@@ -797,112 +819,122 @@ return function(Ctx)
 		if old then
 			old:Destroy()
 		end
-		local k = 1 + 0.1 * math.max(0, capacity(plr) - (Config.SackSize or 3))
 		local m = Instance.new("Model")
 		m.Name = "Sack"
-		-- A SOFT CLOTH SACK WITH REAL 3D STUDS (owner: "made out of studs actually ... i dont like the little stud texture",
-		-- then "less LEGO, still studs"): a round puffy bag tied at the top; the studs are round 3D buttons on a
-		-- pocket patch and the straps. No textures, no toy-brick stacking.
-		local CLOTH = Color3.fromRGB(198, 150, 96)
-		local DARK = Color3.fromRGB(140, 96, 56)
-		local ROPE = Color3.fromRGB(102, 66, 38)
-		local GOLD = Color3.fromRGB(255, 200, 60)
-		local back = torso.Size.Z / 2 -- (the back face of the torso is +Z)
-		local function part(name, size, off, color, shape)
-			local p = Instance.new("Part")
-			p.Name = name
-			p.Size = size * k
-			p.Color = color
-			p.Material = Enum.Material.SmoothPlastic
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow =
-				false, false, false, false, true, true
-			if shape == "Round" then
-				local mesh = Instance.new("SpecialMesh")
-				mesh.MeshType = Enum.MeshType.Sphere -- (a squashed ball: soft, puffy cloth)
-				mesh.Parent = p
-			elseif shape then
-				p.Shape = shape
-			end
-			p.CFrame = torso.CFrame * CFrame.new(off.Position * k) * off.Rotation
+		local tier = tierOf(plr)
+		local bp = BackpackModels[tier]
+		m:SetAttribute("Tier", tier)
+		local function weld(p)
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1 = torso, p
 			w.Parent = p
 			p.Parent = m
-			return p
 		end
-		local UP = CFrame.Angles(0, 0, math.pi / 2) -- (a Cylinder's axis is X: this points it up)
-		local OUT = CFrame.Angles(0, math.pi / 2, 0) -- (... and this points it out of the back)
-		local CYL = Enum.PartType.Cylinder
-		local function stud(x, y, zz, d, color)
-			part("Stud", Vector3.new(0.16, d, d), CFrame.new(x, y, zz) * OUT, color, CYL)
+		local s = SACK_SCALE
+		for _, spec in ipairs(bp.Parts) do
+			local t = meshPart(spec)
+			if t then
+				local mp = t:Clone()
+				mp.Name = spec.Name == "Body" and "Bag" or spec.Name
+				mp.Size = spec.Size * s
+				mp.CastShadow = not spec.Glow
+				mp.CFrame = placeOn(torso, bp, spec, s)
+				weld(mp)
+				if spec.Glow and tier >= 3 then
+					local l = Instance.new("PointLight")
+					l.Range, l.Brightness = 7, 1.2
+					l.Color = tier == 5 and Color3.fromRGB(200, 100, 255)
+						or tier == 4 and Color3.fromRGB(80, 230, 255)
+						or Color3.fromRGB(255, 200, 90)
+					l.Parent = mp
+				end
+				if spec.Glow and tier == 5 then
+					local pe = Instance.new("ParticleEmitter") -- (the Dragon Hoard sheds sparkles)
+					pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+					pe.Color = ColorSequence.new(Color3.fromRGB(255, 120, 230), Color3.fromRGB(180, 90, 255))
+					pe.Size = NumberSequence.new(0.35, 0)
+					pe.Lifetime = NumberRange.new(0.6, 1.2)
+					pe.Rate = 10
+					pe.Speed = NumberRange.new(0.5, 1.5)
+					pe.SpreadAngle = Vector2.new(180, 180)
+					pe.LightEmission = 1
+					pe.Parent = mp
+				end
+			elseif spec.Name == "Body" then
+				local p = Instance.new("Part") -- (the mesh didn't load: a plain bag so the sack still shows)
+				p.Name = "Bag"
+				p.Size = spec.Size * s
+				p.Color = Color3.fromRGB(170, 110, 60)
+				p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+				p.CFrame = placeOn(torso, bp, spec, s)
+				weld(p)
+			end
 		end
-		local tmpl = sackMesh()
-		if tmpl then
-			-- THE CLAUDE DESIGN SACK (tools/claude_design/gear/Sack.js -> gear_bake.py): one baked MeshPart.
-			-- Design units = studs; the wearer's back is design z = 0, the lid top is y = 2.2, the centre (0, 1.45, 0.67).
-			-- (it loads turned 180 degrees, so turn it back round: design +z = the torso's back, +Z)
-			local s = SACK_SCALE * k
-			local mp = tmpl:Clone()
-			mp.Name = "Bag"
-			mp.Size = SACK_SIZE * s
-			mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.Massless, mp.CastShadow =
-				false, false, false, false, true, true
-			mp.CFrame = torso.CFrame
-				* CFrame.new(0, torso.Size.Y / 2 + 0.1 - (2.2 - 1.45) * s, back + 0.67 * s)
-				* CFrame.Angles(0, math.pi, 0)
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1 = torso, mp
-			w.Parent = mp
-			mp.Parent = m
-		else
-			local z = back / k + 0.55
-			-- the puffy bag, its gathered neck, the rope tie and the frilly top
-			part("Bag", Vector3.new(1.95, 2.0, 1.1), CFrame.new(0, -0.2, z), CLOTH, "Round")
-			part("Neck", Vector3.new(0.45, 0.72, 0.72), CFrame.new(0, 0.9, z - 0.05) * UP, CLOTH, CYL)
-			part("Tie", Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 0.92, z - 0.05) * UP, ROPE, CYL)
-			part("Top", Vector3.new(1.2, 0.42, 0.9), CFrame.new(0, 1.2, z - 0.05), CLOTH, "Round")
-			stud(0, 0.92, z - 0.05 + 0.42 + 0.06, 0.26, GOLD) -- (the knot)
-			-- a round pocket patch on the back with 3 studs
-			local pz = z + 0.5
-			part("Patch", Vector3.new(0.14, 1.0, 1.0), CFrame.new(0, -0.35, pz) * OUT, DARK, CYL)
-			stud(0, -0.14, pz + 0.15, 0.3, GOLD)
-			stud(-0.2, -0.5, pz + 0.15, 0.3, GOLD)
-			stud(0.2, -0.5, pz + 0.15, 0.3, GOLD)
+		-- straps over the shoulders, each with a gold stud button in front
+		local STRAP, GOLD = Color3.fromRGB(70, 44, 26), Color3.fromRGB(255, 200, 60)
+		local function part(name, size, cf, color, shape)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size
+			p.Color = color
+			p.Material = Enum.Material.SmoothPlastic
+			p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
+			if shape then
+				p.Shape = shape
+			end
+			p.CFrame = torso.CFrame * cf
+			weld(p)
 		end
-		-- straps over the shoulders, each with a stud button in front
 		local front = -torso.Size.Z / 2 - 0.05
 		for _, sx in ipairs({ -0.55, 0.55 }) do
-			-- (the straps hug the torso, so they don't grow with the bag: undo k)
-			part(
-				"Strap",
-				Vector3.new(0.3, 0.16, torso.Size.Z + 0.3) / k,
-				CFrame.new(sx / k, (torso.Size.Y / 2 - 0.05) / k, 0),
-				ROPE
-			)
-			part(
-				"StrapFront",
-				Vector3.new(0.3, torso.Size.Y * 0.75, 0.12) / k,
-				CFrame.new(sx / k, 0.15 / k, front / k),
-				ROPE
-			)
+			part("Strap", Vector3.new(0.3, 0.16, torso.Size.Z + 0.3), CFrame.new(sx, torso.Size.Y / 2 - 0.05, 0), STRAP)
+			part("StrapFront", Vector3.new(0.3, torso.Size.Y * 0.75, 0.12), CFrame.new(sx, 0.15, front), STRAP)
 			part(
 				"Stud",
-				Vector3.new(0.12, 0.22, 0.22) / k,
-				CFrame.new(sx / k, 0.1 / k, (front - 0.1) / k) * OUT,
+				Vector3.new(0.12, 0.22, 0.22),
+				CFrame.new(sx, 0.1, front - 0.1) * CFrame.Angles(0, math.pi / 2, 0),
 				GOLD,
-				CYL
+				Enum.PartType.Cylinder
 			)
 		end
 		m.Parent = char
 	end
+	-- every tier as a ready Model in ReplicatedStorage.Backpacks (the Gear Shop shows them in 3D)
+	task.spawn(function()
+		local folder = Instance.new("Folder")
+		folder.Name = "Backpacks"
+		for i, bp in ipairs(BackpackModels) do
+			local mdl = Instance.new("Model")
+			mdl.Name = tostring(i)
+			mdl:SetAttribute("DisplayName", bp.Name)
+			for _, spec in ipairs(bp.Parts) do
+				local t = meshPart(spec)
+				if t then
+					local mp = t:Clone()
+					mp.Anchored = true
+					mp.Size = spec.Size
+					mp.CFrame = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
+					mp.Parent = mdl
+				end
+			end
+			mdl.Parent = folder
+		end
+		folder.Parent = ReplicatedStorage
+	end)
 	API.wearSack = wearSack
 	Players.PlayerAdded:Connect(function(plr)
 		plr:GetAttributeChangedSignal("SackSize"):Connect(function()
 			wearSack(plr)
 		end)
+		plr:GetAttributeChangedSignal("DebugSackTier"):Connect(function()
+			wearSack(plr)
+		end)
 	end)
 	for _, plr in ipairs(Players:GetPlayers()) do
 		plr:GetAttributeChangedSignal("SackSize"):Connect(function()
+			wearSack(plr)
+		end)
+		plr:GetAttributeChangedSignal("DebugSackTier"):Connect(function()
 			wearSack(plr)
 		end)
 	end

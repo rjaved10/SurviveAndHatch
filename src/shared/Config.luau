@@ -142,10 +142,17 @@ end
 Config.PremiumBonus = 1.1 -- Roblox Premium players get +10% coins
 -- THE RUN (owner, 2026-10-21 - DESIGN_runs_and_bosses.md): carry up to SackSize eggs at once; walking through a
 -- stage's entrance (its CHECKPOINT gate; the Meadow's is the safe line) BANKS them. Caught = unbanked eggs fly back.
-Config.SackSize = 3
+Config.SackSize = 2 -- (owner 2026-10-21: start small - the Starter Satchel - and buy bigger backpacks)
 -- SACK UPGRADES (the Gear Shop): +1 egg slot each, cash (old units - the money-scale block multiplies them), kept
 -- through rebirths like weapons
-Config.SackUpgrades = { { Slots = 4, Cost = 5e6 }, { Slots = 5, Cost = 5e8 } }
+-- each upgrade is a NEW backpack model you wear (Carry + BackpackModels), the starter is the Starter Satchel
+Config.SackBaseName = "Starter Satchel"
+Config.SackUpgrades = {
+	{ Slots = 3, Cost = 2000, Name = "Adventure Sack" }, -- (the first few minutes)
+	{ Slots = 4, Cost = 3e6, Name = "Explorer Pack" }, -- (around Frozen / Volcano)
+	{ Slots = 5, Cost = 1e9, Name = "Expedition Jetpack" },
+	{ Slots = 6, Cost = 1e12, Name = "Dragon Hoard" },
+}
 -- the GRAB WINDOW (owner: "u cant even grab 3 eggs at once the thing is gonna get u"): your first egg wakes the
 -- guardian, but it only comes for you GrabWindow seconds later - rush for more eggs, or run
 Config.GrabWindow = 5 -- (was 8: owner "a bit too generous")

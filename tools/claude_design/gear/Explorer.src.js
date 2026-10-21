@@ -1,0 +1,49 @@
+// META {"name":"Explorer Pack","rarity":"Epic","egg":"Gear","anim":"None","accent":"#3fb4e8","bg":"#1a2030","cam":[5.2,3.8,7.4],"look":[0,1.5,0.4],"top":2.35}
+// ==== MODEL START
+// TIER 3 (4 eggs): a big explorer pack on a steel frame - teal canvas with leather trim, a studded lid, a glowing
+// lantern hanging off the frame, a compass on the back, a coiled rope, a water flask and an orange bedroll under it.
+//STUDS
+const TEAL = P(0x2f9ccc), TEAL2 = P(0x1f7aa6), LEATH = P(0x9a5a2a), DARK = P(0x4a2c18), STEEL = P(0x9aa6b4), STEEL2 = P(0x6a7684);
+const GOLD = P(0xffc83c), ORNG = P(0xff8a2a), ORNG2 = P(0xd8661a), ROPE = P(0xcfa46a), GLASS = P(0xbfe8ff), RED = P(0xe8402a), WHITE = P(0xf4f0e6);
+const LAMP = G(0xffc64a);
+// body + bottom brick
+put(root, box(2.0, 0.3, 1.15), DARK, [0, 0.55, 0.6]);
+put(root, box(1.9, 1.9, 1.05), TEAL, [0, 1.6, 0.56]);
+put(root, box(1.6, 1.5, 0.12), TEAL2, [0, 1.55, 1.12]);
+// lid
+put(root, box(2.04, 0.3, 1.14), LEATH, [0, 2.68, 0.57]);
+studsTop([0, 2.83, 0.57], 4, 2, 0.46, LEATH);
+put(root, box(1.5, 0.7, 0.14), LEATH, [0, 2.3, 1.2]);
+// big back pocket: 3 x 2 studs + strap
+put(root, box(1.5, 0.95, 0.32), TEAL2, [0, 1.15, 1.3]);
+studsBack([0, 1.1, 1.46], 3, 2, 0.4, TEAL2);
+put(root, box(1.54, 0.12, 0.36), LEATH, [0, 1.58, 1.3]);
+[-0.55, 0.55].forEach((x) => { put(root, box(0.16, 1.3, 0.05), LEATH, [x, 2.1, 1.22]); put(root, box(0.24, 0.2, 0.07), GOLD, [x, 1.78, 1.25]); });
+// compass on the lid flap
+put(root, cylZ(0.3, 0.1, 18), GOLD, [0, 2.3, 1.3]);
+put(root, cylZ(0.24, 0.06, 18), WHITE, [0, 2.3, 1.36]);
+put(root, box(0.05, 0.36, 0.03), RED, [0, 2.3, 1.4], [0, 0, 0.6]);
+// steel frame: two rails up the sides, a top bar with studs
+[-1, 1].forEach((sd) => {
+  put(root, box(0.16, 3.5, 0.16), STEEL, [sd * 1.08, 1.95, 0.25]);
+  put(root, box(0.16, 0.16, 0.9), STEEL2, [sd * 1.08, 0.45, 0.6]);
+});
+put(root, box(2.32, 0.18, 0.2), STEEL, [0, 3.66, 0.25]);
+studsTop([0, 3.75, 0.25], 5, 1, 0.42, STEEL);
+// the lantern hanging off the right rail
+put(root, box(0.1, 0.3, 0.1), STEEL2, [1.3, 3.1, 0.25]);
+put(root, box(0.36, 0.06, 0.36), DARK, [1.3, 2.93, 0.25]);
+put(root, box(0.3, 0.42, 0.3), GLASS, [1.3, 2.68, 0.25]);
+put(root, box(0.2, 0.34, 0.2), LAMP, [1.3, 2.68, 0.25]);
+put(root, box(0.36, 0.06, 0.36), DARK, [1.3, 2.44, 0.25]);
+// coiled rope on the left
+for (let i = 0; i < 3; i++) put(root, new T.TorusGeometry(0.32, 0.07, 6, 14), ROPE, [-1.22, 1.3 + i * 0.12, 0.6], [Math.PI / 2, 0, 0]);
+// water flask on the right side
+put(root, new T.CylinderGeometry(0.2, 0.2, 0.7, 12), STEEL2, [1.22, 1.35, 0.7]);
+put(root, new T.CylinderGeometry(0.1, 0.1, 0.16, 10), DARK, [1.22, 1.78, 0.7]);
+// orange bedroll strapped underneath
+put(root, cylX(0.3, 2.2, 12), ORNG, [0, 0.3, 0.75]);
+put(root, cylX(0.18, 2.24, 12), ORNG2, [0, 0.3, 0.75]);
+[-0.6, 0.6].forEach((x) => put(root, new T.TorusGeometry(0.32, 0.05, 6, 14), DARK, [x, 0.3, 0.75], [0, Math.PI / 2, 0]));
+[-0.55, 0.55].forEach((x) => put(root, box(0.3, 0.3, 0.2), DARK, [x, 2.25, 0.0]));
+// ==== MODEL END

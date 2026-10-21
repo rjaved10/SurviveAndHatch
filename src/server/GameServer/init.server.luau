@@ -1682,16 +1682,16 @@ SackFn.OnServerInvoke = function(plr)
 	end
 	local nextU = Config.SackUpgrades[(d.SackExtra or 0) + 1]
 	if not nextU then
-		return false, "🎒 Your sack is already the biggest!"
+		return false, "🎒 You already have the biggest backpack!"
 	end
 	if (d.Coins or 0) < nextU.Cost then
 		return false, "You need $" .. Format(nextU.Cost) .. "!"
 	end
 	d.Coins -= nextU.Cost
 	d.SackExtra = (d.SackExtra or 0) + 1
-	plr:SetAttribute("SackSize", (Config.SackSize or 3) + d.SackExtra)
+	plr:SetAttribute("SackSize", (Config.SackSize or 2) + d.SackExtra)
 	sync(plr)
-	return true, "🎒 Your sack holds " .. nextU.Slots .. " eggs now!"
+	return true, "🎒 " .. (nextU.Name or "New backpack") .. "! You can carry " .. nextU.Slots .. " eggs now!"
 end
 
 -- ---------------- REBIRTH ----------------
@@ -2844,7 +2844,7 @@ local function onPlayerAdded(plr)
 	do
 		local g = Data[plr] and Data[plr].Gfx
 		plr:SetAttribute("GfxPref", (g == "Low" or g == "High") and g or nil)
-		plr:SetAttribute("SackSize", (Config.SackSize or 3) + (Data[plr] and Data[plr].SackExtra or 0))
+		plr:SetAttribute("SackSize", (Config.SackSize or 2) + (Data[plr] and Data[plr].SackExtra or 0))
 		plr:SetAttribute("GfxChecked", true)
 	end
 	-- offline earnings: your pets kept working (at half speed) while you were away

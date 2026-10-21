@@ -8086,7 +8086,17 @@ end)();
 		if bar and bar:IsA("GuiObject") then
 			local fit = bar:FindFirstChildOfClass("UIScale")
 			local k = fit and fit.Scale or 1
-			local x = (bar.AbsolutePosition.X - gui.AbsolutePosition.X) / sc
+			-- (line up with the FIRST slot: the bar frame is wider than its centred slots)
+			local left = math.huge
+			for _, ch in ipairs(bar:GetChildren()) do
+				if ch:IsA("GuiObject") and ch.Visible then
+					left = math.min(left, ch.AbsolutePosition.X)
+				end
+			end
+			if left == math.huge then
+				left = bar.AbsolutePosition.X
+			end
+			local x = (left - gui.AbsolutePosition.X) / sc
 			local y = (bar.AbsolutePosition.Y - gui.AbsolutePosition.Y) / sc - 6
 			strip.Position = UDim2.fromOffset(x, y)
 			toastF.Position = UDim2.fromOffset(x, y)

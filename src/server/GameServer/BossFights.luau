@@ -118,13 +118,13 @@ return function(Ctx)
 			g:SetAttribute("GateZ", gz)
 			local circle = anchored(Instance.new("Part"))
 			circle.Name = "Circle"
+			-- (a raised round stone dais you step up onto - owner: "it should only start on the platform")
 			circle.Shape = Enum.PartType.Cylinder
-			circle.Size = Vector3.new(0.4, 26, 26)
-			circle.CFrame = CFrame.new(0, 0.2, gz + 22) * CFrame.Angles(0, 0, math.pi / 2)
-			circle.Color = b.Color
-			circle.Material = Enum.Material.Neon
-			circle.Transparency = 0.35
-			circle.CanCollide, circle.CanQuery, circle.CanTouch = false, false, false
+			circle.Size = Vector3.new(1.6, 26, 26)
+			circle.CFrame = CFrame.new(0, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
+			circle.Color = Color3.fromRGB(46, 32, 28)
+			circle.Material = Enum.Material.Basalt
+			circle.CanCollide, circle.CanQuery, circle.CanTouch = true, true, false
 			circle.Parent = g
 			g.Parent = gateFolder
 			Boss[key] =
@@ -667,6 +667,24 @@ return function(Ctx)
 			B.Circle:SetAttribute("StartsAt", F.StartAt) -- (the circle shows a countdown - BossClient)
 			task.delay(BF.JoinWindow, function()
 				B.Circle:SetAttribute("StartsAt", nil)
+				-- only the players still standing ON the platform go in (step off = you're out; nobody = no fight)
+				local c = B.Circle.Position
+				for p, f in pairs(F.Players) do
+					local r = rootOf(p)
+					if not r or flat(r.Position - c).Magnitude > 13.5 or math.abs(r.Position.Y - c.Y) > 8 then
+						F.Players[p] = nil
+						fighterOf[p] = nil
+						F.MaxHP -= f.Add or 0
+						F.HP = math.min(F.HP, F.MaxHP)
+						if p.Parent then
+							notify(p, "You stepped off the platform - the fight went on without you.", "hint")
+						end
+					end
+				end
+				if next(F.Players) == nil then
+					B.Fight = nil
+					return
+				end
 				F.Started = true
 				F.EndsAt = now() + B.Cfg.Time + 3
 				for p in pairs(F.Players) do
@@ -690,9 +708,9 @@ return function(Ctx)
 		for _ in pairs(F.Players) do
 			n += 1
 		end
-		F.Players[plr] = { HP = BF.PlayerHP, Dmg = 0, Pets = petsOf(plr) }
-		fighterOf[plr] = F
 		local add = F.Base * (n == 0 and 1 or 0.7)
+		F.Players[plr] = { HP = BF.PlayerHP, Dmg = 0, Pets = petsOf(plr), Add = add }
+		fighterOf[plr] = F
 		F.MaxHP += add
 		F.HP += add
 		if F.Started then
@@ -751,8 +769,9 @@ return function(Ctx)
 						if
 							r
 							and not fighterOf[plr]
-							and flat(r.Position - c).Magnitude < 13
-							and math.abs(r.Position.Y - c.Y) < 8
+							and flat(r.Position - c).Magnitude < 12.5
+							and r.Position.Y > c.Y
+							and r.Position.Y - c.Y < 7
 						then
 							if os.clock() > (circleCool[plr] or 0) then
 								circleCool[plr] = os.clock() + 3

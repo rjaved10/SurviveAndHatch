@@ -2436,13 +2436,16 @@ local function buildDoor(gate)
 	local circle = gate:FindFirstChild("Circle")
 	local label
 	if circle then
-		local ring = doorPart(m, Vector3.new(0.5, 30, 30), circle.CFrame, lava, nil, true)
-		ring.CanCollide, ring.Transparency = false, 0.2
-		local hole = doorPart(m, Vector3.new(0.55, 26.5, 26.5), circle.CFrame, Color3.fromRGB(40, 16, 10))
+		-- the dais: a glowing rim round its edge, a dark centre, runes, fire rising off the rim
+		local ring = doorPart(m, Vector3.new(1.7, 27.5, 27.5), circle.CFrame, lava, nil, true)
+		ring.Shape = Enum.PartType.Cylinder
+		ring.CanCollide, ring.Transparency = false, 0.15
+		local hole = doorPart(m, Vector3.new(1.75, 24.5, 24.5), circle.CFrame, Color3.fromRGB(40, 22, 18))
+		hole.Shape = Enum.PartType.Cylinder
 		hole.CanCollide = false
 		for i = 1, 8 do
 			local a = i / 8 * math.pi * 2
-			local p = circle.Position + Vector3.new(math.cos(a) * 9, 0.4, math.sin(a) * 9)
+			local p = circle.Position + Vector3.new(math.cos(a) * 9, 0.85, math.sin(a) * 9)
 			local rune = doorPart(m, Vector3.new(3, 0.3, 1), CFrame.new(p) * CFrame.Angles(0, -a, 0), lava, nil, true)
 			rune.CanCollide = false
 		end
@@ -2458,7 +2461,8 @@ local function buildDoor(gate)
 		up.Parent = ring
 		local lbb = Instance.new("BillboardGui")
 		lbb.Size = UDim2.fromScale(30, 6)
-		lbb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		lbb.StudsOffsetWorldSpace = Vector3.new(0, 14, 0)
+		lbb.Size = UDim2.fromScale(26, 5)
 		lbb.MaxDistance = 200
 		lbb.LightInfluence = 0
 		lbb.Parent = ring
@@ -2468,7 +2472,7 @@ local function buildDoor(gate)
 		label.Font = Enum.Font.LuckiestGuy
 		label.TextScaled = true
 		label.TextColor3 = Color3.new(1, 1, 1)
-		label.Text = "⚔ STEP IN TO FIGHT"
+		label.Text = "⚔ STAND HERE TO FIGHT"
 		local ls = Instance.new("UIStroke")
 		ls.Thickness = 4
 		ls.Color = Color3.fromRGB(70, 15, 5)
@@ -2600,8 +2604,8 @@ RunService.Heartbeat:Connect(function()
 		if d.Label and d.Circle then
 			local at = d.Circle:GetAttribute("StartsAt")
 			local left = at and (at - workspace:GetServerTimeNow())
-			d.Label.Text = (left and left > 0) and ("⚔ FIGHT STARTS IN " .. math.ceil(left) .. " - STEP IN!")
-				or "⚔ STEP IN TO FIGHT"
+			d.Label.Text = (left and left > 0) and ("⚔ FIGHT IN " .. math.ceil(left) .. "!")
+				or "⚔ STAND HERE TO FIGHT"
 		end
 		if me and not d.Open then
 			local dz = math.abs(me.Position.Z - d.GZ)
@@ -2624,6 +2628,9 @@ end)
 -- Sleep = curled up breathing, Notice = it jolts awake, Summon = it ROARS then points its disaster at you,
 -- Watch = standing, tracking you.
 local nest = {} -- [stageKey] = { Rig, Model, Hidden }
+local nestFolder = Instance.new("Folder")
+nestFolder.Name = "NestGuardians" -- (not in BossFX: that's cleared when a fight ends)
+nestFolder.Parent = workspace
 local function hideOld(model)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -2646,13 +2653,15 @@ RunService.RenderStepped:Connect(function(dt)
 		local g = sf and sf:FindFirstChild("Guardian")
 		local N = nest[key]
 		if g and g:GetAttribute("GPos") then
-			if not N or N.Model ~= g then
+			-- (rebuilt if it's gone - a fight's end used to clear it away with the fight's effects)
+			if not N or N.Model ~= g or not (N.Rig and N.Rig.Model.Parent) then
 				if N and N.Rig then
 					N.Rig.Model:Destroy()
 				end
 				local rig = buildSkeleton(key, 1)
 				if rig then
 					rig.Model.Name = "NestGuardian_" .. key
+					rig.Model.Parent = nestFolder
 					N = { Rig = rig, Model = g }
 					nest[key] = N
 					hideOld(g)

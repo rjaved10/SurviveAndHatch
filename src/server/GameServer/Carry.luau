@@ -634,7 +634,8 @@ return function(Ctx)
 		end
 		for _, st in ipairs(Config.Stages) do
 			local z = st.Z0
-			if z and z < Config.SafeZoneZ then
+			-- (the Meadow's gate stands on the safe line itself: new players learn what a checkpoint looks like there)
+			if z and z <= Config.SafeZoneZ then
 				local m = Instance.new("Model")
 				m.Name = "Checkpoint_" .. st.Key
 				local H = 34
@@ -653,7 +654,8 @@ return function(Ctx)
 				l.Font = Enum.Font.FredokaOne
 				l.TextScaled = true
 				l.TextColor3 = GREEN
-				l.Text = "🚩 " .. string.upper(st.Name or st.Key) .. " CHECKPOINT"
+				l.Text = z >= Config.SafeZoneZ and "🏠 HOME · SAFE ZONE"
+					or ("🚩 " .. string.upper(st.Name or st.Key) .. " CHECKPOINT")
 				local stroke = Instance.new("UIStroke")
 				stroke.Thickness = 3
 				stroke.Parent = l

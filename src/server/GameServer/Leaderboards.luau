@@ -197,13 +197,13 @@ return function(Ctx)
 				Color3.fromRGB(255, 150, 210)
 			)
 			local lines = {
-				"1. Walk past the SAFE ZONE into the stages",
-				"2. Press E to TAKE an egg from a nest",
-				"3. RUN back! The disaster chases you",
-				"4. Place the egg in your pen 🏠",
-				"5. Hatch it when it says Ready!",
-				"6. Run on your treadmill to get faster 👟",
-				"7. Faster = deeper stages = rarer pets!",
+				"1. Go into the stages - press E to TAKE an egg",
+				"2. Grab up to 3 eggs ⏳ before the guardian wakes!",
+				"3. More eggs = an angrier disaster 🔥",
+				"4. Run through a 🚩 CHECKPOINT to bank them",
+				"5. Caught = the eggs you didn't bank fly back",
+				"6. Place eggs in your pen 🏠 and hatch them",
+				"7. Treadmill 👟 = faster = deeper stages",
 				"🌙 At night every egg resets",
 			}
 			for i, t in ipairs(lines) do

@@ -1783,6 +1783,16 @@ return function(Ctx)
 	local function carrying(plr)
 		return Ctx.isCarrying ~= nil and Ctx.isCarrying(plr)
 	end
+	-- HEAT (the run loop): every egg in your sack after the first makes your disaster angrier - more strikes, aimed
+	-- ones sooner, and they come for you even if you're fast. Capped (lower in a live forecast storm).
+	local function heatOf(plr, stage)
+		local n = plr:GetAttribute("CarryCount") or 0
+		local h = math.min(1 + (Config.HeatPerEgg or 0.15) * math.max(0, n - 1), Config.HeatMax or 1.5)
+		if stage and workspace:GetAttribute("Forecast") == stage.Key then
+			h = math.min(h, Config.HeatMaxStorm or 1.25)
+		end
+		return h
+	end
 	local function chased(stage)
 		local list = {}
 		for _, plr in ipairs(Players:GetPlayers()) do
@@ -1991,7 +2001,11 @@ return function(Ctx)
 						if #waves > 0 then
 							-- strikes land AROUND THE RUNNER - where they'll be when it hits (owner: "the disaster
 							-- strike should not be in the back"; they used to pile up at the wave, 40-100 studs behind)
-							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
+							local hot = 1
+							for _, hp in ipairs(hunted) do
+								hot = math.max(hot, heatOf(hp, stage))
+							end
+							nextAmb = now + cfg.Gap * 0.7 / mult / hot * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, home - 6)
 							local huntedPlr = #hunted > 0 and hunted[rng:NextInteger(1, #hunted)]
@@ -2067,17 +2081,19 @@ return function(Ctx)
 						for _, plr in ipairs(hunted) do
 							local r = rootOf(plr)
 							local f = frontOf[plr]
-							-- aimed strikes only while the wave is close behind you (it's hunting you)
+							-- aimed strikes only while the wave is close behind you (it's hunting you) - or when your sack is
+							-- HOT (2+ eggs): then they come for you however far ahead you are
+							local hot = heatOf(plr, stage)
 							if
 								r
 								and carrying(plr)
 								and not plr:GetAttribute("SummonFrozen")
-								and (not f or r.Position.Z - f.Z < 70)
+								and (not f or r.Position.Z - f.Z < 70 or hot > 1.01)
 							then
 								if not nextAim[plr] then
 									nextAim[plr] = now + 1 -- a moment to start running
 								elseif now >= nextAim[plr] then
-									nextAim[plr] = now + cfg.AimEvery / mult
+									nextAim[plr] = now + cfg.AimEvery / mult / hot
 									local vel = r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
 									local t = cfg.Aim == "Tornado"
 											and Vector3.new(r.Position.X, 0, r.Position.Z) + vel * (LEAD[cfg.Aim] or 1)

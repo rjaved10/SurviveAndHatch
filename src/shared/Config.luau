@@ -146,6 +146,10 @@ Config.SackSize = 3
 -- the GRAB WINDOW (owner: "u cant even grab 3 eggs at once the thing is gonna get u"): your first egg wakes the
 -- guardian, but it only comes for you GrabWindow seconds later - rush for more eggs, or run
 Config.GrabWindow = 5 -- (was 8: owner "a bit too generous")
+-- HEAT: each egg after the first = +15% disaster (more strikes, aimed ones sooner, and they hunt fast runners too)
+Config.HeatPerEgg = 0.15
+Config.HeatMax = 1.5
+Config.HeatMaxStorm = 1.25 -- (a live forecast storm is already angry: heat adds less on top)
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.
 Config.AdminIds = { 369252717 } -- Axcertyy (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18; rank 254 group Admins no longer get it automatically)
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer

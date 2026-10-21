@@ -5713,11 +5713,13 @@ do
 			Sat = 0.1,
 			Exp = -0.5,
 		},
+		-- (owner 2026-10-21: "the volcano red is wayy to red" - was a thick bright-red fog + a pink-red screen tint;
+		-- now a warm smoky haze: still hot, but things keep their own colours)
 		Volcano = {
-			Atm = { 0.55, 0.6, 3.2, 0.5, C(255, 80, 50), C(170, 30, 15) },
-			Tint = C(255, 190, 170),
-			Sat = 0.08,
-			Exp = -0.25,
+			Atm = { 0.4, 0.45, 1.8, 0.25, C(205, 140, 105), C(125, 70, 45) },
+			Tint = C(255, 228, 210),
+			Sat = 0,
+			Exp = -0.12,
 		},
 		Storm = {
 			Atm = { 0.6, 0.7, 3.5, 0, C(90, 98, 118), C(40, 44, 58) },

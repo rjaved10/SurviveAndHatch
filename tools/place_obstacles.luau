@@ -2,8 +2,7 @@
 -- STAGE OBSTACLES (Edit mode) - DESIGN_runs_and_bosses.md "Longer stages: obstacles + route choices, not empty
 -- corridors". Rebuilds MapParts.<Stage>.Obstacles between the stage's checkpoint gate (Z0) and its nests, so the run
 -- back is a route, not a straight jog:
---   RUIN WALL   a broken wall across the stage with 3 gaps: a narrow one in the middle (the straight line) and two
---               wide ones out at the sides
+--   RUINS       broken wall chunks across the stage, the middle (the straight line) always open
 --   SLOW GROUND a patch across the middle lane that slows you (SlowMult - GameServer Obstacles): plow straight
 --               through it, or run round it on the firm ground at the sides
 --   PILLARS     a row of big columns (some fallen, low enough to jump) to weave through
@@ -124,24 +123,23 @@ local function ruinWall(d)
 	local f = Instance.new("Folder")
 	f.Name = "RuinWall"
 	local z = Z0 - d
-	local gaps = { { -62, 22 }, { 0, 12 }, { 62, 22 } }
-	local x = -INNER
+	-- (owner OK'd "lighter": not a full wall any more - broken chunks with the straight line down the middle
+	-- always open, so a hunted runner never clips a wall corner)
+	local gaps = { { 0, 44 } }
 	local edges = {}
-	for _, g in ipairs(gaps) do
-		table.insert(edges, { x, g[1] - g[2] / 2 })
-		x = g[1] + g[2] / 2
+	for _, e in ipairs({ { -INNER, -64 }, { -50, -26 }, { 26, 50 }, { 64, INNER } }) do
+		table.insert(edges, e)
 	end
-	table.insert(edges, { x, INNER })
 	for _, e in ipairs(edges) do
 		-- each wall run is built from blocks of uneven height (a ruin, not a fence)
 		local a = e[1]
 		while a < e[2] - 0.5 do
 			local w = math.min(rng:NextNumber(6, 11), e[2] - a)
-			local h = rng:NextNumber(6, 10)
-			part(f, Vector3.new(w, h, 4), CFrame.new(a + w / 2, h / 2, z), rng:NextNumber() < 0.5 and T.Wall or T.Wall2)
+			local h = rng:NextNumber(7, 12)
+			part(f, Vector3.new(w, h, 5), CFrame.new(a + w / 2, h / 2, z), rng:NextNumber() < 0.5 and T.Wall or T.Wall2)
 			-- a cap stone on some blocks
 			if rng:NextNumber() < 0.45 then
-				part(f, Vector3.new(w + 0.6, 1, 4.6), CFrame.new(a + w / 2, h + 0.5, z), T.Top)
+				part(f, Vector3.new(w + 0.6, 1, 5.6), CFrame.new(a + w / 2, h + 0.5, z), T.Top)
 			end
 			a += w
 		end
@@ -215,20 +213,20 @@ local function pillarRow(d)
 	while x <= INNER - 8 do
 		i += 1
 		if rng:NextNumber() < 0.75 then
-			local h = rng:NextNumber(11, 16)
-			part(f, Vector3.new(5, h, 5), CFrame.new(x, h / 2, z), T.Pillar)
-			part(f, Vector3.new(6.4, 1.2, 6.4), CFrame.new(x, h + 0.6, z), T.Top)
-			part(f, Vector3.new(6.4, 1.2, 6.4), CFrame.new(x, 0.6, z), T.Wall2)
+			local h = rng:NextNumber(15, 22)
+			part(f, Vector3.new(7, h, 7), CFrame.new(x, h / 2, z), T.Pillar)
+			part(f, Vector3.new(8.8, 1.6, 8.8), CFrame.new(x, h + 0.8, z), T.Top)
+			part(f, Vector3.new(8.8, 1.6, 8.8), CFrame.new(x, 0.8, z), T.Wall2)
 		else
-			-- a fallen column, lying across (2.6 high: one jump)
+			-- a fallen column, lying across (3 high: one jump)
 			part(
 				f,
-				Vector3.new(12, 2.6, 2.6),
-				CFrame.new(x, 1.3, z + rng:NextNumber(-3, 3)) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0),
+				Vector3.new(14, 3, 3),
+				CFrame.new(x, 1.5, z + rng:NextNumber(-3, 3)) * CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0),
 				T.Pillar
 			)
 		end
-		x += rng:NextNumber(16, 20)
+		x += rng:NextNumber(20, 25)
 	end
 	f.Parent = root
 end
@@ -242,7 +240,7 @@ if span > 120 then
 	for i = 0, sets - 1 do
 		local a = 40 + i * each
 		ruinWall(a + each * 0.15)
-		slowGround(a + each * 0.36, a + each * 0.68, 34)
+		slowGround(a + each * 0.34, a + each * 0.7, 46)
 		pillarRow(a + each * 0.88)
 	end
 end

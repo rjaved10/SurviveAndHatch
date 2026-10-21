@@ -107,87 +107,28 @@ return function(Ctx)
 				bx.CFrame = CFrame.new(center + Vector3.new(0, 60, 0))
 				bx.Parent = bounds
 			end
-			-- THE GATE: a big arch across the stage at the gate stage's start, a glowing curtain (the client makes it
-			-- solid for whoever hasn't beaten the boss), a pedestal with the prompt on the near side
-			local gz = gateSt.Z0
+			-- THE BOSS DOOR (owner: "just a little slab" -> "giant sealed boss door"): the door itself - huge, carved
+			-- with the boss's face, lava chains - is drawn by each player's game (BossClient: sealed for you until you
+			-- beat it, then it crumbles open). It stands just on this side of the next stage's checkpoint. Here: only the
+			-- SUMMONING CIRCLE in front of it - step in to start the fight; everyone standing in it joins.
+			local gz = gateSt.Z0 + 26
 			local g = Instance.new("Model")
 			g.Name = key
 			g:SetAttribute("Boss", key)
 			g:SetAttribute("GateZ", gz)
-			local HALF = Config.PathHalfWidth or 100
-			for _, s in ipairs({ -1, 1 }) do
-				local pillar = anchored(Instance.new("Part"))
-				pillar.Name = "Pillar"
-				pillar.Size = Vector3.new(14, 46, 14)
-				pillar.CFrame = CFrame.new(s * (HALF - 7), 23, gz)
-				pillar.Color = wallCol:Lerp(Color3.new(0, 0, 0), 0.35)
-				pillar.Material = Enum.Material.Basalt
-				pillar.Parent = g
-				local cap = anchored(Instance.new("Part"))
-				cap.Name = "Fire"
-				cap.Size = Vector3.new(16, 3, 16)
-				cap.CFrame = CFrame.new(s * (HALF - 7), 47.5, gz)
-				cap.Color = b.Color
-				cap.Material = Enum.Material.Neon
-				cap.Parent = g
-				local fire = Instance.new("Fire")
-				fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 14, 12, b.Color, Color3.fromRGB(255, 230, 120)
-				fire.Parent = cap
-			end
-			local beam = anchored(Instance.new("Part"))
-			beam.Name = "Beam"
-			beam.Size = Vector3.new(HALF * 2, 8, 14)
-			beam.CFrame = CFrame.new(0, 50, gz)
-			beam.Color = wallCol:Lerp(Color3.new(0, 0, 0), 0.4)
-			beam.Material = Enum.Material.Basalt
-			beam.Parent = g
-			local curtain = anchored(Instance.new("Part"))
-			curtain.Name = "Curtain"
-			curtain.Size = Vector3.new(HALF * 2 - 28, 46, 1)
-			curtain.CFrame = CFrame.new(0, 23, gz)
-			curtain.Color = b.Color
-			curtain.Material = Enum.Material.ForceField
-			curtain.Transparency = 0.2
-			curtain.CanCollide, curtain.CanQuery, curtain.CanTouch = false, false, false
-			curtain.Parent = g
-			local ped = anchored(Instance.new("Part"))
-			ped.Name = "Pedestal"
-			ped.Size = Vector3.new(10, 4, 10)
-			ped.CFrame = CFrame.new(0, 2, gz + 16)
-			ped.Color = wallCol
-			ped.Material = Enum.Material.Basalt
-			ped.Parent = g
-			local pp = Instance.new("ProximityPrompt")
-			pp.Name = "Fight"
-			pp.ActionText = "Fight the " .. b.Name
-			pp.ObjectText = b.Icon .. " BOSS"
-			pp.HoldDuration = 0.4
-			pp.MaxActivationDistance = 16
-			pp.RequiresLineOfSight = false
-			pp.Parent = ped
-			local bb = Instance.new("BillboardGui")
-			bb.Size = UDim2.fromScale(26, 5)
-			bb.StudsOffsetWorldSpace = Vector3.new(0, 34, 0)
-			bb.MaxDistance = 400
-			bb.LightInfluence = 0
-			local t = Instance.new("TextLabel")
-			t.Size = UDim2.fromScale(1, 1)
-			t.BackgroundTransparency = 1
-			t.Font = Enum.Font.FredokaOne
-			t.TextScaled = true
-			t.TextColor3 = Color3.new(1, 1, 1)
-			t.Text = b.Icon .. " " .. string.upper(b.Name)
-			local stroke = Instance.new("UIStroke")
-			stroke.Thickness = 4
-			stroke.Color = Color3.fromRGB(60, 20, 10)
-			stroke.Parent = t
-			t.Parent = bb
-			bb.Parent = curtain
+			local circle = anchored(Instance.new("Part"))
+			circle.Name = "Circle"
+			circle.Shape = Enum.PartType.Cylinder
+			circle.Size = Vector3.new(0.4, 26, 26)
+			circle.CFrame = CFrame.new(0, 0.2, gz + 22) * CFrame.Angles(0, 0, math.pi / 2)
+			circle.Color = b.Color
+			circle.Material = Enum.Material.Neon
+			circle.Transparency = 0.35
+			circle.CanCollide, circle.CanQuery, circle.CanTouch = false, false, false
+			circle.Parent = g
 			g.Parent = gateFolder
-			Boss[key] = { Cfg = b, Center = center, GateZ = gz, Stage = st, Prompt = pp }
-			pp.Triggered:Connect(function(plr)
-				API.join(plr, key)
-			end)
+			Boss[key] =
+				{ Cfg = b, Center = center, GateZ = gz, Stage = st, Circle = circle, Prompt = { ActionText = "" } }
 		end
 	end
 	arenaFolder.Parent = workspace
@@ -723,9 +664,9 @@ return function(Ctx)
 			B.Fight = F
 			-- the gate stays open for others for a few seconds, then everyone goes in together
 			F.StartAt = now() + BF.JoinWindow
-			B.Prompt.ActionText = "Join the fight!"
+			B.Circle:SetAttribute("StartsAt", F.StartAt) -- (the circle shows a countdown - BossClient)
 			task.delay(BF.JoinWindow, function()
-				B.Prompt.ActionText = "Fight the " .. B.Cfg.Name
+				B.Circle:SetAttribute("StartsAt", nil)
 				F.Started = true
 				F.EndsAt = now() + B.Cfg.Time + 3
 				for p in pairs(F.Players) do
@@ -797,6 +738,32 @@ return function(Ctx)
 		return true
 	end
 
+	-- the SUMMONING CIRCLE: stand in it to start (or join) the fight
+	local circleCool = {}
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			for key, B in pairs(Boss) do
+				local c = B.Circle and B.Circle.Position
+				if c then
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local r = rootOf(plr)
+						if
+							r
+							and not fighterOf[plr]
+							and flat(r.Position - c).Magnitude < 13
+							and math.abs(r.Position.Y - c.Y) < 8
+						then
+							if os.clock() > (circleCool[plr] or 0) then
+								circleCool[plr] = os.clock() + 3
+								API.join(plr, key)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
 	-- the gate: walking past it without beating the boss puts you back (the client also shows it solid)
 	task.spawn(function()
 		while true do

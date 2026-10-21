@@ -1426,7 +1426,7 @@ local function animPose(a, t)
 	local k1 = keys[i + 1]
 	return lerpKey(k0, k1, skEase(k1.E, (t - k0.T) / math.max(k1.T - k0.T, 1e-3)))
 end
-local function buildSkeleton(key)
+local function buildSkeleton(key, scaleOverride)
 	local rd = RigData[key]
 	local rigs = ReplicatedStorage:FindFirstChild("BossRigs") or ReplicatedStorage:WaitForChild("BossRigs", 5)
 	local src = rigs and rigs:FindFirstChild(key)
@@ -1434,7 +1434,7 @@ local function buildSkeleton(key)
 		return nil
 	end
 	local m = src:Clone()
-	local s = (Config.Bosses[key] and Config.Bosses[key].Scale) or 1.7
+	local s = scaleOverride or (Config.Bosses[key] and Config.Bosses[key].Scale) or 1.7
 	local bonePos = {}
 	for _, b in ipairs(rd.Bones) do
 		bonePos[b.Name] = b.Pos
@@ -2246,45 +2246,467 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	end
 end)
 
--- ---------------------------------------------------------------- the boss gates: solid for you until you beat it
-local walls = {}
-local function refreshGates()
+-- ---------------------------------------------------------------- THE BOSS DOORS (owner: "giant sealed boss door")
+-- Across the end of the stage: a huge carved volcanic door between two towers, the boss's face sculpted on it (glowing
+-- eyes under an angry brow, a jaw of teeth, the crest of plates), lava chains crossed over it, flaming braziers, its
+-- name over the top. Sealed for YOU until you beat the boss (then it CRUMBLES - and stays a rubble arch until your next
+-- rebirth). Walking up to it, it rumbles. In front: the summoning circle (step in to fight) with a countdown.
+local doors = {} -- [key] = { Model, Open, Wall, Gate, Label }
+local function doorPart(parent, size, cf, color, mat, glow)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanQuery, p.CanTouch = true, false, false
+	p.CanCollide = true
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = glow and Enum.Material.Neon or (mat or Enum.Material.Basalt)
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+local function buildDoor(gate)
+	local key = gate:GetAttribute("Boss")
+	local b = Config.Bosses[key]
+	local gz = gate:GetAttribute("GateZ")
+	if not b or not gz then
+		return nil
+	end
+	local HALF = Config.PathHalfWidth or 100
+	local lava = b.Color
+	local rock, rock2, rock3 = Color3.fromRGB(38, 26, 22), Color3.fromRGB(56, 38, 32), Color3.fromRGB(26, 18, 16)
+	local m = Instance.new("Model")
+	m.Name = "BossDoor_" .. key
+	local door = Instance.new("Model") -- (the part that crumbles)
+	door.Name = "Door"
+	door.Parent = m
+	local fixed = Instance.new("Model") -- (the towers + the broken arch that stay)
+	fixed.Name = "Frame"
+	fixed.Parent = m
+	-- the two towers: stacked, stepped rock with lava seams, a brazier on top
+	for _, sd in ipairs({ -1, 1 }) do
+		local x = sd * (HALF - 13)
+		for i = 0, 4 do
+			local w = 26 - i * 2.5
+			doorPart(
+				fixed,
+				Vector3.new(w, 16, w),
+				CFrame.new(x, 8 + i * 15.5, gz) * CFrame.Angles(0, i * 0.12 * sd, 0),
+				i % 2 == 0 and rock or rock2
+			)
+		end
+		doorPart(fixed, Vector3.new(1.2, 60, 1.2), CFrame.new(x - sd * 12.6, 32, gz - 10), lava, nil, true)
+		doorPart(fixed, Vector3.new(1.2, 44, 1.2), CFrame.new(x + sd * 8, 26, gz - 12.5), lava, nil, true)
+		local br = doorPart(fixed, Vector3.new(18, 4, 18), CFrame.new(x, 82, gz), rock3)
+		local fire = Instance.new("Fire")
+		fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 22, 25, lava, Color3.fromRGB(255, 220, 110)
+		fire.Parent = br
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = lava, 50, 3
+		l.Parent = br
+		-- horns on the towers
+		local horn = doorPart(
+			fixed,
+			Vector3.new(5, 22, 5),
+			CFrame.new(x + sd * 9, 88, gz) * CFrame.Angles(0, 0, -sd * 0.5),
+			Color3.fromRGB(200, 50, 30)
+		)
+		horn.CanCollide = false
+	end
+	-- the lintel over the door
+	doorPart(fixed, Vector3.new(HALF * 2 - 20, 12, 22), CFrame.new(0, 74, gz), rock2)
+	doorPart(fixed, Vector3.new(HALF * 2 - 24, 2, 23), CFrame.new(0, 67.5, gz), lava, nil, true)
+	-- THE DOOR: two great slabs meeting in the middle, the boss's face carved across them
+	local W = HALF * 2 - 52
+	local H = 66
+	for _, sd in ipairs({ -1, 1 }) do
+		doorPart(door, Vector3.new(W / 2, H, 7), CFrame.new(sd * W / 4, H / 2, gz), rock)
+		-- carved frame + studs (rivets) round each slab
+		doorPart(door, Vector3.new(W / 2 - 6, H - 8, 1), CFrame.new(sd * W / 4, H / 2, gz - 3.8), rock2)
+		for i = 0, 5 do
+			local y = 6 + i * 11
+			doorPart(
+				door,
+				Vector3.new(2.4, 2.4, 1.6),
+				CFrame.new(sd * (W / 2 - 4), y, gz - 4),
+				Color3.fromRGB(120, 60, 30)
+			)
+		end
+	end
+	doorPart(door, Vector3.new(1.5, H, 8), CFrame.new(0, H / 2, gz), lava, nil, true) -- (the glowing seam)
+	-- the face: brow, eyes, snout, teeth, the plate crest above
+	local fz = gz - 4.6
+	for _, sd in ipairs({ -1, 1 }) do
+		doorPart(door, Vector3.new(20, 5, 3), CFrame.new(sd * 13, 48, fz) * CFrame.Angles(0, 0, sd * 0.38), rock3) -- angry brow
+		doorPart(
+			door,
+			Vector3.new(13, 6, 1.5),
+			CFrame.new(sd * 13, 41.5, fz - 0.4) * CFrame.Angles(0, 0, sd * 0.2),
+			Color3.fromRGB(255, 215, 60),
+			nil,
+			true
+		) -- eyes
+		doorPart(door, Vector3.new(2.5, 5, 1.8), CFrame.new(sd * 11, 41.5, fz - 0.8), rock3) -- slit pupils
+		doorPart(door, Vector3.new(3.5, 3.5, 1.5), CFrame.new(sd * 6, 30, fz - 0.4), lava, nil, true) -- nostrils
+	end
+	doorPart(door, Vector3.new(34, 14, 3), CFrame.new(0, 31, fz + 0.2), rock2) -- snout
+	doorPart(door, Vector3.new(50, 9, 2), CFrame.new(0, 17, fz), rock3) -- the open mouth
+	doorPart(door, Vector3.new(44, 5, 1.6), CFrame.new(0, 16, fz - 0.4), lava, nil, true) -- the lava throat
+	for i = 0, 7 do
+		local x = -21 + i * 6
+		doorPart(door, Vector3.new(3, 5, 2), CFrame.new(x, 22.5, fz - 0.6), Color3.fromRGB(245, 235, 210))
+		doorPart(door, Vector3.new(3, 4.5, 2), CFrame.new(x + 3, 11.5, fz - 0.6), Color3.fromRGB(245, 235, 210))
+	end
+	for i = -2, 2 do
+		local h = 14 - math.abs(i) * 3
+		doorPart(
+			door,
+			Vector3.new(6, h, 4),
+			CFrame.new(i * 9, 56 + h / 2, fz + 1) * CFrame.Angles(0, 0, i * -0.12),
+			Color3.fromRGB(200, 50, 30)
+		)
+		doorPart(
+			door,
+			Vector3.new(6.2, h * 0.3, 4.2),
+			CFrame.new(i * 9, 56 + h * 0.85, fz + 1) * CFrame.Angles(0, 0, i * -0.12),
+			Color3.fromRGB(240, 100, 30)
+		)
+	end
+	-- lava chains crossed over the door
+	for _, sd in ipairs({ -1, 1 }) do
+		for i = 0, 13 do
+			local u = i / 13
+			local x = sd * (-W / 2 + 4 + u * (W - 8))
+			local y = 62 - u * 52
+			local link = doorPart(
+				door,
+				Vector3.new(3.5, 2, 1.2),
+				CFrame.new(x, y, gz - 6) * CFrame.Angles(0, 0, sd * -0.7 + (i % 2) * 1.57),
+				i % 2 == 0 and lava or Color3.fromRGB(90, 40, 25),
+				nil,
+				i % 2 == 0
+			)
+			link.CanCollide = false
+		end
+	end
+	-- its name over the door
+	local sign = doorPart(fixed, Vector3.new(1, 1, 1), CFrame.new(0, 96, gz - 6), rock)
+	sign.Transparency, sign.CanCollide = 1, false
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(80, 16)
+	bb.MaxDistance = 700
+	bb.LightInfluence = 0
+	bb.Parent = sign
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 0.62)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(255, 200, 70)
+	t.Text = b.Icon .. " " .. string.upper(b.Name)
+	local st = Instance.new("UIStroke")
+	st.Thickness = 6
+	st.Color = Color3.fromRGB(70, 15, 5)
+	st.Parent = t
+	t.Parent = bb
+	local sub = t:Clone()
+	sub.Size = UDim2.fromScale(1, 0.32)
+	sub.Position = UDim2.fromScale(0, 0.66)
+	sub.TextColor3 = Color3.new(1, 1, 1)
+	sub.Text = "BOSS · beat it to reach the " .. ((Config.StageIndex[b.Gate] or {}).Name or b.Gate)
+	sub.Parent = bb
+	-- (built facing deeper into the stage: turn the door + frame round so the face looks at you as you walk up)
+	local turn = CFrame.new(0, 0, gz) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -gz)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CFrame = turn * p.CFrame
+		end
+	end
+	-- the summoning circle (the server's part) gets runes, a glow and a countdown
+	local circle = gate:FindFirstChild("Circle")
+	local label
+	if circle then
+		local ring = doorPart(m, Vector3.new(0.5, 30, 30), circle.CFrame, lava, nil, true)
+		ring.CanCollide, ring.Transparency = false, 0.2
+		local hole = doorPart(m, Vector3.new(0.55, 26.5, 26.5), circle.CFrame, Color3.fromRGB(40, 16, 10))
+		hole.CanCollide = false
+		for i = 1, 8 do
+			local a = i / 8 * math.pi * 2
+			local p = circle.Position + Vector3.new(math.cos(a) * 9, 0.4, math.sin(a) * 9)
+			local rune = doorPart(m, Vector3.new(3, 0.3, 1), CFrame.new(p) * CFrame.Angles(0, -a, 0), lava, nil, true)
+			rune.CanCollide = false
+		end
+		local up = Instance.new("ParticleEmitter")
+		up.Texture = "rbxasset://textures/particles/fire_main.dds"
+		up.Color = ColorSequence.new(lava, Color3.fromRGB(255, 220, 110))
+		up.Size = NumberSequence.new(2, 0)
+		up.Lifetime = NumberRange.new(0.8, 1.4)
+		up.Speed = NumberRange.new(6, 12)
+		up.Rate = 30
+		up.LightEmission = 1
+		up.EmissionDirection = Enum.NormalId.Right
+		up.Parent = ring
+		local lbb = Instance.new("BillboardGui")
+		lbb.Size = UDim2.fromScale(30, 6)
+		lbb.StudsOffsetWorldSpace = Vector3.new(0, 9, 0)
+		lbb.MaxDistance = 200
+		lbb.LightInfluence = 0
+		lbb.Parent = ring
+		label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.LuckiestGuy
+		label.TextScaled = true
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Text = "⚔ STEP IN TO FIGHT"
+		local ls = Instance.new("UIStroke")
+		ls.Thickness = 4
+		ls.Color = Color3.fromRGB(70, 15, 5)
+		ls.Parent = label
+		label.Parent = lbb
+	end
+	m.Parent = workspace
+	return {
+		Model = m,
+		Door = door,
+		Fixed = fixed,
+		Gate = gate,
+		Label = label,
+		Circle = circle,
+		Key = key,
+		GZ = gz,
+		W = W,
+		H = H,
+	}
+end
+-- open (no animation): the door gone, rubble piled at the sides, the lintel cracked
+local function setOpen(d, animate)
+	if d.Open then
+		return
+	end
+	d.Open = true
+	local parts = {}
+	for _, p in ipairs(d.Door:GetDescendants()) do
+		if p:IsA("BasePart") then
+			table.insert(parts, p)
+		end
+	end
+	if animate then
+		-- THE CRUMBLE: it shudders, cracks glow, then the whole door bursts into falling blocks
+		SoundFX.Play("Rumble")
+		shake(1.2, 1.4)
+		for _, p in ipairs(parts) do
+			p.CanCollide = false
+			tween(p, 1.2, { CFrame = p.CFrame * CFrame.new(math.random(-3, 3) * 0.1, 0, 0) }, Enum.EasingStyle.Elastic)
+		end
+		task.delay(1.2, function()
+			SoundFX.Play("Explosion")
+			SoundFX.Play("Crumble")
+			shake(2.5, 0.8)
+			for _, p in ipairs(parts) do
+				local dir = Vector3.new(p.Position.X * 0.05 + math.random(-10, 10) * 0.1, 0, -math.random(3, 10) * 0.1)
+				tween(p, 0.9, {
+					CFrame = p.CFrame * CFrame.Angles(math.random() * 2, math.random() * 2, 0)
+						+ dir * 22
+						+ Vector3.new(0, -p.Position.Y + p.Size.Y * 0.3, 0),
+					Transparency = 1,
+				}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+			burst(
+				Vector3.new(0, 30, d.GZ),
+				Color3.fromRGB(150, 110, 90),
+				60,
+				60,
+				8,
+				"rbxasset://textures/particles/smoke_main.dds"
+			)
+			task.delay(1, function()
+				d.Door:Destroy()
+			end)
+		end)
+	else
+		d.Door:Destroy()
+	end
+	-- the rubble that stays
+	local rng = Random.new(3)
+	for i = 1, 26 do
+		local sd = i % 2 == 0 and -1 or 1
+		local s = rng:NextNumber(4, 10)
+		local x = sd * rng:NextNumber(d.W / 2 - 22, d.W / 2 + 2)
+		local p = doorPart(
+			d.Fixed,
+			Vector3.new(s, s * 0.7, s),
+			CFrame.new(x, s * 0.3, d.GZ + rng:NextNumber(-8, 8))
+				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 3), rng:NextNumber(-0.4, 0.4)),
+			i % 3 == 0 and Color3.fromRGB(56, 38, 32) or Color3.fromRGB(38, 26, 22)
+		)
+		p.CanCollide = false
+	end
+	if d.Label then
+		d.Label.Parent.Enabled = false
+	end
+end
+local function refreshDoors()
 	local gates = workspace:FindFirstChild("BossGates")
 	if not gates then
 		return
 	end
 	for _, g in ipairs(gates:GetChildren()) do
 		local key = g:GetAttribute("Boss")
-		local open = player:GetAttribute("Boss_" .. tostring(key)) == true
-		local curtain = g:FindFirstChild("Curtain")
-		if curtain then
-			curtain.LocalTransparencyModifier = open and 1 or 0
+		local d = doors[key]
+		if not d then
+			d = buildDoor(g)
+			doors[key] = d
 		end
-		local w = walls[key]
-		if not open and not w and curtain then
-			w = Instance.new("Part")
-			w.Name = "BossGateWall"
-			w.Anchored, w.CanQuery, w.CanTouch, w.Transparency = true, false, false, 1
-			w.Size = Vector3.new((Config.PathHalfWidth or 100) * 2, 60, 2)
-			w.CFrame = CFrame.new(0, 30, g:GetAttribute("GateZ") or curtain.Position.Z)
-			w.Parent = workspace
-			walls[key] = w
-		elseif open and w then
-			w:Destroy()
-			walls[key] = nil
-			-- (just opened: a burst at the gate)
-			if curtain and (curtain.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 300 then
-				burst(curtain.Position, Color3.fromRGB(255, 220, 120), 40, 60, 3)
-			end
+		if d and player:GetAttribute("Boss_" .. tostring(key)) == true then
+			local near = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			setOpen(d, near and math.abs(near.Position.Z - d.GZ) < 300)
+		elseif d and d.Open then
+			-- (a rebirth sealed it again: rebuild)
+			d.Model:Destroy()
+			doors[key] = buildDoor(g)
 		end
 	end
 end
 task.spawn(function()
 	workspace:WaitForChild("BossGates", 60)
-	refreshGates()
+	task.wait(1)
+	refreshDoors()
 end)
 player.AttributeChanged:Connect(function(name)
 	if string.sub(name, 1, 5) == "Boss_" then
-		refreshGates()
+		refreshDoors()
+	end
+end)
+-- the countdown on the circle, and the door rumbling as you walk up
+RunService.Heartbeat:Connect(function()
+	local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	for _, d in pairs(doors) do
+		if d.Label and d.Circle then
+			local at = d.Circle:GetAttribute("StartsAt")
+			local left = at and (at - workspace:GetServerTimeNow())
+			d.Label.Text = (left and left > 0) and ("⚔ FIGHT STARTS IN " .. math.ceil(left) .. " - STEP IN!")
+				or "⚔ STEP IN TO FIGHT"
+		end
+		if me and not d.Open then
+			local dz = math.abs(me.Position.Z - d.GZ)
+			local near = dz < 90
+			if near and not d.Rumbled then
+				d.Rumbled = true
+				SoundFX.Play("Rumble")
+				shake(0.5, 1.2)
+			elseif dz > 160 then
+				d.Rumbled = nil
+			end
+		end
+	end
+end)
+
+-- ---------------------------------------------------------------- THE NEST GUARDIANS (owner: "use the new one")
+-- A stage whose boss has a rig (BossRigData) gets the same rigged dinosaur at its nests too: the server's old guardian
+-- keeps running the game (sleep / notice / summon / watch, where it stands, which way it faces - GState / GPos /
+-- GFace attributes) but is hidden in your game, and the rig is drawn in its place at normal size, animated:
+-- Sleep = curled up breathing, Notice = it jolts awake, Summon = it ROARS then points its disaster at you,
+-- Watch = standing, tracking you.
+local nest = {} -- [stageKey] = { Rig, Model, Hidden }
+local function hideOld(model)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+		elseif d:IsA("Decal") or d:IsA("Texture") then
+			d.Transparency = 1
+		end
+	end
+end
+RunService.RenderStepped:Connect(function(dt)
+	local stages = workspace:FindFirstChild("Stages")
+	if not stages or not ReplicatedStorage:FindFirstChild("BossRigs") then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local now = workspace:GetServerTimeNow()
+	local tsec = os.clock()
+	for key, rd in pairs(RigData) do
+		local sf = stages:FindFirstChild(key)
+		local g = sf and sf:FindFirstChild("Guardian")
+		local N = nest[key]
+		if g and g:GetAttribute("GPos") then
+			if not N or N.Model ~= g then
+				if N and N.Rig then
+					N.Rig.Model:Destroy()
+				end
+				local rig = buildSkeleton(key, 1)
+				if rig then
+					rig.Model.Name = "NestGuardian_" .. key
+					N = { Rig = rig, Model = g }
+					nest[key] = N
+					hideOld(g)
+					g.DescendantAdded:Connect(function(d)
+						if d:IsA("BasePart") then
+							d.LocalTransparencyModifier = 1
+						end
+					end)
+				end
+			end
+			if N and N.Rig then
+				local pos = g:GetAttribute("GPos")
+				-- far away: don't bother animating (it's still drawn where it last stood)
+				if (cam.CFrame.Position - pos).Magnitude < 600 then
+					local face = g:GetAttribute("GFace") or Vector3.new(0, 0, 1)
+					face = Vector3.new(face.X, 0, face.Z)
+					face = face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1)
+					local st, at = g:GetAttribute("GState") or "Sleep", now - (g:GetAttribute("GStateAt") or now)
+					local name, t = "Idle", tsec
+					if st == "Sleep" then
+						name, t = "Sleep", tsec
+					elseif st == "Notice" then
+						name, t = "Wake", at
+					elseif st == "Summon" then
+						if at < 2.3 then
+							name, t = "Roar", at
+						else
+							name, t = "Charge", math.min(at - 2.3, 1)
+						end
+					end
+					local a = rd.Anims[name] or rd.Anims.Idle
+					local bones, y, f = animPose(a, t)
+					-- crossfade between states
+					if N.Name ~= name then
+						N.From, N.FromT, N.Name = N.Last, tsec, name
+					end
+					if N.From then
+						local k = math.clamp((tsec - N.FromT) / 0.3, 0, 1)
+						if k < 1 then
+							local out = {}
+							for n, v in pairs(bones) do
+								out[n] = (N.From.B[n] or Vector3.zero):Lerp(v, k)
+							end
+							for n, v in pairs(N.From.B) do
+								if not bones[n] then
+									out[n] = v:Lerp(Vector3.zero, k)
+								end
+							end
+							bones = out
+							y = N.From.Y + (y - N.From.Y) * k
+						end
+					end
+					N.Last = { B = bones, Y = y }
+					-- awake: its head follows you
+					if st ~= "Sleep" then
+						local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+						if me then
+							local want = (me.Position - pos) * Vector3.new(1, 0, 1)
+							if want.Magnitude > 1 then
+								local ang = math.deg(math.atan2(face:Cross(want.Unit).Y, face:Dot(want.Unit)))
+								N.Yaw = (N.Yaw or 0) + (math.clamp(ang, -40, 40) - (N.Yaw or 0)) * math.min(1, dt * 4)
+								bones = table.clone(bones)
+								bones.Neck = (bones.Neck or Vector3.zero) + Vector3.new(0, N.Yaw * 0.6, 0)
+								bones.Head = (bones.Head or Vector3.zero) + Vector3.new(0, N.Yaw * 0.4, 0)
+							end
+						end
+					end
+					poseSkeleton(N.Rig, pos, face, bones, y, f)
+				end
+			end
+		end
 	end
 end)

@@ -859,6 +859,16 @@ return function(Ctx)
 	local function place(e, pos, face, lift, sy, sxz, rot)
 		face = face or e.Face
 		e.Face = face
+		-- (what it's doing, for players' games that draw a rigged model over it - BossClient's nest guardians)
+		if not e.IsDisaster and e.Model then
+			local st = e.Notice and "Notice" or e.State or "Sleep"
+			if e.Model:GetAttribute("GState") ~= st then
+				e.Model:SetAttribute("GState", st)
+				e.Model:SetAttribute("GStateAt", workspace:GetServerTimeNow())
+			end
+			e.Model:SetAttribute("GFace", face)
+			e.Model:SetAttribute("GPos", pos)
+		end
 		local yaw = math.atan2(-face.X, -face.Z) + math.pi -- model front is +Z
 		local rootCF = CFrame.new(pos + Vector3.new(0, lift or 0, 0))
 			* CFrame.Angles(0, yaw, 0)

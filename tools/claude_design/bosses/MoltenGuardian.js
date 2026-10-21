@@ -220,4 +220,19 @@ anim('Charge', { dur: 1.4, hit: 1.2, keys: [
   A(1.0, mix(arms(42, 32, 10), tail(-16, 10), { Hips: [-10, 0, 0], HipL: [18, 0, 0], HipR: [18, 0, 0], Chest: [-10, -18, 0], Neck: [-8, -16, 0], Head: [8, -8, 0], Jaw: [-58, 0, 0] }), { y: 0.3, f: 1 }),
   A(1.4, {}),
 ] });
+// SLEEP (loop - the guardian at the nests): lying down, legs folded under it, chin on the ground, tail curled round,
+// slow deep breaths (the jaw puffs open a little on each one)
+const sleepPose = (k) => mix(arms(40, 10, 70), tail(16, 34), { Hips: [-4, 0, 0], HipL: [70, 0, 0], HipR: [70, 0, 0], KneeL: [-130, 0, 0], KneeR: [-130, 0, 0], FootL: [58, 0, 0], FootR: [58, 0, 0], Chest: [-6 + k, 0, 0], Spine: [k * 0.5, 0, 0], Neck: [-30, 18, 0], Head: [-14, 10, 0], Jaw: [-3 * k, 0, 0] });
+anim('Sleep', { dur: 3.6, loop: true, keys: [
+  A(0, sleepPose(0), { y: -5.6 }),
+  A(1.8, sleepPose(3), { y: -5.3 }),
+] });
+// WAKE (from Sleep: it jolts up, shakes its head, stands) - then the game plays Roar / the point
+anim('Wake', { dur: 1.1, keys: [
+  A(0, sleepPose(0), { y: -5.6 }),
+  A(0.25, mix(sleepPose(0), { Neck: [10, 0, 0], Head: [10, 0, 0], Jaw: [-30, 0, 0] }), { y: -5.2 }, 'o'),
+  A(0.7, mix(arms(10, 10, 20), { Neck: [6, 14, 0], Head: [4, 10, 0], KneeL: [-20, 0, 0], KneeR: [-20, 0, 0], HipL: [14, 0, 0], HipR: [14, 0, 0] }), { y: -0.6 }, 'b'),
+  A(0.85, mix(arms(10, 10, 20), { Neck: [6, -14, 0], Head: [4, -10, 0] }), {}),
+  A(1.1, {}),
+] });
 // ==== MODEL END

@@ -749,7 +749,12 @@ return function(Ctx)
 					lp.Transparency = 1
 					l.Parent = lp
 				end
-				-- the line on the floor between them (where you bank)
+				-- the line on the floor between them (where you bank) + the name. (Not at the safe line: the hub floor
+				-- already has its painted SAFE ZONE + red line - owner: "2 safe zones")
+				if home then
+					m.Parent = folder
+					continue
+				end
 				local line = part(m, "Line", Vector3.new(HW * 2 - 30, 0.2, 2), CFrame.new(0, 0.12, z), glow, nil, true)
 				line.Transparency = 0.15
 				part(m, "LineGlow", Vector3.new(HW * 2 - 30, 0.1, 6), CFrame.new(0, 0.08, z), glow, nil, true).Transparency =

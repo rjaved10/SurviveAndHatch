@@ -779,11 +779,12 @@ return function(Ctx)
 		local k = 1 + 0.1 * math.max(0, capacity(plr) - (Config.SackSize or 3))
 		local m = Instance.new("Model")
 		m.Name = "Sack"
-		-- BUILT FROM REAL STUDS (owner: "made out of studs actually ... i dont like the little stud texture"): stacked
-		-- toy bricks with round 3D studs on top + a studded pocket plate on the back. No textures.
-		local BROWN = Color3.fromRGB(160, 104, 60)
-		local LIGHT = Color3.fromRGB(184, 126, 76)
-		local DARK = Color3.fromRGB(104, 64, 36)
+		-- A SOFT CLOTH SACK WITH REAL 3D STUDS (owner: "made out of studs actually ... i dont like the little stud texture",
+		-- then "less LEGO, still studs"): a round puffy bag tied at the top; the studs are round 3D buttons on a
+		-- pocket patch and the straps. No textures, no toy-brick stacking.
+		local CLOTH = Color3.fromRGB(198, 150, 96)
+		local DARK = Color3.fromRGB(140, 96, 56)
+		local ROPE = Color3.fromRGB(102, 66, 38)
 		local GOLD = Color3.fromRGB(255, 200, 60)
 		local back = torso.Size.Z / 2 -- (the back face of the torso is +Z)
 		local function part(name, size, off, color, shape)
@@ -791,11 +792,14 @@ return function(Ctx)
 			p.Name = name
 			p.Size = size * k
 			p.Color = color
-			p.Material = Enum.Material.Plastic
-			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.Material = Enum.Material.SmoothPlastic
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow =
 				false, false, false, false, true, true
-			if shape then
+			if shape == "Round" then
+				local mesh = Instance.new("SpecialMesh")
+				mesh.MeshType = Enum.MeshType.Sphere -- (a squashed ball: soft, puffy cloth)
+				mesh.Parent = p
+			elseif shape then
 				p.Shape = shape
 			end
 			p.CFrame = torso.CFrame * CFrame.new(off.Position * k) * off.Rotation
@@ -807,48 +811,24 @@ return function(Ctx)
 		end
 		local UP = CFrame.Angles(0, 0, math.pi / 2) -- (a Cylinder's axis is X: this points it up)
 		local OUT = CFrame.Angles(0, math.pi / 2, 0) -- (... and this points it out of the back)
-		local STUD_D, STUD_H = 0.36, 0.16
+		local CYL = Enum.PartType.Cylinder
+		local function stud(x, y, zz, d, color)
+			part("Stud", Vector3.new(0.16, d, d), CFrame.new(x, y, zz) * OUT, color, CYL)
+		end
 		local z = back / k + 0.55
-		-- the bag: 3 stacked bricks with thin seams between them (the toy-brick look)
-		local layers = { { -0.95, BROWN }, { -0.3, LIGHT }, { 0.35, BROWN } }
-		for i, l in ipairs(layers) do
-			part("Brick" .. i, Vector3.new(1.9, 0.6, 1.0), CFrame.new(0, l[1], z), l[2])
-		end
-		-- the lid brick, with a 4 x 2 grid of studs on top
-		part("Lid", Vector3.new(1.96, 0.42, 1.06), CFrame.new(0, 0.88, z), DARK)
-		for ix = 0, 3 do
-			for iz = 0, 1 do
-				part(
-					"Stud",
-					Vector3.new(STUD_H, STUD_D, STUD_D),
-					CFrame.new(-0.69 + ix * 0.46, 0.88 + 0.21 + STUD_H / 2, z - 0.24 + iz * 0.48) * UP,
-					DARK,
-					Enum.PartType.Cylinder
-				)
-			end
-		end
-		-- the back pocket: a plate with 2 x 2 studs facing out, and a gold stud for the buckle
-		local pz = z + 0.5 + 0.13
-		part("Pocket", Vector3.new(1.2, 0.95, 0.26), CFrame.new(0, -0.55, pz), DARK)
-		for ix = 0, 1 do
-			for iy = 0, 1 do
-				part(
-					"Stud",
-					Vector3.new(STUD_H, STUD_D, STUD_D),
-					CFrame.new(-0.25 + ix * 0.5, -0.78 + iy * 0.46, pz + 0.13 + STUD_H / 2) * OUT,
-					DARK,
-					Enum.PartType.Cylinder
-				)
-			end
-		end
-		part(
-			"Buckle",
-			Vector3.new(0.14, 0.4, 0.4),
-			CFrame.new(0, 0.6, z + 0.53 + 0.07) * OUT,
-			GOLD,
-			Enum.PartType.Cylinder
-		)
-		-- straps over the shoulders (thin plates)
+		-- the puffy bag, its gathered neck, the rope tie and the frilly top
+		part("Bag", Vector3.new(1.95, 2.0, 1.1), CFrame.new(0, -0.2, z), CLOTH, "Round")
+		part("Neck", Vector3.new(0.45, 0.72, 0.72), CFrame.new(0, 0.9, z - 0.05) * UP, CLOTH, CYL)
+		part("Tie", Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 0.92, z - 0.05) * UP, ROPE, CYL)
+		part("Top", Vector3.new(1.2, 0.42, 0.9), CFrame.new(0, 1.2, z - 0.05), CLOTH, "Round")
+		stud(0, 0.92, z - 0.05 + 0.42 + 0.06, 0.26, GOLD) -- (the knot)
+		-- a round pocket patch on the back with 3 studs
+		local pz = z + 0.5
+		part("Patch", Vector3.new(0.14, 1.0, 1.0), CFrame.new(0, -0.35, pz) * OUT, DARK, CYL)
+		stud(0, -0.14, pz + 0.15, 0.3, GOLD)
+		stud(-0.2, -0.5, pz + 0.15, 0.3, GOLD)
+		stud(0.2, -0.5, pz + 0.15, 0.3, GOLD)
+		-- straps over the shoulders, each with a stud button in front
 		local front = -torso.Size.Z / 2 - 0.05
 		for _, sx in ipairs({ -0.55, 0.55 }) do
 			-- (the straps hug the torso, so they don't grow with the bag: undo k)
@@ -856,13 +836,20 @@ return function(Ctx)
 				"Strap",
 				Vector3.new(0.3, 0.16, torso.Size.Z + 0.3) / k,
 				CFrame.new(sx / k, (torso.Size.Y / 2 - 0.05) / k, 0),
-				DARK
+				ROPE
 			)
 			part(
 				"StrapFront",
 				Vector3.new(0.3, torso.Size.Y * 0.75, 0.12) / k,
 				CFrame.new(sx / k, 0.15 / k, front / k),
-				DARK
+				ROPE
+			)
+			part(
+				"Stud",
+				Vector3.new(0.12, 0.22, 0.22) / k,
+				CFrame.new(sx / k, 0.1 / k, (front - 0.1) / k) * OUT,
+				GOLD,
+				CYL
 			)
 		end
 		m.Parent = char

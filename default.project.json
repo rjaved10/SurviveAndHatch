@@ -76,6 +76,9 @@
         },
         "HUD": {
           "$path": "src/client/HUD.client.luau"
+        },
+        "BossClient": {
+          "$path": "src/client/BossClient.client.luau"
         }
       }
     }

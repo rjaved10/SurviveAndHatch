@@ -263,6 +263,11 @@ return function(Ctx)
 		if not me or not inStage(me) or workspace:GetAttribute("Resetting") then
 			return
 		end
+		-- a BOSS next to you (a boss gate fight - GameServer BossFights): the swing hits it
+		if Ctx.BossFights and Ctx.BossFights.batHit(plr) then
+			playSet(w.HitSfx, me, 0.85)
+			return
+		end
 		-- a RAID boss next to you: the swing hits it (GameServer > Raids)
 		if Ctx.Raids and Ctx.Raids.batHit and Ctx.Raids.batHit(plr) then
 			playSet(w.HitSfx, me, 0.85)

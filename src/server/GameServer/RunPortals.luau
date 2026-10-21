@@ -97,6 +97,12 @@ return function(Ctx)
 			if Ctx.isCarrying and Ctx.isCarrying(plr) then
 				return
 			end
+			-- (a boss gate on the way you haven't beaten this rebirth: no portal past it)
+			local lock = Ctx.BossFights and Ctx.BossFights.lockedBy(plr, st)
+			if lock then
+				notify(plr, "🔒 Beat the " .. lock.Name .. " first (its boss gate)!", "hint")
+				return
+			end
 			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 4) -- (anti-cheat: the game moved them)
 			plr.Character:PivotTo(
 				CFrame.lookAt(Vector3.new(0, 5, st.Z0 - 14), Vector3.new(0, 5, st.Z0 - 60)) -- (just inside, facing in)

@@ -160,6 +160,49 @@ Config.GrabWindow = 5 -- (was 8: owner "a bit too generous")
 Config.HeatPerEgg = 0.15
 Config.HeatMax = 1.5
 Config.HeatMaxStorm = 1.25 -- (a live forecast storm is already angry: heat adds less on top)
+-- BOSS GATES (DESIGN_runs_and_bosses.md "New boss fight system"; GameServer BossFights + client BossClient): at the end of
+-- the stage the boss's guardian blocks the way on (Gate = the next stage) until you beat it - once per rebirth. You go
+-- in through the boss gate with whoever's there; the fight is in a closed arena up in the sky over the stage.
+-- Readable attacks (a wind-up + a ground marker -> dodge), phases at 66% / 33% (faster; in the last one its disaster
+-- joins in), and STUN windows after its big attacks = when you and your pets do real damage. Hit it with your bat.
+-- Timeline seconds are the boss's own; HP is per fighter (more fighters = more HP).
+Config.Bosses = {
+	Volcano = {
+		Name = "Molten Guardian",
+		Icon = "🌋",
+		Gate = "Storm", -- (the stage it keeps you out of)
+		HP = 20000, -- (one fighter; + 70% per extra fighter, + 25% per rebirth)
+		Scale = 1.7, -- (the guardian model, bigger)
+		Time = 150, -- seconds before it wins
+		Color = Color3.fromRGB(255, 120, 40),
+		-- attacks: Windup (telegraph), then the hit; Stun = seconds it's stunned after (the hit window)
+		Attacks = {
+			LavaSlam = { Name = "LAVA SLAM", Windup = 1.2, Damage = 30, Stun = 3.2, Phase = 1 },
+			MeteorRain = { Name = "METEOR RAIN", Windup = 1.4, Damage = 25, Count = 7, Radius = 8, Phase = 1 },
+			FlameSweep = { Name = "FLAME SWEEP", Windup = 1.0, Damage = 25, Length = 46, Angle = 100, Phase = 1 },
+			Eruption = { Name = "ERUPTION", Windup = 1.3, Damage = 30, Lines = 5, Width = 9, Stun = 2.4, Phase = 2 },
+		},
+		Disaster = true, -- (phase 3: the Volcano's own meteor monster rolls in and charges across the arena)
+	},
+}
+Config.BossByGate = {}
+for key, b in pairs(Config.Bosses) do
+	b.Key = key
+	Config.BossByGate[b.Gate] = b
+end
+Config.BossFight = {
+	ArenaRadius = 70, -- studs (a round arena)
+	ArenaHeight = 1600, -- how high over its stage the arena floats
+	PlayerHP = 100,
+	BatHit = 100, -- damage of one bat hit (x the weapon's Damage)
+	StunMult = 4, -- bat + pets hit this much harder while it's stunned
+	PetHit = 40, -- one pet's hit (x its rarity step, see BossFights) - pets only attack during stun windows
+	Reach = 14, -- studs from the boss's edge your bat reaches
+	Walk = 30, -- everyone's walk speed in the arena (the same for all: dodging is the skill, not your Speed)
+	BossWalk = 14, -- how fast the boss stomps after you between attacks (studs/s)
+	JoinWindow = 8, -- seconds the gate stays open for others after the first fighter walks in
+	LateJoin = 30, -- you can still join a fight this many seconds in
+}
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.
 Config.AdminIds = { 369252717 } -- Axcertyy (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18; rank 254 group Admins no longer get it automatically)
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer

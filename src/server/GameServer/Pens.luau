@@ -526,6 +526,7 @@ return function(Ctx)
 		return sum * incomeMult(plr, d)
 	end
 
+	API.penPets = penPets -- (BossFights: your best pen pets fight beside you)
 	-- your pets' cash per second (without the Cash Potion's x2: potion prices are based on it)
 	function API.incomeOf(plr)
 		local d = Data[plr]

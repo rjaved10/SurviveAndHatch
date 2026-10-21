@@ -175,6 +175,8 @@ local function defaultData()
 		BestStage = 0, -- (the deepest stage you brought an egg home from - the ⬇️ DEEPEST STAGE board)
 		SackExtra = 0, -- (Gear Shop sack upgrades bought: +1 egg slot each)
 		Reached = {}, -- (stages you've walked into this rebirth: their Run Portals are lit - RunPortals)
+		Bosses = {}, -- (boss gates beaten this rebirth: [stageKey] = true - BossFights)
+		BossKills = 0,
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
@@ -500,6 +502,10 @@ local function speedFor(plr)
 	-- Slow Mode (HUD toggle): only for players fast enough to be offered it
 	if plr:GetAttribute("SlowMode") == true and effSpeed(plr) >= Config.SlowModeSpeed then
 		walk = math.min(walk, Config.SlowModeWalk)
+	end
+	-- in a boss arena everyone runs at the same capped pace (at 200 walk speed nothing could ever hit you)
+	if plr:GetAttribute("InBoss") then
+		walk = math.min(walk, Config.BossFight.Walk or 30)
 	end
 	return walk * (carrySlow[plr] or 1) * (zoneSlow[plr] or 1)
 end
@@ -1525,6 +1531,7 @@ Ctx.Carry = CarryApi
 Ctx.RunPortals = require(script:WaitForChild("RunPortals"))(Ctx) -- (hub pads to every stage you've reached)
 Ctx.Obstacles = require(script:WaitForChild("Obstacles"))(Ctx) -- (stage obstacles: slow ground)
 Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
+Ctx.BossFights = require(script:WaitForChild("BossFights"))(Ctx) -- (boss gates + the fights)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)
 local PenEggsApi = require(script:WaitForChild("PenEggs"))(Ctx)
@@ -1715,6 +1722,10 @@ RebirthFn.OnServerInvoke = function(plr)
 	end
 	d.Rebirths = (d.Rebirths or 0) + 1
 	d.Reached = {} -- (the Run Portals go dark again: reach the stages anew)
+	d.Bosses = {} -- (the boss gates lock again: beat them anew - BossFights)
+	if Ctx.BossFights then
+		Ctx.BossFights.syncAttrs(plr)
+	end
 	d.Coins = 0
 	d.Speed = 0
 	d.TreadLevel = 1
@@ -2774,6 +2785,9 @@ local function onCharacter(plr, char)
 		applyStats(plr, true)
 		updateTag(plr)
 		CarryApi.onCharacter(plr)
+		if Ctx.BossFights then
+			Ctx.BossFights.onCharacter(plr)
+		end
 		StealApi.onCharacter(plr)
 		-- you always appear at your own pen
 		local root = char:WaitForChild("HumanoidRootPart", 5)
@@ -3007,6 +3021,21 @@ if game:GetService("RunService"):IsStudio() then
 			end
 			sync(plr)
 			return true
+		elseif cmd == "bossjoin" then -- ("bossjoin", playerName, bossKey): walk up to the boss gate and join
+			local plr = Players:FindFirstChild(args[1])
+			if plr and Ctx.BossFights then
+				Ctx.BossFights.join(plr, args[2])
+				return true
+			end
+			return false
+		elseif cmd == "bosshp" then -- ("bosshp", playerName, fraction): set the fight's boss HP (tests: phases, the win)
+			local plr = Players:FindFirstChild(args[1])
+			local F = plr and Ctx.BossFights and Ctx.BossFights.fighterOf[plr]
+			if F then
+				F.HP = F.MaxHP * args[2]
+				return true
+			end
+			return false
 		elseif cmd == "data" then -- ("data", playerName, field): read one save field
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]

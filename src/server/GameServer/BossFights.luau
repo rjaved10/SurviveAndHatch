@@ -1,0 +1,805 @@
+-- =====================================================================
+--  BOSS FIGHTS  (GameServer > BossFights) - DESIGN_runs_and_bosses.md "New boss fight system" (a brand-new system,
+--  NOT the old raids). Config.Bosses / Config.BossFight; the look + animation is the client's (BossClient).
+--
+--  THE GATE: where the boss's Gate stage starts (its checkpoint line) stands a BOSS GATE. You can't walk past it
+--  (or take a Run Portal past it) until you've beaten that boss this rebirth. Its prompt starts / joins a fight.
+--  THE FIGHT: everyone who joins is put in a closed round arena up in the sky over the stage. The server runs the
+--  boss: it picks an attack -> sends it to the clients (they play the wind-up + ground markers) -> after the wind-up
+--  it checks who got hit -> some attacks leave it STUNNED (bats + pets hit far harder). Phases at 66% / 33% HP.
+--  WIN: every fighter who did damage gets the gate opened + the stage's egg. LOSE (time / everyone knocked out):
+--  you're put back at the gate, nothing banked is lost.
+-- =====================================================================
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local BF = Config.BossFight
+
+return function(Ctx)
+	local API = {}
+	local Data, notify = Ctx.Data, Ctx.notify
+	local BossEvent = Ctx.remote("RemoteEvent", "BossEvent")
+	local function now()
+		return workspace:GetServerTimeNow()
+	end
+	local function rootOf(plr)
+		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	end
+	local function beaten(plr, key)
+		local d = Data[plr]
+		return d and type(d.Bosses) == "table" and d.Bosses[key] == true
+	end
+	-- (the client reads Boss_<Key> to open its gate)
+	local function syncAttrs(plr)
+		for key in pairs(Config.Bosses) do
+			plr:SetAttribute("Boss_" .. key, beaten(plr, key) or nil)
+		end
+	end
+	API.syncAttrs = syncAttrs
+	API.beaten = beaten
+	-- the first boss gate (in stage order) between you and stage st that you haven't beaten
+	function API.lockedBy(plr, st)
+		for _, s in ipairs(Config.Stages) do
+			if s.Index > st.Index then
+				break
+			end
+			local b = Config.BossByGate[s.Key]
+			if b and not beaten(plr, b.Key) then
+				return b
+			end
+		end
+		return nil
+	end
+
+	-- ---------------------------------------------------------------- the arenas + the gates (built at start)
+	local arenaFolder = Instance.new("Folder")
+	arenaFolder.Name = "BossArenas"
+	local gateFolder = Instance.new("Folder")
+	gateFolder.Name = "BossGates"
+	local Boss = {} -- [key] = { Cfg, Center, GateZ, Fight }
+	local function anchored(p)
+		p.Anchored, p.TopSurface, p.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		return p
+	end
+	for key, b in pairs(Config.Bosses) do
+		local st = Config.StageIndex[key]
+		local gateSt = Config.StageIndex[b.Gate]
+		if st and gateSt then
+			local center = Vector3.new(0, BF.ArenaHeight, (st.Z0 + st.Z1) / 2)
+			local R = BF.ArenaRadius
+			local m = Instance.new("Model")
+			m.Name = key
+			local floorCol = (st.Floor and st.Floor[1]) or Color3.fromRGB(90, 70, 60)
+			local wallCol = (st.Wall and st.Wall[1]) or Color3.fromRGB(70, 50, 40)
+			local fl = anchored(Instance.new("Part"))
+			fl.Name = "Floor"
+			fl.Shape = Enum.PartType.Cylinder
+			fl.Size = Vector3.new(4, R * 2 + 12, R * 2 + 12)
+			fl.CFrame = CFrame.new(center - Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			fl.Color = floorCol:Lerp(Color3.new(0, 0, 0), 0.35)
+			fl.Material = Enum.Material.Slate
+			fl.Parent = m
+			-- the rim: a glowing ring + a low wall of blocks, and an invisible wall so nobody falls / walks out
+			local n = 36
+			for i = 1, n do
+				local a = (i / n) * math.pi * 2
+				local pos = center + Vector3.new(math.cos(a) * (R + 4), 0, math.sin(a) * (R + 4))
+				local seg = (R + 4) * 2 * math.pi / n + 0.6
+				local w = anchored(Instance.new("Part"))
+				w.Name = "Rim"
+				w.Size = Vector3.new(seg, 5, 4)
+				w.CFrame = CFrame.lookAt(pos + Vector3.new(0, 2.5, 0), center + Vector3.new(0, 2.5, 0))
+					* CFrame.Angles(0, math.pi / 2, 0)
+				w.Color = wallCol
+				w.Material = Enum.Material.Rock
+				w.Parent = m
+				local inv = anchored(Instance.new("Part"))
+				inv.Name = "Wall"
+				inv.Size = Vector3.new(seg, 80, 2)
+				inv.CFrame = CFrame.lookAt(pos + Vector3.new(0, 40, 0), center + Vector3.new(0, 40, 0))
+				inv.Transparency = 1
+				inv.CanQuery = false
+				inv.Parent = m
+			end
+			local ring = anchored(Instance.new("Part"))
+			ring.Name = "GlowRing"
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Size = Vector3.new(0.3, R * 2 + 4, R * 2 + 4)
+			ring.CFrame = CFrame.new(center + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			ring.Color = b.Color
+			ring.Material = Enum.Material.Neon
+			ring.Transparency = 0.55
+			ring.CanCollide, ring.CanQuery = false, false
+			ring.Parent = m
+			local inner = ring:Clone()
+			inner.Size = Vector3.new(0.32, R * 2 - 4, R * 2 - 4)
+			inner.Color = floorCol:Lerp(Color3.new(0, 0, 0), 0.3)
+			inner.Material = Enum.Material.Slate
+			inner.Transparency = 0
+			inner.Parent = m
+			m:SetAttribute("Boss", key)
+			m.Parent = arenaFolder
+			-- (OutOfBounds keeps everyone inside MapBounds: the arena gets its own box)
+			local bounds = workspace:FindFirstChild("MapBounds")
+			if bounds then
+				local bx = Instance.new("Part")
+				bx.Name = "Arena_" .. key
+				bx.Anchored, bx.CanCollide, bx.CanQuery, bx.CanTouch, bx.Transparency = true, false, false, false, 1
+				bx.Size = Vector3.new(R * 2 + 30, 200, R * 2 + 30)
+				bx.CFrame = CFrame.new(center + Vector3.new(0, 60, 0))
+				bx.Parent = bounds
+			end
+			-- THE GATE: a big arch across the stage at the gate stage's start, a glowing curtain (the client makes it
+			-- solid for whoever hasn't beaten the boss), a pedestal with the prompt on the near side
+			local gz = gateSt.Z0
+			local g = Instance.new("Model")
+			g.Name = key
+			g:SetAttribute("Boss", key)
+			g:SetAttribute("GateZ", gz)
+			local HALF = Config.PathHalfWidth or 100
+			for _, s in ipairs({ -1, 1 }) do
+				local pillar = anchored(Instance.new("Part"))
+				pillar.Name = "Pillar"
+				pillar.Size = Vector3.new(14, 46, 14)
+				pillar.CFrame = CFrame.new(s * (HALF - 7), 23, gz)
+				pillar.Color = wallCol:Lerp(Color3.new(0, 0, 0), 0.35)
+				pillar.Material = Enum.Material.Basalt
+				pillar.Parent = g
+				local cap = anchored(Instance.new("Part"))
+				cap.Name = "Fire"
+				cap.Size = Vector3.new(16, 3, 16)
+				cap.CFrame = CFrame.new(s * (HALF - 7), 47.5, gz)
+				cap.Color = b.Color
+				cap.Material = Enum.Material.Neon
+				cap.Parent = g
+				local fire = Instance.new("Fire")
+				fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 14, 12, b.Color, Color3.fromRGB(255, 230, 120)
+				fire.Parent = cap
+			end
+			local beam = anchored(Instance.new("Part"))
+			beam.Name = "Beam"
+			beam.Size = Vector3.new(HALF * 2, 8, 14)
+			beam.CFrame = CFrame.new(0, 50, gz)
+			beam.Color = wallCol:Lerp(Color3.new(0, 0, 0), 0.4)
+			beam.Material = Enum.Material.Basalt
+			beam.Parent = g
+			local curtain = anchored(Instance.new("Part"))
+			curtain.Name = "Curtain"
+			curtain.Size = Vector3.new(HALF * 2 - 28, 46, 1)
+			curtain.CFrame = CFrame.new(0, 23, gz)
+			curtain.Color = b.Color
+			curtain.Material = Enum.Material.ForceField
+			curtain.Transparency = 0.2
+			curtain.CanCollide, curtain.CanQuery, curtain.CanTouch = false, false, false
+			curtain.Parent = g
+			local ped = anchored(Instance.new("Part"))
+			ped.Name = "Pedestal"
+			ped.Size = Vector3.new(10, 4, 10)
+			ped.CFrame = CFrame.new(0, 2, gz + 16)
+			ped.Color = wallCol
+			ped.Material = Enum.Material.Basalt
+			ped.Parent = g
+			local pp = Instance.new("ProximityPrompt")
+			pp.Name = "Fight"
+			pp.ActionText = "Fight the " .. b.Name
+			pp.ObjectText = b.Icon .. " BOSS"
+			pp.HoldDuration = 0.4
+			pp.MaxActivationDistance = 16
+			pp.RequiresLineOfSight = false
+			pp.Parent = ped
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromScale(26, 5)
+			bb.StudsOffsetWorldSpace = Vector3.new(0, 34, 0)
+			bb.MaxDistance = 400
+			bb.LightInfluence = 0
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.FredokaOne
+			t.TextScaled = true
+			t.TextColor3 = Color3.new(1, 1, 1)
+			t.Text = b.Icon .. " " .. string.upper(b.Name)
+			local stroke = Instance.new("UIStroke")
+			stroke.Thickness = 4
+			stroke.Color = Color3.fromRGB(60, 20, 10)
+			stroke.Parent = t
+			t.Parent = bb
+			bb.Parent = curtain
+			g.Parent = gateFolder
+			Boss[key] = { Cfg = b, Center = center, GateZ = gz, Stage = st, Prompt = pp }
+			pp.Triggered:Connect(function(plr)
+				API.join(plr, key)
+			end)
+		end
+	end
+	arenaFolder.Parent = workspace
+	gateFolder.Parent = workspace
+
+	-- ---------------------------------------------------------------- fights
+	local fighterOf = {} -- [plr] = fight
+	local bossPos
+	local function petsOf(plr)
+		local out = {}
+		local ok, shown = pcall(function()
+			return (Ctx.PensApi.penPets and Ctx.PensApi.penPets(plr)) or {}
+		end)
+		if ok and shown then
+			table.sort(shown, function(a, b)
+				return (a.Income or 0) > (b.Income or 0)
+			end)
+			for i = 1, math.min(3, #shown) do
+				local e = shown[i]
+				table.insert(out, {
+					Name = e.Pet.Name,
+					Step = Config.RarityOrder[e.Def.Rarity] or 1,
+					KOUntil = 0,
+				})
+			end
+		end
+		return out
+	end
+	local function send(F, ...)
+		for plr in pairs(F.Players) do
+			if plr.Parent then
+				BossEvent:FireClient(plr, ...)
+			end
+		end
+	end
+	local function state(F)
+		local list = {}
+		for plr, f in pairs(F.Players) do
+			table.insert(list, { Name = plr.DisplayName, UserId = plr.UserId, Dmg = math.floor(f.Dmg), KO = f.KO })
+		end
+		table.sort(list, function(a, b)
+			return a.Dmg > b.Dmg
+		end)
+		return {
+			HP = math.max(0, F.HP),
+			MaxHP = F.MaxHP,
+			Phase = F.Phase,
+			EndsAt = F.EndsAt,
+			Fighters = list,
+			StunUntil = F.StunUntil,
+			Pos = F.Pos,
+		}
+	end
+	local function putIn(F, plr)
+		local r = rootOf(plr)
+		if not r then
+			return
+		end
+		local B = Boss[F.Key]
+		local n = 0
+		for _ in pairs(F.Players) do
+			n += 1
+		end
+		local a = n * 0.9
+		local spot = B.Center + Vector3.new(math.sin(a) * BF.ArenaRadius * 0.6, 4, math.cos(a) * BF.ArenaRadius * 0.6)
+		plr:SetAttribute("ACGrace", now() + 4)
+		plr.Character:PivotTo(CFrame.lookAt(spot, Vector3.new(B.Center.X, spot.Y, B.Center.Z)))
+		plr:SetAttribute("InBoss", F.Key)
+		if Ctx.applyStats then
+			Ctx.applyStats(plr) -- (InBoss caps your walk speed: dodging has to mean something - speedFor)
+		end
+		task.delay(0.3, function()
+			local f = F.Players[plr]
+			if f then
+				BossEvent:FireClient(plr, "Pets", f.Pets)
+			end
+		end)
+	end
+	local function takeOut(F, plr, won)
+		local B = Boss[F.Key]
+		F.Players[plr] = nil
+		fighterOf[plr] = nil
+		if not plr.Parent then
+			return
+		end
+		plr:SetAttribute("InBoss", nil)
+		if Ctx.applyStats then
+			Ctx.applyStats(plr)
+		end
+		local r = rootOf(plr)
+		if r then
+			-- won: through the gate (into the next stage); lost / knocked out: back in front of it
+			local z = won and (B.GateZ - 16) or (B.GateZ + 24)
+			plr:SetAttribute("ACGrace", now() + 4)
+			plr.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 5, z), Vector3.new(0, 5, z - 10)))
+		end
+	end
+	local function knockOut(F, plr)
+		local f = F.Players[plr]
+		if not f or f.KO then
+			return
+		end
+		f.KO = true
+		BossEvent:FireClient(plr, "KO")
+		send(F, "State", state(F))
+		task.delay(2.2, function()
+			if fighterOf[plr] == F then
+				notify(plr, "💫 Knocked out! Come back stronger - nothing you banked is lost.", "warn")
+				-- (KO'd fighters who did damage still share a win: they stay on the list, but out of the arena)
+				F.Out[plr] = F.Players[plr]
+				takeOut(F, plr, false)
+			end
+		end)
+	end
+	local function hurt(F, plr, dmg, from)
+		local f = F.Players[plr]
+		if not f or f.KO or plr:GetAttribute("God") then
+			return
+		end
+		if now() < (f.Immune or 0) then
+			return
+		end
+		f.Immune = now() + 0.6
+		f.HP -= dmg
+		-- one of your pets is knocked out for a few seconds too
+		for _, p in ipairs(f.Pets) do
+			if p.KOUntil < now() and math.random() < 0.5 then
+				p.KOUntil = now() + 6
+				break
+			end
+		end
+		local r = rootOf(plr)
+		local away = r and ((r.Position - (from or F.Center)) * Vector3.new(1, 0, 1)) or Vector3.zero
+		away = away.Magnitude > 0.1 and away.Unit or Vector3.new(0, 0, 1)
+		plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, now() + 2))
+		Ctx.FxEvent:FireClient(plr, "Ragdoll", away * 34 + Vector3.new(0, 30, 0), 1.1, true)
+		BossEvent:FireClient(plr, "Hurt", math.max(0, f.HP), dmg, f.Pets)
+		if f.HP <= 0 then
+			knockOut(F, plr)
+		end
+	end
+
+	-- where the hits land: each attack's shape, checked when it lands
+	local function flat(v)
+		return Vector3.new(v.X, 0, v.Z)
+	end
+	local function onGround(r, F)
+		return r.Position.Y - F.Center.Y < 6.5 -- (jumping over a shockwave works)
+	end
+
+	-- THE BOSS WALKS (owner: "the guardian is just too stiff"): between attacks it stomps toward the nearest fighter;
+	-- its attacks come from wherever it stands. F.Move = { From, To, T0, Dur } (the clients play the same walk)
+	bossPos = function(F)
+		local m = F.Move
+		if not m then
+			return F.Pos
+		end
+		local u = math.clamp((now() - m.T0) / m.Dur, 0, 1)
+		return m.From:Lerp(m.To, u)
+	end
+	local function walk(F, secs)
+		local from = bossPos(F)
+		local best, bd = nil, math.huge
+		for plr, f in pairs(F.Players) do
+			local r = not f.KO and rootOf(plr)
+			if r then
+				local d = flat(r.Position - from).Magnitude
+				if d < bd then
+					best, bd = r, d
+				end
+			end
+		end
+		local to = from
+		if best and bd > 16 then
+			local dir = flat(best.Position - from).Unit
+			to = from + dir * math.min(bd - 14, (BF.BossWalk or 14) * secs)
+			-- (stays well inside the arena)
+			local off = flat(to - F.Center)
+			local lim = BF.ArenaRadius - 16
+			if off.Magnitude > lim then
+				to = F.Center + off.Unit * lim
+			end
+			to = Vector3.new(to.X, F.Center.Y, to.Z)
+		end
+		F.Move = { From = from, To = to, T0 = now(), Dur = math.max(secs, 0.1) }
+		send(F, "Move", from, to, F.Move.T0, F.Move.Dur)
+		task.wait(secs)
+		F.Pos = to
+		F.Move = nil
+	end
+
+	local function startAttack(F, key)
+		local B = Boss[F.Key]
+		-- (Charge = the phase-3 disaster's run across the arena: not one of the guardian's own moves)
+		local A = B.Cfg.Attacks[key] or (key == "Charge" and { Name = "CHARGE", Windup = 1.2, Damage = 30 })
+		if not A then
+			return 0.5
+		end
+		local mult = F.Phase == 1 and 1 or F.Phase == 2 and 1.15 or 1.3
+		local t0 = now()
+		local wind = A.Windup / mult
+		F.Pos = bossPos(F)
+		local data = { Wind = wind, Origin = F.Pos }
+		local live = {}
+		for plr, f in pairs(F.Players) do
+			if not f.KO and rootOf(plr) then
+				table.insert(live, plr)
+			end
+		end
+		if #live == 0 then
+			return 0.5
+		end
+		if key == "MeteorRain" then
+			local spots = {}
+			for _, plr in ipairs(live) do
+				table.insert(spots, flat(rootOf(plr).Position - F.Center))
+			end
+			while #spots < A.Count + F.Phase do
+				local a, d = math.random() * math.pi * 2, math.random() * (BF.ArenaRadius - 8)
+				table.insert(spots, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d))
+			end
+			data.Spots, data.Radius = spots, A.Radius
+		elseif key == "FlameSweep" then
+			local target = live[math.random(1, #live)]
+			local dir = flat(rootOf(target).Position - F.Pos)
+			data.Dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, 1)
+			data.Length, data.Angle = A.Length, A.Angle
+			F.Face = data.Dir
+		elseif key == "Eruption" then
+			local off = math.random() * math.pi * 2
+			data.Angles = {}
+			for i = 1, A.Lines + (F.Phase - 2) do
+				table.insert(data.Angles, off + (i / (A.Lines + (F.Phase - 2))) * math.pi * 2)
+			end
+			data.Width = A.Width
+		elseif key == "Charge" then
+			-- (phase 3: its disaster charges across the arena along a lane through a player)
+			local target = live[math.random(1, #live)]
+			local p = flat(rootOf(target).Position - F.Center)
+			local a = math.random() * math.pi
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			data.Point, data.Dir, data.Width = p, dir, 14
+		end
+		send(F, "Attack", key, t0, data)
+		task.wait(wind)
+		if F.Over then
+			return 0
+		end
+		-- THE HIT
+		local hitAt = now()
+		if key == "LavaSlam" then
+			-- a shockwave ring rolls out from the boss: jump over it as it passes
+			local hitSet = {}
+			local dur = 0.75
+			while now() - hitAt < dur and not F.Over do
+				local rad = 6 + (BF.ArenaRadius + 4) * ((now() - hitAt) / dur)
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and not hitSet[plr] then
+						local d = flat(r.Position - F.Pos).Magnitude
+						if math.abs(d - rad) < 4.5 and onGround(r, F) then
+							hitSet[plr] = true
+							hurt(F, plr, A.Damage, F.Pos)
+						end
+					end
+				end
+				task.wait(0.03)
+			end
+		elseif key == "MeteorRain" then
+			for _, s in ipairs(data.Spots) do
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and flat(r.Position - F.Center - s).Magnitude < data.Radius + 1.5 then
+						hurt(F, plr, A.Damage, F.Center + s)
+					end
+				end
+			end
+		elseif key == "FlameSweep" then
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r then
+					local v = flat(r.Position - F.Pos)
+					local ang = math.deg(math.acos(math.clamp(v.Unit:Dot(data.Dir), -1, 1)))
+					if v.Magnitude < data.Length and ang < data.Angle / 2 then
+						hurt(F, plr, A.Damage, F.Pos)
+					end
+				end
+			end
+		elseif key == "Eruption" then
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r then
+					local v = flat(r.Position - F.Pos)
+					for _, a in ipairs(data.Angles) do
+						local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+						local along = v:Dot(dir)
+						local side = (v - dir * along).Magnitude
+						if along > 0 and side < data.Width / 2 + 1 then
+							hurt(F, plr, A.Damage, F.Pos)
+							break
+						end
+					end
+				end
+			end
+		elseif key == "Charge" then
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r then
+					local v = flat(r.Position - F.Center) - data.Point
+					local side = (v - data.Dir * v:Dot(data.Dir)).Magnitude
+					if side < data.Width / 2 + 1 then
+						hurt(F, plr, 30, F.Center + data.Point)
+					end
+				end
+			end
+		end
+		-- STUNNED: the hit window
+		local stun = A.Stun
+		if stun then
+			F.StunUntil = now() + stun
+			send(F, "Stun", F.StunUntil)
+			send(F, "State", state(F))
+			-- pets dash in while it's stunned
+			while now() < F.StunUntil and not F.Over do
+				for plr, f in pairs(F.Players) do
+					if not f.KO then
+						local total = 0
+						for _, p in ipairs(f.Pets) do
+							if p.KOUntil < now() then
+								total += BF.PetHit * (1 + 0.6 * (p.Step - 1))
+							end
+						end
+						if total > 0 then
+							F.HP -= total
+							f.Dmg += total
+							send(F, "PetHit", plr.UserId, math.floor(total))
+						end
+					end
+				end
+				send(F, "State", state(F))
+				task.wait(0.5)
+			end
+			return 0.4
+		end
+		return 0.9 / mult
+	end
+
+	local function runFight(F)
+		local B = Boss[F.Key]
+		send(F, "Start", F.Key, B.Center, state(F), now())
+		task.wait(3.2) -- (the intro: it rises and roars)
+		local last
+		local sinceStun = 0
+		while not F.Over do
+			-- phases at 66% / 33%: it roars, gets faster, in the last one its disaster joins
+			local want = F.HP <= F.MaxHP * 0.33 and 3 or F.HP <= F.MaxHP * 0.66 and 2 or 1
+			if want > F.Phase then
+				F.Phase = want
+				F.Invuln = now() + 2.2
+				send(F, "Phase", want, now())
+				send(F, "State", state(F))
+				task.wait(2.4)
+			end
+			-- pick the next attack: its phase's moves, never the same twice, a stun one at least every 3
+			local pool = {}
+			for key, A in pairs(B.Cfg.Attacks) do
+				if A.Phase <= F.Phase and key ~= last then
+					if sinceStun < 2 or A.Stun then
+						table.insert(pool, key)
+					end
+				end
+			end
+			if F.Phase >= 3 and B.Cfg.Disaster and last ~= "Charge" and math.random() < 0.35 then
+				pool = { "Charge" }
+			end
+			local key = pool[math.random(1, #pool)]
+			last = key
+			if key ~= "Charge" and B.Cfg.Attacks[key].Stun then
+				sinceStun = 0
+			else
+				sinceStun += 1
+			end
+			local gap = startAttack(F, key)
+			walk(F, gap + 0.6)
+			-- over? beaten, out of time, or nobody left standing
+			local anyone = false
+			for _, f in pairs(F.Players) do
+				if not f.KO then
+					anyone = true
+				end
+			end
+			if F.HP <= 0 or now() > F.EndsAt or not anyone then
+				break
+			end
+		end
+		F.Over = true
+		local won = F.HP <= 0
+		send(F, "End", won, state(F))
+		local everyone = {}
+		for plr, f in pairs(F.Players) do
+			everyone[plr] = f
+		end
+		for plr, f in pairs(F.Out) do
+			everyone[plr] = everyone[plr] or f
+		end
+		if won then
+			for plr, f in pairs(everyone) do
+				local d = Data[plr]
+				if d and plr.Parent and f.Dmg > 0 then
+					d.Bosses = type(d.Bosses) == "table" and d.Bosses or {}
+					local first = not d.Bosses[F.Key]
+					d.Bosses[F.Key] = true
+					d.BossKills = (d.BossKills or 0) + 1
+					syncAttrs(plr)
+					if Ctx.giveEgg then
+						Ctx.giveEgg(plr, F.Key)
+					end
+					notify(
+						plr,
+						"🏆 You beat the "
+							.. B.Cfg.Name
+							.. "! "
+							.. (
+								first and ("The way to the " .. Config.StageIndex[B.Cfg.Gate].Name .. " is open!")
+								or ""
+							),
+						"legendary"
+					)
+				end
+			end
+		end
+		task.wait(won and 6 or 3.5)
+		for plr in pairs(F.Players) do
+			takeOut(F, plr, won)
+		end
+		B.Fight = nil
+	end
+
+	function API.join(plr, key)
+		local B = Boss[key]
+		local d = Data[plr]
+		if not B or not d or fighterOf[plr] then
+			return
+		end
+		if Ctx.isCarrying and Ctx.isCarrying(plr) then
+			notify(plr, "🎒 Bank your eggs first - no eggs in a boss fight!", "hint")
+			return
+		end
+		local F = B.Fight
+		if F and (F.Started and now() - F.StartAt > BF.LateJoin) then
+			notify(plr, "⚔ A fight is on - wait for it to finish!", "hint")
+			return
+		end
+		if not F then
+			local reb = (d.Rebirths or 0)
+			F = {
+				Key = key,
+				Center = B.Center,
+				Players = {},
+				Out = {},
+				Phase = 1,
+				HP = 0,
+				MaxHP = 0,
+				Base = B.Cfg.HP * (1 + 0.25 * reb),
+				Face = Vector3.new(0, 0, 1),
+				StunUntil = 0,
+				Pos = B.Center,
+			}
+			B.Fight = F
+			-- the gate stays open for others for a few seconds, then everyone goes in together
+			F.StartAt = now() + BF.JoinWindow
+			B.Prompt.ActionText = "Join the fight!"
+			task.delay(BF.JoinWindow, function()
+				B.Prompt.ActionText = "Fight the " .. B.Cfg.Name
+				F.Started = true
+				F.EndsAt = now() + B.Cfg.Time + 3
+				for p in pairs(F.Players) do
+					putIn(F, p)
+				end
+				-- (an error must never leave a fight frozen with everyone stuck in the sky: end it, put them back)
+				local ok, err = pcall(runFight, F)
+				if not ok then
+					warn("[BossFights] " .. tostring(err))
+					F.Over = true
+					send(F, "End", false, state(F))
+					task.wait(2)
+					for p in pairs(F.Players) do
+						takeOut(F, p, false)
+					end
+					B.Fight = nil
+				end
+			end)
+		end
+		local n = 0
+		for _ in pairs(F.Players) do
+			n += 1
+		end
+		F.Players[plr] = { HP = BF.PlayerHP, Dmg = 0, Pets = petsOf(plr) }
+		fighterOf[plr] = F
+		local add = F.Base * (n == 0 and 1 or 0.7)
+		F.MaxHP += add
+		F.HP += add
+		if F.Started then
+			putIn(F, plr)
+			BossEvent:FireClient(plr, "Start", key, B.Center, state(F), now())
+		else
+			notify(
+				plr,
+				"⚔ The "
+					.. B.Cfg.Name
+					.. " fight starts in "
+					.. math.ceil(F.StartAt - now())
+					.. "s - others can join!",
+				"good"
+			)
+		end
+		send(F, "State", state(F))
+	end
+
+	-- the bat (GameServer Bat): a swing at the boss from close enough lands
+	function API.batHit(plr)
+		local F = fighterOf[plr]
+		local f = F and F.Players[plr]
+		local r = rootOf(plr)
+		if not F or not f or f.KO or F.Over or not F.Started or not r then
+			return false
+		end
+		local B = Boss[F.Key]
+		local radius = 6 * (B.Cfg.Scale or 1)
+		if flat(r.Position - bossPos(F)).Magnitude > radius + BF.Reach then
+			return false
+		end
+		if now() < (F.Invuln or 0) then
+			return true -- (it's roaring into the next phase: the swing bounces off)
+		end
+		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
+		local stunned = now() < F.StunUntil
+		local dmg = BF.BatHit * ((w and w.Damage) or 1) * (stunned and BF.StunMult or 1)
+		F.HP -= dmg
+		f.Dmg += dmg
+		send(F, "BossHit", plr.UserId, math.floor(dmg), stunned)
+		send(F, "State", state(F))
+		return true
+	end
+
+	-- the gate: walking past it without beating the boss puts you back (the client also shows it solid)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = rootOf(plr)
+				if r and not fighterOf[plr] and r.Position.Y < 400 then
+					for key, B in pairs(Boss) do
+						local z = r.Position.Z
+						if z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then
+							plr:SetAttribute("ACGrace", now() + 3)
+							plr.Character:PivotTo(
+								CFrame.lookAt(
+									Vector3.new(r.Position.X, r.Position.Y + 2, B.GateZ + 10),
+									Vector3.new(r.Position.X, r.Position.Y + 2, B.GateZ + 30)
+								)
+							)
+							notify(plr, "🔒 Beat the " .. B.Cfg.Name .. " to go on! (the gate's pedestal)", "warn")
+						end
+					end
+				end
+			end
+		end
+	end)
+	Players.PlayerAdded:Connect(function(plr)
+		task.delay(3, syncAttrs, plr)
+	end)
+	Players.PlayerRemoving:Connect(function(plr)
+		local F = fighterOf[plr]
+		if F then
+			F.Players[plr] = nil
+			fighterOf[plr] = nil
+		end
+	end)
+	-- dying / respawning in the arena = knocked out
+	function API.onCharacter(plr)
+		local F = fighterOf[plr]
+		if F then
+			F.Players[plr] = nil
+			fighterOf[plr] = nil
+			plr:SetAttribute("InBoss", nil)
+		end
+		syncAttrs(plr)
+	end
+	API.fighterOf = fighterOf
+	return API
+end

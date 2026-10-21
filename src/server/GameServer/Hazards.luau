@@ -1814,6 +1814,9 @@ return function(Ctx)
 		return storming[stage.Key] == true
 	end
 	function API.storm(stage)
+		-- CHECKPOINTS (new run loop): a stage's disaster chases you to ITS OWN entrance (the checkpoint gate that banks
+		-- your eggs), not all the way to the hub - the pacing, the wave's stop line and the strikes all aim at it
+		local home = math.min(stage.Z0, Config.SafeZoneZ)
 		if storming[stage.Key] then
 			return
 		end
@@ -1902,7 +1905,7 @@ return function(Ctx)
 									-- (+0.04: the catch fires a couple of studs before the front reaches you, and dodging
 									-- costs a little progress - measured ~4% early on every stage without it)
 									local aim = math.min(Config.CatchPoint(stage, spd) + 0.04, 0.97)
-									local zc = startZ + aim * (Config.SafeZoneZ - startZ)
+									local zc = startZ + aim * (home - startZ)
 									local left = zc - r.Position.Z
 									local gapNow = math.max(0, r.Position.Z - f.Z)
 									-- (planned on how fast you're ACTUALLY getting home, smoothed - dodging, strikes
@@ -1959,9 +1962,9 @@ return function(Ctx)
 								end
 								local heading = now - (f.LastHome or now) < 0.8
 								local gap = (fast and homeward) and 12 or (onSign and heading) and 14 or 1
-								f.Z = math.min(f.Z + speed * dt, Config.SafeZoneZ - 2, r.Position.Z - gap)
+								f.Z = math.min(f.Z + speed * dt, home - 2, r.Position.Z - gap)
 								-- (no catching on the doorstep: a foot from the safe line still counts as home)
-								if f.Z >= r.Position.Z - 2 and r.Position.Z < Config.SafeZoneZ - 3 then
+								if f.Z >= r.Position.Z - 2 and r.Position.Z < home - 3 then
 									hitPlayer(plr, Vector3.new(r.Position.X, 0, f.Z - 4), "Wave", stage) -- (named, so a wave catch is told apart from a strike)
 								end
 								table.insert(waves, f)
@@ -1990,7 +1993,7 @@ return function(Ctx)
 							-- strike should not be in the back"; they used to pile up at the wave, 40-100 studs behind)
 							nextAmb = now + cfg.Gap * 0.7 / mult * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
-							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, Config.SafeZoneZ - 6)
+							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, home - 6)
 							local huntedPlr = #hunted > 0 and hunted[rng:NextInteger(1, #hunted)]
 							local who = huntedPlr and rootOf(huntedPlr)
 							-- (not for a runner who has outgrown the stage: they've left it behind - its strikes stay
@@ -2015,11 +2018,11 @@ return function(Ctx)
 									+ rng:NextNumber(-6, 10)
 								-- (past the safe line = you'll be home: it falls back at the disaster instead of being
 								-- squeezed onto the doorstep, where they piled up)
-								local nearHome = want > Config.SafeZoneZ - 6
+								local nearHome = want > home - 6
 								if nearHome then
 									want = f.Z + rng:NextNumber(-24, 6)
 								end
-								z = math.clamp(want, stage.Z1 + 6, Config.SafeZoneZ - 6)
+								z = math.clamp(want, stage.Z1 + 6, home - 6)
 								-- ...but beside your running lane, not in it: these come every ~0.2 s with no aim, and
 								-- landing ON you they caught a 3M runner in the 3M Jungle. (The AIMED strikes - one a
 								-- second or so - are the ones that come at you, warned.)
@@ -2044,11 +2047,7 @@ return function(Ctx)
 								local near = Vector3.new(
 									math.clamp(who.Position.X + rng:NextNumber(-30, 30), -HW + 6, HW - 6),
 									0,
-									math.clamp(
-										who.Position.Z + rng:NextNumber(-40, 10),
-										stage.Z1 + 6,
-										Config.SafeZoneZ - 6
-									)
+									math.clamp(who.Position.Z + rng:NextNumber(-40, 10), stage.Z1 + 6, home - 6)
 								)
 								spawnStrike(H[kind], stage, near)
 							else
@@ -2085,7 +2084,7 @@ return function(Ctx)
 										or meetPoint(r, cfg.Aim, stage)
 									-- (you'll be home by the time it lands: no strike squeezed onto the doorstep instead -
 									-- they piled up there and caught sign-speed runners at 90-97% of the way home)
-									if t.Z <= Config.SafeZoneZ - 4 then
+									if t.Z <= home - 4 then
 										t = Vector3.new(math.clamp(t.X, -HW + 3, HW - 3), 0, t.Z)
 										-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
 										spawnStrike(
@@ -2115,7 +2114,7 @@ return function(Ctx)
 			-- stage has its own storm going)
 			local function inStage(c)
 				local pos = (c:IsA("BasePart") and c.Position) or (c:IsA("Model") and c:GetPivot().Position)
-				if not pos or pos.Z < stage.Z1 - 2 or pos.Z > Config.SafeZoneZ + 2 then
+				if not pos or pos.Z < stage.Z1 - 2 or pos.Z > home + 2 then
 					return false
 				end
 				for _, o in ipairs(Config.Stages) do

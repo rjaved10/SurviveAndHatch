@@ -25,7 +25,13 @@ return function(Ctx)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
 	local function capacity(_plr)
-		return 1 -- one egg at a time (the Carry 2 Eggs pass was removed: the disaster caught you anyway)
+		return Config.SackSize or 3 -- (the sack: DESIGN_runs_and_bosses.md - more slots from upgrades later)
+	end
+	Players.PlayerAdded:Connect(function(plr)
+		plr:SetAttribute("SackSize", capacity(plr)) -- (the sack strip over the hotbar)
+	end)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		plr:SetAttribute("SackSize", capacity(plr))
 	end
 
 	API.capacity = capacity -- (Studio perk test reads it)
@@ -117,9 +123,7 @@ return function(Ctx)
 				heavy = math.max(heavy, e.EggF or 1)
 				m = math.min(m, Config.EggSizes[e.SizeKey].Carry * Config.EggCarrySlow(e.EggF))
 			end
-			if #c.Eggs > 1 then
-				m *= 0.9
-			end
+			-- (only the heaviest egg slows you: three heavy eggs used to stack into a crawl)
 			Ctx.carrySlow[plr] = m
 			plr:SetAttribute("CarryCount", #c.Eggs)
 			plr:SetAttribute("CarryEggF", heavy > 1 and heavy or nil) -- (the wave: heavy eggs need more Speed)
@@ -183,7 +187,7 @@ return function(Ctx)
 	end
 
 	-- the egg is safe: it goes to your hotbar
-	local function secure(plr, quiet)
+	local function secure(plr, quiet, checkpoint)
 		local c = Carrying[plr]
 		local d = Data[plr]
 		if not c or not d then
@@ -217,9 +221,10 @@ return function(Ctx)
 		if not quiet then
 			d.Diamonds = (d.Diamonds or 0) + gems
 		end
-		-- the egg you brought home stays in your hands (it's now your picked hotbar egg)
+		-- the egg you brought home stays in your hands (it's now your picked hotbar egg) - not at a checkpoint out in
+		-- the stages: your hands stay free to grab the next one
 		local first = got[1]
-		if not quiet and first and API.holdAfterSecure then
+		if not quiet and not checkpoint and first and API.holdAfterSecure then
 			API.holdAfterSecure(
 				plr,
 				first.SizeKey == "Small" and first.EggKey or (first.EggKey .. "|" .. first.SizeKey)
@@ -228,7 +233,7 @@ return function(Ctx)
 		Ctx.questProgress(plr, "Steal", #got)
 		Ctx.sync(plr)
 		if not quiet then
-			CarryEvent:FireClient(plr, "Secured", got)
+			CarryEvent:FireClient(plr, "Secured", got, checkpoint and checkpoint.Key or nil)
 			FxEvent:FireClient(plr, "Sound", "Survive")
 		end
 	end
@@ -264,20 +269,38 @@ return function(Ctx)
 		end
 	end)
 
-	local function dropEggs(plr, pos)
+	local function dropEggs(plr, pos, onlyOne)
 		local c = Carrying[plr]
 		if not c then
 			return
 		end
-		local eggs = c.Eggs
-		c.Eggs = {} -- (so clear() doesn't touch them)
-		for _, e in ipairs(eggs) do
-			if e.Model then
-				e.Model:Destroy()
-				e.Model = nil
+		local eggs
+		if onlyOne and #c.Eggs > 1 then
+			-- (a Bat hit knocks ONE egg out of the sack - the rest stay with you, restacked)
+			eggs = { table.remove(c.Eggs) }
+			for _, e in ipairs(c.Eggs) do
+				if e.Model then
+					e.Model:Destroy()
+					e.Model = nil
+				end
 			end
+			if eggs[1].Model then
+				eggs[1].Model:Destroy()
+				eggs[1].Model = nil
+			end
+			attachEggs(plr)
+			updateSlow(plr)
+		else
+			eggs = c.Eggs
+			c.Eggs = {} -- (so clear() doesn't touch them)
+			for _, e in ipairs(eggs) do
+				if e.Model then
+					e.Model:Destroy()
+					e.Model = nil
+				end
+			end
+			clear(plr)
 		end
-		clear(plr)
 		local made = {}
 		for i, e in ipairs(eggs) do
 			if e.Nest.Seq == e.NestSeq then -- (only if the nest hasn't refilled since this egg left it)
@@ -437,7 +460,13 @@ return function(Ctx)
 		end
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
-			notify(plr, "Your hands are full! Run back to the SAFE ZONE!", "hint")
+			notify(plr, "🎒 Your sack is full! Bank it at the checkpoint 🚩", "hint")
+			return
+		end
+		-- a GIANT / Secret egg takes the whole sack (only that one)
+		local big = nest.SizeKey == "Secret" or nest.EggKey == "Secret" or Config.isGiantPetEgg(nest.SizeKey)
+		if c and #c.Eggs > 0 and (big or c.Big) then
+			notify(plr, "🎒 A giant egg needs the whole sack - bank your eggs first! 🚩", "hint")
 			return
 		end
 		if not secretPetOK(plr, nest.SizeKey, nest.Stage) then
@@ -449,6 +478,7 @@ return function(Ctx)
 		end
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
+		c.Big = c.Big or big
 		table.insert(c.Eggs, {
 			EggKey = info.EggKey,
 			SizeKey = info.SizeKey,
@@ -500,7 +530,12 @@ return function(Ctx)
 		end
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
-			notify(plr, "Your hands are full!", "hint")
+			notify(plr, "🎒 Your sack is full!", "hint")
+			return
+		end
+		local bigDrop = e.SizeKey == "Secret" or e.EggKey == "Secret" or Config.isGiantPetEgg(e.SizeKey)
+		if c and #c.Eggs > 0 and (bigDrop or c.Big) then
+			notify(plr, "🎒 A giant egg needs the whole sack!", "hint")
 			return
 		end
 		if not secretPetOK(plr, e.SizeKey, e.Stage) then
@@ -515,6 +550,7 @@ return function(Ctx)
 		entries[entry.Model or entry] = nil
 		c = c or { Eggs = {}, Char = plr.Character } -- (the body that took it: a respawn doesn't carry it home)
 		Carrying[plr] = c
+		c.Big = c.Big or bigDrop
 		e.Model = nil
 		table.insert(c.Eggs, e)
 		local newStage = not c.Stage or e.Stage.Index > c.Stage.Index
@@ -564,6 +600,79 @@ return function(Ctx)
 		hook.Parent = game:GetService("ServerStorage")
 	end
 
+	-- CHECKPOINT GATES: a glowing gate across every stage's entrance (walk through = bank). The Meadow's is the
+	-- safe line. Built here so the gates and the banking rule can't drift apart.
+	do
+		local folder = Instance.new("Folder")
+		folder.Name = "Checkpoints"
+		local HW = Config.PathHalfWidth or 100
+		local GREEN = Color3.fromRGB(124, 240, 90)
+		local function piece(name, size, cf, transp, parent)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size
+			p.CFrame = cf
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Material = Enum.Material.Neon
+			p.Color = GREEN
+			p.Transparency = transp
+			p.Parent = parent
+			return p
+		end
+		for _, st in ipairs(Config.Stages) do
+			local z = st.Z0
+			if z and z < Config.SafeZoneZ then
+				local m = Instance.new("Model")
+				m.Name = "Checkpoint_" .. st.Key
+				local H = 34
+				piece("PillarL", Vector3.new(4, H, 4), CFrame.new(-HW + 2, H / 2, z), 0.1, m)
+				piece("PillarR", Vector3.new(4, H, 4), CFrame.new(HW - 2, H / 2, z), 0.1, m)
+				local top = piece("Top", Vector3.new(HW * 2, 3, 4), CFrame.new(0, H, z), 0.1, m)
+				piece("Curtain", Vector3.new(HW * 2 - 8, H - 3, 0.3), CFrame.new(0, (H - 3) / 2, z), 0.88, m)
+				local bb = Instance.new("BillboardGui")
+				bb.Size = UDim2.fromScale(40, 7)
+				bb.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+				bb.LightInfluence = 0
+				bb.MaxDistance = 400
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.fromScale(1, 1)
+				l.BackgroundTransparency = 1
+				l.Font = Enum.Font.FredokaOne
+				l.TextScaled = true
+				l.TextColor3 = GREEN
+				l.Text = "🚩 " .. string.upper(st.Name or st.Key) .. " CHECKPOINT"
+				local stroke = Instance.new("UIStroke")
+				stroke.Thickness = 3
+				stroke.Parent = l
+				l.Parent = bb
+				bb.Parent = top
+				m.Parent = folder
+			end
+		end
+		folder.Parent = workspace
+	end
+
+	-- 🏠 GO HOME (the banked toast's button): straight back to the hub - only with an EMPTY sack (eggs still have to be
+	-- run to a checkpoint), never mid-fling
+	local HomeEvent = Ctx.remote("RemoteEvent", "GoHome")
+	local lastHome = {}
+	HomeEvent.OnServerEvent:Connect(function(plr)
+		local root = rootOf(plr)
+		if not root or flinging[plr] or (Carrying[plr] and #Carrying[plr].Eggs > 0) then
+			return
+		end
+		if root.Position.Z >= Config.SafeZoneZ or os.clock() - (lastHome[plr] or 0) < 3 then
+			return
+		end
+		lastHome[plr] = os.clock()
+		plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
+		plr.Character:PivotTo(Ctx.spawnCFrame(plr))
+		FxEvent:FireClient(plr, "Sound", "Click")
+	end)
+	Players.PlayerRemoving:Connect(function(plr)
+		lastHome[plr] = nil
+	end)
+
 	DropEvent.OnServerEvent:Connect(function(plr)
 		if Carrying[plr] then
 			returnEggs(plr)
@@ -605,6 +714,23 @@ return function(Ctx)
 					elseif root.Position.Z >= Config.SafeZoneZ then
 						-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
 						secure(plr)
+					else
+						-- CHECKPOINTS: walking through any stage's entrance (either way) banks the sack
+						local z, lastZ = root.Position.Z, c.LastZ
+						c.LastZ = z
+						if lastZ then
+							for _, st in ipairs(Config.Stages) do
+								local g = st.Z0
+								if
+									g
+									and g < Config.SafeZoneZ
+									and ((lastZ < g and z >= g) or (lastZ >= g and z < g))
+								then
+									secure(plr, false, st)
+									break
+								end
+							end
+						end
 					end
 				end)
 				if not ok then
@@ -738,8 +864,8 @@ return function(Ctx)
 		end
 		-- the egg falls on the ground where they were hit: anyone can grab it (the hitter is right there,
 		-- the victim is knocked a few studs away)
-		local made = dropEggs(victim, root.Position) or {}
-		CarryEvent:FireClient(victim, "Dropped")
+		local made = dropEggs(victim, root.Position, true) or {}
+		CarryEvent:FireClient(victim, Carrying[victim] and "LostOne" or "Dropped")
 		return true, #made
 	end
 

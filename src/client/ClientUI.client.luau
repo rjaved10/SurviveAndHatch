@@ -7835,6 +7835,9 @@ end)();
 		elseif kind == "Secured" then
 			local list = a or {}
 			local first = list[1]
+			if b then
+				return -- (banked at a CHECKPOINT out in the stages: the small banked toast shows it - RUN SACK below)
+			end
 			if first and holdSecuredEgg then
 				holdSecuredEgg(first.SizeKey == "Small" and first.EggKey or (first.EggKey .. "|" .. first.SizeKey))
 			end
@@ -7855,6 +7858,253 @@ end)();
 			)
 		elseif kind == "Dropped" then
 			toast("You dropped the egg - it flew back to its nest.", "info")
+		end
+	end)
+end)();
+
+-- =====================================================================
+-- THE RUN SACK (DESIGN_runs_and_bosses.md, Figma "Runs v2"): a slim glass strip right on top of the hotbar with the
+-- eggs you carry (up to SackSize) + a flame bar; a tiny "🚩 140" chip (studs to the checkpoint) at the top; and when
+-- you bank at a checkpoint a small toast: ✔ eggs +N  [🏠 Go Home] [➡️ keep going] (fades by itself)
+-- =====================================================================
+(function()
+	local CarryEv = Remotes:WaitForChild("CarryEvent", 20)
+	local HomeEv = Remotes:WaitForChild("GoHome", 20)
+	if not CarryEv then
+		return
+	end
+	local EggVis = require(ReplicatedStorage:WaitForChild("EggVisual"))
+	local GLASS = Color3.fromRGB(10, 12, 20)
+	local function glass(props)
+		local f = new("Frame", {
+			BackgroundColor3 = GLASS,
+			BackgroundTransparency = 0.45,
+			Visible = false,
+			Parent = gui,
+		}, { corner(10) })
+		for k, v in pairs(props) do
+			(f :: any)[k] = v
+		end
+		return f
+	end
+	local function eggIcon(parent, eggKey, sizeKey)
+		local ok, m = pcall(EggVis.Build, eggKey, sizeKey or "Small")
+		if not ok or not m then
+			return
+		end
+		local cf = m:GetBoundingBox()
+		m:PivotTo(m:GetPivot() - cf.Position)
+		local _, cam = viewport(m, parent, { Size = UDim2.fromScale(1, 1) })
+		local _, ext = m:GetBoundingBox()
+		local r = math.max(ext.X, ext.Y, ext.Z)
+		cam.CFrame = CFrame.lookAt(Vector3.new(-r * 0.6, r * 0.3, -r * 1.7), Vector3.zero)
+	end
+	-- the strip
+	local strip = glass({ Name = "RunSack", Size = UDim2.fromOffset(230, 48), AnchorPoint = Vector2.new(0, 1) })
+	local stripScale = new("UIScale", { Parent = strip })
+	local slots = {}
+	local function buildSlots(n)
+		for _, sl in ipairs(slots) do
+			sl:Destroy()
+		end
+		slots = {}
+		for i = 1, n do
+			slots[i] = new("Frame", {
+				Size = UDim2.fromOffset(40, 40),
+				Position = UDim2.fromOffset(4 + (i - 1) * 46, 4),
+				BackgroundColor3 = WHITE,
+				BackgroundTransparency = 0.96,
+				Parent = strip,
+			}, { corner(8) })
+		end
+		strip.Size = UDim2.fromOffset(4 + n * 46 + 92, 48)
+	end
+	buildSlots(player:GetAttribute("SackSize") or 3)
+	local flame = label({
+		Size = UDim2.fromOffset(22, 22),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -66, 0.5, 0),
+		Text = "🔥",
+		NoStroke = true,
+		Parent = strip,
+	})
+	local heatBack = new("Frame", {
+		Size = UDim2.fromOffset(58, 8),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -6, 0.5, 0),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.85,
+		Parent = strip,
+	}, { corner(4) })
+	local heatFill = new("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = WHITE,
+		Parent = heatBack,
+	}, { corner(4), grad(Color3.fromRGB(255, 210, 90), Color3.fromRGB(255, 74, 42), 0) })
+	-- the eggs in the sack (the server tells us each take / loss)
+	local carried = {}
+	local function redraw()
+		for i, sl in ipairs(slots) do
+			sl:ClearAllChildren()
+			corner(8).Parent = sl
+			local e = carried[i]
+			sl.BackgroundTransparency = e and 0.9 or 0.96
+			if e then
+				eggIcon(sl, e[1], e[2])
+			end
+		end
+		local n, cap = #carried, math.max(1, #slots)
+		TweenService:Create(heatFill, TweenInfo.new(0.25), { Size = UDim2.fromScale(math.clamp(n / cap, 0, 1), 1) })
+			:Play()
+		flame.TextTransparency = n > 0 and 0 or 0.6
+		strip.Visible = n > 0
+	end
+	player:GetAttributeChangedSignal("SackSize"):Connect(function()
+		buildSlots(player:GetAttribute("SackSize") or 3)
+		redraw()
+	end)
+	-- the checkpoint chip
+	local chip = glass({
+		Name = "CheckpointChip",
+		Size = UDim2.fromOffset(92, 30),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 14),
+	})
+	chip:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	local chipText = label({
+		Size = UDim2.new(1, -12, 1, -6),
+		Position = UDim2.fromOffset(6, 3),
+		Text = "🚩",
+		TextColor3 = Color3.fromRGB(124, 240, 90),
+		Parent = chip,
+	})
+	-- the banked toast
+	local toastF = glass({ Name = "BankedToast", Size = UDim2.fromOffset(268, 56), AnchorPoint = Vector2.new(0, 1) })
+	local toastScale = new("UIScale", { Parent = toastF })
+	local toastBody = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = toastF })
+	local function iconButton(x, icon, color, onClick)
+		local b = new("TextButton", {
+			Size = UDim2.fromOffset(48, 40),
+			Position = UDim2.fromOffset(x, 8),
+			BackgroundColor3 = color,
+			BackgroundTransparency = 0.15,
+			AutoButtonColor = true,
+			Text = "",
+			ZIndex = 3,
+			Parent = toastF,
+		}, { corner(10) })
+		label({
+			Size = UDim2.fromScale(0.7, 0.7),
+			Position = UDim2.fromScale(0.15, 0.15),
+			Text = icon,
+			NoStroke = true,
+			ZIndex = 4,
+			Parent = b,
+		})
+		b.Activated:Connect(onClick)
+		return b
+	end
+	local toastToken = 0
+	local popping = false
+	local function hideToast()
+		toastToken += 1
+		toastF.Visible = false
+	end
+	iconButton(154, "🏠", Color3.fromRGB(42, 134, 224), function()
+		SoundFX.Play("Click")
+		if HomeEv then
+			HomeEv:FireServer()
+		end
+		hideToast()
+	end)
+	iconButton(210, "➡️", Color3.fromRGB(240, 122, 22), function()
+		SoundFX.Play("Click")
+		hideToast()
+	end)
+	local function showBanked(list)
+		toastBody:ClearAllChildren()
+		label({
+			Size = UDim2.fromOffset(24, 30),
+			Position = UDim2.fromOffset(10, 13),
+			Text = "✔",
+			TextColor3 = Color3.fromRGB(124, 240, 90),
+			Parent = toastBody,
+		})
+		for i = 1, math.min(#list, 3) do
+			local holder = new("Frame", {
+				Size = UDim2.fromOffset(34, 40),
+				Position = UDim2.fromOffset(34 + (i - 1) * 26, 8),
+				BackgroundTransparency = 1,
+				Parent = toastBody,
+			})
+			eggIcon(holder, list[i].EggKey, list[i].SizeKey)
+		end
+		label({
+			Size = UDim2.fromOffset(40, 28),
+			Position = UDim2.fromOffset(110, 14),
+			Text = "+" .. #list,
+			Parent = toastBody,
+		})
+		toastToken += 1
+		local my = toastToken
+		toastF.Visible = true
+		popping = true
+		toastScale.Scale = 0.7
+		local tw = TweenService:Create(toastScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 })
+		tw.Completed:Connect(function()
+			popping = false
+		end)
+		tw:Play()
+		SoundFX.Play("Reward")
+		task.delay(5, function()
+			if my == toastToken then
+				toastF.Visible = false
+			end
+		end)
+	end
+	CarryEv.OnClientEvent:Connect(function(kind, a, b)
+		if kind == "Start" then
+			table.insert(carried, { a, b })
+			hideToast()
+		elseif kind == "LostOne" then
+			table.remove(carried)
+		elseif kind == "Secured" then
+			if b and type(a) == "table" then
+				showBanked(a)
+			end
+			table.clear(carried)
+		elseif kind == "Caught" or kind == "Dropped" then
+			table.clear(carried)
+		end
+		redraw()
+	end)
+	redraw()
+	-- keep the strip / toast sitting on the hotbar, and the chip's distance live
+	RunService.RenderStepped:Connect(function()
+		local bar = gui:FindFirstChild("Hotbar")
+		local sc = math.max(uiScale.Scale, 0.01)
+		if bar and bar:IsA("GuiObject") then
+			local fit = bar:FindFirstChildOfClass("UIScale")
+			local k = fit and fit.Scale or 1
+			local x = (bar.AbsolutePosition.X - gui.AbsolutePosition.X) / sc
+			local y = (bar.AbsolutePosition.Y - gui.AbsolutePosition.Y) / sc - 6
+			strip.Position = UDim2.fromOffset(x, y)
+			toastF.Position = UDim2.fromOffset(x, y)
+			stripScale.Scale = k
+			if not popping then
+				toastScale.Scale = k
+			end
+			if toastF.Visible then
+				strip.Visible = false -- (one thing on the hotbar at a time)
+			elseif #carried > 0 then
+				strip.Visible = true
+			end
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local st = root and #carried > 0 and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
+		chip.Visible = st ~= nil and st ~= false
+		if st and root then
+			chipText.Text = "🚩 " .. math.max(0, math.floor((st.Z0 or Config.SafeZoneZ) - root.Position.Z))
 		end
 	end)
 end)();

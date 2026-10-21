@@ -2665,8 +2665,10 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			if N and N.Rig then
 				local pos = g:GetAttribute("GPos")
-				-- far away: don't bother animating (it's still drawn where it last stood)
-				if (cam.CFrame.Position - pos).Magnitude < 600 then
+				-- far away: don't bother animating (it's still drawn where it last stood) - but it's always posed at
+				-- least once, or its pieces sat where they were made: in the middle of the hub (owner: "what is this")
+				if (cam.CFrame.Position - pos).Magnitude < 600 or not N.Posed then
+					N.Posed = true
 					local face = g:GetAttribute("GFace") or Vector3.new(0, 0, 1)
 					face = Vector3.new(face.X, 0, face.Z)
 					face = face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1)

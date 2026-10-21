@@ -143,6 +143,9 @@ Config.PremiumBonus = 1.1 -- Roblox Premium players get +10% coins
 -- THE RUN (owner, 2026-10-21 - DESIGN_runs_and_bosses.md): carry up to SackSize eggs at once; walking through a
 -- stage's entrance (its CHECKPOINT gate; the Meadow's is the safe line) BANKS them. Caught = unbanked eggs fly back.
 Config.SackSize = 3
+-- the GRAB WINDOW (owner: "u cant even grab 3 eggs at once the thing is gonna get u"): your first egg wakes the
+-- guardian, but it only comes for you GrabWindow seconds later - rush for more eggs, or run
+Config.GrabWindow = 8
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.
 Config.AdminIds = { 369252717 } -- Axcertyy (ChaosityOnEverything 3583453329 removed - owner, 2026-10-18; rank 254 group Admins no longer get it automatically)
 Config.AdminNames = {} -- (optional) usernames; user ids above are safer

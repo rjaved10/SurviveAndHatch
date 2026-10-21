@@ -145,6 +145,7 @@ return function(Ctx)
 			c.Chaser.Stop()
 		end
 		Carrying[plr] = nil
+		plr:SetAttribute("WakeAt", nil)
 		plr:SetAttribute("Chased", nil)
 		plr:SetAttribute("ChaseKind", nil)
 		updateSlow(plr)
@@ -504,15 +505,20 @@ return function(Ctx)
 		end
 		attachEggs(plr)
 		updateSlow(plr)
-		plr:SetAttribute("Chased", true)
+		-- ("Chased" = the RUN!! banner: only once the guardian is really after you - not in the grab window)
+		plr:SetAttribute("Chased", c.Chaser ~= nil or nil)
 		plr:SetAttribute("ChaseKind", c.Stage.Disasters[1])
 		CarryEvent:FireClient(plr, "Start", info.EggKey, info.SizeKey, c.Stage.Key)
-		-- SPOTTED: the stage's disaster appears behind you and gives chase
-		if newStage or not c.Chaser then
-			if c.Chaser then
+		-- SPOTTED: the stage's disaster gives chase - after the GRAB WINDOW on your first egg (the carry loop wakes it
+		-- at WakeAt); once it's after you, a deeper stage's egg switches the chase at once
+		if c.Chaser then
+			if newStage then
 				c.Chaser.Stop()
+				c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
 			end
-			c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
+		elseif not c.WakeAt then
+			c.WakeAt = os.clock() + (Config.GrabWindow or 0)
+			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + (Config.GrabWindow or 0)) -- (the HUD's ⏳)
 		end
 	end
 
@@ -715,6 +721,11 @@ return function(Ctx)
 						-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
 						secure(plr)
 					else
+						if not c.Chaser and c.WakeAt and os.clock() >= c.WakeAt and c.Stage then
+							c.Chaser = Ctx.Guardians.wake(c.Stage, plr) -- (the grab window is over: here it comes)
+							plr:SetAttribute("WakeAt", nil)
+							plr:SetAttribute("Chased", true) -- (the RUN!! banner)
+						end
 						-- CHECKPOINTS: walking through any stage's entrance (either way) banks the sack
 						local z, lastZ = root.Position.Z, c.LastZ
 						c.LastZ = z

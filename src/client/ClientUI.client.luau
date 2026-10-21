@@ -7820,7 +7820,7 @@ end)();
 				Shadow = "🌑 ECLIPSE!",
 			}
 			local who = st and STORM[st.Key] or "⚠️ DISASTER!"
-			runSub.Text = who .. "  Dodge it and get back to the SAFE ZONE!"
+			runSub.Text = who .. "  Dodge it and bank your eggs at the 🚩 CHECKPOINT!"
 			SoundFX.Play("Countdown")
 		elseif kind == "Caught" then
 			player:SetAttribute("CaughtAt", os.clock()) -- the "Entering" card stays quiet while CAUGHT! shows
@@ -7900,7 +7900,7 @@ end)();
 		cam.CFrame = CFrame.lookAt(Vector3.new(-r * 0.6, r * 0.3, -r * 1.7), Vector3.zero)
 	end
 	-- the strip
-	local strip = glass({ Name = "RunSack", Size = UDim2.fromOffset(230, 48), AnchorPoint = Vector2.new(0, 1) })
+	local strip = glass({ Name = "RunSack", Size = UDim2.fromOffset(230, 48), AnchorPoint = Vector2.new(0.5, 1) })
 	local stripScale = new("UIScale", { Parent = strip })
 	local slots = {}
 	local function buildSlots(n)
@@ -7979,7 +7979,7 @@ end)();
 		Parent = chip,
 	})
 	-- the banked toast
-	local toastF = glass({ Name = "BankedToast", Size = UDim2.fromOffset(268, 56), AnchorPoint = Vector2.new(0, 1) })
+	local toastF = glass({ Name = "BankedToast", Size = UDim2.fromOffset(268, 56), AnchorPoint = Vector2.new(0.5, 1) })
 	local toastScale = new("UIScale", { Parent = toastF })
 	local toastBody = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = toastF })
 	local function iconButton(x, icon, color, onClick)
@@ -8086,17 +8086,19 @@ end)();
 		if bar and bar:IsA("GuiObject") then
 			local fit = bar:FindFirstChildOfClass("UIScale")
 			local k = fit and fit.Scale or 1
-			-- (line up with the FIRST slot: the bar frame is wider than its centred slots)
-			local left = math.huge
+			-- (centred over the slots you can see: the bar frame is wider than its centred slots - and with just
+			-- the bat the strip used to hang off to one side)
+			local left, right = math.huge, -math.huge
 			for _, ch in ipairs(bar:GetChildren()) do
 				if ch:IsA("GuiObject") and ch.Visible then
 					left = math.min(left, ch.AbsolutePosition.X)
+					right = math.max(right, ch.AbsolutePosition.X + ch.AbsoluteSize.X)
 				end
 			end
 			if left == math.huge then
-				left = bar.AbsolutePosition.X
+				left, right = bar.AbsolutePosition.X, bar.AbsolutePosition.X + bar.AbsoluteSize.X
 			end
-			local x = (left - gui.AbsolutePosition.X) / sc
+			local x = ((left + right) / 2 - gui.AbsolutePosition.X) / sc
 			local y = (bar.AbsolutePosition.Y - gui.AbsolutePosition.Y) / sc - 6
 			strip.Position = UDim2.fromOffset(x, y)
 			toastF.Position = UDim2.fromOffset(x, y)
@@ -8114,7 +8116,19 @@ end)();
 		local st = root and #carried > 0 and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
 		chip.Visible = st ~= nil and st ~= false
 		if st and root then
-			chipText.Text = "🚩 " .. math.max(0, math.floor((st.Z0 or Config.SafeZoneZ) - root.Position.Z))
+			local dist = "🚩 " .. math.max(0, math.floor((st.Z0 or Config.SafeZoneZ) - root.Position.Z))
+			-- the GRAB WINDOW: seconds until the guardian comes for you (grab more eggs or run!)
+			local wake = player:GetAttribute("WakeAt")
+			local left = wake and math.ceil(wake - workspace:GetServerTimeNow())
+			if left and left > 0 then
+				chipText.Text = "⏳ " .. left .. "   " .. dist
+				chipText.TextColor3 = left <= 3 and Color3.fromRGB(255, 90, 70) or Color3.fromRGB(255, 220, 90)
+				chip.Size = UDim2.fromOffset(150, 30)
+			else
+				chipText.Text = dist
+				chipText.TextColor3 = Color3.fromRGB(124, 240, 90)
+				chip.Size = UDim2.fromOffset(92, 30)
+			end
 		end
 	end)
 end)();

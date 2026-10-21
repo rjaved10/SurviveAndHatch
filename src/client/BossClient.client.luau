@@ -95,6 +95,9 @@ local function burst(pos, color, n, speed, size, tex)
 end
 local function boom(pos, color, radius)
 	local s = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2, CFrame = CFrame.new(pos), Color = color })
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color, radius * 3, 6
+	light.Parent = s
 	tween(s, 0.35, { Size = Vector3.one * radius * 2, Transparency = 1 })
 	Debris:AddItem(s, 0.4)
 	burst(pos, color, 26, 60, 2.4, "rbxasset://textures/particles/fire_main.dds")
@@ -406,6 +409,7 @@ end
 
 -- ---------------------------------------------------------------- the boss rig (its guardian, big)
 local Fight -- the fight on screen: { Key, Center, Boss = rig, Anim, ... }
+local arenaOff, cine -- (set further down)
 local function buildRig(key)
 	local assets = ReplicatedStorage:FindFirstChild("V17Assets")
 	local tmpl = assets and assets:FindFirstChild("Guardians") and assets.Guardians:FindFirstChild(key)
@@ -548,6 +552,18 @@ ATTACK.LavaSlam = {
 			Transparency = 0.15,
 		})
 		local R2 = (BF.ArenaRadius + 4) * 2
+		-- flames riding the wave out
+		for i = 1, 18 do
+			local a = i / 18 * math.pi * 2
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local f = fxPart({ Size = Vector3.one, CFrame = CFrame.new(c + dir * 6), Transparency = 1 })
+			local fire = Instance.new("Fire")
+			fire.Size, fire.Heat, fire.Color, fire.SecondaryColor =
+				9, 14, Color3.fromRGB(255, 120, 30), Color3.fromRGB(255, 230, 120)
+			fire.Parent = f
+			tween(f, 0.75, { CFrame = CFrame.new(c + dir * (BF.ArenaRadius + 4)) }, Enum.EasingStyle.Linear)
+			Debris:AddItem(f, 0.9)
+		end
 		tween(ring, 0.75, { Size = Vector3.new(3, R2 + 9, R2 + 9) }, Enum.EasingStyle.Linear)
 		tween(hole, 0.75, { Size = Vector3.new(3.2, R2 - 9, R2 - 9) }, Enum.EasingStyle.Linear)
 		task.delay(0.7, function()
@@ -862,6 +878,467 @@ ATTACK.Charge = {
 	end,
 }
 
+-- ---------------------------------------------------------------- THE ARENA (owner: "make it 100000x cooler")
+-- a rock island in a sea of bubbling lava: cracked glowing floor, a jagged rim, rock spires all round, volcanoes on
+-- the horizon blasting eruption columns, embers falling, smoke rising - and a dark red storm grade while you fight
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "BossGrade"
+grade.Enabled = false
+grade.Parent = Lighting
+local bloom = Instance.new("BloomEffect")
+bloom.Name = "BossBloom"
+bloom.Enabled = false
+bloom.Intensity, bloom.Size, bloom.Threshold = 0.8, 32, 0.9
+bloom.Parent = Lighting
+local function emitter(parent, props)
+	local pe = Instance.new("ParticleEmitter")
+	for k, v in pairs(props) do
+		(pe :: any)[k] = v
+	end
+	pe.Parent = parent
+	return pe
+end
+local FIRE_TEX = "rbxasset://textures/particles/fire_main.dds"
+local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
+local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
+local function buildArena(F)
+	local b = F.Cfg
+	local c = F.Center
+	local Rr = BF.ArenaRadius
+	local lava = b.Color
+	local rock = Color3.fromRGB(46, 32, 28)
+	local rock2 = Color3.fromRGB(70, 48, 40)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local rng = Random.new(7)
+	local function part(props)
+		props.Parent = folder
+		props.Material = props.Material or Enum.Material.Basalt
+		return fxPart(props)
+	end
+	-- the island: a thick slab of dark rock, its underside breaking into boulders
+	part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(10, (Rr + 6) * 2, (Rr + 6) * 2),
+		CFrame = CFrame.new(c - Vector3.new(0, 4.95, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = rock,
+	})
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		local s = rng:NextNumber(14, 24)
+		part({
+			Size = Vector3.new(s, s * 0.8, s),
+			CFrame = CFrame.new(c + Vector3.new(math.cos(a) * (Rr - 6), -12, math.sin(a) * (Rr - 6)))
+				* CFrame.Angles(rng:NextNumber(0, 1), a, rng:NextNumber(0, 1)),
+			Color = rock2,
+		})
+	end
+	-- glowing cracks across the floor (they pulse)
+	F.Cracks = {}
+	for i = 1, 16 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d0 = rng:NextNumber(8, Rr - 18)
+		local L = rng:NextNumber(10, 22)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local from = c + dir * d0 + Vector3.new(0, 0.12, 0)
+		local turn = CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0)
+		local cr = part({
+			Size = Vector3.new(rng:NextNumber(0.5, 1.1), 0.15, L),
+			CFrame = CFrame.lookAt(from, from + dir) * turn * CFrame.new(0, 0, -L / 2),
+			Color = lava,
+			Material = Enum.Material.Neon,
+		})
+		table.insert(F.Cracks, cr)
+	end
+	-- the jagged rim: tilted rock teeth of every size
+	for i = 1, 44 do
+		local a = i / 44 * math.pi * 2 + rng:NextNumber(-0.04, 0.04)
+		local h = rng:NextNumber(4, 11)
+		local w = rng:NextNumber(5, 9)
+		local p = c + Vector3.new(math.cos(a) * (Rr + 4), h / 2 - 1, math.sin(a) * (Rr + 4))
+		part({
+			Size = Vector3.new(w, h, w * 0.8),
+			CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z))
+				* CFrame.Angles(rng:NextNumber(-0.35, 0.1), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25)),
+			Color = i % 3 == 0 and rock2 or rock,
+		})
+		if i % 4 == 0 then
+			-- a lava drip down the outside of the rim
+			part({
+				Size = Vector3.new(1.2, h + 6, 1.2),
+				CFrame = CFrame.new(c + Vector3.new(math.cos(a) * (Rr + 7.5), h / 2 - 4, math.sin(a) * (Rr + 7.5))),
+				Color = lava,
+				Material = Enum.Material.Neon,
+			})
+		end
+	end
+	-- the lava sea all round (it heaves slowly) + a glow layer on top
+	F.Lava = part({
+		Size = Vector3.new(1400, 2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 14, 0)),
+		Color = lava:Lerp(Color3.fromRGB(120, 30, 10), 0.35),
+		Material = Enum.Material.CrackedLava,
+	})
+	F.LavaGlow = part({
+		Size = Vector3.new(1400, 0.2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 12.8, 0)),
+		Color = lava,
+		Material = Enum.Material.Neon,
+		Transparency = 0.75,
+	})
+	local heat = Instance.new("PointLight")
+	heat.Color, heat.Range, heat.Brightness = lava, 60, 2
+	heat.Parent = F.LavaGlow
+	-- rock spires round the island, streaked with lava
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local d = rng:NextNumber(110, 170)
+		local h = rng:NextNumber(50, 130)
+		local base = c + Vector3.new(math.cos(a) * d, -14, math.sin(a) * d)
+		local w = rng:NextNumber(14, 22)
+		local y = 0
+		local lvl = 0
+		while y < h do -- (stacked, narrowing, twisting blocks)
+			local s = w * (1 - y / h * 0.75)
+			local seg = s * 1.4
+			part({
+				Size = Vector3.new(s, seg, s),
+				CFrame = CFrame.new(base + Vector3.new(0, y + seg / 2, 0))
+					* CFrame.Angles(0, lvl * 0.5, rng:NextNumber(-0.08, 0.08)),
+				Color = lvl % 2 == 0 and rock or rock2,
+			})
+			y += seg * 0.85
+			lvl += 1
+		end
+		part({
+			Size = Vector3.new(1.5, h * 0.7, 1.5),
+			CFrame = CFrame.new(base + Vector3.new(w * 0.4, h * 0.35, 0)),
+			Color = lava,
+			Material = Enum.Material.Neon,
+		})
+	end
+	-- volcanoes on the horizon, smoking, now and then blasting a column of fire into the sky
+	F.Volcanoes = {}
+	for i = 1, 4 do
+		local a = i / 4 * math.pi * 2 + 0.6
+		local base = c + Vector3.new(math.cos(a) * 330, -14, math.sin(a) * 330)
+		local H = rng:NextNumber(150, 220)
+		local steps = 8
+		for k = 0, steps - 1 do
+			local s = 220 * (1 - k / steps) + 30
+			part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(H / steps + 1, s, s),
+				CFrame = CFrame.new(base + Vector3.new(0, k * H / steps + H / steps / 2, 0))
+					* CFrame.Angles(0, 0, math.pi / 2),
+				Color = k % 2 == 0 and rock or rock2,
+			})
+		end
+		local top = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2, 40, 40),
+			CFrame = CFrame.new(base + Vector3.new(0, H + 1, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = lava,
+			Material = Enum.Material.Neon,
+		})
+		emitter(top, {
+			Texture = SMOKE_TEX,
+			Rate = 6,
+			Lifetime = NumberRange.new(6, 9),
+			Speed = NumberRange.new(20, 30),
+			Size = NumberSequence.new(20, 60),
+			Color = ColorSequence.new(Color3.fromRGB(60, 50, 50)),
+			Transparency = NumberSequence.new(0.3, 1),
+			SpreadAngle = Vector2.new(15, 15),
+			EmissionDirection = Enum.NormalId.Right,
+		})
+		local erupt = emitter(top, {
+			Texture = FIRE_TEX,
+			Rate = 0,
+			Lifetime = NumberRange.new(1.5, 2.5),
+			Speed = NumberRange.new(80, 130),
+			Size = NumberSequence.new(18, 4),
+			Color = ColorSequence.new(Color3.fromRGB(255, 220, 90), lava),
+			LightEmission = 1,
+			SpreadAngle = Vector2.new(12, 12),
+			Acceleration = Vector3.new(0, -40, 0),
+			EmissionDirection = Enum.NormalId.Right,
+		})
+		table.insert(F.Volcanoes, erupt)
+	end
+	-- embers drifting down over the whole arena, smoke curling up off the lava
+	local sky = part({
+		Size = Vector3.new(Rr * 3, 1, Rr * 3),
+		CFrame = CFrame.new(c + Vector3.new(0, 60, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(sky, {
+		Texture = SPARK_TEX,
+		Rate = 40,
+		Lifetime = NumberRange.new(5, 8),
+		Speed = NumberRange.new(4, 9),
+		Size = NumberSequence.new(0.6, 0.1),
+		Color = ColorSequence.new(Color3.fromRGB(255, 200, 90), lava),
+		LightEmission = 1,
+		EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(30, 30),
+		Acceleration = Vector3.new(2, 0, 1),
+	})
+	local sea = part({
+		Size = Vector3.new(500, 1, 500),
+		CFrame = CFrame.new(c - Vector3.new(0, 12, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(sea, {
+		Texture = SMOKE_TEX,
+		Rate = 12,
+		Lifetime = NumberRange.new(4, 7),
+		Speed = NumberRange.new(6, 12),
+		Size = NumberSequence.new(8, 26),
+		Color = ColorSequence.new(Color3.fromRGB(90, 60, 50)),
+		Transparency = NumberSequence.new(0.5, 1),
+		EmissionDirection = Enum.NormalId.Top,
+	})
+	folder.Parent = fxFolder
+	F.ArenaFolder = folder
+	-- the storm grade
+	grade.TintColor = Color3.fromRGB(255, 222, 200)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.18, 0.2, -0.03
+	grade.Enabled = true
+	bloom.Enabled = true
+end
+function arenaOff()
+	grade.Enabled = false
+	bloom.Enabled = false
+end
+-- every frame: the lava heaves, the cracks pulse, now and then a volcano erupts or a lava bubble pops
+local function arenaTick(F, tsec)
+	if F.Lava then
+		F.LavaGlow.Transparency = 0.7 + 0.12 * math.sin(tsec * 1.7)
+	end
+	if F.Cracks then
+		local k = 0.5 + 0.5 * math.sin(tsec * 3)
+		for i, cr in ipairs(F.Cracks) do
+			cr.Transparency = 0.15 + 0.35 * ((k + i * 0.13) % 1)
+		end
+	end
+	if F.Volcanoes and tsec > (F.NextErupt or 0) then
+		F.NextErupt = tsec + math.random(3, 7)
+		local v = F.Volcanoes[math.random(1, #F.Volcanoes)]
+		v:Emit(60)
+	end
+	if F.Lava and tsec > (F.NextBubble or 0) then
+		F.NextBubble = tsec + 0.35
+		local a, d = math.random() * math.pi * 2, math.random(BF.ArenaRadius + 14, 200)
+		local p = F.Center + Vector3.new(math.cos(a) * d, -12.6, math.sin(a) * d)
+		local bub =
+			fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2, CFrame = CFrame.new(p), Color = F.Cfg.Color })
+		tween(bub, 0.6, { Size = Vector3.one * math.random(5, 9), Transparency = 0.2 })
+		task.delay(0.6, function()
+			tween(bub, 0.15, { Size = Vector3.one * 11, Transparency = 1 })
+		end)
+		Debris:AddItem(bub, 0.8)
+	end
+end
+
+-- ---------------------------------------------------------------- CINEMATIC CAMERA
+-- shots: a list of { t = seconds, from = CFrame-producing function(rig) } played over `dur`; the camera goes back to
+-- normal after. Used for the intro, the phase roars and the death.
+local function cinematic(dur, shot)
+	local cam = workspace.CurrentCamera
+	cine = { T0 = os.clock(), Dur = dur, Shot = shot, Type = cam.CameraType, FOV = cam.FieldOfView }
+	cam.CameraType = Enum.CameraType.Scriptable
+end
+RunService:BindToRenderStep("BossCine", Enum.RenderPriority.Camera.Value + 1, function()
+	if not cine then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local t = os.clock() - cine.T0
+	if t >= cine.Dur or not Fight or not Fight.Rig then
+		cam.CameraType = Enum.CameraType.Custom
+		cam.FieldOfView = cine.FOV
+		cine = nil
+		return
+	end
+	local cf, fov = cine.Shot(t, Fight.Rig)
+	cam.CFrame = cf
+	cam.FieldOfView = fov or 70
+end)
+local function headOf(rig)
+	return rig.Root.Position + Vector3.new(0, rig.Height * 0.8, 0)
+end
+local function frontOf(rig)
+	local lv = rig.Root.CFrame.LookVector
+	return Vector3.new(lv.X, 0, lv.Z).Unit * -1 -- (its front is +Z: the root looks "backwards")
+end
+
+-- ---------------------------------------------------------------- HIT FEEL: combo counter
+local combo = label({
+	Size = UDim2.fromOffset(260, 60),
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0.5, 230, 0.45, 0),
+	Font = Enum.Font.LuckiestGuy,
+	Text = "",
+	TextColor3 = Color3.fromRGB(255, 226, 60),
+	Visible = false,
+	Parent = root,
+})
+combo:FindFirstChildOfClass("UIStroke").Thickness = 4
+local comboScale = new("UIScale", { Parent = combo })
+local comboN, comboAt = 0, 0
+local function onMyHit(crit)
+	if os.clock() - comboAt > 2 then
+		comboN = 0
+	end
+	comboN += 1
+	comboAt = os.clock()
+	if comboN >= 2 then
+		combo.Visible = true
+		combo.Text = "x" .. comboN .. (crit and " CRIT!" or " COMBO!")
+		combo.TextColor3 = crit and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(255, 226, 60)
+		comboScale.Scale = 1.5
+		tween(comboScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+		local n = comboN
+		task.delay(2, function()
+			if comboN == n then
+				combo.Visible = false
+			end
+		end)
+	end
+	-- a camera kick (field of view punch)
+	local cam = workspace.CurrentCamera
+	if not cine then
+		local base = cam.FieldOfView
+		cam.FieldOfView = base + (crit and 6 or 3)
+		tween(cam, 0.15, { FieldOfView = base })
+	end
+end
+
+-- ---------------------------------------------------------------- LEAP SLAM
+ATTACK.LeapSlam = {
+	-- crouch, LAUNCH sky-high, hang there over its target, then crash down
+	Pose = function(t, wind)
+		local P = {}
+		if t < 0.4 then
+			local k = ease(t / 0.4)
+			P.ArmN = CFrame.Angles(R(40) * k, 0, R(-20) * k)
+			P.ArmP = CFrame.Angles(R(40) * k, 0, R(20) * k)
+			P.LegN = CFrame.Angles(R(-40) * k, 0, 0)
+			P.LegP = CFrame.Angles(R(-40) * k, 0, 0)
+			return P, R(25) * k, -3 * k
+		elseif t < wind then
+			P.ArmN = CFrame.Angles(R(-170), 0, R(-25))
+			P.ArmP = CFrame.Angles(R(-170), 0, R(25))
+			P.LegN = CFrame.Angles(R(-25), 0, 0)
+			P.LegP = CFrame.Angles(R(15), 0, 0)
+			P.Tail = CFrame.Angles(R(-40), 0, 0)
+			return P, -R(10), 0
+		end
+		P.ArmN = CFrame.Angles(R(-60), 0, R(-40))
+		P.ArmP = CFrame.Angles(R(-60), 0, R(40))
+		P.LegN = CFrame.Angles(R(-30), 0, 0)
+		P.LegP = CFrame.Angles(R(-30), 0, 0)
+		return P, R(20), -2.5
+	end,
+	-- where it is: launching from its spot, up in an arc, down on the target
+	Pos = function(t, wind, data)
+		local from, to = data.Origin, data.Land
+		if t < 0.4 then
+			return from
+		end
+		local u = math.clamp((t - 0.4) / (wind - 0.4), 0, 1)
+		local p = from:Lerp(to, ease(u))
+		local h = 4 * u * (1 - u) * 90 -- (a 90-stud-high arc)
+		return p + Vector3.new(0, h, 0)
+	end,
+	Face = function(data)
+		local d = (data.Land - data.Origin) * Vector3.new(1, 0, 1)
+		return d.Magnitude > 0.5 and d.Unit or Fight.Face
+	end,
+	Warn = function(data)
+		SoundFX.Play("BossRoar")
+		-- its shadow grows where it'll land (dark, with a pulsing red ring) - get out!
+		local c = data.Land + Vector3.new(0, 0.2, 0)
+		local sh = disc(c, 2, Color3.fromRGB(10, 6, 6), 0.3)
+		sh.Material = Enum.Material.SmoothPlastic
+		tween(
+			sh,
+			data.Wind,
+			{ Size = Vector3.new(0.2, data.Radius * 2, data.Radius * 2), Transparency = 0.15 },
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In
+		)
+		local ring = disc(c + Vector3.new(0, 0.05, 0), data.Radius, Color3.fromRGB(255, 50, 30), 0.3, 0.3)
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < data.Wind and ring.Parent do
+				ring.Transparency = 0.2 + 0.5 * (0.5 + 0.5 * math.sin((os.clock() - t0) * 18))
+				task.wait()
+			end
+		end)
+		Debris:AddItem(sh, data.Wind + 0.05)
+		Debris:AddItem(ring, data.Wind + 0.05)
+		popNumber(c + Vector3.new(0, 5, 0), "RUN!", Color3.fromRGB(255, 255, 255), true)
+		-- launch dust
+		burst(data.Origin + Vector3.new(0, 1, 0), Color3.fromRGB(120, 90, 70), 30, 40, 4, SMOKE_TEX)
+		shake(0.8, 0.3)
+	end,
+	Hit = function(data)
+		local c = data.Land + Vector3.new(0, 1, 0)
+		Fight.Pos = data.Land
+		shake(3.5, 0.7)
+		screenFlash(Color3.fromRGB(255, 190, 140), 0.5)
+		SoundFX.Play("Explosion")
+		boom(c, Fight.Cfg.Color, data.Radius + 6)
+		-- the crater: a dark ring of broken rock + a glowing rim that cools
+		local crater = disc(c - Vector3.new(0, 0.85, 0), data.Radius, Color3.fromRGB(30, 18, 14), 0, 0.25)
+		crater.Material = Enum.Material.Basalt
+		local rim = disc(c - Vector3.new(0, 0.8, 0), data.Radius + 1, Fight.Cfg.Color, 0.1, 0.22)
+		tween(rim, 3, { Transparency = 1 })
+		tween(crater, 3.5, { Transparency = 1 })
+		Debris:AddItem(crater, 3.6)
+		Debris:AddItem(rim, 3.1)
+		-- a ring of dust rolling out + rocks everywhere
+		local dust = fxPart({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(4, 6, 6),
+			CFrame = CFrame.new(c) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(140, 110, 90),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.4,
+		})
+		tween(dust, 0.6, { Size = Vector3.new(1, data.Radius * 4, data.Radius * 4), Transparency = 1 })
+		Debris:AddItem(dust, 0.65)
+		for _ = 1, 16 do
+			local a = math.random() * math.pi * 2
+			local rock = fxPart({
+				Size = Vector3.one * (1 + math.random() * 2.5),
+				CFrame = CFrame.new(c),
+				Color = Color3.fromRGB(70, 45, 35),
+				Material = Enum.Material.Basalt,
+			})
+			local d = math.random(10, 26)
+			tween(rock, 0.55, {
+				CFrame = CFrame.new(c + Vector3.new(math.cos(a) * d, math.random(8, 20), math.sin(a) * d))
+					* CFrame.Angles(3, 2, 1),
+			})
+			task.delay(0.55, function()
+				tween(
+					rock,
+					0.45,
+					{ CFrame = rock.CFrame - Vector3.new(0, 22, 0), Transparency = 1 },
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In
+				)
+			end)
+			Debris:AddItem(rock, 1.1)
+		end
+	end,
+}
+
 -- ---------------------------------------------------------------- the fight on screen
 local Anim = { Kind = "Idle", T0 = 0 }
 local function setAnim(kind, data, t0)
@@ -947,6 +1424,14 @@ local function normalHUD(show)
 end
 local function stopFight()
 	normalHUD(true)
+	if arenaOff then
+		arenaOff()
+	end
+	if cine then
+		workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		workspace.CurrentCamera.FieldOfView = cine.FOV
+		cine = nil
+	end
 	if Fight and Fight.Rig then
 		Fight.Rig.Model:Destroy()
 	end
@@ -982,6 +1467,32 @@ local function startFight(key, center, st, t0)
 	showState(st)
 	setAnim("Intro", nil, t0)
 	SoundFX.Music("RaidMusic" .. key, 1)
+	buildArena(Fight)
+	-- THE INTRO: low shot as it rises out of the lava -> close on its face as it roars -> back to you
+	if rig and now() - t0 < 1 then
+		cinematic(3.1, function(t, rg)
+			local front = frontOf(rg)
+			local mid = rg.Root.Position + Vector3.new(0, rg.Height * 0.45, 0)
+			local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if t < 1.3 then
+				local u = t / 1.3
+				local camPos = mid + front * (40 - 8 * u) + Vector3.new(6, -rg.Height * 0.35, 0)
+				return CFrame.lookAt(camPos, mid + Vector3.new(0, rg.Height * 0.2, 0)), 70
+			elseif t < 2.6 then
+				local u = (t - 1.3) / 1.3
+				local head = headOf(rg)
+				local side = front:Cross(Vector3.yAxis)
+				local camPos = head + front * (18 - 4 * u) + side * (6 - 10 * u) + Vector3.new(0, -2, 0)
+				return CFrame.lookAt(camPos, head), 55 - 8 * u
+			end
+			local u = ease((t - 2.6) / 0.5)
+			local head = headOf(rg)
+			local a = CFrame.lookAt(head + front * 14 + Vector3.new(0, -2, 0), head)
+			local bpos = me and (me.Position - (mid - me.Position).Unit * 14 + Vector3.new(0, 7, 0)) or a.Position
+			local bcf = CFrame.lookAt(bpos, mid)
+			return a:Lerp(bcf, u), 47 + 23 * u
+		end)
+	end
 	task.delay(1.2, function()
 		if Fight and Fight.Key == key then
 			SoundFX.Play("BossRoar")
@@ -1014,6 +1525,7 @@ RunService.RenderStepped:Connect(function()
 		stunFill.Size = UDim2.fromScale((F.StunUntil - now()) / math.max(F.StunLen or 3, 0.1), 1)
 		stunScale.Scale = 1 + 0.04 * math.sin(tsec * 12)
 	end
+	arenaTick(F, tsec)
 	if not rig then
 		return
 	end
@@ -1069,6 +1581,9 @@ RunService.RenderStepped:Connect(function()
 		end
 		P, lean, lift, twist = A.Pose(t, wind)
 		lean, lift, twist = lean or 0, lift or 0, twist or 0
+		if A.Pos then
+			pos = A.Pos(t, wind, Anim.Data)
+		end
 		-- (the wind-up trembles with effort; the strike snaps)
 		if t < wind then
 			roll = R(2) * math.sin(tsec * 25) * ease(t / wind)
@@ -1241,6 +1756,15 @@ RunService.RenderStepped:Connect(function()
 			end
 		end
 	end
+	-- hit by a bat: it flinches back, twisting away
+	if F.FlinchAt then
+		local u = (tsec - F.FlinchAt) / 0.25
+		if u < 1 then
+			local k = math.sin(u * math.pi) * (1 - u * 0.5)
+			lean -= R(F.FlinchBig and 10 or 5) * k
+			twist += R(F.FlinchBig and 8 or 4) * k * (F.FlinchSide or 1)
+		end
+	end
 	-- after a slam: squash down then spring back
 	if F.LandAt then
 		local u = (tsec - F.LandAt) / 0.35
@@ -1349,7 +1873,36 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			tween(hl, 0.18, { FillTransparency = 1 })
 		end
 		if mine then
-			shake(c and 0.8 or 0.35, 0.15)
+			shake(c and 0.9 or 0.4, 0.15)
+			onMyHit(c)
+			SoundFX.Play(c and "Explosion" or "Crumble")
+		end
+		-- sparks + a flash where the bat lands, it flinches
+		local who = Players:GetPlayerByUserId(a)
+		local wr = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		if Fight.Rig and wr then
+			local mid = Fight.Rig.Root.Position
+				+ Vector3.new(0, math.min(Fight.Rig.Height * 0.4, wr.Position.Y - Fight.Center.Y + 3), 0)
+			local toMe = (wr.Position - mid) * Vector3.new(1, 0, 1)
+			local hitAt = mid + (toMe.Magnitude > 0.1 and toMe.Unit or Vector3.zero) * 6
+			burst(
+				hitAt,
+				c and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(255, 255, 255),
+				c and 26 or 12,
+				c and 50 or 30,
+				c and 2.2 or 1.2
+			)
+			local fl = fxPart({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * (c and 6 or 3),
+				CFrame = CFrame.new(hitAt),
+				Color = Color3.fromRGB(255, 250, 220),
+			})
+			tween(fl, 0.12, { Size = Vector3.one * (c and 10 or 5), Transparency = 1 })
+			Debris:AddItem(fl, 0.15)
+			Fight.FlinchAt = os.clock()
+			Fight.FlinchBig = c
+			Fight.FlinchSide = math.random() < 0.5 and -1 or 1
 		end
 	elseif kind == "PetHit" then
 		if a == player.UserId and Fight.Rig then
@@ -1374,6 +1927,18 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		shake(2.2, 1.6)
 		screenFlash(Fight.Cfg.Color, 0.5)
 		bigCard(a == 3 and "PHASE 3 — IT'S FURIOUS!" or ("PHASE " .. a .. "!"), Fight.Cfg.Color, 1.8)
+		-- close on its face as it roars, pushing in
+		cinematic(2.1, function(t, rg)
+			local head = headOf(rg)
+			local front = frontOf(rg)
+			local u = t / 2.1
+			local side = front:Cross(Vector3.yAxis)
+			return CFrame.lookAt(head + front * (22 - 8 * u) + side * 5 + Vector3.new(0, -3, 0), head), 60 - 18 * u
+		end)
+		-- the lava answers: every volcano erupts
+		for _, v in ipairs(Fight.Volcanoes or {}) do
+			v:Emit(90)
+		end
 		if a == 3 and Fight.Cfg.Disaster and not disasterRig then
 			disasterRig = disasterModel(Fight.Key)
 		end
@@ -1381,6 +1946,13 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		Fight.StunUntil = 0
 		if a then
 			setAnim("Dead")
+			-- slow orbit round it as it shakes apart and explodes
+			cinematic(3.6, function(t, rg)
+				local mid = rg.Root.Position + Vector3.new(0, rg.Height * 0.45, 0)
+				local ang = t * 0.9
+				local d = 44 + t * 6
+				return CFrame.lookAt(mid + Vector3.new(math.cos(ang) * d, 10 + t * 3, math.sin(ang) * d), mid), 60
+			end)
 			task.delay(1.6, function()
 				bigCard("VICTORY!", Color3.fromRGB(255, 226, 60), 4)
 				SoundFX.Play("Victory")

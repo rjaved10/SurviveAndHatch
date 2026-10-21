@@ -172,7 +172,7 @@ Config.Bosses = {
 		Icon = "🌋",
 		Gate = "Storm", -- (the stage it keeps you out of)
 		HP = 20000, -- (one fighter; + 70% per extra fighter, + 25% per rebirth)
-		Scale = 1.7, -- (the guardian model, bigger)
+		Scale = 1.7, -- (the guardian model, bigger - owner: "keep the boss the same size")
 		Time = 150, -- seconds before it wins
 		Color = Color3.fromRGB(255, 120, 40),
 		-- attacks: Windup (telegraph), then the hit; Stun = seconds it's stunned after (the hit window)
@@ -181,6 +181,8 @@ Config.Bosses = {
 			MeteorRain = { Name = "METEOR RAIN", Windup = 1.4, Damage = 25, Count = 7, Radius = 8, Phase = 1 },
 			FlameSweep = { Name = "FLAME SWEEP", Windup = 1.0, Damage = 25, Length = 46, Angle = 100, Phase = 1 },
 			Eruption = { Name = "ERUPTION", Windup = 1.3, Damage = 30, Lines = 5, Width = 9, Stun = 2.4, Phase = 2 },
+			-- it jumps sky-high and crashes down on you: its shadow grows where it'll land - run!
+			LeapSlam = { Name = "LEAP SLAM", Windup = 1.9, Damage = 40, Radius = 17, Stun = 2.8, Phase = 1 },
 		},
 		Disaster = true, -- (phase 3: the Volcano's own meteor monster rolls in and charges across the arena)
 	},
@@ -191,7 +193,7 @@ for key, b in pairs(Config.Bosses) do
 	Config.BossByGate[b.Gate] = b
 end
 Config.BossFight = {
-	ArenaRadius = 70, -- studs (a round arena)
+	ArenaRadius = 64, -- studs (a round rock island in a lava sea)
 	ArenaHeight = 1600, -- how high over its stage the arena floats
 	PlayerHP = 100,
 	BatHit = 100, -- damage of one bat hit (x the weapon's Damage)

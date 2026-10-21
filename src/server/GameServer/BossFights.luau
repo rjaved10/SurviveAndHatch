@@ -86,14 +86,7 @@ return function(Ctx)
 				local a = (i / n) * math.pi * 2
 				local pos = center + Vector3.new(math.cos(a) * (R + 4), 0, math.sin(a) * (R + 4))
 				local seg = (R + 4) * 2 * math.pi / n + 0.6
-				local w = anchored(Instance.new("Part"))
-				w.Name = "Rim"
-				w.Size = Vector3.new(seg, 5, 4)
-				w.CFrame = CFrame.lookAt(pos + Vector3.new(0, 2.5, 0), center + Vector3.new(0, 2.5, 0))
-					* CFrame.Angles(0, math.pi / 2, 0)
-				w.Color = wallCol
-				w.Material = Enum.Material.Rock
-				w.Parent = m
+				-- (the rocky rim, the lava sea round the island etc. are drawn by each player's game - BossClient)
 				local inv = anchored(Instance.new("Part"))
 				inv.Name = "Wall"
 				inv.Size = Vector3.new(seg, 80, 2)
@@ -102,22 +95,6 @@ return function(Ctx)
 				inv.CanQuery = false
 				inv.Parent = m
 			end
-			local ring = anchored(Instance.new("Part"))
-			ring.Name = "GlowRing"
-			ring.Shape = Enum.PartType.Cylinder
-			ring.Size = Vector3.new(0.3, R * 2 + 4, R * 2 + 4)
-			ring.CFrame = CFrame.new(center + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-			ring.Color = b.Color
-			ring.Material = Enum.Material.Neon
-			ring.Transparency = 0.55
-			ring.CanCollide, ring.CanQuery = false, false
-			ring.Parent = m
-			local inner = ring:Clone()
-			inner.Size = Vector3.new(0.32, R * 2 - 4, R * 2 - 4)
-			inner.Color = floorCol:Lerp(Color3.new(0, 0, 0), 0.3)
-			inner.Material = Enum.Material.Slate
-			inner.Transparency = 0
-			inner.Parent = m
 			m:SetAttribute("Boss", key)
 			m.Parent = arenaFolder
 			-- (OutOfBounds keeps everyone inside MapBounds: the arena gets its own box)
@@ -446,6 +423,16 @@ return function(Ctx)
 				table.insert(data.Angles, off + (i / (A.Lines + (F.Phase - 2))) * math.pi * 2)
 			end
 			data.Width = A.Width
+		elseif key == "LeapSlam" then
+			-- it lands where its target is standing NOW (the shadow shows it - move!)
+			local target = live[math.random(1, #live)]
+			local p = flat(rootOf(target).Position - F.Center)
+			local lim = BF.ArenaRadius - 14
+			if p.Magnitude > lim then
+				p = p.Unit * lim
+			end
+			data.Land = F.Center + p
+			data.Radius = A.Radius
 		elseif key == "Charge" then
 			-- (phase 3: its disaster charges across the arena along a lane through a player)
 			local target = live[math.random(1, #live)]
@@ -513,6 +500,14 @@ return function(Ctx)
 							break
 						end
 					end
+				end
+			end
+		elseif key == "LeapSlam" then
+			F.Pos = data.Land
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r and flat(r.Position - data.Land).Magnitude < data.Radius + 1.5 then
+					hurt(F, plr, A.Damage, data.Land)
 				end
 			end
 		elseif key == "Charge" then

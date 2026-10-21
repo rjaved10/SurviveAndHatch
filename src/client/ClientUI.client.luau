@@ -10560,3 +10560,35 @@ do
 	task.delay(2, preload)
 	task.delay(12, preload) -- (windows that build a little later)
 end
+
+-- =====================================================================
+-- RUN PORTALS (GameServer > RunPortals): each player sees their OWN lit / locked pads - a stage you haven't
+-- reached yet is grey with a 🔒 on its tag
+-- =====================================================================
+task.spawn(function()
+	local folder = workspace:WaitForChild("RunPortals", 60)
+	if not folder then
+		return
+	end
+	local orig = {}
+	while true do
+		local reached = data and data.Reached or {}
+		for _, m in ipairs(folder:GetChildren()) do
+			local key = m:GetAttribute("Stage")
+			local pad, beam = m:FindFirstChild("Pad"), m:FindFirstChild("Beam")
+			if key and pad and beam then
+				orig[pad] = orig[pad] or pad.Color
+				local open = reached[key] == true
+				pad.Color = open and orig[pad] or Color3.fromRGB(90, 95, 112)
+				beam.Color = pad.Color
+				beam.Transparency = open and 0.6 or 0.85
+				local st = Config.StageIndex[key]
+				local txt = beam:FindFirstChild("Text", true)
+				if txt and txt:IsA("TextLabel") then
+					txt.Text = (open and "" or "🔒 ") .. (st and st.Name or key)
+				end
+			end
+		end
+		task.wait(1)
+	end
+end)

@@ -96,11 +96,11 @@ return function(Ctx)
 				w.Part0 = chest
 				w.Part1 = eroot
 				if onBack then
-					-- side by side on the back: egg 2 left, egg 3 right (more slots: a second row up)
-					local k = i - 2
-					local side = (k % 2 == 0) and -1 or 1
-					local row = math.floor(k / 2)
-					w.C0 = CFrame.new(side * (ext.X * 0.55), 0.1 + row * ext.Y * 0.9, 0.6 + ext.Z / 2)
+					-- in the backpack, peeking out of its top: egg 2 left, 3 right, 4 middle, 5+ outer
+					local SPOTS = { -0.45, 0.45, 0, -0.9, 0.9 }
+					local bx = SPOTS[i - 1] or 0
+					local back = (chest.Size.Z or 1) / 2
+					w.C0 = CFrame.new(bx, 0.75 + ext.Y * 0.25, back + 0.6)
 				elseif chest == root then
 					w.C0 = CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
 				else
@@ -764,10 +764,74 @@ return function(Ctx)
 		end
 		flinging[plr] = nil
 	end)
+	-- THE SACK YOU WEAR (owner: "this should be like actually wearable"): a backpack welded to your back, always on.
+	-- Eggs 2+ you carry sit in it, peeking out of the top. It grows a little with each Gear Shop sack upgrade.
+	local function wearSack(plr)
+		local char = plr.Character
+		local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+		if not torso then
+			return
+		end
+		local old = char:FindFirstChild("Sack")
+		if old then
+			old:Destroy()
+		end
+		local k = 1 + 0.1 * math.max(0, capacity(plr) - (Config.SackSize or 3))
+		local m = Instance.new("Model")
+		m.Name = "Sack"
+		local BROWN = Color3.fromRGB(150, 98, 58)
+		local DARK = Color3.fromRGB(96, 60, 34)
+		local GOLD = Color3.fromRGB(255, 200, 60)
+		-- back face of the torso is +Z; the bag hangs just behind it
+		local back = torso.Size.Z / 2
+		local function part(name, size, off, color, shape)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size * k
+			p.Color = color
+			p.Material = Enum.Material.SmoothPlastic
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow =
+				false, false, false, false, true, true
+			if shape then
+				p.Shape = shape
+			end
+			p.CFrame = torso.CFrame * off
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = torso, p
+			w.Parent = p
+			p.Parent = m
+			return p
+		end
+		local bodyZ = back + 0.55 * k
+		part("Bag", Vector3.new(1.9, 2.0, 1.0), CFrame.new(0, -0.15, bodyZ), BROWN)
+		part("Flap", Vector3.new(1.95, 0.5, 1.05), CFrame.new(0, 0.85 * k, bodyZ), DARK)
+		part("Pocket", Vector3.new(1.2, 0.8, 0.3), CFrame.new(0, -0.55 * k, bodyZ + 0.6 * k), DARK)
+		part("Buckle", Vector3.new(0.3, 0.3, 0.12), CFrame.new(0, -0.45 * k, bodyZ + 0.77 * k), GOLD)
+		-- straps over the shoulders
+		local front = -torso.Size.Z / 2 - 0.05
+		for _, sx in ipairs({ -0.55, 0.55 }) do
+			part("Strap", Vector3.new(0.28, 0.18, torso.Size.Z + 0.3), CFrame.new(sx, torso.Size.Y / 2 - 0.05, 0), DARK)
+			part("StrapFront", Vector3.new(0.28, torso.Size.Y * 0.75, 0.12), CFrame.new(sx, 0.15, front), DARK)
+		end
+		m.Parent = char
+	end
+	API.wearSack = wearSack
+	Players.PlayerAdded:Connect(function(plr)
+		plr:GetAttributeChangedSignal("SackSize"):Connect(function()
+			wearSack(plr)
+		end)
+	end)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		plr:GetAttributeChangedSignal("SackSize"):Connect(function()
+			wearSack(plr)
+		end)
+	end
+
 	function API.onCharacter(plr)
 		if Carrying[plr] then
 			returnEggs(plr)
 		end
+		task.defer(wearSack, plr)
 	end
 
 	-- ---------------------------------------------------------------

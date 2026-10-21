@@ -174,6 +174,7 @@ local function defaultData()
 		EggsHome = 0, -- (eggs you brought home - the 🥚 MOST EGGS STOLEN board)
 		BestStage = 0, -- (the deepest stage you brought an egg home from - the ⬇️ DEEPEST STAGE board)
 		SackExtra = 0, -- (Gear Shop sack upgrades bought: +1 egg slot each)
+		Reached = {}, -- (stages you've walked into this rebirth: their Run Portals are lit - RunPortals)
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
@@ -693,6 +694,7 @@ local function sync(plr)
 		ServerTime = os.time(),
 		PenLevel = d.PenLevel,
 		EggInv = d.EggInv,
+		Reached = d.Reached,
 		XP = d.XP,
 		Potions = d.Potions,
 		Trails = d.Trails,
@@ -1518,6 +1520,7 @@ Ctx.addXP = function(plr, amount)
 end
 local CarryApi = require(script:WaitForChild("Carry"))(Ctx)
 Ctx.Carry = CarryApi
+Ctx.RunPortals = require(script:WaitForChild("RunPortals"))(Ctx) -- (hub pads to every stage you've reached)
 Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)
@@ -1708,6 +1711,7 @@ RebirthFn.OnServerInvoke = function(plr)
 		return false, "Bring your egg home first!"
 	end
 	d.Rebirths = (d.Rebirths or 0) + 1
+	d.Reached = {} -- (the Run Portals go dark again: reach the stages anew)
 	d.Coins = 0
 	d.Speed = 0
 	d.TreadLevel = 1

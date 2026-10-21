@@ -2333,44 +2333,6 @@ local function buildDoor(gate)
 		end
 	end
 	doorPart(door, Vector3.new(1.5, H, 8), CFrame.new(0, H / 2, gz), lava, nil, true) -- (the glowing seam)
-	-- the face: brow, eyes, snout, teeth, the plate crest above
-	local fz = gz - 4.6
-	for _, sd in ipairs({ -1, 1 }) do
-		doorPart(door, Vector3.new(20, 5, 3), CFrame.new(sd * 13, 48, fz) * CFrame.Angles(0, 0, sd * 0.38), rock3) -- angry brow
-		doorPart(
-			door,
-			Vector3.new(13, 6, 1.5),
-			CFrame.new(sd * 13, 41.5, fz - 0.4) * CFrame.Angles(0, 0, sd * 0.2),
-			Color3.fromRGB(255, 215, 60),
-			nil,
-			true
-		) -- eyes
-		doorPart(door, Vector3.new(2.5, 5, 1.8), CFrame.new(sd * 11, 41.5, fz - 0.8), rock3) -- slit pupils
-		doorPart(door, Vector3.new(3.5, 3.5, 1.5), CFrame.new(sd * 6, 30, fz - 0.4), lava, nil, true) -- nostrils
-	end
-	doorPart(door, Vector3.new(34, 14, 3), CFrame.new(0, 31, fz + 0.2), rock2) -- snout
-	doorPart(door, Vector3.new(50, 9, 2), CFrame.new(0, 17, fz), rock3) -- the open mouth
-	doorPart(door, Vector3.new(44, 5, 1.6), CFrame.new(0, 16, fz - 0.4), lava, nil, true) -- the lava throat
-	for i = 0, 7 do
-		local x = -21 + i * 6
-		doorPart(door, Vector3.new(3, 5, 2), CFrame.new(x, 22.5, fz - 0.6), Color3.fromRGB(245, 235, 210))
-		doorPart(door, Vector3.new(3, 4.5, 2), CFrame.new(x + 3, 11.5, fz - 0.6), Color3.fromRGB(245, 235, 210))
-	end
-	for i = -2, 2 do
-		local h = 14 - math.abs(i) * 3
-		doorPart(
-			door,
-			Vector3.new(6, h, 4),
-			CFrame.new(i * 9, 56 + h / 2, fz + 1) * CFrame.Angles(0, 0, i * -0.12),
-			Color3.fromRGB(200, 50, 30)
-		)
-		doorPart(
-			door,
-			Vector3.new(6.2, h * 0.3, 4.2),
-			CFrame.new(i * 9, 56 + h * 0.85, fz + 1) * CFrame.Angles(0, 0, i * -0.12),
-			Color3.fromRGB(240, 100, 30)
-		)
-	end
 	-- lava chains crossed over the door
 	for _, sd in ipairs({ -1, 1 }) do
 		for i = 0, 13 do
@@ -2420,6 +2382,55 @@ local function buildDoor(gate)
 		if p:IsA("BasePart") then
 			p.CFrame = turn * p.CFrame
 		end
+	end
+	-- THE FACE (owner: "that does not look like the dinosaur face"): the boss's REAL head - the same meshes as the
+	-- rigged boss - as a giant sculpture bursting out of the door, jaws open, roaring at you
+	local rd = RigData[key]
+	local rigs = ReplicatedStorage:FindFirstChild("BossRigs") or ReplicatedStorage:WaitForChild("BossRigs", 30)
+	local src = rigs and rigs:FindFirstChild(key)
+	if rd and src then
+		local bp = {}
+		for _, bn in ipairs(rd.Bones) do
+			bp[bn.Name] = bn.Pos
+		end
+		local S = 4.4
+		local pivot = bp.Head or Vector3.new(0, 17.5, -9)
+		local jawOpen = bp.Jaw and (CFrame.new(bp.Jaw) * CFrame.Angles(math.rad(-34), 0, 0) * CFrame.new(-bp.Jaw))
+			or CFrame.identity
+		-- (faces the player: the dinosaur's front is -Z, the hub is +Z)
+		local mount = CFrame.new(0, 30, gz + 3.5) * CFrame.Angles(math.rad(-8), math.pi, 0)
+		for _, spec in ipairs(rd.Parts) do
+			if spec.Bone == "Head" or spec.Bone == "Jaw" or spec.Bone == "Neck" then
+				local p = src:FindFirstChild(spec.Name)
+				if p then
+					local c = p:Clone()
+					c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, true, false, false
+					c.Size = spec.Size * S
+					local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
+					if spec.Bone == "Jaw" then
+						rest = jawOpen * rest
+					end
+					local rel = CFrame.new(-pivot) * rest
+					c.CFrame = mount * CFrame.new(rel.Position * S) * rel.Rotation
+					c.Parent = door
+				end
+			end
+		end
+		-- the lava glowing in its throat
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = lava, 40, 4
+		local core = doorPart(door, Vector3.one, mount * CFrame.new(0, -4, -14), lava, nil, true)
+		core.Transparency, core.CanCollide = 1, false
+		l.Parent = core
+		local breath = Instance.new("ParticleEmitter")
+		breath.Texture = "rbxasset://textures/particles/fire_main.dds"
+		breath.Color = ColorSequence.new(Color3.fromRGB(255, 220, 110), lava)
+		breath.Size = NumberSequence.new(4, 1)
+		breath.Lifetime = NumberRange.new(0.5, 0.9)
+		breath.Speed = NumberRange.new(4, 8)
+		breath.Rate = 14
+		breath.LightEmission = 1
+		breath.Parent = core
 	end
 	-- the summoning circle (the server's part) gets runes, a glow and a countdown
 	local circle = gate:FindFirstChild("Circle")
@@ -2471,6 +2482,7 @@ local function buildDoor(gate)
 		Fixed = fixed,
 		Gate = gate,
 		Label = label,
+		Sub = sub,
 		Circle = circle,
 		Key = key,
 		GZ = gz,
@@ -2543,6 +2555,10 @@ local function setOpen(d, animate)
 	end
 	if d.Label then
 		d.Label.Parent.Enabled = false
+	end
+	if d.Sub then
+		d.Sub.Text = "✔ DEFEATED - the way on is open!"
+		d.Sub.TextColor3 = Color3.fromRGB(140, 255, 120)
 	end
 end
 local function refreshDoors()

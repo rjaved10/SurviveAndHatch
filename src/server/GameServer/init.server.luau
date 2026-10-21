@@ -2992,6 +2992,18 @@ if game:GetService("RunService"):IsStudio() then
 				Carry = CarryApi.capacity(plr),
 				HatchSecs = PenEggsApi.growTime(plr, Config.EggOrder[1], "Small"),
 			}
+		elseif cmd == "set" then -- ("set", playerName, field, value): change one save field (tests: Speed, SackExtra)
+			local plr = Players:FindFirstChild(args[1])
+			local d = plr and Data[plr]
+			if not d then
+				return false
+			end
+			d[args[2]] = args[3]
+			if args[2] == "SackExtra" then
+				plr:SetAttribute("SackSize", (Config.SackSize or 2) + (d.SackExtra or 0))
+			end
+			sync(plr)
+			return true
 		elseif cmd == "data" then -- ("data", playerName, field): read one save field
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]

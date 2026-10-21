@@ -1439,6 +1439,289 @@ do
 	end)
 end
 
+-- =====================================================================
+-- THE SLAP (owner: "a custom kill animation when u get caught like the guardian slaps u and u fly"):
+-- the disaster that chases you (the stage you robbed) rises out of the ground behind you, winds up and SWATS you toward home -
+-- a "SLAP!" burst, a slap sound, a shake - then the server's throw ("Fling" / "Ragdoll") takes you flying.
+-- Everyone nearby sees it. SLAP_HIT matches Carry's (the throw starts on the hit).
+-- =====================================================================
+local SLAP_HIT = 0.55
+local function slapBurst(root)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(9, 4.5)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.MaxDistance = 160
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.LuckiestGuy
+	t.TextScaled = true
+	t.Text = "SLAP!"
+	t.TextColor3 = Color3.fromRGB(255, 226, 60)
+	t.Rotation = math.random(-14, 14)
+	local st = Instance.new("UIStroke")
+	st.Thickness = 4
+	st.Color = Color3.fromRGB(150, 20, 20)
+	st.Parent = t
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0.3
+	sc.Parent = t
+	t.Parent = bb
+	bb.Adornee = root
+	bb.Parent = root
+	TweenService:Create(sc, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.15 })
+		:Play()
+	task.delay(0.55, function()
+		TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1, Position = UDim2.fromScale(0, -0.4) }):Play()
+		TweenService:Create(st, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+	end)
+	game:GetService("Debris"):AddItem(bb, 1.2)
+	-- an impact ring of white sparks
+	local a = Instance.new("Attachment")
+	a.Parent = root
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 220, 90))
+	pe.Size = NumberSequence.new(1.2, 0)
+	pe.Lifetime = NumberRange.new(0.25, 0.45)
+	pe.Speed = NumberRange.new(30, 45)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.LightEmission = 1
+	pe.Rate = 0
+	pe.Parent = a
+	pe:Emit(28)
+	game:GetService("Debris"):AddItem(a, 1)
+end
+-- disasters WITHOUT hands of their own grow one out of their side to slap you (owner: "a hand should grow out and
+-- slap" ... "for ones that dont have hands"), in their own colour. Desert (sand arms), Frozen (yeti fists) and
+-- Shadow (the reaper's arms) already have hands: they swat with the whole body.
+local SLAP_HAND = {
+	Meadow = Color3.fromRGB(120, 122, 128),
+	Volcano = Color3.fromRGB(255, 120, 40), -- (lava orange: dark red vanished in the Volcano fog)
+	Storm = Color3.fromRGB(70, 74, 98),
+	Cosmic = Color3.fromRGB(110, 50, 190),
+	Jungle = Color3.fromRGB(80, 196, 60),
+	Abyss = Color3.fromRGB(232, 66, 112),
+	Candy = Color3.fromRGB(244, 112, 170),
+	Crystal = Color3.fromRGB(150, 214, 255),
+	Wasteland = Color3.fromRGB(146, 212, 54),
+}
+-- a chunky cartoon hand (palm, 4 fingers, thumb, cuff) + the arm it grows on. Built in "palm space": X across the
+-- palm, Y along the fingers, Z out of the palm. place(A, dir, len, s) poses it each frame (s = hand size).
+local function buildSlapHand(color)
+	local m = Instance.new("Model")
+	m.Name = "SlapHand"
+	local dark = color:Lerp(Color3.new(0, 0, 0), 0.3)
+	local bits = {}
+	local function bit(size, off, col)
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, true
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Color = col
+		p.Size = size
+		p.Parent = m
+		table.insert(bits, { p = p, size = size, off = off })
+		return p
+	end
+	bit(Vector3.new(2.2, 2.2, 0.8), CFrame.identity, color) -- palm
+	for i, x in ipairs({ -0.8, -0.27, 0.27, 0.8 }) do
+		local len = (i == 2 or i == 3) and 1.7 or 1.45
+		bit(Vector3.new(0.52, len, 0.62), CFrame.new(x, 1.1 + len / 2 - 0.1, 0), color)
+	end
+	bit(Vector3.new(0.56, 1.25, 0.62), CFrame.new(1.3, 0.15, 0) * CFrame.Angles(0, 0, -0.65), color) -- thumb
+	bit(Vector3.new(1.9, 0.55, 1.05), CFrame.new(0, -1.25, 0), dark) -- cuff
+	local arm = Instance.new("Part")
+	arm.Anchored, arm.CanCollide, arm.CanQuery, arm.CanTouch = true, false, false, false
+	arm.Material = Enum.Material.SmoothPlastic
+	arm.Color = color
+	arm.Parent = m
+	local function place(A, dir, n, len, s)
+		local show = s > 0.05
+		local x = n:Cross(dir)
+		if x.Magnitude < 1e-3 then
+			x = Vector3.new(1, 0, 0)
+		end
+		local palm = CFrame.fromMatrix(A + dir * len, x.Unit, dir)
+		for _, b in ipairs(bits) do
+			b.p.Size = b.size * math.max(s, 0.05)
+			b.p.CFrame = palm * CFrame.new(b.off.Position * s) * b.off.Rotation
+			b.p.Transparency = show and 0 or 1
+		end
+		local armLen = math.max(len - 1.4 * s, 0.05)
+		arm.Size = Vector3.new(0.9 * s + 0.05, 0.9 * s + 0.05, armLen)
+		arm.CFrame = CFrame.lookAt(A + dir * armLen / 2, A + dir * armLen)
+		arm.Transparency = show and 0 or 1
+	end
+	return m, place
+end
+-- (load every disaster's meshes now: a slap's clone appeared invisible the first time its meshes were fetched)
+task.spawn(function()
+	local assets = ReplicatedStorage:WaitForChild("V17Assets", 60)
+	local dis = assets and assets:WaitForChild("Disasters", 30)
+	if dis then
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(dis:GetDescendants())
+		end)
+	end
+end)
+local function playSlap(victim, stageKey)
+	local char = victim and victim.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local cam = workspace.CurrentCamera
+	if not root or (cam and (cam.CFrame.Position - root.Position).Magnitude > 220) then
+		return
+	end
+	local mine = victim == player
+	local assets = ReplicatedStorage:FindFirstChild("V17Assets")
+	-- (owner: "not the guardian the disaster guardian one that chases u": the stage's chasing disaster)
+	local dis = assets and assets:FindFirstChild("Disasters")
+	local tmpl = dis and dis:FindFirstChild(tostring(stageKey))
+	if not tmpl then
+		tmpl = assets and assets:FindFirstChild("Guardians") and assets.Guardians:FindFirstChild(tostring(stageKey))
+	end
+	local g = tmpl and tmpl:Clone()
+	local start = root.Position
+	-- you freeze for the wind-up (your own character only: the server throws you on the hit)
+	if mine then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.Anchored = true
+		task.delay(SLAP_HIT, function()
+			root.Anchored = false
+		end)
+	end
+	if g then
+		for _, d in ipairs(g:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+			elseif d:IsA("Script") or d:IsA("LocalScript") then
+				d:Destroy()
+			end
+		end
+		-- a big, readable size whatever the guardian (11 studs tall), standing behind you (the side the chase came
+		-- from: deeper in the stages, -Z), facing you
+		local _, ext = g:GetBoundingBox()
+		local k = 13 / math.max(ext.Y, 1)
+		pcall(function()
+			g:ScaleTo(g:GetScale() * k)
+		end)
+		local bcf, ext2 = g:GetBoundingBox()
+		local back = math.max(ext2.X, ext2.Z) / 2 + 2.5
+		local ground = start.Y - 3
+		-- (disasters pivot at their base, guardians in their middle: stand its BOTTOM on the ground)
+		local lift = g:GetPivot().Position.Y - (bcf.Position.Y - ext2.Y / 2)
+		local spot = Vector3.new(start.X, ground + lift, start.Z - back)
+		local face = CFrame.lookAt(spot, Vector3.new(start.X, spot.Y, start.Z))
+		-- (guardian templates face +Z of their pivot: turn the look so the front is toward you)
+		local FRONT = CFrame.Angles(0, math.pi, 0)
+		g:PivotTo(face * FRONT * CFrame.new(0, -ext2.Y, 0))
+		g.Parent = workspace
+		-- the grown hand (disasters without hands): it comes out of the disaster's side toward you
+		local handColor = SLAP_HAND[tostring(stageKey)]
+		local hand, placeHand, A, dirHit, sideV, L, eHit
+		if handColor then
+			hand, placeHand = buildSlapHand(handColor)
+			hand.Parent = workspace
+			local up = Vector3.yAxis
+			local fwd = ((start - spot) * Vector3.new(1, 0, 1)).Unit
+			sideV = fwd:Cross(up) -- (the hand comes out of this side and swings across)
+			A = spot + up * (ext2.Y * 0.55 - lift) + sideV * (ext2.X * 0.32) + fwd * (back * 0.35)
+			local to = start - A
+			L = to.Magnitude
+			dirHit = (to * Vector3.new(1, 0, 1)).Unit
+			eHit = math.asin(math.clamp(to.Unit.Y, -1, 1))
+		end
+		local function swingDir(theta, e)
+			local h = dirHit * math.cos(theta) + sideV * math.sin(theta)
+			return (h * math.cos(e) + Vector3.yAxis * math.sin(e)).Unit, h
+		end
+		local t0 = os.clock()
+		local hit = false
+		local conn
+		-- (Studio only: the SlapFreezeAt attribute on you holds the animation at that moment - for screenshots)
+		local freezeAt = RunService:IsStudio() and player:GetAttribute("SlapFreezeAt")
+		conn = RunService.RenderStepped:Connect(function()
+			local t = os.clock() - t0
+			if freezeAt then
+				t = math.min(t, freezeAt)
+			end
+			local rise = math.clamp(t / 0.2, 0, 1) -- pops up out of the ground
+			local yaw, lean, lunge = 0, 0, 0
+			if t < 0.2 then
+				yaw = 0
+			elseif t < SLAP_HIT - 0.12 then -- wind up: twist away, lean back
+				local u = (t - 0.2) / (SLAP_HIT - 0.32)
+				yaw, lean = -0.9 * u, -0.25 * u
+			elseif t < SLAP_HIT + 0.08 then -- THE SWING
+				local u = (t - (SLAP_HIT - 0.12)) / 0.2
+				yaw, lean, lunge = -0.9 + 1.9 * u, -0.25 + 0.5 * u, 3 * u
+			else -- follow-through, then sink away
+				yaw, lean, lunge = 1.0, 0.25, 3
+			end
+			local sink = math.clamp((t - 1.1) / 0.35, 0, 1)
+			local y = (-1 + (1 - (1 - rise) ^ 3)) * ext2.Y - sink * ext2.Y
+			if hand then
+				yaw = yaw * 0.3 -- (the hand does the slapping: the body just leans into it)
+			end
+			g:PivotTo(face * CFrame.new(0, y, -lunge) * CFrame.Angles(lean, yaw, 0) * FRONT)
+			if hand then
+				-- grow out (0.12-0.32 s), wind up out to the side and up, pull back, SWING across into you, follow
+				-- through, then shrink back in as the disaster sinks away
+				local grow = math.clamp((t - 0.12) / 0.2, 0, 1)
+				grow = 1 + 2.7 * (grow - 1) ^ 3 + 1.7 * (grow - 1) ^ 2 -- (ease out, a little overshoot)
+				grow = grow * (1 - math.clamp((t - 1.0) / 0.25, 0, 1))
+				-- (reach: held in close and high for the wind-up, shooting out to full length on the swing)
+				local theta, e, reach
+				if t < 0.36 then
+					theta, e, reach = 1.9, 0.75, 0.5
+				elseif t < SLAP_HIT - 0.12 then
+					local u = (t - 0.36) / (SLAP_HIT - 0.48)
+					theta, e, reach = 1.9 + 0.4 * u, 0.75 + 0.1 * u, 0.5 - 0.08 * u
+				elseif t < SLAP_HIT then
+					local u = ((t - (SLAP_HIT - 0.12)) / 0.12) ^ 2 -- (speeds up into the hit)
+					theta, e, reach = 2.3 * (1 - u), 0.85 + (eHit - 0.85) * u, 0.42 + 0.58 * u
+				else
+					local u = math.clamp((t - SLAP_HIT) / 0.15, 0, 1)
+					theta, e, reach = -0.45 * u, eHit - 0.1 * u, 1
+				end
+				local dir, h = swingDir(theta, e)
+				-- the palm faces where it's swinging (toward smaller theta)
+				local n = dirHit * math.sin(theta) - sideV * math.cos(theta)
+				n = (n - dir * n:Dot(dir))
+				n = n.Magnitude > 1e-3 and n.Unit or h
+				local s = 1.9 * math.max(grow, 0)
+				placeHand(A + Vector3.new(0, y, 0), dir, n, L * reach * math.clamp(grow, 0, 1.15), s)
+			end
+			if not hit and t >= SLAP_HIT then
+				hit = true
+				slapBurst(root)
+				if mine then
+					SoundFX.Play("Slap")
+					shakePower = 2.2
+					shakeUntil = os.clock() + 0.4
+				elseif cam and (cam.CFrame.Position - root.Position).Magnitude < 90 then
+					SoundFX.Play("Slap")
+				end
+			end
+			if t > 1.5 or (freezeAt and os.clock() - t0 > 25) then
+				conn:Disconnect()
+				g:Destroy()
+				if hand then
+					hand:Destroy()
+				end
+			end
+		end)
+	else
+		task.wait(SLAP_HIT)
+		slapBurst(root)
+		if mine then
+			SoundFX.Play("Slap")
+		end
+	end
+end
+
 FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "EggPlace" then
 		task.spawn(eggPlace, a, b)
@@ -1732,6 +2015,8 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 				end
 			end)
 		end
+	elseif kind == "Slap" then
+		task.spawn(playSlap, a, b)
 	elseif kind == "Fling" then
 		-- CAUGHT! a big spinning arc through the air, back 2 stages (or home)
 		local char = player.Character

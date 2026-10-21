@@ -1850,6 +1850,8 @@ Config.Codes = { -- code = reward (case-insensitive)
 -- Sounds (Roblox-owned / free library audio, or files built into Roblox)
 -- ---------------------------------------------------------------
 Config.Sounds = {
+	-- the guardian SLAP when you get caught (ClientFX playSlap) - a free Creator Store slap sound
+	Slap = { Id = "rbxassetid://140165921656547", Volume = 1 },
 	-- raid boss deaths (GameServer > RaidDeaths)
 	BossRoar = { Id = "rbxassetid://9113980319", Volume = 0.9 }, -- giant creature roar / groan (ProSoundEffects)
 	BeastGroan = { Id = "rbxassetid://9125467848", Volume = 1 }, -- deep guttural lion rumble

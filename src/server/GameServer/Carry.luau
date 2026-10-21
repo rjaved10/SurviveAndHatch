@@ -370,6 +370,7 @@ return function(Ctx)
 	end
 
 	-- the disaster got you: ragdoll right there and drop the egg
+	local SLAP_HIT = 0.55 -- seconds from the guardian appearing to the hit (ClientFX "Slap" uses the same)
 	local function caught(plr, kind, pos)
 		if flinging[plr] then
 			return
@@ -377,6 +378,13 @@ return function(Ctx)
 		flinging[plr] = true
 		local root = rootOf(plr)
 		local at = root and root.Position or pos
+		-- THE SLAP (owner: "a custom kill animation when u get caught like the guardian slaps u and u fly"): the
+		-- disaster that chases you (the stage your eggs came from) rises up behind you and swats you - everyone sees it
+		-- (ClientFX "Slap") - and the throw below starts on the hit, SLAP_HIT seconds later.
+		local c = Carrying[plr]
+		local slapStage = (c and c.Stage and c.Stage.Key) or (Config.StageAt(at.Z) or {}).Key
+		FxEvent:FireAllClients("Slap", plr, slapStage)
+		plr:SetAttribute("FreedAt", os.clock() + SLAP_HIT + 0.3) -- (nothing else hits you during the wind-up)
 		-- the egg flies straight back to its nest (owner, 2026-10-18: being caught and grabbing your own dropped egg
 		-- again "saved" your progress - leapfrogging home from stages you're too slow for). A Bat hit still knocks
 		-- eggs loose for anyone to steal (dropEggs).
@@ -385,6 +393,12 @@ return function(Ctx)
 		CarryEvent:FireClient(plr, "Caught", kind)
 		-- caught past the first stage: thrown back 2 stages (the deeper you are, the bigger the throw;
 		-- from stage 2 that's all the way home). In the first stage you just tumble where you are.
+		task.wait(SLAP_HIT) -- (the wind-up: the throw starts on the hit)
+		root = rootOf(plr)
+		if not root then
+			flinging[plr] = nil
+			return
+		end
 		local st = Config.StageAt(at.Z)
 		if st and st.Index >= 2 then
 			local back = Config.Stages[st.Index - 2]
@@ -421,7 +435,7 @@ return function(Ctx)
 			return true
 		end -- admin God Mode: disasters can't touch you
 		if Carrying[plr] and #Carrying[plr].Eggs > 0 then
-			caught(plr, kind, pos)
+			task.spawn(caught, plr, kind, pos) -- (it waits for the slap's wind-up)
 			return true
 		end
 		return false

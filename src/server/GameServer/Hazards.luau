@@ -1276,7 +1276,7 @@ return function(Ctx)
 		warnCircle(pos, 9, honey and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(230, 150, 60), 1.2)
 		task.wait(1.2)
 		if honey then
-			stageSound(stage, "Splash")
+			stageSound(stage, "EggTap") -- (a soft gooey thud - the water splash sounded wrong)
 		end
 		local pool = part({
 			Name = "Caramel",

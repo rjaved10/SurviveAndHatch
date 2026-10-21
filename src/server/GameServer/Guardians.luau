@@ -765,7 +765,7 @@ return function(Ctx)
 							buzz.Looped = true
 							buzz.RollOffMaxDistance = 140
 							buzz.RollOffMinDistance = 12
-							buzz.Playing = true
+							buzz.Playing = false -- (only while it chases - see place(): parked by the hub it buzzed in the safe zone)
 							buzz.Parent = mp
 						end
 						mp.Parent = m
@@ -962,6 +962,19 @@ return function(Ctx)
 	local function place(e, pos, face, lift, sy, sxz, rot)
 		face = face or e.Face
 		e.Face = face
+		-- (a disaster's own buzz / hum plays only while it's out chasing)
+		if e.IsDisaster and e.Model then
+			if e.Buzz == nil then
+				local b = e.Model:FindFirstChild("Buzz", true)
+				e.Buzz = b or false
+			end
+			if e.Buzz then
+				local on = e.State == "Chase"
+				if e.Buzz.Playing ~= on then
+					e.Buzz.Playing = on
+				end
+			end
+		end
 		-- (what it's doing, for players' games that draw a rigged model over it - BossClient's nest guardians)
 		if not e.IsDisaster and e.Model then
 			local st = e.Notice and "Notice" or e.State or "Sleep"
@@ -1223,6 +1236,9 @@ return function(Ctx)
 			f.Enabled = false
 		end
 		d.Model.Parent = offstage
+		if d.Buzz then
+			d.Buzz.Playing = false
+		end
 	end
 
 	-- its thief is gone / safe / caught: the disaster fizzles out (and goes back in the pool)

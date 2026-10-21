@@ -535,6 +535,8 @@ return function(Ctx)
 			end
 		elseif not c.WakeAt then
 			c.WakeAt = os.clock() + (Config.GrabWindow or 0)
+			local r0 = rootOf(plr)
+			c.GrabPos = r0 and r0.Position -- (run off from here and it wakes at once - see the carry loop)
 			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + (Config.GrabWindow or 0)) -- (the HUD's ⏳)
 		end
 	end
@@ -849,7 +851,11 @@ return function(Ctx)
 						-- (the same line where your disaster gives up: no band where it's gone but the egg isn't safe)
 						secure(plr)
 					else
-						if not c.Chaser and c.WakeAt and os.clock() >= c.WakeAt and c.Stage then
+						-- (the grab window is for grabbing MORE eggs at the nests: run off with them - 30 studs from where
+						-- you took the first - and it wakes right away. Owner: "why aren't the disaster guardians chasing"
+						-- - the short stages were banked before the 5 s window ran out)
+						local ranOff = c.GrabPos and ((root.Position - c.GrabPos) * Vector3.new(1, 0, 1)).Magnitude > 30
+						if not c.Chaser and c.WakeAt and (os.clock() >= c.WakeAt or ranOff) and c.Stage then
 							c.Chaser = Ctx.Guardians.wake(c.Stage, plr) -- (the grab window is over: here it comes)
 							plr:SetAttribute("WakeAt", nil)
 							plr:SetAttribute("Chased", true) -- (the RUN!! banner)

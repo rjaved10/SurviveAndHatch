@@ -461,6 +461,7 @@ end
 
 -- walk speed: your 👟 Speed stat (treadmill) + pet perks + VIP + potion, slower while carrying a big egg
 local carrySlow = {} -- [plr] = multiplier while carrying (set by the Carry module)
+local zoneSlow = {} -- [plr] = multiplier while in a stage obstacle's slow ground - quicksand, snowdrifts (Obstacles)
 local TrailSpeed = {}
 for _, t in ipairs(Config.Trails) do
 	TrailSpeed[t.Key] = t.Speed or 0
@@ -500,7 +501,7 @@ local function speedFor(plr)
 	if plr:GetAttribute("SlowMode") == true and effSpeed(plr) >= Config.SlowModeSpeed then
 		walk = math.min(walk, Config.SlowModeWalk)
 	end
-	return walk * (carrySlow[plr] or 1)
+	return walk * (carrySlow[plr] or 1) * (zoneSlow[plr] or 1)
 end
 
 local function notify(plr, msg, kind)
@@ -1461,6 +1462,7 @@ Ctx.applyStats = function(plr)
 	applyStats(plr, false)
 end
 Ctx.carrySlow = carrySlow
+Ctx.zoneSlow = zoneSlow
 
 -- stages: nests with eggs, and each stage's disasters
 local NestsApi = require(script:WaitForChild("Nests"))(Ctx)
@@ -1521,6 +1523,7 @@ end
 local CarryApi = require(script:WaitForChild("Carry"))(Ctx)
 Ctx.Carry = CarryApi
 Ctx.RunPortals = require(script:WaitForChild("RunPortals"))(Ctx) -- (hub pads to every stage you've reached)
+Ctx.Obstacles = require(script:WaitForChild("Obstacles"))(Ctx) -- (stage obstacles: slow ground)
 Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)

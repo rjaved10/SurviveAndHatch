@@ -766,6 +766,27 @@ return function(Ctx)
 	end)
 	-- THE SACK YOU WEAR (owner: "this should be like actually wearable"): a backpack welded to your back, always on.
 	-- Eggs 2+ you carry sit in it, peeking out of the top. It grows a little with each Gear Shop sack upgrade.
+	-- the baked sack mesh (Claude Design + Blender, uploaded to the group: model 78049087935739). Made at runtime
+	-- with CreateMeshPartAsync, so nothing lives in the place file. Until / unless it loads: the part-built sack.
+	local SACK_MESH, SACK_TEX = "rbxassetid://78153343126877", "rbxassetid://130195226249318"
+	local SACK_SIZE, SACK_SCALE = Vector3.new(2.36, 2.9, 1.54), 0.85
+	local sackTemplate, sackTried = nil, false
+	local function sackMesh()
+		if not sackTried then
+			sackTried = true
+			local ok, mp = pcall(function()
+				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(SACK_MESH))
+			end)
+			if ok and mp then
+				mp.TextureID = SACK_TEX
+				mp.Material = Enum.Material.SmoothPlastic
+				sackTemplate = mp
+			else
+				warn("[Carry] sack mesh didn't load: " .. tostring(mp))
+			end
+		end
+		return sackTemplate
+	end
 	local function wearSack(plr)
 		local char = plr.Character
 		local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
@@ -815,19 +836,39 @@ return function(Ctx)
 		local function stud(x, y, zz, d, color)
 			part("Stud", Vector3.new(0.16, d, d), CFrame.new(x, y, zz) * OUT, color, CYL)
 		end
-		local z = back / k + 0.55
-		-- the puffy bag, its gathered neck, the rope tie and the frilly top
-		part("Bag", Vector3.new(1.95, 2.0, 1.1), CFrame.new(0, -0.2, z), CLOTH, "Round")
-		part("Neck", Vector3.new(0.45, 0.72, 0.72), CFrame.new(0, 0.9, z - 0.05) * UP, CLOTH, CYL)
-		part("Tie", Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 0.92, z - 0.05) * UP, ROPE, CYL)
-		part("Top", Vector3.new(1.2, 0.42, 0.9), CFrame.new(0, 1.2, z - 0.05), CLOTH, "Round")
-		stud(0, 0.92, z - 0.05 + 0.42 + 0.06, 0.26, GOLD) -- (the knot)
-		-- a round pocket patch on the back with 3 studs
-		local pz = z + 0.5
-		part("Patch", Vector3.new(0.14, 1.0, 1.0), CFrame.new(0, -0.35, pz) * OUT, DARK, CYL)
-		stud(0, -0.14, pz + 0.15, 0.3, GOLD)
-		stud(-0.2, -0.5, pz + 0.15, 0.3, GOLD)
-		stud(0.2, -0.5, pz + 0.15, 0.3, GOLD)
+		local tmpl = sackMesh()
+		if tmpl then
+			-- THE CLAUDE DESIGN SACK (tools/claude_design/gear/Sack.js -> gear_bake.py): one baked MeshPart.
+			-- Design units = studs; the wearer's back is design z = 0, the lid top is y = 2.2, the centre (0, 1.45, 0.67).
+			-- (it loads turned 180 degrees, so turn it back round: design +z = the torso's back, +Z)
+			local s = SACK_SCALE * k
+			local mp = tmpl:Clone()
+			mp.Name = "Bag"
+			mp.Size = SACK_SIZE * s
+			mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.Massless, mp.CastShadow =
+				false, false, false, false, true, true
+			mp.CFrame = torso.CFrame
+				* CFrame.new(0, torso.Size.Y / 2 + 0.1 - (2.2 - 1.45) * s, back + 0.67 * s)
+				* CFrame.Angles(0, math.pi, 0)
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = torso, mp
+			w.Parent = mp
+			mp.Parent = m
+		else
+			local z = back / k + 0.55
+			-- the puffy bag, its gathered neck, the rope tie and the frilly top
+			part("Bag", Vector3.new(1.95, 2.0, 1.1), CFrame.new(0, -0.2, z), CLOTH, "Round")
+			part("Neck", Vector3.new(0.45, 0.72, 0.72), CFrame.new(0, 0.9, z - 0.05) * UP, CLOTH, CYL)
+			part("Tie", Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 0.92, z - 0.05) * UP, ROPE, CYL)
+			part("Top", Vector3.new(1.2, 0.42, 0.9), CFrame.new(0, 1.2, z - 0.05), CLOTH, "Round")
+			stud(0, 0.92, z - 0.05 + 0.42 + 0.06, 0.26, GOLD) -- (the knot)
+			-- a round pocket patch on the back with 3 studs
+			local pz = z + 0.5
+			part("Patch", Vector3.new(0.14, 1.0, 1.0), CFrame.new(0, -0.35, pz) * OUT, DARK, CYL)
+			stud(0, -0.14, pz + 0.15, 0.3, GOLD)
+			stud(-0.2, -0.5, pz + 0.15, 0.3, GOLD)
+			stud(0.2, -0.5, pz + 0.15, 0.3, GOLD)
+		end
 		-- straps over the shoulders, each with a stud button in front
 		local front = -torso.Size.Z / 2 - 0.05
 		for _, sx in ipairs({ -0.55, 0.55 }) do

@@ -5582,7 +5582,7 @@ do
 	local CLOUDS = { -- per stage key: { cover, density, colour }
 		Meadow = { 0.5, 0.6, Color3.new(1, 1, 1) },
 		Desert = { 0.22, 0.4, Color3.fromRGB(255, 248, 235) },
-		DesertStorm = { 0.6, 0.5, Color3.fromRGB(225, 190, 130) },
+		DesertStorm = { 0.45, 0.45, Color3.fromRGB(235, 205, 150) },
 		Frozen = { 0.78, 0.6, Color3.fromRGB(235, 242, 255) },
 		Volcano = { 0.72, 0.65, Color3.fromRGB(110, 85, 80) },
 		Storm = { 0.95, 0.9, Color3.fromRGB(105, 110, 128) },
@@ -5727,11 +5727,12 @@ do
 			Sat = -0.3,
 			Exp = -0.3,
 		},
-		-- a thick sandstorm (only while the Desert's storm is on)
+		-- a sandstorm (only while the Desert's storm is on) - owner: "the desert is so like foggy" in a run: was a
+		-- near white-out (density 0.82, haze 5); now a dusty gold haze you can still see the way home through
 		DesertStorm = {
-			Atm = { 0.82, 0.25, 5, 0, C(225, 190, 130), C(160, 120, 70) },
-			Tint = C(255, 225, 180),
-			Sat = -0.15,
+			Atm = { 0.42, 0.2, 1.8, 0, C(230, 200, 150), C(180, 140, 90) },
+			Tint = C(255, 238, 210),
+			Sat = -0.05,
 		},
 		-- steamy green jungle haze
 		Jungle = { Atm = { 0.5, 0.5, 2.6, 0, C(120, 170, 90), C(50, 90, 40) }, Tint = C(215, 245, 200), Sat = 0.12 },

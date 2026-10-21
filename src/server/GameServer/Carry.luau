@@ -77,13 +77,15 @@ return function(Ctx)
 		if not c or not root then
 			return
 		end
-		local y = 0
-		for _, e in ipairs(c.Eggs) do
+		for i, e in ipairs(c.Eggs) do
 			if not e.Model or not e.Model.Parent then
+				-- (eggs 2+ ride in a pack on your BACK, a bit smaller - a tower of 3 in front hid you)
+				local onBack = i > 1
 				local m, eroot = EggVisual.BuildWelded(
 					e.EggKey,
 					e.SizeKey,
 					0.62
+						* (onBack and 0.7 or 1)
 						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG)
 						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
@@ -97,17 +99,22 @@ return function(Ctx)
 				local w = Instance.new("Weld")
 				w.Part0 = chest
 				w.Part1 = eroot
-				if chest == root then
-					w.C0 = CFrame.new(0, 0.2 + y + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
+				if onBack then
+					-- side by side on the back: egg 2 left, egg 3 right (more slots: a second row up)
+					local k = i - 2
+					local side = (k % 2 == 0) and -1 or 1
+					local row = math.floor(k / 2)
+					w.C0 = CFrame.new(side * (ext.X * 0.55), 0.1 + row * ext.Y * 0.9, 0.6 + ext.Z / 2)
+				elseif chest == root then
+					w.C0 = CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
 				else
-					w.C0 = CFrame.new(0, -0.55 + y + ext.Y / 2 - 0.5, -0.55 - ext.Z * 0.45)
+					w.C0 = CFrame.new(0, -0.55 + ext.Y / 2 - 0.5, -0.55 - ext.Z * 0.45)
 				end
 				w.Parent = eroot
 				m.Parent = plr.Character
 				e.Model = m
 				e.Height = ext.Y
 			end
-			y += (e.Height or 2) * 0.9
 		end
 	end
 

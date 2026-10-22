@@ -747,7 +747,30 @@ return function(Ctx)
 		return m, rings, placeIt
 	end
 	-- huntPlr (raids): it appears near them and follows them for a few seconds, slow enough to outrun
+	-- (owner, 2026-10-21: "it looks busy" - up to 6 big twisters at once on the Desert. At most MAX_TWISTERS of the
+	-- wandering ones per stage at a time; past that the strike is a sand burst there instead (Desert) or skipped)
+	local MAX_TWISTERS = 3
+	local twisters = {} -- [stage key] = how many are out
 	function H.Tornado(stage, target, chasePlr, huntPlr, fastHunt)
+		local capped = not chasePlr and not huntPlr
+		if capped then
+			if (twisters[stage.Key] or 0) >= MAX_TWISTERS then
+				if stage.Key == "Desert" then
+					return H.SandBurst(stage, target)
+				end
+				return
+			end
+			twisters[stage.Key] = (twisters[stage.Key] or 0) + 1
+		end
+		local ok, err = pcall(H.TornadoRun, stage, target, chasePlr, huntPlr, fastHunt)
+		if capped then
+			twisters[stage.Key] -= 1
+		end
+		if not ok then
+			warn("[Hazards] tornado: " .. tostring(err))
+		end
+	end
+	function H.TornadoRun(stage, target, chasePlr, huntPlr, fastHunt)
 		-- (a raid boss's tornado forms off to your SIDE, not between you and the boss you're hitting)
 		local side = (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(16, 24)
 		local pos = target

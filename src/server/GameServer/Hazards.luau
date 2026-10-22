@@ -482,11 +482,117 @@ return function(Ctx)
 		end
 	end
 
-	-- ICICLES: a circle, then a sharp icicle drops straight down
+	-- ICICLES (Frozen - owner: "every disaster strike ... 1000x better looking"): a red circle with the icicle's
+	-- shadow growing in it, then a GIANT icicle cluster (Claude Design SHMeshes Strike_Frozen - a big spike, smaller
+	-- ones round it, hanging from a snow-capped frozen chunk) drops out of the sky and SPEARS the ground: a frost ring
+	-- bursts out, it sticks there a moment, cracks, and shatters into shards. (The old meshes / parts as a fallback.)
+	-- design size + centre of the pieces (point at y = 0; loaded turned half round: x / z flipped)
+	local ICICLE = {
+		Icicle = Vector3.new(0.096, 6.35, 0.049),
+		GlowIcicle = Vector3.new(0, 6.5, 1.3),
+	}
+	local ICICLE_SINK = 1.4 -- (how far the point buries itself)
 	function H.Icicles(stage, target)
 		local pos = target or randomPoint(stage)
 		local warn = 1.25
 		warnCircle(pos, 6, Color3.fromRGB(255, 70, 70), warn)
+		local pieces = {}
+		for name in pairs(ICICLE) do
+			local mp = SHMeshes.get("Strike_Frozen", name)
+			if mp then
+				mp.Parent = folder
+				pieces[name] = mp
+			end
+		end
+		if not pieces.Icicle then
+			for _, mp in pairs(pieces) do
+				mp:Destroy()
+			end
+			return H.IciclesOld(stage, pos, warn)
+		end
+		-- its shadow, growing as it falls
+		local shadow = part({
+			Name = "IcicleShadow",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.1, 1, 1),
+			Color = Color3.fromRGB(40, 60, 90),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.8,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.32, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(shadow, TweenInfo.new(warn, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = Vector3.new(0.1, 6, 6),
+			Transparency = 0.45,
+		}):Play()
+		local spin = rng:NextNumber(0, math.pi * 2)
+		local function at(y, shake)
+			local base = CFrame.new(pos + Vector3.new(0, y, 0)) * CFrame.Angles(0, spin, 0) * (shake or CFrame.identity)
+			for name, mp in pairs(pieces) do
+				mp.CFrame = base * CFrame.new(ICICLE[name])
+			end
+		end
+		at(80)
+		task.wait(warn - 0.35)
+		-- the drop: 0.35 s, accelerating
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.35 do
+			local u = (os.clock() - t0) / 0.35
+			at(80 - (80 + ICICLE_SINK) * u * u)
+			task.wait()
+		end
+		at(-ICICLE_SINK)
+		shadow:Destroy()
+		-- IMPACT: a frost ring, a spray of ice + snow, the hit
+		stageSound(stage, "IcicleCrack")
+		burst(pos, Color3.fromRGB(200, 240, 255), 12, 1)
+		burst(pos, Color3.fromRGB(245, 250, 255), 6, 1.4)
+		local frost = part({
+			Name = "FrostRing",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.25, 3, 3),
+			Color = Color3.fromRGB(215, 245, 255),
+			Material = Enum.Material.Ice,
+			Transparency = 0.1,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(frost, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.2, 14, 14),
+		}):Play()
+		hitNear(pos, 6.5, "Icicles", stage)
+		-- stuck in the ground a moment, quivering, then it cracks + SHATTERS
+		local q0 = os.clock()
+		while os.clock() - q0 < 0.7 do
+			local k = os.clock() - q0
+			at(-ICICLE_SINK, CFrame.Angles(math.sin(k * 45) * 0.03 * (1 - k), 0, math.cos(k * 39) * 0.03 * (1 - k)))
+			task.wait()
+		end
+		stageSound(stage, "GlassSmash")
+		for _ = 1, 10 do -- shards flying off it
+			local sh = part({
+				Name = "IceShard",
+				Size = Vector3.new(0.6, rng:NextNumber(1.2, 2.4), 0.6),
+				Color = Color3.fromRGB(190, 235, 255),
+				Material = Enum.Material.Ice,
+				Transparency = 0.1,
+				CFrame = CFrame.new(
+					pos + Vector3.new(rng:NextNumber(-1.5, 1.5), rng:NextNumber(1, 9), rng:NextNumber(-1.5, 1.5))
+				) * CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0),
+			})
+			local out = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)).Unit * rng:NextNumber(6, 11)
+			TweenService:Create(sh, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CFrame = sh.CFrame + out + Vector3.new(0, rng:NextNumber(-2, 2), 0),
+				Transparency = 1,
+			}):Play()
+			Debris:AddItem(sh, 0.6)
+		end
+		for _, mp in pairs(pieces) do
+			mp:Destroy()
+		end
+		TweenService:Create(frost, TweenInfo.new(1.2), { Transparency = 1 }):Play()
+		Debris:AddItem(frost, 1.25)
+	end
+	-- (the old icicle, if the Claude Design meshes aren't in the place)
+	function H.IciclesOld(stage, pos, warn)
 		task.wait(warn - 0.35)
 		local ice = meshOf("Icicle", 11)
 		local tip
@@ -1350,22 +1456,83 @@ return function(Ctx)
 	end
 
 	-- ICE PATCH (Frozen): a sheet of ice freezes over the floor for a while; step on it and you SLIDE
-	-- (ClientFX keeps your momentum while Humanoid.FloorMaterial is Ice)
+	-- (ClientFX keeps your momentum while Humanoid.FloorMaterial is Ice). Owner: "1000x better looking" - the frost
+	-- now CREEPS out from the middle, a crust of ice crystals rises round its edge (Claude Design SHMeshes Rim_Frozen,
+	-- stretched to the patch), frost sparkles glint on it, and at the end it cracks and melts away.
+	local RIM = { Rim = Vector3.new(-0.035, 1.302, 0), GlowRim = Vector3.new(0.195, 0.6, -0.213) }
+	local RIM_HALF = Vector3.new(10, 1, 8) -- (the rim model's half-size in design: x 10, z 8)
 	function H.IcePatch(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, Color3.fromRGB(170, 230, 255), 0.9)
 		task.wait(0.9)
+		local sx, sz = rng:NextNumber(16, 24), rng:NextNumber(12, 20)
+		local turn = CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
 		local ice = part({
 			Name = "IcePatch",
-			Size = Vector3.new(rng:NextNumber(16, 24), 0.3, rng:NextNumber(12, 20)),
+			Size = Vector3.new(1, 0.3, 1),
 			Color = Color3.fromRGB(190, 235, 255),
 			Material = Enum.Material.Ice,
 			Transparency = 0.15,
+			Reflectance = 0.15,
 			CanCollide = true,
-			CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), 0),
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0)) * turn,
 		})
 		ice.CanQuery = true
+		stageSound(stage, "IcicleCrack")
+		-- the frost creeps out from the middle (0.4 s)
+		TweenService:Create(ice, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(sx, 0.3, sz),
+		}):Play()
+		-- the crystal crust rises round the edge
+		local rim = {}
+		local scale = Vector3.new(sx / 2 / RIM_HALF.X, 1, sz / 2 / RIM_HALF.Z)
+		for name, off in pairs(RIM) do
+			local mp = SHMeshes.get("Rim_Frozen", name)
+			if mp then
+				local full = mp.Size * scale
+				mp.Size = Vector3.new(full.X, 0.05, full.Z)
+				local cf = CFrame.new(pos) * turn * CFrame.new(off * scale)
+				mp.CFrame = cf - Vector3.new(0, off.Y, 0)
+				mp.Parent = folder
+				TweenService:Create(mp, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = full,
+					CFrame = cf,
+				}):Play()
+				table.insert(rim, mp)
+			end
+		end
 		task.wait(7)
+		-- it cracks, then melts away
+		local cracks = {}
+		for i = 1, 5 do
+			local ang = i / 5 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+			local len = math.min(sx, sz) * rng:NextNumber(0.25, 0.4)
+			table.insert(
+				cracks,
+				part({
+					Name = "IceCrack",
+					Size = Vector3.new(0.3, 0.05, len),
+					Color = Color3.fromRGB(90, 140, 180),
+					Material = Enum.Material.SmoothPlastic,
+					CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0))
+						* CFrame.Angles(0, ang, 0)
+						* CFrame.new(0, 0, -len / 2),
+				})
+			)
+		end
+		stageSound(stage, "GlassSmash")
+		task.wait(0.25)
+		for _, x in ipairs(cracks) do
+			TweenService:Create(x, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+			Debris:AddItem(x, 0.85)
+		end
+		for _, mp in ipairs(rim) do
+			TweenService:Create(mp, TweenInfo.new(0.8), {
+				Size = Vector3.new(mp.Size.X, 0.05, mp.Size.Z),
+				CFrame = mp.CFrame - Vector3.new(0, mp.Size.Y / 2, 0),
+			}):Play()
+			Debris:AddItem(mp, 0.85)
+		end
 		TweenService:Create(ice, TweenInfo.new(0.8), { Transparency = 1 }):Play()
 		task.wait(0.8)
 		ice:Destroy()
@@ -2110,7 +2277,7 @@ return function(Ctx)
 			ExtraEvery = 6,
 		},
 		Frozen = {
-			Name = "🧊 BLIZZARD!",
+			Name = "🌨️ BLIZZARD SPIRIT!",
 			Ambient = { "Icicles", "Icicles", "Icicles", "IcePatch" },
 			Gap = 0.4,
 			Aim = "Icicles",

@@ -10,7 +10,9 @@ GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses
           ("Dis_Meadow", "Disasters/QueenSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
           ("Strike_Meadow", "Disasters/StrikeBee", {}),
           ("Dis_Desert", "Disasters/SandTornado", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
-          ("Strike_Desert", "Disasters/StrikeTornado", {}), ("Burst_Desert", "Disasters/SandGeyser", {})]
+          ("Strike_Desert", "Disasters/StrikeTornado", {}), ("Burst_Desert", "Disasters/SandGeyser", {}),
+          ("Dis_Frozen", "Disasters/FrostSpirit", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
+          ("Strike_Frozen", "Disasters/StrikeIcicle", {}), ("Rim_Frozen", "Disasters/IceRim", {})]
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):
@@ -38,6 +40,7 @@ print('\t\t\tlocal p = d:Clone()')
 print('\t\t\tfor _, c in ipairs(p:GetChildren()) do c:Destroy() end')
 print('\t\t\tp.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false')
 print('\t\t\tp.Color = Color3.new(1, 1, 1)')
+print('\t\t\tp.RenderFidelity = Enum.RenderFidelity.Precise -- (Automatic dropped small bits - eyes - at a distance)')
 print('\t\t\tlocal key = d.Name')
 print('\t\t\tif key:sub(1, 4) == "Glow" then')
 print('\t\t\t\tp.Material = Enum.Material.Neon')

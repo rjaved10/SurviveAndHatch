@@ -7917,7 +7917,7 @@ end)();
 			local STORM = {
 				Meadow = "🐝 BEE SWARM!",
 				Desert = "🌪️ SAND TORNADO!", -- (owner: it's a tornado, not a sandstorm)
-				Frozen = "🧊 BLIZZARD!",
+				Frozen = "🌨️ BLIZZARD SPIRIT!", -- (it is the spirit that brings the blizzard)
 				Volcano = "🌋 ERUPTION!",
 				Storm = "⚡ THUNDERSTORM!",
 				Cosmic = "🕳️ BLACK HOLE!",

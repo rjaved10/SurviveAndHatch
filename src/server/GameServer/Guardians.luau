@@ -781,6 +781,43 @@ return function(Ctx)
 				},
 			},
 		},
+		Frozen = { -- the BLIZZARD SPIRIT: a hooded wraith of ice + snow, its storm of clouds, shards, snowballs and
+			-- snowflakes whirling round it (Spin)
+			Height = 21,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://102858010982511",
+					Tex = "rbxassetid://127236127143168",
+					Size = Vector3.new(14.977, 20.8, 13.259),
+					Centre = Vector3.new(0, 13.9, -1.112),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://81674118477979",
+					Tex = "rbxassetid://112618527320551",
+					Size = Vector3.new(2.95, 7.681, 2.25),
+					Centre = Vector3.new(0, 15.571, -3.725),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://91272407701870",
+					Tex = "rbxassetid://87337532004505",
+					Size = Vector3.new(22.385, 11.463, 23.406),
+					Centre = Vector3.new(-0.082, 10.468, -0.078),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://133678410244178",
+					Tex = "rbxassetid://89632353593512",
+					Size = Vector3.new(19.101, 8, 18.281),
+					Centre = Vector3.new(0, 8.5, 0),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

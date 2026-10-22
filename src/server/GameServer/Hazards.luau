@@ -1673,6 +1673,7 @@ return function(Ctx)
 			CFrame = CFrame.new(0, 0.15, pos.Z),
 		})
 		stageSound(stage, "WaveCrash")
+		launchOrb(stage, Vector3.new(0, 1, pos.Z), 0.9, Color3.fromRGB(110, 230, 255), 2.6, Enum.Material.Neon) -- (the Living Tsunami flings it)
 		task.wait(0.9) -- (owner: "the kraken tsunami ... needs to activate quicker" - was 1.4)
 		band:Destroy()
 		local dir = rng:NextNumber() < 0.5 and -1 or 1
@@ -1818,12 +1819,17 @@ return function(Ctx)
 	end
 
 	-- WHIRLPOOL (Abyss): the floor turns into a swirling pool that drags everyone near it in
+	local POOL = { Pool = Vector3.new(0, 1.7, 0), GlowPool = Vector3.new(-1.916, 0.643, 0.032) } -- (design centres, x/z flipped)
 	function H.Whirlpool(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 12, Color3.fromRGB(60, 200, 255), 1.4)
+		launchOrb(stage, pos, 1.4, Color3.fromRGB(110, 230, 255), 2.4, Enum.Material.Neon) -- (flung by the Living Tsunami)
 		task.wait(1.4)
+		-- (owner: "10000x cooler") a MAELSTROM opens (Claude Design SHMeshes Pool_Abyss): stepped rings of water
+		-- spiralling down into a glowing eye, foam, a shark fin + wreckage circling - it spins up, then drains away
+		local pool = shModel("Pool_Abyss", POOL, 1.0)
 		local rings = {}
-		for i = 1, 3 do
+		for i = 1, pool and 0 or 3 do
 			table.insert(
 				rings,
 				part({
@@ -1839,10 +1845,17 @@ return function(Ctx)
 		end
 		stageSound(stage, "WaveCrash")
 		local t0, lastPull = os.clock(), 0
+		local spinA = 0
 		while os.clock() - t0 < 5 do
 			local dt = task.wait()
 			for i, r in ipairs(rings) do
 				r.CFrame = r.CFrame * CFrame.Angles(dt * (2 + i * 1.5), 0, 0)
+			end
+			if pool then
+				local age = os.clock() - t0
+				spinA += dt * (1.5 + math.min(age, 1) * 2.5)
+				local k = math.min(age / 0.4, 1) * (age > 4.5 and math.max(0, (5 - age) / 0.5) or 1)
+				pool.place(CFrame.new(pos) * CFrame.Angles(0, spinA, 0), math.max(k, 0.05), math.max(k, 0.05))
 			end
 			if os.clock() - lastPull > 0.5 then
 				lastPull = os.clock()
@@ -1860,6 +1873,9 @@ return function(Ctx)
 				end
 			end
 			hitNear(pos, 4.5, "Whirlpool", stage)
+		end
+		if pool then
+			pool.destroy()
 		end
 		for _, r in ipairs(rings) do
 			TweenService:Create(r, TweenInfo.new(0.5), { Transparency = 1 }):Play()

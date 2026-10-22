@@ -953,6 +953,42 @@ return function(Ctx)
 				},
 			},
 		},
+		Abyss = { -- the LIVING TSUNAMI: a breaking wave with a wild, joyful face riding its own curl, fish + a shark in it, bubbles + fish swirling round it (Spin)
+			Height = 19.9,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://136102410549401",
+					Tex = "rbxassetid://91675633346643",
+					Size = Vector3.new(18.78, 18.6, 15.685),
+					Centre = Vector3.new(-0.01, 8.8, -0.658),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://126282394792453",
+					Tex = "rbxassetid://127505356673680",
+					Size = Vector3.new(13.979, 17.16, 4.891),
+					Centre = Vector3.new(0.011, 11.32, -4.054),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://89698454445498",
+					Tex = "rbxassetid://119039419859539",
+					Size = Vector3.new(18.663, 7, 16.963),
+					Centre = Vector3.new(0.3, 9, 0.05),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://125122646899852",
+					Tex = "rbxassetid://122999861919383",
+					Size = Vector3.new(24.7, 11.5, 24.2),
+					Centre = Vector3.new(0.25, 8.5, 0),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

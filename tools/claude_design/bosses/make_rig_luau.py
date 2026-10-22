@@ -5,7 +5,7 @@ size + centre), upload.txt (textures), mesh_ids.json (each piece's mesh id, read
 import json
 import os
 
-BOSSES = {"Meadow": "MeadowGolem", "Desert": "SandScorpion", "Frozen": "BlizzardYeti", "Storm": "ThunderColossus", "Cosmic": "VoidHorror", "Jungle": "VenomSerpent", "Volcano": "MoltenGuardian"}
+BOSSES = {"Meadow": "MeadowGolem", "Desert": "SandScorpion", "Frozen": "BlizzardYeti", "Storm": "ThunderColossus", "Cosmic": "VoidHorror", "Jungle": "VenomSerpent", "Abyss": "KrakenCaptain", "Candy": "GingerbreadTitan", "Volcano": "MoltenGuardian"}
 ROOT = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Bosses")
 
 

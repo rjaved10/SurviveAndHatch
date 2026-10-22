@@ -1,7 +1,7 @@
 --!strict
 -- LOADING SCREEN (ReplicatedFirst > Loading - runs before everything else; owner, 2026-10-18: "make a loading
 -- screen", tester: "it lagged even on my computer when loading ... ask users for a lower quality or higher quality")
---   1. the studio logo (Brickbound Interactive's group icon), a progress bar and tips while the map, pets and eggs load
+--   1. the studio logo (Brickbound Interactive), a progress bar and tips while the map, pets and eggs load
 --   2. then: LOW or HIGH quality? Low sets the player's "LowGraphics" attribute (ClientFX: no shadows / post
 --      effects / clouds, particles at a quarter, other players' pen pets drawn lighter)
 local Players = game:GetService("Players")
@@ -13,7 +13,6 @@ local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local GROUP_ID = 759224582 -- Brickbound Interactive (its icon is the logo)
 local INK = Color3.fromRGB(20, 21, 28)
 local TITLE = Font.new("rbxasset://fonts/families/FredokaOne.json")
 
@@ -102,15 +101,21 @@ local glow = make("Frame", {
 		Rotation = 90,
 	}),
 })
+-- (owner, 2026-10-22: "new logo update the loading screen" - the new Brickbound Interactive logo, uploaded as its
+-- own image: UI/brickbound_logo.jpg. A rounded square - the old circle crop cut the lettering off)
+local LOGO = "rbxassetid://117534673552420"
 local logo = make("ImageLabel", {
-	Size = UDim2.fromOffset(220, 220),
+	Size = UDim2.fromOffset(230, 230),
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromOffset(450, 170),
 	BackgroundTransparency = 1,
-	Image = "rbxthumb://type=GroupIcon&id=" .. GROUP_ID .. "&w=420&h=420",
+	Image = LOGO,
 	ScaleType = Enum.ScaleType.Fit,
 	Parent = canvas,
-}, { make("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+}, {
+	make("UICorner", { CornerRadius = UDim.new(0.14, 0) }),
+	make("UIStroke", { Thickness = 4, Color = Color3.fromRGB(255, 255, 255), Transparency = 0.15 }),
+})
 local logoScale = make("UIScale", { Parent = logo })
 text({
 	Size = UDim2.fromOffset(700, 60),

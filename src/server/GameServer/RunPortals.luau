@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local PORTAL_Z = 45 -- (the plaza between the shops row and the back pens)
 local SPACING = 20
+local NEST_DROP = 70 -- studs in front of the guardian (toward the way out) a portal drops you
 
 return function(Ctx)
 	local API = {}
@@ -104,9 +105,16 @@ return function(Ctx)
 				return
 			end
 			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 4) -- (anti-cheat: the game moved them)
-			plr.Character:PivotTo(
-				CFrame.lookAt(Vector3.new(0, 5, st.Z0 - 14), Vector3.new(0, 5, st.Z0 - 60)) -- (just inside, facing in)
-			)
+			-- (owner: "u have to walk so far to the gaurdian" -> "Portals drop you at the nests"): straight to the
+			-- guardian's nests - a little way in front of them, facing them - so there's no long walk in; the run
+			-- back out with an egg is just as long as ever
+			local g = workspace:FindFirstChild("Stages")
+				and workspace.Stages:FindFirstChild(st.Key)
+				and workspace.Stages[st.Key]:FindFirstChild("Guardian")
+			local gp = g and g:GetAttribute("GPos")
+			local spot = gp and Vector3.new(gp.X, 5, math.min(gp.Z + NEST_DROP, st.Z0 - 14))
+				or Vector3.new(0, 5, st.Z0 - 14)
+			plr.Character:PivotTo(CFrame.lookAt(spot, spot - Vector3.new(0, 0, 40)))
 			if Ctx.FxEvent then
 				Ctx.FxEvent:FireClient(plr, "Sound", "Click")
 			end

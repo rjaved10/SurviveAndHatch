@@ -6,7 +6,7 @@ import os
 import sys
 
 M = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models")
-GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}), ("Boss_Desert", "Bosses/SandScorpion", {}), ("Boss_Frozen", "Bosses/BlizzardYeti", {}), ("Boss_Storm", "Bosses/ThunderColossus", {}), ("Boss_Cosmic", "Bosses/VoidHorror", {}), ("Boss_Jungle", "Bosses/VenomSerpent", {}), ("Boss_Abyss", "Bosses/KrakenCaptain", {}), ("Boss_Candy", "Bosses/GingerbreadTitan", {}), ("Boss_Crystal", "Bosses/CrystalStag", {}), ("Boss_Wasteland", "Bosses/MutantBeast", {}), ("Boss_Shadow", "Bosses/ShadowKingClassic", {}),
+GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}), ("Boss_Desert", "Bosses/SandScorpion", {}), ("Boss_Frozen", "Bosses/BlizzardYeti", {}), ("Boss_Storm", "Bosses/ThunderColossus", {}), ("Boss_Cosmic", "Bosses/VoidHorror", {}), ("Boss_Jungle", "Bosses/VenomSerpent", {}), ("Boss_Abyss", "Bosses/KrakenCaptain", {}), ("Boss_Candy", "Bosses/GingerbreadTitan", {}), ("Boss_Crystal", "Bosses/CrystalGolemClassic", {}), ("Boss_Wasteland", "Bosses/MutantBeast", {}), ("Boss_Shadow", "Bosses/ShadowKingClassic", {}),
           ("Dis_Meadow", "Disasters/QueenSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
           ("Strike_Meadow", "Disasters/StrikeBee", {}),
           ("Dis_Desert", "Disasters/SandTornado", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),

@@ -2662,7 +2662,7 @@ local NEST_SCALE = {
 	Jungle = 19 / 23.4,
 	Abyss = 38 / 25.6,
 	Candy = 47 / 25.7,
-	Crystal = 44 / 25.3,
+	Crystal = 44 / 25.8, -- (the old golem, rebuilt: CrystalGolemClassic)
 	Wasteland = 61 / 18.8,
 	Shadow = 146 / 25.1,
 }

@@ -2648,7 +2648,7 @@ return function(Ctx)
 	end
 
 	-- SHADOW HANDS (Shadow): dark claws burst up out of the floor and snatch at you
-	-- (owner: "10000x cooler") the NIGHT TERROR flings a bolt of shadow into the floor and a huge clawed SHADOW HAND
+	-- (owner: "10000x cooler") the ECLIPSE flings a bolt of shadow into the floor and a huge clawed SHADOW HAND
 	-- (Claude Design SHMeshes Claw_Shadow) bursts up out of a glowing crack there, snatches + sinks back down
 	local CLAW = { Claw = Vector3.new(0, 3.795, 0), GlowClaw = Vector3.new(-0.019, 3.863, 0.212) } -- (design centres, x/z flipped)
 	function H.ShadowHands(stage, target)
@@ -2740,7 +2740,7 @@ return function(Ctx)
 		local ground = target or randomPoint(stage)
 		-- (everything warns first: a purple ring where it will appear)
 		warnCircle(Vector3.new(ground.X, 0, ground.Z), 5, Color3.fromRGB(170, 70, 255), 0.9)
-		launchOrb(stage, ground + Vector3.new(0, 3.4, 0), 0.8, Color3.fromRGB(110, 30, 200), 2.6) -- (spat by the Night Terror)
+		launchOrb(stage, ground + Vector3.new(0, 3.4, 0), 0.8, Color3.fromRGB(110, 30, 200), 2.6) -- (spat by the Eclipse)
 		task.wait(0.9)
 		local pos = ground + Vector3.new(0, 4, 0)
 		local orb = part({
@@ -2902,7 +2902,7 @@ return function(Ctx)
 			AimEvery = 1.1,
 		},
 		Shadow = {
-			Name = "🌑 NIGHT TERROR!",
+			Name = "🌑 ECLIPSE!",
 			Ambient = { "ShadowHands", "ShadowHands", "DarkOrb" },
 			Gap = 0.45,
 			Aim = "ShadowHands",

@@ -1082,42 +1082,6 @@ return function(Ctx)
 				},
 			},
 		},
-		Shadow = { -- the NIGHT TERROR (it was ECLIPSE - renamed, a creature): a hooded phantom with six shadow arms, a black eclipse sun behind its gleeful Cheshire grin, shadow orbs + claws orbiting it (Spin)
-			Height = 21.971,
-			Radius = 8,
-			Parts = {
-				{
-					Name = "Body",
-					Mesh = "rbxassetid://135537132742744",
-					Tex = "rbxassetid://107628345703497",
-					Size = Vector3.new(23.744, 21.175, 16.842),
-					Centre = Vector3.new(0, 9.212, -1.771),
-				},
-				{
-					Name = "BodyGlow",
-					Mesh = "rbxassetid://130508800282607",
-					Tex = "rbxassetid://135155756381501",
-					Size = Vector3.new(24.374, 18.182, 14.713),
-					Centre = Vector3.new(0, 12.746, -3.207),
-					Glow = true,
-				},
-				{
-					Name = "Spin",
-					Mesh = "rbxassetid://71521170044318",
-					Tex = "rbxassetid://88353552082213",
-					Size = Vector3.new(27.4, 9.2, 24.051),
-					Centre = Vector3.new(0, 8.4, 0),
-				},
-				{
-					Name = "SpinGlow",
-					Mesh = "rbxassetid://119004119584375",
-					Tex = "rbxassetid://73214958481881",
-					Size = Vector3.new(25.8, 9.748, 22.585),
-					Centre = Vector3.new(0, 7.826, 0),
-					Glow = true,
-				},
-			},
-		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

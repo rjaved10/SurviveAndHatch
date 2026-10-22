@@ -2740,7 +2740,7 @@ RunService.RenderStepped:Connect(function(dt)
 					poseSkeleton(N.Rig, pos, face, bones, y, f)
 					-- asleep = eyes SHUT (owner: "shouldn't the eyes be closed hes sleeping"): the Lids piece shows,
 					-- the open Eyes hide (also for the first moment of waking up, before they snap open)
-					local shut = name == "Sleep" or (name == "Wake" and t < 0.2)
+					local shut = name == "Sleep" -- (open the moment it notices you: the pop below needs to be seen)
 					if N.Shut ~= shut then
 						N.Shut = shut
 						for _, x in ipairs(N.Rig.Parts) do
@@ -2753,10 +2753,20 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 					-- NOTICED YOU: its eyes POP out (owner: "what about the notice animation like when the eyes pop
 					-- out") - the old guardian's springy bulge (Guardians PopK), bigger, on a rig with an Eyes piece
+					-- (owner: "u cant see the noticing eyes pop thing" - the notice only lasts ~0.5 s, so the eyes now SHOOT
+					-- out big at once, wobble, and stay bulged on through the start of its roar, easing back after 1 s)
 					local pop = 1
 					if st == "Notice" then
-						pop = 1 + 0.45 * (1 - math.exp(-at * 9)) + 0.35 * math.exp(-at * 4) * math.sin(at * 22)
-						pop = 1 + (pop - 1) * 2
+						pop = 1 + 1.4 * (1 - math.exp(-at * 14)) + 0.5 * math.exp(-at * 5) * math.sin(at * 24)
+						N.PopHeld = pop
+					elseif st == "Summon" and N.PopHeld then
+						local k = math.clamp((at - 0.6) / 0.6, 0, 1) -- (holds 0.6 s into the roar, then eases back)
+						pop = N.PopHeld + (1 - N.PopHeld) * (k * k * (3 - 2 * k))
+						if k >= 1 then
+							N.PopHeld = nil
+						end
+					else
+						N.PopHeld = nil
 					end
 					if pop ~= 1 or N.Popped then
 						N.Popped = pop ~= 1

@@ -15,8 +15,9 @@ const EYE = G(0x8dff6a), HEART = G(0x7dff5a), HEART2 = G(0xdfffcf);
 const HIPS = bone('Hips', null, [0, 6.2, 0]);
 const SPINE = bone('Spine', 'Hips', [0, 8, 0]);
 const CHEST = bone('Chest', 'Spine', [0, 9.6, 0]);
-const HEAD = bone('Head', 'Chest', [0, 15.2, -0.4]);
-const TREE = bone('Sapling', 'Head', [0, 19.4, 0.2]);
+const HEAD = bone('Head', 'Chest', [0, 16.2, -0.4]);
+const TREE = bone('Sapling', 'Head', [0, 20.8, 0.2]);
+const EYES = bone('Eyes', 'Head', [0, 19.1, -3.4]); // (its own piece: they POP out when it notices you - BossClient)
 const SH = {}, EL = {}, HA = {}, HI = {}, KN = {}, FO = {};
 [['L', -1], ['R', 1]].forEach(([s, sd]) => {
   SH[s] = bone('Shoulder' + s, 'Chest', [sd * 5.4, 13.4, 0]);
@@ -63,29 +64,30 @@ for (let i = 0; i < 9; i++) {
   put(CHEST, flat(0.45, 0.25, 0.12), LEAF, [x + 0.6, 12.0, -3.85], [0, 0, 0.6]);
   flower(CHEST, [x + 0.2, 10.4 - (i % 2) * 0.8, -3.95], col, 1);
 });
+put(HEAD, box(4.6, 1.6, 4.2), DARKROCK, [0, 15.9, -0.4]); // a stone neck
 // ---- the head: a squat block, a heavy stone brow, glowing eyes, blush, a little mouth, grass on top
-put(HEAD, box(6.6, 4.6, 5.8), ROCK3, [0, 17.4, -0.4]);
-put(HEAD, box(7.0, 0.9, 6.2), ROCK2, [0, 15.3, -0.4]);
-put(HEAD, box(7.2, 1.1, 1.4), DARKROCK, [0, 18.8, -3.4], [-0.12, 0, 0]); // brow
+put(HEAD, box(6.6, 4.6, 5.8), ROCK3, [0, 18.8, -0.4]);
+put(HEAD, box(7.0, 0.9, 6.2), ROCK2, [0, 16.7, -0.4]);
+put(HEAD, box(7.2, 1.1, 1.4), DARKROCK, [0, 20.2, -3.4], [-0.12, 0, 0]); // brow
 [-1, 1].forEach((sd) => {
-  put(HEAD, box(1.4, 1.0, 0.3), DARK, [sd * 1.5, 17.7, -3.35]);
-  put(HEAD, box(1.0, 0.6, 0.3), EYE, [sd * 1.5, 17.75, -3.45], [0, 0, sd * 0.15]);
-  put(HEAD, box(0.3, 0.3, 0.2), HEART2, [sd * 1.5 - 0.25, 17.9, -3.6]);
-  put(HEAD, box(1.0, 0.45, 0.2), CHEEK, [sd * 2.4, 16.7, -3.32]);
+  put(EYES, box(1.4, 1.0, 0.3), DARK, [sd * 1.5, 19.1, -3.35]);
+  put(EYES, box(1.0, 0.6, 0.3), EYE, [sd * 1.5, 19.15, -3.45], [0, 0, sd * 0.15]);
+  put(EYES, box(0.3, 0.3, 0.2), HEART2, [sd * 1.5 - 0.25, 19.3, -3.6]);
+  put(HEAD, box(1.0, 0.45, 0.2), CHEEK, [sd * 2.4, 18.1, -3.32]);
 });
-put(HEAD, box(1.6, 0.35, 0.25), DARK, [0, 16.3, -3.35]); // a small flat grumpy mouth
-put(HEAD, box(7.0, 0.8, 6.2), MOSS, [0, 19.95, -0.4]); // grass cap
-for (let i = 0; i < 7; i++) spike(HEAD, [-2.7 + i * 0.9, 20.3, -2.6 + (i % 2) * 0.6], [((i * 3) % 5 - 2) * 0.12, 1, 0], 0.7 + (i % 2) * 0.3, 0.2, GRASS, 4);
-flower(HEAD, [2.6, 20.5, -2.9], PETAL2, 0.9);
-flower(HEAD, [-2.4, 20.5, -2.7], PETAL4, 0.8);
+put(HEAD, box(1.6, 0.35, 0.25), DARK, [0, 17.7, -3.35]); // a small flat grumpy mouth
+put(HEAD, box(7.0, 0.8, 6.2), MOSS, [0, 21.35, -0.4]); // grass cap
+for (let i = 0; i < 7; i++) spike(HEAD, [-2.7 + i * 0.9, 21.7, -2.6 + (i % 2) * 0.6], [((i * 3) % 5 - 2) * 0.12, 1, 0], 0.7 + (i % 2) * 0.3, 0.2, GRASS, 4);
+flower(HEAD, [2.6, 21.9, -2.9], PETAL2, 0.9);
+flower(HEAD, [-2.4, 21.9, -2.7], PETAL4, 0.8);
 // ---- the sapling: a crooked trunk, two little branches, three leafy blobs (its own bone: it sways)
-chain(TREE, [[0, 19.4, 0.2], [0.3, 21.4, 0.1], [-0.2, 23.4, 0.4]], 0.32, 0.22, BARK, 6);
-limb(TREE, [0.2, 21.6, 0.1], [1.6, 22.8, 0.2], 0.16, 0.1, BARK, 5);
-limb(TREE, [0.0, 22.6, 0.2], [-1.4, 23.6, 0.5], 0.14, 0.09, BARK, 5);
-put(TREE, blob(1.7, 1.2, 1.6, 1), LEAF, [-0.2, 24.4, 0.4]);
-put(TREE, blob(1.2, 0.9, 1.1, 1), LEAF2, [1.8, 23.4, 0.2]);
-put(TREE, blob(1.1, 0.85, 1.0, 1), LEAF, [-1.6, 24.0, 0.6]);
-put(TREE, ball(0.25, 1), SHROOM, [0.5, 25.3, -0.4]); // a little red apple
+chain(TREE, [[0, 20.8, 0.2], [0.3, 22.8, 0.1], [-0.2, 24.8, 0.4]], 0.32, 0.22, BARK, 6);
+limb(TREE, [0.2, 23, 0.1], [1.6, 24.2, 0.2], 0.16, 0.1, BARK, 5);
+limb(TREE, [0.0, 24, 0.2], [-1.4, 25, 0.5], 0.14, 0.09, BARK, 5);
+put(TREE, blob(1.7, 1.2, 1.6, 1), LEAF, [-0.2, 25.8, 0.4]);
+put(TREE, blob(1.2, 0.9, 1.1, 1), LEAF2, [1.8, 24.8, 0.2]);
+put(TREE, blob(1.1, 0.85, 1.0, 1), LEAF, [-1.6, 25.4, 0.6]);
+put(TREE, ball(0.25, 1), SHROOM, [0.5, 26.7, -0.4]); // a little red apple
 // ---- shoulders, arms, fists
 [['L', -1], ['R', 1]].forEach(([s, sd]) => {
   put(SH[s], blob(2.3, 1.9, 2.4, 1), ROCK2, [sd * 5.8, 13.6, 0]);

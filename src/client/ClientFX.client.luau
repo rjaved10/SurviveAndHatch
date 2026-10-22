@@ -1797,7 +1797,21 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			-- sit right on top of its head: measure only the parts you can SEE (not hidden faces / helpers)
 			local top, low = nil, nil
 			local model = target:FindFirstAncestorWhichIsA("Model")
-			if model then
+			-- (a stage whose nest guardian is drawn as a rig - BossClient NestGuardians - measures the rig: the old
+			-- model is only hidden in your game, so its parts still read as solid)
+			local stageF = model and model.Parent
+			local ng = workspace:FindFirstChild("NestGuardians")
+			local rig = ng and stageF and ng:FindFirstChild("NestGuardian_" .. stageF.Name)
+			if rig then
+				for _, p in ipairs(rig:GetDescendants()) do
+					if p:IsA("BasePart") and p.Name ~= "Root" then
+						local h = p.Position.Y + p.Size.Y / 2
+						top = top and math.max(top, h) or h
+						local l2 = p.Position.Y - p.Size.Y / 2
+						low = low and math.min(low, l2) or l2
+					end
+				end
+			elseif model then
 				for _, p in ipairs(model:GetDescendants()) do
 					if p:IsA("BasePart") and p.Transparency < 0.9 then
 						local h = p.Position.Y + p.Size.Y / 2

@@ -1446,7 +1446,10 @@ local function buildSkeleton(key, scaleOverride)
 			p.Size = spec.Size * s
 			-- (the meshes load turned half round: their rest pose in the boss's own space)
 			local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
-			table.insert(parts, { Part = p, Bone = spec.Bone, Rel = CFrame.new(bonePos[spec.Bone]):Inverse() * rest })
+			table.insert(
+				parts,
+				{ Part = p, Bone = spec.Bone, Size = p.Size, Rel = CFrame.new(bonePos[spec.Bone]):Inverse() * rest }
+			)
 		end
 	end
 	local rootPart = Instance.new("Part")
@@ -2732,6 +2735,22 @@ RunService.RenderStepped:Connect(function(dt)
 						end
 					end
 					poseSkeleton(N.Rig, pos, face, bones, y, f)
+					-- NOTICED YOU: its eyes POP out (owner: "what about the notice animation like when the eyes pop
+					-- out") - the old guardian's springy bulge (Guardians PopK), bigger, on a rig with an Eyes piece
+					local pop = 1
+					if st == "Notice" then
+						pop = 1 + 0.45 * (1 - math.exp(-at * 9)) + 0.35 * math.exp(-at * 4) * math.sin(at * 22)
+						pop = 1 + (pop - 1) * 2
+					end
+					if pop ~= 1 or N.Popped then
+						N.Popped = pop ~= 1
+						for _, x in ipairs(N.Rig.Parts) do
+							if x.Bone == "Eyes" then
+								x.Part.Size = x.Size * pop
+								x.Part.CFrame = x.Part.CFrame * CFrame.new(0, 0, (pop - 1) * 1.2)
+							end
+						end
+					end
 				end
 			end
 		end

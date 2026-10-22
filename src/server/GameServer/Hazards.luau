@@ -56,6 +56,9 @@ return function(Ctx)
 		return m
 	end
 
+	-- Claude Design strike meshes (stall-recipe templates in ReplicatedStorage.SHMeshes)
+	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
@@ -345,36 +348,138 @@ return function(Ctx)
 		hitNear(pos, 8.5, "Meteor", stage)
 	end
 
-	-- SAND BURST (Desert's own strike - owner: "where is sand's disaster strike"): a sandy circle, then a
-	-- column of sand blasts up out of the ground. Same warning time and reach as a meteor.
+	-- SAND BURST (Desert's own strike - owner: "every disaster strike ... 1000x better looking"): a sandy circle with
+	-- cracks spreading across it, then the ground breaks into a crater of tipped-up rock and a GEYSER of chunky sand
+	-- blasts up out of it (Claude Design SHMeshes Burst_Desert, stall-recipe baked) - rocks fly, a dust ring rolls
+	-- out - and it pours back down into the hole. Same warning time and reach as before. (Old sand column if the
+	-- meshes aren't in the place.)
+	-- design size + centre of each piece (studs, ground y = 0; the meshes load turned half round: x / z flipped)
+	local GEYSER = {
+		Rim = { Size = Vector3.new(12.085, 2.308, 12.759), Centre = Vector3.new(0.414, 0.936, 0) },
+		Column = { Size = Vector3.new(12.646, 15.781, 12.891), Centre = Vector3.new(0, 7.891, 0) },
+		GlowColumn = { Size = Vector3.new(10.829, 2.24, 10.829), Centre = Vector3.new(0, 13.1, 0) },
+	}
+	local GEYSER_SCALE = 1.25 -- (the crater just fills the 8-stud hit circle)
 	function H.SandBurst(stage, target)
 		local pos = target or randomPoint(stage)
 		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
 		warnCircle(pos, 8, Color3.fromRGB(235, 190, 110), warn)
-		task.wait(warn)
 		local sand = Color3.fromRGB(222, 184, 120)
-		local col = part({
-			Name = "SandBurst",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(1, 9, 9),
-			Color = sand,
-			Material = Enum.Material.Sand,
-			CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
-		})
-		TweenService:Create(col, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(22, 11, 11),
-			CFrame = CFrame.new(pos + Vector3.new(0, 11, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-		}):Play()
+		-- cracks spread out from the middle while it warns
+		local cracks = {}
+		for i = 1, 6 do
+			local ang = i / 6 * math.pi * 2 + rng:NextNumber(-0.25, 0.25)
+			local len = rng:NextNumber(5, 7.5)
+			local c = part({
+				Name = "SandCrack",
+				Size = Vector3.new(0.45, 0.1, 0.2),
+				Color = Color3.fromRGB(80, 55, 30),
+				Material = Enum.Material.SmoothPlastic,
+				CFrame = CFrame.new(pos + Vector3.new(0, 0.34, 0)) * CFrame.Angles(0, ang, 0),
+			})
+			TweenService:Create(c, TweenInfo.new(warn * 0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = Vector3.new(0.45, 0.1, len),
+				CFrame = CFrame.new(pos + Vector3.new(0, 0.34, 0))
+					* CFrame.Angles(0, ang, 0)
+					* CFrame.new(0, 0, -len / 2),
+			}):Play()
+			table.insert(cracks, c)
+		end
+		task.wait(warn)
+		for _, c in ipairs(cracks) do
+			c:Destroy()
+		end
+		local pieces = {}
+		for name in pairs(GEYSER) do
+			local mp = SHMeshes.get("Burst_Desert", name)
+			if mp then
+				mp.Parent = folder
+				pieces[name] = mp
+			end
+		end
+		local function geyserAt(k) -- the column at k (0..1) of its full height, growing up from the ground
+			for name, mp in pairs(pieces) do
+				local g = GEYSER[name]
+				local ky = name == "Rim" and 1 or math.max(k, 0.03)
+				mp.Size = Vector3.new(g.Size.X, g.Size.Y * ky, g.Size.Z) * GEYSER_SCALE
+				mp.CFrame = CFrame.new(pos + Vector3.new(g.Centre.X, g.Centre.Y * ky, g.Centre.Z) * GEYSER_SCALE)
+			end
+		end
+		local col
+		if pieces.Column then
+			geyserAt(0.03)
+			-- BLAST: up in 0.18 s
+			task.spawn(function()
+				local t0 = os.clock()
+				while os.clock() - t0 < 0.18 do
+					local u = (os.clock() - t0) / 0.18
+					geyserAt(1 - (1 - u) ^ 3)
+					task.wait()
+				end
+				geyserAt(1)
+			end)
+		else
+			col = part({
+				Name = "SandBurst",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, 9, 9),
+				Color = sand,
+				Material = Enum.Material.Sand,
+				CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
+			})
+			TweenService:Create(col, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = Vector3.new(22, 11, 11),
+				CFrame = CFrame.new(pos + Vector3.new(0, 11, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			}):Play()
+		end
 		burst(pos, sand, 12, 1.6)
+		burst(pos, Color3.fromRGB(125, 98, 72), 6, 1.3) -- (rocks)
+		-- a dust ring rolling out along the ground
+		local ring = part({
+			Name = "DustRing",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(1.2, 10, 10),
+			Color = sand,
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.35,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(ring, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.4, 30, 30),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(ring, 0.65)
 		stageSound(stage, "SandBlast")
 		hitNear(pos, 8.5, "SandBurst", stage)
 		task.wait(0.45)
-		TweenService:Create(col, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Size = Vector3.new(1, 12, 12),
-			CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(col, 0.55)
+		if pieces.Column then
+			-- it pours back down into the hole, then the crater fades away
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.5 do
+				local u = (os.clock() - t0) / 0.5
+				geyserAt(1 - u * u)
+				task.wait()
+			end
+			if pieces.Column then
+				pieces.Column:Destroy()
+			end
+			if pieces.GlowColumn then
+				pieces.GlowColumn:Destroy()
+			end
+			if pieces.Rim then
+				TweenService:Create(pieces.Rim, TweenInfo.new(0.8), {
+					CFrame = pieces.Rim.CFrame - Vector3.new(0, 2.4, 0),
+				}):Play()
+				Debris:AddItem(pieces.Rim, 0.85)
+			end
+		elseif col then
+			TweenService:Create(col, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = Vector3.new(1, 12, 12),
+				CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2),
+				Transparency = 1,
+			}):Play()
+			Debris:AddItem(col, 0.55)
+		end
 	end
 
 	-- ICICLES: a circle, then a sharp icicle drops straight down
@@ -564,9 +669,45 @@ return function(Ctx)
 	end
 
 	-- TORNADO: a dust swirl warns where it forms, then it wanders (or chases)
+	-- (Desert: the Sand Tornado's own faceless mini twisters - Claude Design SHMeshes Strike_Desert. The funnel turns
+	-- slowly and sways, the swirl of sand bands + junk whirls fast round it - both round the funnel's own up-axis)
+	local TWISTER = {
+		Funnel = Vector3.new(0.719, 9.55, 0),
+		Swirl = Vector3.new(0.707, 9.69, -0.545),
+		GlowSwirl = Vector3.new(-1.166, 9.2, -1.131),
+	}
+	local TWISTER_SCALE = 1.3
 	local function makeTornado(pos, stage)
 		local m = Instance.new("Model")
 		m.Name = "Tornado"
+		if stage and stage.Key == "Desert" then
+			local ps = {}
+			for name in pairs(TWISTER) do
+				local mp = SHMeshes.get("Strike_Desert", name)
+				if mp then
+					mp.Size = mp.Size * TWISTER_SCALE
+					mp.Parent = m
+					ps[name] = mp
+				end
+			end
+			if ps.Funnel and ps.Swirl then
+				m.Parent = folder
+				local list = {}
+				for _, mp in pairs(ps) do
+					table.insert(list, mp)
+				end
+				local function placeIt(p, t)
+					local base = CFrame.new(p) * CFrame.Angles(math.sin(t * 1.3) * 0.06, 0, math.cos(t * 1.1) * 0.06)
+					for name, mp in pairs(ps) do
+						local turn = name == "Funnel" and t * 2 or t * 7
+						mp.CFrame = base * CFrame.Angles(0, turn, 0) * CFrame.new(TWISTER[name] * TWISTER_SCALE)
+					end
+				end
+				placeIt(pos, 0)
+				return m, list, placeIt
+			end
+			m:ClearAllChildren()
+		end
 		local funnel = meshOf((stage and stage.Key == "Desert") and "TornadoSand" or "TornadoStorm", 34)
 		if funnel then
 			funnel.Parent = m
@@ -1447,7 +1588,6 @@ return function(Ctx)
 	-- baked) swoops in on a curve with a golden trail, flips its stinger down and STABS the ground: a shockwave ring,
 	-- pollen, cracks - it wiggles its stinger free and buzzes off up and away. (Part-built bee if the meshes aren't
 	-- in the place.)
-	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
 	local BEE_GLOW_OFF = Vector3.new(0, 1.559, 5.135) -- (the eyes / antenna tips, from the body's centre: front = +Z)
 	local function strikeBee()
 		local bee = Instance.new("Model")

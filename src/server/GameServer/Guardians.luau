@@ -551,7 +551,7 @@ function STYLE.Meadow(e, t)
 		false
 end
 
--- DESERT sandstorm: a spinning twister that sways and suddenly lurches at you
+-- DESERT sand tornado: a spinning twister that sways and suddenly lurches at you
 function STYLE.Desert(e, t)
 	e.CurP = 0
 	local surge = (t % 4) > 3.2
@@ -744,6 +744,43 @@ return function(Ctx)
 				},
 			},
 		},
+		Desert = { -- the SAND TORNADO (owner: "its a tornado"): a twisting sand funnel with an angry face, its swirl of
+			-- sand bands + junk whirling round it (Spin)
+			Height = 19,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://88856253849241",
+					Tex = "rbxassetid://80828060166726",
+					Size = Vector3.new(14.427, 19.1, 14.043),
+					Centre = Vector3.new(-0.719, 9.55, 0),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://72135436525439",
+					Tex = "rbxassetid://89571525566121",
+					Size = Vector3.new(3.7, 1.038, 0.429),
+					Centre = Vector3.new(0, 11.55, -5.282),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://108041983520979",
+					Tex = "rbxassetid://118289574439197",
+					Size = Vector3.new(20.831, 17.18, 17.433),
+					Centre = Vector3.new(-0.707, 9.69, 0.545),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://103474391985763",
+					Tex = "rbxassetid://114845472274988",
+					Size = Vector3.new(13.703, 14.9, 15.987),
+					Centre = Vector3.new(1.166, 9.2, 1.131),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")
@@ -778,6 +815,9 @@ return function(Ctx)
 						mp.CFrame = CFrame.new(-ps.Centre.X, ps.Centre.Y, -ps.Centre.Z)
 						if ps.Name == "SpinGlow" then
 							mp:SetAttribute("Spin", true)
+						end
+						if ps.Name == "Spin" or ps.Name == "SpinGlow" then
+							mp:SetAttribute("SpinAxis", true)
 						end
 						if ps.Limb then -- (the queen's wings: they buzz - limbPose WingN / WingP)
 							mp:SetAttribute("Limb", ps.Limb)
@@ -856,6 +896,9 @@ return function(Ctx)
 					Joint = (limb and typeof(jl) == "Vector3") and (rel * jl) or nil,
 					Tr = p.Transparency,
 					Spin = string.sub(p.Name, 1, 4) == "Spin" or p:GetAttribute("Spin") == true,
+					-- (Claude Design disasters: their Spin pieces whirl round the disaster's own up-axis, not round
+					-- each piece's middle - those sit off-centre, so they wobbled and the glows drifted off the bands)
+					SpinAxis = p:GetAttribute("SpinAxis") == true,
 					Pop = p:GetAttribute("Pop") == true,
 				})
 			end
@@ -1042,7 +1085,9 @@ return function(Ctx)
 			end
 			local p = rel.Position * scale
 			table.insert(parts, x.Part)
-			if x.Spin then
+			if x.Spin and x.SpinAxis then
+				table.insert(cfs, rootCF * spinRot * CFrame.new(p) * (rel - rel.Position))
+			elseif x.Spin then
 				table.insert(cfs, rootCF * CFrame.new(p) * spinRot * (rel - rel.Position))
 			else
 				table.insert(cfs, rootCF * (CFrame.new(p) * (rel - rel.Position)))

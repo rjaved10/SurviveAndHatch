@@ -11082,7 +11082,7 @@ do
 		signAnchor.Size = Vector3.one
 		signAnchor.Transparency = 1
 		signAnchor.Anchored, signAnchor.CanCollide, signAnchor.CanQuery, signAnchor.CanTouch = true, false, false, false
-		signAnchor.CFrame = pad.CFrame * CFrame.new(0, 24, 0)
+		signAnchor.CFrame = pad.CFrame * CFrame.new(0, 30.5, 0) -- (clear above the crown, under the PORTALS title)
 		signAnchor.Parent = portal
 		local lockSign = Instance.new("BillboardGui")
 		lockSign.Size = UDim2.fromScale(17, 2.6)

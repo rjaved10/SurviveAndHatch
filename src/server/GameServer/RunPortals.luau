@@ -192,7 +192,7 @@ return function(Ctx)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Sign"
 	bb.Size = UDim2.fromScale(22, 4)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 30, 0)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 36, 0) -- (high over the crown, the lock sign fits under it)
 	bb.MaxDistance = 220
 	bb.LightInfluence = 0
 	local l = Instance.new("TextLabel")

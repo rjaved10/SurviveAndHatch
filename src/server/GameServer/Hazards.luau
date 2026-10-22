@@ -2648,9 +2648,51 @@ return function(Ctx)
 	end
 
 	-- SHADOW HANDS (Shadow): dark claws burst up out of the floor and snatch at you
+	-- (owner: "10000x cooler") the NIGHT TERROR flings a bolt of shadow into the floor and a huge clawed SHADOW HAND
+	-- (Claude Design SHMeshes Claw_Shadow) bursts up out of a glowing crack there, snatches + sinks back down
+	local CLAW = { Claw = Vector3.new(0, 3.795, 0), GlowClaw = Vector3.new(-0.019, 3.863, 0.212) } -- (design centres, x/z flipped)
 	function H.ShadowHands(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 6.5, Color3.fromRGB(170, 60, 255), 1.0)
+		local from = launchFrom(stage, pos)
+		launchOrb(stage, pos, 0.85, Color3.fromRGB(150, 50, 255), 2.2, Enum.Material.Neon, from)
+		local claw = shModel("Claw_Shadow", CLAW, 1.3)
+		if claw then
+			task.wait(1.0)
+			-- (the palm opens toward whoever it's grabbing at: it faces back toward where the bolt came from)
+			local look = from and Vector3.new(from.X, pos.Y, from.Z) or (pos + Vector3.new(0, 0, -1))
+			if (look - pos).Magnitude < 0.1 then
+				look = pos + Vector3.new(0, 0, -1)
+			end
+			local cf = CFrame.lookAt(pos, look)
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.14 do -- it BURSTS up out of the floor
+				local u = (os.clock() - t0) / 0.14
+				claw.place(cf, 0.6 + 0.4 * u, 0.05 + 0.95 * u)
+				task.wait()
+			end
+			claw.place(cf, 1, 1.08)
+			stageSound(stage, "Shadow")
+			hitNear(pos, 5.5, "ShadowHands", stage)
+			burst(pos + Vector3.new(0, 1, 0), Color3.fromRGB(170, 60, 255), 8, 0.6)
+			local h0 = os.clock()
+			while os.clock() - h0 < 0.7 do -- it clenches + flexes
+				local w = os.clock() - h0
+				claw.place(
+					cf * CFrame.Angles(math.sin(w * 18) * 0.05, 0, math.sin(w * 11) * 0.06),
+					1,
+					1 + math.sin(w * 14) * 0.04
+				)
+				task.wait()
+			end
+			local s0 = os.clock()
+			while os.clock() - s0 < 0.3 do -- and sinks back down into the dark
+				claw.place(cf, 1, 1 - (os.clock() - s0) / 0.3 * 0.95)
+				task.wait()
+			end
+			claw.destroy()
+			return
+		end
 		task.wait(1.0)
 		local parts = {}
 		for i = 1, 5 do
@@ -2698,6 +2740,7 @@ return function(Ctx)
 		local ground = target or randomPoint(stage)
 		-- (everything warns first: a purple ring where it will appear)
 		warnCircle(Vector3.new(ground.X, 0, ground.Z), 5, Color3.fromRGB(170, 70, 255), 0.9)
+		launchOrb(stage, ground + Vector3.new(0, 3.4, 0), 0.8, Color3.fromRGB(110, 30, 200), 2.6) -- (spat by the Night Terror)
 		task.wait(0.9)
 		local pos = ground + Vector3.new(0, 4, 0)
 		local orb = part({
@@ -2859,7 +2902,7 @@ return function(Ctx)
 			AimEvery = 1.1,
 		},
 		Shadow = {
-			Name = "🌑 ECLIPSE!",
+			Name = "🌑 NIGHT TERROR!",
 			Ambient = { "ShadowHands", "ShadowHands", "DarkOrb" },
 			Gap = 0.45,
 			Aim = "ShadowHands",

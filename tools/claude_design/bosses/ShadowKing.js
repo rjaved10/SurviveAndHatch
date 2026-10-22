@@ -7,7 +7,7 @@
 // VILLAIN'S GRIN - wide, fanged, glowing from inside - under narrow glowing slit eyes. Shadow orbs drift round the
 // throne. Eyes / Lids / Jaw are own pieces. Faces -Z, the throne floats ~2 off the ground, ~24 tall.
 const DARK = S(0x1a1428), DARK2 = S(0x261d3a), DARK3 = S(0x352a50), STONE = S(0x2a2434), STONE2 = S(0x3a3248), CLOAK = S(0x2a1a44), CLOAK2 = S(0x3e2766);
-const MASK = S(0xd8d0e8), MASK2 = S(0xb8aed0), GOLDV = S(0xb08a3a), FIRE = G(0xb06aff), FIRE2 = G(0xe0b0ff), RUNE = G(0x9a5cff), EYE = G(0xe0b0ff), GRIN = G(0xc890ff);
+const MASK = S(0xd8d0e8), MASK2 = S(0xb8aed0), GOLDV = S(0xb08a3a), FIRE = G(0xb06aff), FIRE2 = G(0xe0b0ff), RUNE = G(0x9a5cff), EYE = G(0xc040ff), GRIN = G(0xa030ff);
 const VOIDC = P(0x05030a), WHITE = P(0xffffff), ORB = G(0x7a3aff);
 const THRONE = bone('Throne', null, [0, 4, 0]);
 const HIPS = bone('Hips', 'Throne', [0, 7.0, 0.6]);
@@ -57,7 +57,7 @@ for (let k = 0; k < 6; k++) spike(CHEST, [-3.0 + k * 1.2, 7.6, 3.0], [0, -1, 0.3
 put(HEAD, box(4.0, 4.6, 3.8), CLOAK, [0, 17.6, 0.2]); // the hood (y 15.3..19.9, z -1.7..2.1)
 put(HEAD, box(3.2, 3.6, 0.4), MASK, [0, 17.3, -1.9]); // the mask (z -1.7..-2.1)
 put(HEAD, box(3.2, 0.5, 0.45), MASK2, [0, 18.4, -1.95], [0, 0, 0]); // its brow ridge
-[-1, 1].forEach((sd) => put(HEAD, box(0.4, 1.4, 0.2), MASK2, [sd * 1.0, 16.4, -2.15])); // cheek hollows
+[-1, 1].forEach((sd) => put(HEAD, box(1.6, 0.9, 0.2), VOIDC, [sd * 0.8, 17.6, -2.12], [0, 0, sd * 0.3])); // deep black eye sockets (the eyes glow out of them)
 // slit eyes (own bone): narrow, glowing, slanted in (a villain's look)
 [-1, 1].forEach((sd) => {
   put(EYES, box(1.2, 0.32, 0.4), EYE, [sd * 0.8, 17.6, -2.2], [0, 0, sd * 0.3]); // (thick)
@@ -74,9 +74,10 @@ for (let k = 0; k < 7; k++) {
 }
 // the JAW (own bone): the mask's lower half - a WIDE villain's GRIN, fangs, glowing from inside
 put(JAW, box(3.0, 1.2, 0.4), MASK, [0, 15.8, -1.9]); // y 15.2..16.4
+put(JAW, box(2.9, 0.75, 0.1), VOIDC, [0, 16.12, -2.12]); // the black of the grin behind the glow + teeth
 for (let k = 0; k < 9; k++) { // the grin: a glowing curve, sharp teeth along it
   const x = -1.2 + k * 0.3, y = 16.0 + x * x * 0.12;
-  put(JAW, box(0.32, 0.36, 0.1), GRIN, [x, y, -2.14]);
+  put(JAW, box(0.32, 0.2, 0.1), GRIN, [x, y - 0.1, -2.18]);
   if (k % 2 === 0) spike(JAW, [x, y + 0.18, -2.2], [0, -1, 0], 0.32, 0.12, WHITE, 4);
 }
 [-1, 1].forEach((sd) => spike(JAW, [sd * 0.75, 16.15, -2.2], [0, -1, 0], 0.6, 0.14, WHITE, 4)); // two longer fangs

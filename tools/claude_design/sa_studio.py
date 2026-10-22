@@ -6,7 +6,7 @@ import os
 import sys
 
 M = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models")
-GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}), ("Boss_Desert", "Bosses/SandScorpion", {}), ("Boss_Frozen", "Bosses/BlizzardYeti", {}), ("Boss_Storm", "Bosses/ThunderColossus", {}), ("Boss_Cosmic", "Bosses/VoidHorror", {}), ("Boss_Jungle", "Bosses/VenomSerpent", {}), ("Boss_Abyss", "Bosses/KrakenCaptain", {}), ("Boss_Candy", "Bosses/GingerbreadTitan", {}), ("Boss_Crystal", "Bosses/CrystalStag", {}), ("Boss_Wasteland", "Bosses/MutantBeast", {}),
+GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}), ("Boss_Desert", "Bosses/SandScorpion", {}), ("Boss_Frozen", "Bosses/BlizzardYeti", {}), ("Boss_Storm", "Bosses/ThunderColossus", {}), ("Boss_Cosmic", "Bosses/VoidHorror", {}), ("Boss_Jungle", "Bosses/VenomSerpent", {}), ("Boss_Abyss", "Bosses/KrakenCaptain", {}), ("Boss_Candy", "Bosses/GingerbreadTitan", {}), ("Boss_Crystal", "Bosses/CrystalStag", {}), ("Boss_Wasteland", "Bosses/MutantBeast", {}), ("Boss_Shadow", "Bosses/ShadowKing", {}),
           ("Dis_Meadow", "Disasters/QueenSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
           ("Strike_Meadow", "Disasters/StrikeBee", {}),
           ("Dis_Desert", "Disasters/SandTornado", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
@@ -27,7 +27,9 @@ GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses
           ("Dis_Crystal", "Disasters/LivingGeode", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
           ("Cluster_Crystal", "Disasters/CrystalCluster", {}),
           ("Dis_Wasteland", "Disasters/SludgeMonster", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
-          ("Barrel_Wasteland", "Disasters/ToxicBarrel", {})]
+          ("Barrel_Wasteland", "Disasters/ToxicBarrel", {}),
+          ("Dis_Shadow", "Disasters/NightTerror", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
+          ("Claw_Shadow", "Disasters/ShadowClaw", {})]
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):

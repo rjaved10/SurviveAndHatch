@@ -14,13 +14,22 @@ const ARCH = bone('Arch', null, [0, 0, 0]);
   put(ARCH, box(5.0, 0.8, 5.0), GOLD, [sd * 8.9, 15.4, 0]);
   put(ARCH, box(6.0, 1.4, 6.0), ST2, [sd * 8.9, 20.0, 0]); // the capital
 });
-for (let k = 0; k <= 10; k++) { // the rounded top: 11 wedge stones round a semicircle
-  const t = Math.PI * k / 10, r = 8.9;
-  const b = put(ARCH, box(4.2, 4.8, 4.8), k % 2 ? ST2 : ST, [Math.cos(t) * r, 20.6 + Math.sin(t) * r, 0]);
-  b.rotation.z = t - Math.PI / 2;
+// the rounded top: real WEDGE stones that fit edge to edge (owner: "overlapping" - square blocks round a curve cut
+// into each other), a gold KEYSTONE wedge set into the gap at the top, standing a little proud of the arch
+const wedge = (r0, r1, a0, a1, depth) => {
+  const sh = new T.Shape();
+  sh.absarc(0, 0, r1, a0, a1, false);
+  sh.absarc(0, 0, r0, a1, a0, true);
+  const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false, curveSegments: 6 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+};
+for (let k = 0; k < 11; k++) {
+  if (k === 5) continue; // (the keystone's slot)
+  const a0 = Math.PI * k / 11, a1 = Math.PI * (k + 1) / 11;
+  put(ARCH, wedge(6.5, 11.3, a0, a1, 4.8), k % 2 ? ST2 : ST, [0, 20.6, 0]);
 }
-put(ARCH, box(5.4, 5.6, 5.4), GOLD, [0, 31.0, 0]); // the keystone (the stage number goes on it in game)
-put(ARCH, box(5.8, 0.8, 5.8), GOLD2, [0, 28.4, 0]);
+put(ARCH, wedge(6.3, 12.4, Math.PI * 5 / 11, Math.PI * 6 / 11, 5.4), GOLD, [0, 20.6, 0]); // the keystone (the stage number goes on it in game)
 // ---- the PORTAL inside: a glowing panel with a rounded top, swirl rings + spiral arms, a bright core
 put(ARCH, box(12.6, 17.6, 0.5), AC, [0, 11.6, 0.2]);
 put(ARCH, new T.CylinderGeometry(6.3, 6.3, 0.5, 28), AC, [0, 20.4, 0.2], [Math.PI / 2, 0, 0]);

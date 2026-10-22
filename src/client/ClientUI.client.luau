@@ -9702,8 +9702,7 @@ end)();
 		local pen = pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
 		return pen and pen:FindFirstChild("Treadmill"), pen
 	end
-	-- walk onto YOUR treadmill and you start running in place (auto steps); jump and you hop off.
-	-- No prompt, no stop button.
+	-- press the Run prompt on YOUR treadmill and you start running in place (auto steps); jump and you hop off.
 	local running, runTrack = false, nil
 	local offHint = label({
 		Name = "TreadOffHint",
@@ -9806,28 +9805,38 @@ end)();
 			root.AssemblyLinearVelocity = back * 36 + Vector3.new(0, 40, 0)
 		end
 	end
-	-- what you're standing on: your own belt starts the run
+	-- (owner: "i feel like e or tap to use portal would be better - same for the treadmil") press E / tap the "Run"
+	-- prompt on YOUR treadmill to hop on and run; jump to hop off. (Walking onto the belt no longer grabs you.)
+	local prompt, promptBelt
 	task.spawn(function()
 		while true do
-			task.wait(0.1)
-			local char = player.Character
-			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			task.wait(0.25)
 			local belt = beltOf(myMill())
-			if not running and root and hum and belt then
-				-- (treadmill parts have CanQuery off, so check the belt's box instead of a raycast)
-				local loc = belt.CFrame:PointToObjectSpace(root.Position)
-				local over = math.abs(loc.X) <= belt.Size.X / 2 + 0.5 and math.abs(loc.Z) <= belt.Size.Z / 2 + 0.5
-				local onBelt = over and loc.Y > 0 and loc.Y < belt.Size.Y / 2 + 4.5
-				if not over then
-					rearmed = true -- only once you've left the belt (a jump straight up doesn't count)
-				elseif
-					rearmed
-					and hum.FloorMaterial ~= Enum.Material.Air
-					and (player:GetAttribute("CarryCount") or 0) == 0
-				then
-					task.spawn(startRun, belt)
+			if belt ~= promptBelt then
+				if prompt then
+					prompt:Destroy()
+					prompt = nil
 				end
+				promptBelt = belt
+				if belt then
+					prompt = Instance.new("ProximityPrompt")
+					prompt.Name = "RunPrompt"
+					prompt.ActionText = "Run"
+					prompt.ObjectText = "👟 Treadmill"
+					prompt.KeyboardKeyCode = Enum.KeyCode.E
+					prompt.HoldDuration = 0
+					prompt.MaxActivationDistance = 12
+					prompt.RequiresLineOfSight = false
+					prompt.Parent = belt
+					prompt.Triggered:Connect(function()
+						if (player:GetAttribute("CarryCount") or 0) == 0 then
+							task.spawn(startRun, belt)
+						end
+					end)
+				end
+			end
+			if prompt then
+				prompt.Enabled = not running and (player:GetAttribute("CarryCount") or 0) == 0
 			end
 		end
 	end)
@@ -10843,9 +10852,248 @@ do
 end
 
 -- =====================================================================
+-- THE GRAND PORTAL, ALIVE (owner: "it seems so stiff like no animations it feels like im going into a single block
+-- and not a portal"): a spinning VORTEX in front of its glow - three rings turning opposite ways, spiral arms, sparks
+-- swirling into a pulsing core - drawn in your own game only; and a WHOOSH (camera punch, a purple flash, rushing wind)
+-- when you step in and when it sends you off. (Shared.PortalWhoosh - the portal menu above calls it.)
+-- =====================================================================
+do
+	local flash = new("Frame", {
+		Name = "PortalFlash",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(170, 110, 255),
+		BackgroundTransparency = 1,
+		ZIndex = 50,
+		Parent = gui,
+	})
+	local function whoosh()
+		pcall(function()
+			SoundFX.Play("ChargeRush")
+		end)
+		local cam = workspace.CurrentCamera
+		local fov = cam.FieldOfView
+		TweenService:Create(
+			cam,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ FieldOfView = math.min(fov + 26, 110) }
+		):Play()
+		task.delay(0.18, function()
+			TweenService
+				:Create(
+					cam,
+					TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ FieldOfView = fov }
+				)
+				:Play()
+		end)
+		flash.BackgroundTransparency = 0.25
+		TweenService:Create(flash, TweenInfo.new(0.55, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	end
+	_G.SH_PortalWhoosh = whoosh
+	-- using the portal: you're PULLED into the vortex - spinning, fading into it - then set back out in front of it
+	-- (the menu opens meanwhile; picking a stage sends you off from there)
+	local sucking = false
+	local hiddenParts = nil
+	function _G.SH_PortalReveal(sent)
+		local parts = hiddenParts
+		if not parts then
+			return
+		end
+		hiddenParts = nil
+		pcall(function()
+			require(player.PlayerScripts:WaitForChild("PlayerModule", 2)):GetControls():Enable()
+		end)
+		if sent then
+			task.wait(0.3) -- (the server's teleport lands first: you appear AT the stage)
+		end
+		whoosh()
+		for k = 1, 10 do
+			for _, q in ipairs(parts) do
+				if q.Parent then
+					q.LocalTransparencyModifier = 1 - k / 10
+				end
+			end
+			task.wait(0.03)
+		end
+	end
+	function _G.SH_PortalSuck(centre)
+		-- (camera only - moving your character fought the physics + the anti-cheat): the camera DIVES into the vortex
+		-- while you fade into it, then comes back as the menu opens
+		local char = player.Character
+		local cam = workspace.CurrentCamera
+		if sucking or not char or not centre then
+			return
+		end
+		sucking = true
+		local parts = {}
+		for _, q in ipairs(char:GetDescendants()) do
+			if q:IsA("BasePart") or q:IsA("Decal") then
+				table.insert(parts, q)
+			end
+		end
+		local from = cam.CFrame
+		local into = CFrame.lookAt((centre * CFrame.new(0, 0, -1.5)).Position, (centre * CFrame.new(0, 0, 6)).Position)
+		cam.CameraType = Enum.CameraType.Scriptable
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.45 do
+			local u = (os.clock() - t0) / 0.45
+			local e = u * u
+			cam.CFrame = from:Lerp(into, e) * CFrame.Angles(0, 0, e * 1.2)
+			for _, q in ipairs(parts) do
+				q.LocalTransparencyModifier = e
+			end
+			RunService.RenderStepped:Wait()
+		end
+		cam.CameraType = Enum.CameraType.Custom
+		-- (owner: "shouldn't i dissapear when i press e") you stay GONE - inside the portal - while you pick a stage,
+		-- and can't walk off; _G.SH_PortalReveal brings you back (at the stage's nests, or out in front if you close it)
+		hiddenParts = parts
+		pcall(function()
+			require(player.PlayerScripts:WaitForChild("PlayerModule", 2)):GetControls():Disable()
+		end)
+		sucking = false
+	end
+
+	task.spawn(function()
+		local folder = workspace:WaitForChild("RunPortals", 60)
+		local portal = folder and folder:WaitForChild("GrandPortal", 30)
+		local pad = portal and portal:WaitForChild("Pad", 30)
+		if not pad then
+			return
+		end
+		-- the portal's face: in front of the pad (its look direction = out toward the hub), up at the swirl's middle
+		local centre = pad.CFrame * CFrame.new(0, 2.7, -1.3)
+		_G.SH_PortalCentre = centre
+		local vortex = Instance.new("Model")
+		vortex.Name = "PortalVortex"
+		local function bit(size, color, shape)
+			local p = Instance.new("Part")
+			p.Size = size
+			p.Color = color
+			p.Material = Enum.Material.Neon
+			p.Shape = shape or Enum.PartType.Block
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+			p.Parent = vortex
+			return p
+		end
+		local RINGS = {
+			{ R = 4.4, N = 18, Speed = 0.9, Color = Color3.fromRGB(150, 90, 255), S = Vector3.new(1.4, 0.45, 0.3) },
+			{ R = 3.1, N = 14, Speed = -1.5, Color = Color3.fromRGB(255, 255, 255), S = Vector3.new(1.1, 0.35, 0.3) },
+			{ R = 1.9, N = 10, Speed = 2.4, Color = Color3.fromRGB(255, 216, 74), S = Vector3.new(0.8, 0.3, 0.3) },
+		}
+		local ringBits = {}
+		for ri, rg in ipairs(RINGS) do
+			for k = 1, rg.N do
+				table.insert(
+					ringBits,
+					{ P = bit(rg.S, rg.Color), Ring = rg, A = k / rg.N * math.pi * 2, Depth = -ri * 0.15 }
+				)
+			end
+		end
+		local arms = {}
+		for k = 1, 6 do
+			table.insert(arms, {
+				P = bit(
+					Vector3.new(2.2, 0.3, 0.25),
+					k % 2 == 0 and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 150, 255)
+				),
+				A = k / 6 * math.pi * 2,
+			})
+		end
+		local core = bit(Vector3.one * 1.8, Color3.fromRGB(255, 255, 255), Enum.PartType.Ball)
+		local sparks = {}
+		for k = 1, 14 do
+			table.insert(sparks, {
+				P = bit(
+					Vector3.one * 0.35,
+					k % 3 == 0 and Color3.fromRGB(255, 216, 74) or Color3.fromRGB(220, 190, 255)
+				),
+				T = math.random(),
+				A = math.random() * math.pi * 2,
+			})
+		end
+		-- (owner: "still feels like im going into a block instead of portal") the flat glow becomes a see-through VEIL,
+		-- and behind it a TUNNEL: rings shrinking away into the dark round a black core - so it has depth
+		local glow = portal:FindFirstChild("GlowArch")
+		if glow then
+			glow.LocalTransparencyModifier = 0.55
+		end
+		local tunnel = {}
+		for d = 1, 6 do
+			local r = 4.4 - d * 0.55
+			local col = Color3.fromRGB(150, 90, 255):Lerp(Color3.fromRGB(30, 10, 60), d / 6)
+			for k = 1, 12 do
+				table.insert(tunnel, {
+					P = bit(Vector3.new(1.1, 0.35, 0.3), col),
+					R = r,
+					A = k / 12 * math.pi * 2,
+					D = d * 1.1,
+					Speed = (d % 2 == 0 and 1 or -1) * (0.6 + d * 0.25),
+				})
+			end
+		end
+		local hole = bit(Vector3.new(0.4, 5.4, 5.4), Color3.fromRGB(12, 4, 24), Enum.PartType.Cylinder)
+		hole.Material = Enum.Material.SmoothPlastic
+		vortex.Parent = workspace
+		local list, cfs = {}, {}
+		RunService.RenderStepped:Connect(function()
+			local cam = workspace.CurrentCamera
+			if (cam.CFrame.Position - centre.Position).Magnitude > 200 then
+				return
+			end
+			local t = os.clock()
+			table.clear(list)
+			table.clear(cfs)
+			for _, b in ipairs(ringBits) do
+				local a = b.A + t * b.Ring.Speed
+				table.insert(list, b.P)
+				table.insert(
+					cfs,
+					centre
+						* CFrame.new(math.cos(a) * b.Ring.R, math.sin(a) * b.Ring.R * 1.15, b.Depth)
+						* CFrame.Angles(0, 0, a + math.pi / 2)
+				)
+			end
+			for _, b in ipairs(arms) do
+				local a = b.A - t * 1.8
+				table.insert(list, b.P)
+				table.insert(cfs, centre * CFrame.Angles(0, 0, a) * CFrame.new(1.6, 0, -0.5) * CFrame.Angles(0, 0, 0.7))
+			end
+			-- sparks spiral INTO the core, then start again at the rim
+			for _, s in ipairs(sparks) do
+				local u = (s.T + t * 0.45) % 1
+				local r = 5.2 * (1 - u)
+				local a = s.A + u * 5
+				table.insert(list, s.P)
+				table.insert(cfs, centre * CFrame.new(math.cos(a) * r, math.sin(a) * r * 1.15, -0.6))
+			end
+			for _, b in ipairs(tunnel) do
+				local a = b.A + t * b.Speed
+				table.insert(list, b.P)
+				table.insert(
+					cfs,
+					centre
+						* CFrame.new(math.cos(a) * b.R, math.sin(a) * b.R * 1.15, b.D)
+						* CFrame.Angles(0, 0, a + math.pi / 2)
+				)
+			end
+			table.insert(list, hole)
+			table.insert(cfs, centre * CFrame.new(0, 0, 7.2) * CFrame.Angles(0, math.pi / 2, 0))
+			local pulse = 1 + 0.18 * math.sin(t * 5)
+			core.Size = Vector3.one * 1.8 * pulse
+			table.insert(list, core)
+			table.insert(cfs, centre * CFrame.new(0, 0, -0.4))
+			workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end)
+	end)
+end
+
+-- =====================================================================
 -- PORTAL MENU (GameServer > RunPortals: the one Grand Portal in the hub - owner: "One big portal + menu"): walk into
--- the portal and this opens - a card for every stage, numbered + in its own colour. A stage you've reached is lit
--- (tap: straight to its guardian's nests); one you haven't is dark with a 🔒. The server checks everything again.
+-- the portal and this opens - a card for every stage, numbered + in its own colour, showing its GUARDIAN with a couple
+-- of its EGGS (a live 3D view - owner: "take a image of the desert guardian and its eggs and put it onto the card and
+-- the recommended speed") and its recommended 👟 Speed. A stage you've reached is lit (tap: straight to its
+-- guardian's nests); one you haven't is dark with a 🔒. The server checks everything again.
 -- =====================================================================
 task.spawn(function()
 	local PortalEvent = Remotes:WaitForChild("RunPortal", 60)
@@ -10866,7 +11114,7 @@ task.spawn(function()
 		Shadow = { "🌑", Color3.fromRGB(106, 58, 184) },
 	}
 	local LOCKED = Color3.fromRGB(60, 56, 78)
-	local w = makeWindow("Portals", "🌀", PURPLE, UDim2.fromOffset(760, 520))
+	local w = makeWindow("Portals", "🌀", PURPLE, UDim2.fromOffset(820, 600))
 	label({
 		Size = UDim2.new(1, 0, 0, 26),
 		Text = "Tap a stage you've reached - straight to its guardian's nests!",
@@ -10874,35 +11122,42 @@ task.spawn(function()
 		NoStroke = true,
 		Parent = w.Body,
 	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
-	local grid = new("Frame", {
+	local grid = new("ScrollingFrame", {
 		Name = "Cards",
-		Size = UDim2.new(1, 0, 1, -36),
-		Position = UDim2.fromOffset(0, 36),
+		Size = UDim2.new(1, 0, 1, -34),
+		Position = UDim2.fromOffset(0, 34),
 		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 8,
 		Parent = w.Body,
 	}, {
 		new("UIGridLayout", {
-			CellSize = UDim2.new(0.25, -12, 0, 92),
-			CellPadding = UDim2.fromOffset(14, 16),
+			CellSize = UDim2.new(0.25, -12, 0, 158),
+			CellPadding = UDim2.fromOffset(14, 18),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		pad(10, 4, 4, 4),
+		pad(12, 4, 14, 8),
 	})
 	local cards = {}
+	local sentOff = false
 	for i, st in ipairs(Config.Stages) do
 		local look = LOOK[st.Key]
 		if look then
 			local key = st.Key
 			local b = button3D({
-				Size = UDim2.new(0, 100, 0, 92),
+				Size = UDim2.new(0, 100, 0, 158),
 				Color = look[2],
-				Text = look[1] .. " " .. (st.Name or key),
+				Text = "",
 				Font = BODY,
 				LayoutOrder = i,
 				Radius = 16,
 				Parent = grid,
 				OnClick = function()
 					if data and data.Reached and data.Reached[key] then
+						sentOff = true
 						PortalEvent:FireServer(key)
 						toggleWindow("Portals")
 					else
@@ -10910,14 +11165,42 @@ task.spawn(function()
 					end
 				end,
 			})
-			new("UITextSizeConstraint", { MaxTextSize = 20, Parent = b.Label })
+			local face = b.Base:FindFirstChild("Face")
+			-- the 3D view: the stage's guardian + two of its eggs (filled in when the menu first opens)
+			local vp = new("ViewportFrame", {
+				Name = "View",
+				Size = UDim2.new(1, -12, 0, 92),
+				Position = UDim2.fromOffset(6, 6),
+				BackgroundColor3 = Color3.fromRGB(16, 12, 26),
+				BackgroundTransparency = 0.35,
+				Ambient = Color3.fromRGB(200, 200, 210),
+				LightColor = Color3.fromRGB(255, 255, 255),
+				LightDirection = Vector3.new(-0.4, -1, -0.6),
+				ZIndex = 3,
+				Parent = face,
+			}, { corner(12) })
+			local name = label({
+				Size = UDim2.new(1, -10, 0, 22),
+				Position = UDim2.fromOffset(5, 100),
+				Text = look[1] .. " " .. (st.Name or key),
+				ZIndex = 4,
+				Parent = face,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 19 }) })
+			local spd = label({
+				Size = UDim2.new(1, -10, 0, 18),
+				Position = UDim2.fromOffset(5, 123),
+				Text = "👟 " .. F(st.Speed or 0) .. " Speed",
+				TextColor3 = Color3.fromRGB(255, 240, 180),
+				ZIndex = 4,
+				Parent = face,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
 			-- the stage's number in a white badge on its corner
 			new("Frame", {
 				Name = "Badge",
-				Size = UDim2.fromOffset(26, 26),
-				Position = UDim2.fromOffset(6, -9),
+				Size = UDim2.fromOffset(28, 28),
+				Position = UDim2.fromOffset(6, -10),
 				BackgroundColor3 = WHITE,
-				ZIndex = 5,
+				ZIndex = 6,
 				Parent = b.Base,
 			}, {
 				round(),
@@ -10928,22 +11211,121 @@ task.spawn(function()
 					Text = tostring(i),
 					TextColor3 = Color3.fromRGB(23, 18, 31),
 					NoStroke = true,
-					ZIndex = 6,
-				}, { new("UITextSizeConstraint", { MaxTextSize = 14 }) }),
+					ZIndex = 7,
+				}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) }),
 			})
-			cards[key] = { B = b, Color = look[2], Text = look[1] .. " " .. (st.Name or key), Name = st.Name or key }
+			local lockL = label({
+				Size = UDim2.fromOffset(40, 40),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, 52),
+				Text = "🔒",
+				Visible = false,
+				ZIndex = 5,
+				Parent = face,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 34 }) })
+			cards[key] = { B = b, Color = look[2], View = vp, Name = name, Lock = lockL, St = st, Speed = spd }
 		end
 	end
+	-- fill a card's 3D view: a copy of the stage's nest guardian (BossClient NestGuardians) + two of its eggs, posed on
+	-- a little stage, the camera in front of it
+	local function fillView(c)
+		if c.Filled then
+			return
+		end
+		local ng = workspace:FindFirstChild("NestGuardians")
+		local rig = ng and ng:FindFirstChild("NestGuardian_" .. c.St.Key)
+		if not rig then
+			return
+		end
+		c.Filled = true
+		local world = Instance.new("WorldModel")
+		world.Parent = c.View
+		local copy = rig:Clone()
+		for _, d in ipairs(copy:GetDescendants()) do
+			if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Highlight") then
+				d:Destroy()
+			elseif d:IsA("BasePart") and (d.Name == "Lids" or d.Name == "Gasp") then
+				d.Transparency = 1
+			end
+		end
+		local root = copy:FindFirstChild("Root")
+		if root then
+			copy.PrimaryPart = root
+		end
+		-- (the rigs' Root looks BACKWARDS: pivot it so the guardian's face is toward +Z, where the camera goes)
+		copy:PivotTo(CFrame.new())
+		copy.Parent = world
+		-- (frame only its VISIBLE pieces - a rig's hidden root / parked bits sit far away and pushed the camera off)
+		local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+		for _, p in ipairs(copy:GetDescendants()) do
+			if p:IsA("MeshPart") and p.Transparency < 1 then
+				local e = p.Size / 2
+				local c0 = p.Position
+				lo = lo:Min(c0 - e)
+				hi = hi:Max(c0 + e)
+			end
+		end
+		if lo.X == math.huge then
+			return
+		end
+		copy:TranslateBy(-Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)) -- (its feet at the origin)
+		local sz = hi - lo
+		local cf = CFrame.new(0, sz.Y / 2, 0)
+		local h = math.max(sz.Y, 1)
+		-- two of its eggs in front of it, a third its size
+		local eggKey = c.St.Egg
+		if eggKey then
+			for k, sd in ipairs({ -1, 1 }) do
+				local ok, egg = pcall(function()
+					return EggVisual.Build(eggKey, k == 1 and "Medium" or "Small", 1)
+				end)
+				if ok and egg then
+					local _, es = egg:GetBoundingBox()
+					egg:ScaleTo(egg:GetScale() * (h * (k == 1 and 0.26 or 0.2)) / math.max(es.Y, 0.1))
+					local _, es2 = egg:GetBoundingBox()
+					egg:PivotTo(
+						CFrame.new(cf.X + sd * sz.X * 0.42, cf.Y - sz.Y / 2 + es2.Y / 2, cf.Z + sz.Z * 0.45)
+							* CFrame.Angles(0, sd * 0.4, 0)
+					)
+					egg.Parent = world
+				end
+			end
+		end
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		local dist = math.max(h, sz.X * 0.9) * 1.55
+		local look = cf.Position + Vector3.new(0, -h * 0.05, 0)
+		cam.CFrame = CFrame.lookAt(look + Vector3.new(dist * 0.25, h * 0.12, dist), look)
+		cam.Parent = c.View
+		c.View.CurrentCamera = cam
+	end
+	-- the menu closes: you come back out (at the stage you picked, or in front of the portal)
+	w.Frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not w.Frame.Visible and _G.SH_PortalReveal then
+			local sent = sentOff
+			sentOff = false
+			task.spawn(_G.SH_PortalReveal, sent)
+		end
+	end)
 	local function refresh()
 		local reached = data and data.Reached or {}
 		for key, c in pairs(cards) do
+			fillView(c)
 			local open = reached[key] == true
 			c.B.SetColor(open and c.Color or LOCKED)
-			c.B.SetText(open and c.Text or ("🔒 " .. c.Name))
+			c.View.ImageColor3 = open and Color3.new(1, 1, 1) or Color3.fromRGB(105, 105, 125)
+			c.Lock.Visible = not open
 		end
 	end
 	PortalEvent.OnClientEvent:Connect(function(kind)
 		if kind == "Open" then
+			if _G.SH_PortalWhoosh then
+				_G.SH_PortalWhoosh() -- (stepping in: the whoosh)
+			end
+			if _G.SH_PortalSuck and _G.SH_PortalCentre then
+				task.spawn(_G.SH_PortalSuck, _G.SH_PortalCentre)
+				task.wait(0.4)
+			end
 			refresh()
 			if not w.Frame.Visible then
 				toggleWindow("Portals")

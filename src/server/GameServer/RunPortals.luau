@@ -199,19 +199,20 @@ return function(Ctx)
 	s2.Parent = l
 	l.Parent = bb
 	bb.Parent = pad
-	-- walking in: the menu opens for you (once - it opens again after you've stepped out)
-	local inside = {}
-	pad.Touched:Connect(function(hit)
-		local plr = Players:GetPlayerFromCharacter(hit.Parent)
-		if not plr or inside[plr] then
-			return
-		end
-		inside[plr] = true
+	-- (owner: "i feel like e or tap to use portal would be better") press E / tap to use it: the menu opens
+	local pp = Instance.new("ProximityPrompt")
+	pp.Name = "UsePortal"
+	pp.ActionText = "Use Portal"
+	pp.ObjectText = "🌀 Portals"
+	pp.KeyboardKeyCode = Enum.KeyCode.E
+	pp.HoldDuration = 0
+	pp.MaxActivationDistance = 16
+	pp.RequiresLineOfSight = false
+	pp.Parent = pad
+	pp.Triggered:Connect(function(plr)
 		PortalEvent:FireClient(plr, "Open")
-		task.delay(2.5, function()
-			inside[plr] = nil
-		end)
 	end)
+	pad.CanTouch = false
 	m.Parent = folder
 	folder.Parent = workspace
 
@@ -239,7 +240,6 @@ return function(Ctx)
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
 		lastUse[plr] = nil
-		inside[plr] = nil
 	end)
 	return API
 end

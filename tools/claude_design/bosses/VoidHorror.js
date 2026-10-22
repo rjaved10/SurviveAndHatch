@@ -45,7 +45,7 @@ for (let arm = 0; arm < 2; arm++) for (let k = 1; k < 9; k++) {
 put(CHEST, box(6.8, 0.22, 0.2), RIDGE, [0, 9.25, -5.25], [-0.14, 0, 0]);
 put(CHEST, new T.TorusGeometry(4.25, 0.16, 4, 30), RIDGE, [0, 15.7, 0]).rotation.x = Math.PI / 2;
 // the hood: a high collar rising behind the head, star-speckled
-put(CHEST, new T.CylinderGeometry(4.6, 4.2, 3.4, 10, 1, true, Math.PI * 0.2, Math.PI * 1.6), MANT, [0, 17.3, 0.6]).rotation.y = Math.PI;
+put(CHEST, new T.CylinderGeometry(1.8, 2.6, 1.6, 10), SKIN2, [0, 16.5, -0.5]); // the neck (y 15.7..17.3)
 // ---- arms: thin, long, elegant, sleeves of the mantle, three-fingered hands with glowing tips
 [['L', -1], ['R', 1]].forEach(([s, sd]) => {
   limb(SH[s], [sd * 4.4, 14.4, 0], [sd * 6.6, 11.6, -1.2], 1.2, 1.4, MANT, 6); // the sleeve
@@ -66,16 +66,17 @@ put(HEAD, blob(4.2, 3.4, 4.4, 2), SKIN, [0, 20.4, -0.6]); // the dome (y ~17..23
   chain(HEAD, [[x1, y1, z1], [(x1 + x2) / 2, (y1 + y2) / 2 + 0.6, (z1 + z2) / 2 - 0.5], [x2, y2, z2]], 0.16, 0.12, RIDGE, 4)); // glowing grooves
 put(HEAD, box(5.6, 2.8, 0.6), SKIN2, [0, 19.6, -4.4]); // the flat face plate (z -4.1..-4.7)
 // THREE hypnotic eyes (own bone): big white glowing eyes, spiralling dark pupils (two below, one in the forehead)
-const eye = (x, y, r) => {
+const hypEye = (x, y, r) => {
   put(EYES, box(r * 2, r * 1.7, 0.4), EYEW, [x, y, -4.9]); // (thick so it shows: z -4.7..-5.1)
-  for (let k = 0; k < 7; k++) { // the spiral pupil
-    const a = k * 0.95, rr = 0.1 + k * r * 0.1;
-    put(EYES, box(0.16, 0.16, 0.08), PUP, [x + Math.cos(a) * rr, y + Math.sin(a) * rr, -5.14]);
-  }
+  // the HYPNOTIC pupil: a dark disc with glowing rings round it (looking into it = you're under its spell)
+  put(EYES, new T.CylinderGeometry(r * 0.62, r * 0.62, 0.1, 16).rotateX(Math.PI / 2), PUP, [x, y, -5.13]);
+  put(EYES, new T.TorusGeometry(r * 0.42, 0.05, 4, 20), GAL, [x, y, -5.2]);
+  put(EYES, new T.TorusGeometry(r * 0.22, 0.05, 4, 16), RIDGE, [x, y, -5.2]);
+  put(EYES, box(0.14, 0.14, 0.06), STAR, [x, y, -5.22]);
 };
-eye(-1.35, 19.6, 0.75);
-eye(1.35, 19.6, 0.75);
-eye(0, 21.0, 0.55);
+hypEye(-1.35, 19.6, 0.75);
+hypEye(1.35, 19.6, 0.75);
+hypEye(0, 21.0, 0.55);
 [[-1.35, 19.6, 0.75], [1.35, 19.6, 0.75], [0, 21.0, 0.55]].forEach(([x, y, r]) => {
   put(LIDS, box(r * 2, r * 1.7, 0.45), SKIN3, [x, y, -4.92]);
   put(LIDS, box(r * 1.7, 0.14, 0.06), PUP, [x, y - 0.1, -5.18]);

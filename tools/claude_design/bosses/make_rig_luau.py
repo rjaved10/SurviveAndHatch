@@ -5,7 +5,7 @@ size + centre), upload.txt (textures), mesh_ids.json (each piece's mesh id, read
 import json
 import os
 
-BOSSES = {"Meadow": "MeadowGolem", "Desert": "SandScorpion", "Frozen": "BlizzardYeti", "Storm": "ThunderColossus", "Volcano": "MoltenGuardian"}
+BOSSES = {"Meadow": "MeadowGolem", "Desert": "SandScorpion", "Frozen": "BlizzardYeti", "Storm": "ThunderColossus", "Cosmic": "VoidHorror", "Jungle": "VenomSerpent", "Volcano": "MoltenGuardian"}
 ROOT = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Bosses")
 
 
@@ -38,6 +38,8 @@ print("-- its design-space size + centre. Anims: the keyframes the boss board pl
 print("return {")
 for key, folder in BOSSES.items():
     d = os.path.join(ROOT, folder)
+    if not os.path.exists(os.path.join(d, "mesh_ids.json")):
+        continue  # (not installed in Studio yet)
     info = json.load(open(os.path.join(d, "boss.json"), encoding="utf-8"))
     mesh = json.load(open(os.path.join(d, "mesh_ids.json"), encoding="utf-8"))
     tex = {}

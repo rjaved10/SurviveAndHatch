@@ -7920,7 +7920,7 @@ end)();
 				Frozen = "🌨️ BLIZZARD SPIRIT!", -- (it is the spirit that brings the blizzard)
 				Volcano = "☄️ LIVING METEOR!", -- (it is a meteor, not an eruption)
 				Storm = "⛈️ THUNDERHEAD!", -- (a living storm cloud)
-				Cosmic = "🕳️ BLACK HOLE!",
+				Cosmic = "🕳️ THE DEVOURER!", -- (a living black hole)
 				Jungle = "☣️ ACID RAIN!",
 				Abyss = "🌊 TSUNAMI!",
 				Candy = "🍬 SUGAR STORM!",

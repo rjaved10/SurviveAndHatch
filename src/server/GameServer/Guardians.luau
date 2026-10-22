@@ -881,6 +881,42 @@ return function(Ctx)
 				},
 			},
 		},
+		Cosmic = { -- THE DEVOURER: a living black hole with a greedy, hungry face + a blazing accretion disk, debris being sucked in round it (Spin)
+			Height = 19.006,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://78256728601368",
+					Tex = "rbxassetid://101656182003375",
+					Size = Vector3.new(10.8, 10.8, 11.966),
+					Centre = Vector3.new(0, 12, -0.583),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://73352140726569",
+					Tex = "rbxassetid://91327089411762",
+					Size = Vector3.new(21.295, 12.373, 17.331),
+					Centre = Vector3.new(0, 12, 0),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://79307011318745",
+					Tex = "rbxassetid://127268650739252",
+					Size = Vector3.new(27.681, 6.801, 22.679),
+					Centre = Vector3.new(-0.075, 12.157, -0.16),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://94514241430745",
+					Tex = "rbxassetid://83739443924356",
+					Size = Vector3.new(27.578, 5.055, 26.546),
+					Centre = Vector3.new(0.152, 12, -0.897),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

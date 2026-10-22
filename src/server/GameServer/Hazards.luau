@@ -367,6 +367,42 @@ return function(Ctx)
 		task.spawn(lob, from, to + Vector3.new(0, 0.6, 0), dur, orb)
 	end
 
+	-- a Claude Design strike model made of SHMeshes pieces: offs = { [piece] = its design centre, x/z already flipped
+	-- (the meshes load turned half round) }. Returns nil if not in the place, else { place(cf, k) } (k = size 0..1)
+	local function shModel(group, offs, scale)
+		local ps = {}
+		for name in pairs(offs) do
+			local mp = SHMeshes.get(group, name)
+			if mp then
+				mp:SetAttribute("Full", mp.Size * scale)
+				mp.Parent = folder
+				ps[name] = mp
+			end
+		end
+		if not next(ps) then
+			return nil
+		end
+		local M = { Parts = ps }
+		function M.place(cf, k, ky)
+			for name, mp in pairs(ps) do
+				local full = mp:GetAttribute("Full")
+				local kk = Vector3.new(k, ky or k, k)
+				mp.Size = Vector3.new(
+					math.max(full.X * kk.X, 0.05),
+					math.max(full.Y * kk.Y, 0.05),
+					math.max(full.Z * kk.Z, 0.05)
+				)
+				mp.CFrame = cf * CFrame.new(offs[name] * scale * kk)
+			end
+		end
+		function M.destroy()
+			for _, mp in pairs(ps) do
+				mp:Destroy()
+			end
+		end
+		return M
+	end
+
 	-- ===================== the disasters =====================
 	local H = {}
 
@@ -1110,6 +1146,65 @@ return function(Ctx)
 	function H.BlackHole(stage, target, chasePlr)
 		local pos = target and (target + Vector3.new(rng:NextNumber(-20, 20), 0, -35)) or randomPoint(stage)
 		pos = Vector3.new(math.clamp(pos.X, -HW + 10, HW - 10), 0, pos.Z)
+		-- (owner: "10000x cooler") the Devourer SPITS OUT a little black hole of its own (Claude Design SHMeshes
+		-- Hole_Cosmic: a dark sphere, a photon ring, a blazing accretion disk) that grows, wanders and sucks you in
+		local hole = shModel("Hole_Cosmic", { Hole = Vector3.new(0, 0, 0), GlowHole = Vector3.new(0, 0, 0) }, 1.9)
+		if hole then
+			launchOrb(stage, pos + Vector3.new(0, 7.5, 0), 1.0, Color3.fromRGB(150, 70, 255), 2.6, Enum.Material.Neon)
+			task.wait(1.0)
+			stageSound(stage, "Void")
+			local g0 = os.clock()
+			while os.clock() - g0 < 1.2 do
+				hole.place(
+					CFrame.new(pos + Vector3.new(0, 7.5, 0)) * CFrame.Angles(0, (os.clock() - g0) * 2, 0),
+					(os.clock() - g0) / 1.2
+				)
+				task.wait()
+			end
+			local life = chasePlr and 9 or 10
+			local t0 = os.clock()
+			local lastPull = 0
+			while os.clock() - t0 < life do
+				local dt = task.wait()
+				if chasePlr then
+					local r = rootOf(chasePlr)
+					if not r or r.Position.Z > Config.SafeZoneZ or not (Ctx.isChased and Ctx.isChased(chasePlr)) then
+						break
+					end
+					local to = (Vector3.new(r.Position.X, 0, r.Position.Z) - pos)
+					if to.Magnitude > 0.1 then
+						pos += to.Unit * math.min(to.Magnitude, stage.ChaseSpeed * 0.9 * dt)
+					end
+				else
+					pos += Vector3.new(math.sin(os.clock()) * 4 * dt, 0, 3 * dt)
+				end
+				hole.place(CFrame.new(pos + Vector3.new(0, 7.5, 0)) * CFrame.Angles(0, (os.clock() - t0) * 2.5, 0), 1)
+				if os.clock() - lastPull > 0.5 then
+					lastPull = os.clock()
+					for _, plr in ipairs(API.playersInStage(stage, 30)) do
+						local r = rootOf(plr)
+						if r and (r.Position - pos).Magnitude < 45 then
+							plr:SetAttribute(
+								"ACGrace",
+								math.max(plr:GetAttribute("ACGrace") or 0, workspace:GetServerTimeNow() + 1.5)
+							)
+							if not bystander(plr, stage) then
+								FxEvent:FireClient(plr, "Pull", pos, 0.6, 22)
+							end
+						end
+					end
+				end
+				hitNear(pos, 7.5, "BlackHole", stage)
+			end
+			local e0 = os.clock()
+			while os.clock() - e0 < 0.4 do
+				hole.place(CFrame.new(pos + Vector3.new(0, 7.5, 0)), 1 - (os.clock() - e0) / 0.4 * 0.95)
+				task.wait()
+			end
+			hole.destroy()
+			burst(pos + Vector3.new(0, 7.5, 0), Color3.fromRGB(255, 176, 74), 10, 0.8)
+			return
+		end
 		local core = meshOf("BlackHole", 22)
 		local full = Vector3.new(10, 10, 10)
 		if core then
@@ -1192,6 +1287,41 @@ return function(Ctx)
 		local pos = target or randomPoint(stage)
 		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
 		warnCircle(pos, 8, Color3.fromRGB(170, 90, 255), warn)
+		launchOrb(stage, pos, warn - 0.25, Color3.fromRGB(150, 70, 255), 2.4, Enum.Material.Neon) -- (spat by the Devourer)
+		-- (owner: "10000x cooler") a jagged TEAR in space rips open (Claude Design SHMeshes Rift_Cosmic), stars inside
+		local rift =
+			shModel("Rift_Cosmic", { Rift = Vector3.new(-0.06, 4.1, 0), GlowRift = Vector3.new(0, 4.1, 0) }, 1.35)
+		if rift then
+			task.wait(warn - 0.25)
+			local cf = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.22 do -- it TEARS open (wide + tall from a slit)
+				local u = (os.clock() - t0) / 0.22
+				rift.place(cf, 0.1 + 0.9 * u, 0.4 + 0.6 * math.sqrt(u))
+				task.wait()
+			end
+			rift.place(cf, 1)
+			stageSound(stage, "Void")
+			hitNear(pos, 8.5, "VoidRift", stage)
+			burst(pos + Vector3.new(0, 3, 0), Color3.fromRGB(200, 120, 255), 10, 0.8)
+			local h0 = os.clock()
+			while os.clock() - h0 < 0.7 do -- it crackles
+				rift.place(
+					cf * CFrame.Angles(0, math.sin((os.clock() - h0) * 40) * 0.04, 0),
+					1 + math.sin((os.clock() - h0) * 30) * 0.05,
+					1
+				)
+				task.wait()
+			end
+			local c0 = os.clock()
+			while os.clock() - c0 < 0.18 do -- and SNAPS shut
+				rift.place(cf, 1 - (os.clock() - c0) / 0.18 * 0.95, 1)
+				task.wait()
+			end
+			rift.destroy()
+			burst(pos + Vector3.new(0, 3, 0), Color3.fromRGB(255, 90, 216), 6, 0.6)
+			return
+		end
 		task.wait(warn - 0.25)
 		local core = meshOf("BlackHole", 9)
 		local full = Vector3.new(6, 6, 6)
@@ -2564,7 +2694,7 @@ return function(Ctx)
 			ExtraEvery = 6,
 		},
 		Cosmic = {
-			Name = "🕳️ BLACK HOLE!",
+			Name = "🕳️ THE DEVOURER!",
 			Ambient = { "VoidRift" },
 			Gap = 0.7,
 			Aim = "VoidRift",

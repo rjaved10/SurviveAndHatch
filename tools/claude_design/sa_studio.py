@@ -33,6 +33,7 @@ GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses
 for s in ["Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("Arch_" + s, "Props/Arch_" + s, {}))  # (the Portal Hall arches)
 GROUPS.append(("Arch_Grand", "Props/Arch_Grand", {}))  # (the one Grand Portal in the hub)
+GROUPS.append(("Arch_PortalLock", "Props/Arch_PortalLock", {}))  # (its chains + padlock while locked)
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):

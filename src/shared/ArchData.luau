@@ -48,4 +48,7 @@ return {
 		Arch = Vector3.new(0, 19.863, 0.043),
 		GlowArch = Vector3.new(0, 20.9, 0),
 	},
+	PortalLock = {
+		Lock = Vector3.new(0, 13, -3.96),
+	},
 }

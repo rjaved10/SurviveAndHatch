@@ -11035,39 +11035,87 @@ do
 		local hole = bit(Vector3.new(0.4, 5.4, 5.4), Color3.fromRGB(12, 4, 24), Enum.PartType.Cylinder)
 		hole.Material = Enum.Material.SmoothPlastic
 		vortex.Parent = workspace
-		-- the chains + padlock sign it wears while it's locked
+		-- the 3D CHAINS + PADLOCK it wears while it's locked (owner: "u should actually make 3d chains and lock it
+		-- up" - tools/claude_design/bosses/PortalLock.js -> SHMeshTemplates.Arch_PortalLock), placed in the arch's own
+		-- design space like the arch itself (RunPortals: SPOT, AS 0.8, the meshes load turned half round)
 		local wasOpen = nil
 		local lockBits = {}
-		for _, r in ipairs({ 0.55, -0.55 }) do
-			local c = Instance.new("Part")
-			c.Name = "PortalChain"
-			c.Size = Vector3.new(14, 1.3, 1.3)
-			c.Color = Color3.fromRGB(120, 120, 132)
-			c.Material = Enum.Material.Metal
-			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
-			c.CFrame = centre * CFrame.new(0, -1.5, -0.6) * CFrame.Angles(0, 0, r)
-			c.Transparency = 1
-			c.Parent = portal
-			table.insert(lockBits, c)
+		local okAD, ArchData = pcall(function()
+			return require(ReplicatedStorage:WaitForChild("ArchData", 5))
+		end)
+		local lockData = okAD and ArchData and ArchData.PortalLock
+		local SHM = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+		local LAS = 0.8
+		local F = pad.CFrame * CFrame.new(0, -9, 0) * CFrame.Angles(0, math.pi, 0) -- (the arch's ground spot, turned)
+		if lockData then
+			for nm, c in pairs(lockData) do
+				local mp = SHM.get("Arch_PortalLock", nm)
+				if mp then
+					mp.Size *= LAS
+					mp.CFrame = F * CFrame.new(-c.X * LAS, c.Y * LAS, -c.Z * LAS)
+					mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+					mp:SetAttribute("Shown", mp.Transparency)
+					mp.Transparency = 1
+					mp.Parent = portal
+					table.insert(lockBits, mp)
+				end
+			end
 		end
+		if #lockBits == 0 then -- (no lock model in the place: two plain bars)
+			for _, r in ipairs({ 0.55, -0.55 }) do
+				local c = Instance.new("Part")
+				c.Name = "PortalChain"
+				c.Size = Vector3.new(14, 1.3, 1.3)
+				c.Color = Color3.fromRGB(120, 120, 132)
+				c.Material = Enum.Material.Metal
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+				c.CFrame = centre * CFrame.new(0, -1.5, -0.6) * CFrame.Angles(0, 0, r)
+				c:SetAttribute("Shown", 0)
+				c.Transparency = 1
+				c.Parent = portal
+				table.insert(lockBits, c)
+			end
+		end
+		-- the sign: a dark rounded panel with a gold edge, one clear line, right under the PORTALS title
+		local signAnchor = Instance.new("Part")
+		signAnchor.Name = "LockSignAnchor"
+		signAnchor.Size = Vector3.one
+		signAnchor.Transparency = 1
+		signAnchor.Anchored, signAnchor.CanCollide, signAnchor.CanQuery, signAnchor.CanTouch = true, false, false, false
+		signAnchor.CFrame = pad.CFrame * CFrame.new(0, 24, 0)
+		signAnchor.Parent = portal
 		local lockSign = Instance.new("BillboardGui")
-		lockSign.Size = UDim2.fromScale(16, 3.2)
-		lockSign.StudsOffsetWorldSpace = Vector3.new(0, 19, 0) -- (above the arch, not across it)
-		lockSign.MaxDistance = 120
+		lockSign.Size = UDim2.fromScale(17, 2.6)
+		lockSign.MaxDistance = 140
+		lockSign.LightInfluence = 0
 		lockSign.Enabled = false
+		local panel = Instance.new("Frame")
+		panel.Size = UDim2.fromScale(1, 1)
+		panel.BackgroundColor3 = Color3.fromRGB(26, 20, 40)
+		panel.BackgroundTransparency = 0.1
+		local pc = Instance.new("UICorner")
+		pc.CornerRadius = UDim.new(1, 0)
+		pc.Parent = panel
+		local pst = Instance.new("UIStroke")
+		pst.Color = Color3.fromRGB(232, 184, 58)
+		pst.Thickness = 3
+		pst.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		pst.Parent = panel
 		local ls = Instance.new("TextLabel")
-		ls.Size = UDim2.fromScale(1, 1)
+		ls.Size = UDim2.new(1, -24, 1, -8)
+		ls.Position = UDim2.fromOffset(12, 4)
 		ls.BackgroundTransparency = 1
 		ls.Font = Enum.Font.FredokaOne
 		ls.TextScaled = true
 		ls.TextColor3 = Color3.new(1, 1, 1)
 		local ust = Config.StageIndex[Config.PortalUnlock]
-		ls.Text = "🔒 Reach the " .. (ust and ust.Name or Config.PortalUnlock) .. " to unlock!"
+		ls.Text = "🔒 Reach the " .. (ust and ust.Name or Config.PortalUnlock) .. " to unlock"
 		local lstroke = Instance.new("UIStroke")
-		lstroke.Thickness = 3
+		lstroke.Thickness = 2
 		lstroke.Parent = ls
-		ls.Parent = lockSign
-		lockSign.Parent = lockBits[1]
+		ls.Parent = panel
+		panel.Parent = lockSign
+		lockSign.Parent = signAnchor
 		local list, cfs = {}, {}
 		RunService.RenderStepped:Connect(function()
 			local cam = workspace.CurrentCamera
@@ -11080,7 +11128,7 @@ do
 				wasOpen = open
 				vortex.Parent = open and workspace or nil
 				for _, c in ipairs(lockBits) do
-					c.Transparency = open and 1 or 0
+					c.Transparency = open and 1 or (c:GetAttribute("Shown") or 0)
 				end
 				lockSign.Enabled = not open
 				if glow then

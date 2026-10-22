@@ -4,7 +4,7 @@ meshArch: { [stage] = { Arch = Vector3, GlowArch = Vector3 } }. Stages not baked
 import os
 
 ROOT = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Props")
-STAGES = ["Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow", "Grand"]
+STAGES = ["Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow", "Grand", "PortalLock"]
 
 
 def centres(path):

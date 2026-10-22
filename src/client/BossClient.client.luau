@@ -1446,8 +1446,8 @@ local function buildSkeleton(key, scaleOverride)
 			p.Size = spec.Size * s
 			-- (the meshes load turned half round: their rest pose in the boss's own space)
 			local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
-			if spec.Bone == "Lids" then
-				p.Transparency = 1 -- (closed eyes: only shown while a nest guardian sleeps - see below)
+			if spec.Bone == "Lids" or spec.Bone == "Gasp" then
+				p.Transparency = 1 -- (closed eyes / the shocked mouth: only shown at the nest - see below)
 			end
 			table.insert(
 				parts,
@@ -2775,6 +2775,17 @@ RunService.RenderStepped:Connect(function(dt)
 							end
 						end
 					end
+					-- (owner: "ones without jaws their expression should change") the GASP: a shocked open mouth shows
+					-- over its usual one for the take, gone as the eyes snap back in
+					local gasp = st == "Notice"
+					if N.Gasp ~= gasp then
+						N.Gasp = gasp
+						for _, x in ipairs(N.Rig.Parts) do
+							if x.Bone == "Gasp" then
+								x.Part.Transparency = gasp and 0 or 1
+							end
+						end
+					end
 					-- NOTICED YOU: its eyes POP out (owner: "what about the notice animation like when the eyes pop
 					-- out") - the old guardian's springy bulge (Guardians PopK), bigger, on a rig with an Eyes piece
 					-- (owner: "u cant see the noticing eyes pop thing" - the notice only lasts ~0.5 s, so the eyes now SHOOT
@@ -2798,13 +2809,19 @@ RunService.RenderStepped:Connect(function(dt)
 					-- OUT of the face, stretched into long tubes (the back stays on the face, the front flies forward)
 					if pop ~= 1 or N.Popped then
 						N.Popped = pop ~= 1
+						-- (owner: "it looks bad" - stretching the whole eye piece turned the dark sockets into binoculars)
+						-- the dark SOCKETS stay on the face; the glowing EYEBALLS burst out of them, ballooning as they fly
+						-- forward, like a cartoon's eyes shooting out of its head
 						local k = pop - 1 -- (0 .. ~1.4)
+						local scale = (N.Rig.S or 1)
 						for _, x in ipairs(N.Rig.Parts) do
 							if x.Bone == "Eyes" then
-								local wide = 1 + k * 0.25
-								local long = 1 + k * 7 -- (x the eyes' depth: a fraction of a stud -> 2-3 studs out)
-								x.Part.Size = Vector3.new(x.Size.X * wide, x.Size.Y * wide, x.Size.Z * long)
-								x.Part.CFrame = x.Part.CFrame * CFrame.new(0, 0, x.Size.Z * (long - 1) / 2) -- (+Z = out of its face)
+								if string.sub(x.Part.Name, 1, 4) == "Glow" then
+									x.Part.Size = x.Size * (1 + k * 0.75)
+									x.Part.CFrame = x.Part.CFrame * CFrame.new(0, k * 0.25 * scale, k * 1.8 * scale) -- (+Z = out of its face)
+								else
+									x.Part.Size = x.Size * (1 + k * 0.12) -- (the socket gapes a little)
+								end
 							end
 						end
 					end

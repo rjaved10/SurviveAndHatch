@@ -14,6 +14,7 @@ const BODY = bone('Body', null, [0, 3.6, 0]);
 const HEAD = bone('Head', 'Body', [0, 3.8, -3.8]);
 const EYES = bone('Eyes', 'Head', [0, 4.25, -6.7]);
 const LIDS = bone('Lids', 'Head', [0, 4.25, -6.7]); // (closed eyes: shown only while it sleeps - BossClient swaps Eyes / Lids)
+const GASP = bone('Gasp', 'Head', [0, 3.0, -6.8]); // (the shocked open mouth: shown only in its cartoon take)
 const T1 = bone('Tail1', 'Body', [0, 3.9, 4.6]);
 const T2 = bone('Tail2', 'Tail1', [0, 5.6, 7.4]);
 const T3 = bone('Tail3', 'Tail2', [0, 8.6, 8.6]);
@@ -56,6 +57,11 @@ put(HEAD, new T.OctahedronGeometry(0.45, 0), GEM, [0, 6.15, -5.2]); // sits on t
 put(HEAD, box(1.6, 0.28, 0.1), BLK, [0.2, 3.0, -6.65], [0, 0, 0.18]);
 put(HEAD, box(0.6, 0.28, 0.1), BLK, [1.15, 3.28, -6.65], [0, 0, 0.7]); // the up-curl
 spike(HEAD, [0.75, 2.98, -6.7], [0, -1, -0.1], 0.6, 0.17, WHITE, 4); // the one fang
+// the GASP (own bone, shown only during its take): a big round open mouth over the sly grin, a pink tongue
+const TONGUE = S(0xe0607a);
+put(GASP, box(2.0, 1.5, 0.3), BLK, [0, 3.05, -6.85]); // y 2.3..3.8, z -6.7..-7.0 (in front of the grin + fang)
+put(GASP, box(1.4, 1.75, 0.3), BLK, [0, 3.05, -6.85]);
+put(GASP, box(1.1, 0.4, 0.1), TONGUE, [0, 2.55, -7.05]);
 // eyes (own bone - they POP): dark socket, amber eye on it, a slit pupil + a glint on that
 [-1, 1].forEach((sd) => {
   // narrowed, SHIFTY eyes: a squint, both pupils slid to one side (it's eyeing you up)

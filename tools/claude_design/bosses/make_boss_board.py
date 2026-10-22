@@ -133,6 +133,7 @@ function frame() {
   });
   // closed eyes while it sleeps (the game swaps the Eyes / Lids pieces the same way - BossClient)
   if (bones.Lids) { bones.Lids.visible = cur === 'Sleep'; if (bones.Eyes) bones.Eyes.visible = cur !== 'Sleep'; }
+  if (bones.Gasp) bones.Gasp.visible = cur === 'Wake'; // (the shocked open mouth: only in its take)
   last = mixd;
   root.position.set(0, mixd.y, -mixd.f);
   if (!drag && window.holdT == null) yaw += 0.003;

@@ -781,37 +781,36 @@ return function(Ctx)
 				},
 			},
 		},
-		Frozen = { -- the BLIZZARD SPIRIT: a hooded wraith of ice + snow, its storm of clouds, shards, snowballs and
-			-- snowflakes whirling round it (Spin)
-			Height = 21,
+		Frozen = { -- the BLIZZARD SPIRIT: a hooded wraith of ice + snow, its storm of clouds, shards, snowballs + snowflakes whirling round it (Spin)
+			Height = 24.345,
 			Radius = 8,
 			Parts = {
 				{
 					Name = "Body",
 					Mesh = "rbxassetid://102858010982511",
-					Tex = "rbxassetid://127236127143168",
+					Tex = "rbxassetid://89932291738829",
 					Size = Vector3.new(14.977, 20.8, 13.259),
 					Centre = Vector3.new(0, 13.9, -1.112),
 				},
 				{
 					Name = "BodyGlow",
-					Mesh = "rbxassetid://81674118477979",
-					Tex = "rbxassetid://112618527320551",
-					Size = Vector3.new(2.95, 7.681, 2.25),
-					Centre = Vector3.new(0, 15.571, -3.725),
+					Mesh = "rbxassetid://104910063892560",
+					Tex = "rbxassetid://117342047096474",
+					Size = Vector3.new(2.95, 7.681, 2.35),
+					Centre = Vector3.new(0, 15.571, -3.675),
 					Glow = true,
 				},
 				{
 					Name = "Spin",
 					Mesh = "rbxassetid://91272407701870",
-					Tex = "rbxassetid://87337532004505",
+					Tex = "rbxassetid://105390795399726",
 					Size = Vector3.new(22.385, 11.463, 23.406),
 					Centre = Vector3.new(-0.082, 10.468, -0.078),
 				},
 				{
 					Name = "SpinGlow",
 					Mesh = "rbxassetid://133678410244178",
-					Tex = "rbxassetid://89632353593512",
+					Tex = "rbxassetid://111384388409351",
 					Size = Vector3.new(19.101, 8, 18.281),
 					Centre = Vector3.new(0, 8.5, 0),
 					Glow = true,

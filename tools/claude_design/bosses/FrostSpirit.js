@@ -50,7 +50,7 @@ spike(BODY, [0, 20.2, -3.0], [0, -1, -0.1], 0.9, 0.35, SHARD, 4); // an icicle o
 chain(BODY, [[0, 22.2, 0.6], [0, 23.4, 1.4], [0, 23.8, 2.8], [0, 23.0, 3.8]], 0.9, 0.3, SNOW, 5); // the floppy peak, drooping back
 put(BODY, ball(0.5, 1), ICEB, [0, 22.9, 4.1]); // a frost bobble on its tip
 // the face, deep in the opening: glowing slanted eyes, a jagged grin
-[-1, 1].forEach((sd) => put(BODY, box(1.2, 0.65, 0.1), EYE, [sd * 0.8, 18.9, -2.65], [0, 0, sd * 0.35])); // angry: inner ends DOWN (owner: "it looks sad")
+[-1, 1].forEach((sd) => put(BODY, box(1.2, 0.65, 0.6), EYE, [sd * 0.8, 18.9, -2.8], [0, 0, sd * 0.35])); // angry: inner ends DOWN (owner: "it looks sad")
 // an evil GRIN: teeth along a line that curves UP at the corners
 for (let k = 0; k < 7; k++) { const x = -1.35 + k * 0.45; spike(BODY, [x, 17.15 + x * x * 0.22, -2.65], [0, k % 2 ? 1 : -1, 0], 0.45, 0.16, WHITE, 4); }
 // ---- arms: from under the mantle, long + reaching forward, clawed ice hands

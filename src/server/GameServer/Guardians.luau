@@ -917,6 +917,42 @@ return function(Ctx)
 				},
 			},
 		},
+		Jungle = { -- the TOXIC FLYTRAP (it was ACID RAIN - renamed, a creature): an uprooted giant carnivorous plant, gaping jaws + derpy googly eyes, flies buzzing round it (Spin)
+			Height = 18.428,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://140407695765635",
+					Tex = "rbxassetid://80323436661205",
+					Size = Vector3.new(13.8, 18.324, 13.163),
+					Centre = Vector3.new(0, 9.266, -0.531),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://128771614367413",
+					Tex = "rbxassetid://103124336541094",
+					Size = Vector3.new(12.1, 4.82, 6.58),
+					Centre = Vector3.new(0, 10.79, -3.59),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://136667403294500",
+					Tex = "rbxassetid://81281702874974",
+					Size = Vector3.new(20.568, 5.214, 20.2),
+					Centre = Vector3.new(0, 9.057, 0),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://117331064233752",
+					Tex = "rbxassetid://88514911525564",
+					Size = Vector3.new(17.666, 8.6, 17.666),
+					Centre = Vector3.new(0, 10, 0),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

@@ -7921,7 +7921,7 @@ end)();
 				Volcano = "☄️ LIVING METEOR!", -- (it is a meteor, not an eruption)
 				Storm = "⛈️ THUNDERHEAD!", -- (a living storm cloud)
 				Cosmic = "🕳️ THE DEVOURER!", -- (a living black hole)
-				Jungle = "☣️ ACID RAIN!",
+				Jungle = "🌱 TOXIC FLYTRAP!", -- (a giant carnivorous plant)
 				Abyss = "🌊 TSUNAMI!",
 				Candy = "🍬 SUGAR STORM!",
 				Crystal = "💎 CRYSTAL QUAKE!",

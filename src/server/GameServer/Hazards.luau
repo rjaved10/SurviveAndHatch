@@ -1473,8 +1473,32 @@ return function(Ctx)
 	function H.AcidRain(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 7, Color3.fromRGB(120, 255, 60), 1.1)
-		task.wait(0.75)
-		for _ = 1, 9 do
+		-- (owner: "10000x cooler") the Toxic Flytrap SPITS a big glob of acid at you, if it's out
+		local from = launchFrom(stage, pos)
+		if from then
+			local glob = part({
+				Name = "AcidGlob",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(2.6, 2.6, 2.6),
+				Color = Color3.fromRGB(150, 255, 60),
+				Material = Enum.Material.Neon,
+				CFrame = CFrame.new(from),
+			})
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Position, a1.Position = Vector3.new(0, 0.8, 0), Vector3.new(0, -0.8, 0)
+			a0.Parent, a1.Parent = glob, glob
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Color = ColorSequence.new(Color3.fromRGB(180, 255, 80))
+			tr.Transparency = NumberSequence.new(0.2, 1)
+			tr.Lifetime = 0.35
+			tr.FaceCamera = true
+			tr.Parent = glob
+			lob(from, pos + Vector3.new(0, 1, 0), 1.1, glob, nil, 2)
+		else
+			task.wait(0.75)
+		end
+		for _ = 1, from and 0 or 9 do
 			local off = Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
 			local drop = part({
 				Name = "AcidDrop",
@@ -1488,8 +1512,10 @@ return function(Ctx)
 			}):Play()
 			Debris:AddItem(drop, 0.37)
 		end
-		task.wait(0.35)
-		burst(pos, Color3.fromRGB(140, 255, 70), 10, 0.9)
+		if not from then
+			task.wait(0.35)
+		end
+		burst(pos, Color3.fromRGB(140, 255, 70), 14, 0.9)
 		stageSound(stage, "AcidHiss")
 		hitNear(pos, 7.5, "AcidRain", stage)
 		local puddle = part({
@@ -1507,20 +1533,73 @@ return function(Ctx)
 		bub.Rate, bub.Lifetime, bub.Speed = 18, NumberRange.new(0.5, 0.9), NumberRange.new(2, 4)
 		bub.Size = NumberSequence.new(0.6, 0)
 		bub.Parent = puddle
+		-- big acid bubbles swelling + popping in it, puffs of green steam rising
 		local t0 = os.clock()
+		local nextBub = 0
 		while os.clock() - t0 < 2.5 do
 			task.wait(0.2)
 			hitNear(pos, 5.5, "AcidRain", stage)
+			if os.clock() > nextBub then
+				nextBub = os.clock() + 0.25
+				local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, 4.5)
+				local b = part({
+					Name = "AcidBubble",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * 0.4,
+					Color = Color3.fromRGB(190, 255, 110),
+					Material = Enum.Material.Neon,
+					Transparency = 0.2,
+					CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * d, 0.4, math.sin(a) * d)),
+				})
+				TweenService:Create(b, TweenInfo.new(0.4), { Size = Vector3.one * rng:NextNumber(1, 1.8) }):Play()
+				task.delay(0.4, function()
+					local puff = part({
+						Name = "AcidSteam",
+						Shape = Enum.PartType.Ball,
+						Size = Vector3.one * 1.2,
+						Color = Color3.fromRGB(170, 230, 120),
+						Material = Enum.Material.SmoothPlastic,
+						Transparency = 0.5,
+						CFrame = b.CFrame,
+					})
+					b:Destroy()
+					TweenService:Create(
+						puff,
+						TweenInfo.new(0.9),
+						{ Size = Vector3.one * 3, Transparency = 1, CFrame = puff.CFrame + Vector3.new(0, 4, 0) }
+					):Play()
+					Debris:AddItem(puff, 0.95)
+				end)
+			end
 		end
 		bub.Enabled = false
 		TweenService:Create(puddle, TweenInfo.new(0.5), { Transparency = 1 }):Play()
 		Debris:AddItem(puddle, 0.55)
 	end
 
+	local SHROOM = { Shroom = Vector3.new(0, 3.38, 0), GlowShroom = Vector3.new(-0.298, 3.86, -0.368) } -- (design centres, x/z flipped)
 	-- SPORE CLOUD (Jungle): a toxic mushroom pushes up, swells, then bursts into a poison cloud
 	function H.SporeCloud(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 8, Color3.fromRGB(190, 90, 255), 1.3)
+		launchOrb(stage, pos, 0.6, Color3.fromRGB(200, 255, 90), 1.4, Enum.Material.Neon) -- (a spore pod from the Flytrap)
+		-- (owner: "10000x cooler") a big poisonous mushroom bursts up out of the ground (Claude Design SHMeshes
+		-- Shroom_Jungle), swells - and POPS into the spore cloud
+		local shroom = shModel("Shroom_Jungle", SHROOM, 1.0)
+		if shroom then
+			local cf = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+			local t1 = os.clock()
+			while os.clock() - t1 < 1.2 do
+				local u = (os.clock() - t1) / 1.2
+				local e = 1 - (1 - u) ^ 3
+				shroom.place(cf, 0.2 + 0.8 * e + (u > 0.8 and math.sin((u - 0.8) * 60) * 0.06 or 0), 0.1 + 0.9 * e)
+				task.wait()
+			end
+			shroom.place(cf, 1.25, 1.1) -- (swollen, about to pop)
+			task.wait(0.1)
+			shroom.destroy()
+			burst(pos + Vector3.new(0, 4, 0), Color3.fromRGB(170, 70, 230), 12, 1)
+		end
 		local stem = part({
 			Name = "Spore",
 			Size = Vector3.new(1.6, 0.2, 1.6),
@@ -1535,6 +1614,9 @@ return function(Ctx)
 			Material = Enum.Material.SmoothPlastic,
 			CFrame = CFrame.new(pos),
 		})
+		if shroom then
+			stem.Transparency, cap.Transparency = 1, 1
+		end
 		TweenService:Create(
 			stem,
 			TweenInfo.new(1.2),
@@ -1545,7 +1627,7 @@ return function(Ctx)
 			TweenInfo.new(1.2),
 			{ Size = Vector3.new(6, 3.4, 6), CFrame = CFrame.new(pos + Vector3.new(0, 4.4, 0)) }
 		):Play()
-		task.wait(1.3)
+		task.wait(shroom and 0 or 1.3)
 		stem:Destroy()
 		cap:Destroy()
 		local cloud = part({
@@ -2650,7 +2732,7 @@ return function(Ctx)
 			ExtraEvery = 9,
 		},
 		Jungle = {
-			Name = "☣️ ACID RAIN!",
+			Name = "🌱 TOXIC FLYTRAP!",
 			Ambient = { "AcidRain", "AcidRain", "SporeCloud" },
 			Gap = 0.4,
 			Aim = "AcidRain",

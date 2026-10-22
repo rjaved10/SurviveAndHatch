@@ -10938,7 +10938,7 @@ do
 		while os.clock() - t0 < 0.45 do
 			local u = (os.clock() - t0) / 0.45
 			local e = u * u
-			cam.CFrame = from:Lerp(into, e) * CFrame.Angles(0, 0, e * 1.2)
+			cam.CFrame = from:Lerp(into, e) -- (straight in - owner: "why does the animation turn")
 			for _, q in ipairs(parts) do
 				q.LocalTransparencyModifier = e
 			end

@@ -2465,13 +2465,15 @@ local function buildDoor(gate)
 		up.LightEmission = 1
 		up.EmissionDirection = Enum.NormalId.Right
 		up.Parent = ring
+		-- (owner: "why is the stand here in the ground" - hung off the rim, a cylinder turned on its side, its "14 up"
+		-- turned with it and laid the sign along the floor: it hangs from its own upright anchor over the circle now)
+		local anchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 14, 0)), lava)
+		anchor.Transparency, anchor.CanCollide = 1, false
 		local lbb = Instance.new("BillboardGui")
-		lbb.Size = UDim2.fromScale(30, 6)
-		lbb.StudsOffsetWorldSpace = Vector3.new(0, 14, 0)
 		lbb.Size = UDim2.fromScale(26, 5)
 		lbb.MaxDistance = 200
 		lbb.LightInfluence = 0
-		lbb.Parent = ring
+		lbb.Parent = anchor
 		label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1

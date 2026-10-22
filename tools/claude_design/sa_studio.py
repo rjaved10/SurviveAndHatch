@@ -35,7 +35,7 @@ for s in ["Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "
 GROUPS.append(("Arch_Grand", "Props/Arch_Grand", {}))  # (the one Grand Portal in the hub)
 GROUPS.append(("Arch_PortalLock", "Props/Arch_PortalLock", {}))  # (its chains + padlock while locked)
 import glob as _glob  # noqa: E402
-for _d in sorted(_glob.glob(os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Props", "LM_*"))):
+for _d in sorted(_glob.glob(os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Props", "LM_*")) + _glob.glob(os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Props", "EP_*"))):
     GROUPS.append((os.path.basename(_d), "Props/" + os.path.basename(_d), {}))  # (the stage landmarks)
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))

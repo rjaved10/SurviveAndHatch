@@ -11041,8 +11041,8 @@ do
 		for _, r in ipairs({ 0.55, -0.55 }) do
 			local c = Instance.new("Part")
 			c.Name = "PortalChain"
-			c.Size = Vector3.new(13, 0.7, 0.7)
-			c.Color = Color3.fromRGB(150, 150, 160)
+			c.Size = Vector3.new(14, 1.3, 1.3)
+			c.Color = Color3.fromRGB(120, 120, 132)
 			c.Material = Enum.Material.Metal
 			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
 			c.CFrame = centre * CFrame.new(0, -1.5, -0.6) * CFrame.Angles(0, 0, r)
@@ -11051,8 +11051,8 @@ do
 			table.insert(lockBits, c)
 		end
 		local lockSign = Instance.new("BillboardGui")
-		lockSign.Size = UDim2.fromScale(14, 4)
-		lockSign.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
+		lockSign.Size = UDim2.fromScale(16, 3.2)
+		lockSign.StudsOffsetWorldSpace = Vector3.new(0, 19, 0) -- (above the arch, not across it)
 		lockSign.MaxDistance = 120
 		lockSign.Enabled = false
 		local ls = Instance.new("TextLabel")
@@ -11084,8 +11084,8 @@ do
 				end
 				lockSign.Enabled = not open
 				if glow then
-					glow.LocalTransparencyModifier = open and 0.55 or 0
-					glow.Color = open and Color3.new(1, 1, 1) or Color3.fromRGB(40, 34, 56)
+					-- (locked: the portal is OFF - an empty stone arch; a neon tint can't dim it, so it's hidden)
+					glow.LocalTransparencyModifier = open and 0.55 or 1
 				end
 			end
 			if not open then

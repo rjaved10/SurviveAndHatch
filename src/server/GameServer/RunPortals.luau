@@ -30,6 +30,9 @@ return function(Ctx)
 	-- walk into it. Locked arches go dark, chained, with a padlock (each player sees their own - ClientUI RUN PORTALS).
 	local HALL = Vector3.new(0, 0, 36) -- the plaza's centre (between the shops row and the back pens)
 	local RX, RZ = 56, 30 -- the horseshoe (an ellipse round it)
+	-- (owner: "it just took up the pens space" - the floor was 134 across and ran under the back-row pens: the pen floors
+	-- start at z 93 + x +-130 and the safe line is z -22, so the plaza floor stays inside z -18..90)
+	local FLOOR_D = 108
 	local GOLD = Color3.fromRGB(245, 192, 33)
 	local LOOK = { -- [stage] = { stone, accent, ornament }
 		Desert = { Color3.fromRGB(196, 150, 92), Color3.fromRGB(255, 200, 90), "spikes" },
@@ -86,7 +89,7 @@ return function(Ctx)
 	part(
 		plaza,
 		"Floor",
-		Vector3.new(0.4, RX * 2 + 22, RX * 2 + 22),
+		Vector3.new(0.4, FLOOR_D, FLOOR_D),
 		CFrame.new(HALL + Vector3.new(0, 0.12, 0)) * DISC,
 		Color3.fromRGB(214, 206, 190),
 		Enum.Material.Slate,

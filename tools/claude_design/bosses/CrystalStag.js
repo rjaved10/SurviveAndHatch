@@ -24,8 +24,8 @@ const LG = {}, KN = {};
 const gem = (B, p, s, mat, rot) => { const g = put(B, new T.OctahedronGeometry(1, 0), mat, p); g.scale.set(s[0], s[1], s[2]); if (rot) g.rotation.set(rot[0], rot[1], rot[2]); return g; };
 
 // ---- the BODY: a long faceted gem torso, a silver chest, glowing veins
-gem(BODY, [0, 9.2, 0.2], [3.2, 2.8, 5.4], AME);
-gem(BODY, [0, 9.8, -2.4], [2.9, 2.6, 2.6], AME3); // the chest, deeper
+gem(BODY, [0, 9.2, 0.2], [3.6, 3.2, 6.0], AME);
+gem(BODY, [0, 9.8, -2.6], [3.2, 2.9, 2.8], AME3); // the chest, deeper
 gem(BODY, [0, 8.6, -3.6], [2.0, 2.2, 1.4], SIL); // the silver chest plate
 [[-2.2, 9.6, -1.0, -2.0, 8.2, 2.4], [2.2, 9.6, -1.0, 2.0, 8.2, 2.4], [0, 11.6, 0.6, 0, 11.4, 3.6]].forEach(([x1, y1, z1, x2, y2, z2]) => limb(BODY, [x1, y1, z1], [x2, y2, z2], 0.12, 0.1, VEIN, 4));
 // gems studded along its spine
@@ -58,19 +58,24 @@ put(HEAD, box(1.4, 0.6, 0.4), NOSE, [0, 15.7, -8.95]); // the nose
 put(JAW, box(1.5, 0.6, 2.2), AME2, [0, 14.6, -7.6]); // y 14.3..14.9 (under the muzzle)
 put(JAW, box(0.9, 0.12, 0.08), DARK, [0, 14.85, -8.74], [0, 0, 0]); // the mouth line...
 [-1, 1].forEach((sd) => put(JAW, box(0.3, 0.12, 0.08), DARK, [sd * 0.55, 14.75, -8.74], [0, 0, sd * 0.6])); // ...turned down at the corners
-// ---- the ANTLERS: huge branching crystal antlers - a main beam each side curving up + back, tines off it, glittering
+// ---- the ANTLERS: huge branching CRYSTAL antlers - each beam a column of faceted crystal chunks (cyan, pink at the
+// tips) curving up, out + back, with crystal tines branching off it
 [-1, 1].forEach((sd) => {
-  const beam = [[sd * 0.9, 17.6, -5.8], [sd * 2.4, 19.6, -5.4], [sd * 3.6, 21.6, -4.4], [sd * 4.2, 23.4, -3.0]];
-  chain(HEAD, beam, 0.4, 0.22, CRY2, 6);
-  [[1, 1.8, -1.0, 0.6], [2, 2.0, -0.4, 0.8], [1, 1.6, 0.8, -0.2], [2, 1.4, 0.6, 1.0]].forEach(([i, len, dz, dx]) => {
-    const p = beam[i]; spike(HEAD, p, [sd * dx, 1, dz], len, 0.24, i % 2 ? CRY : CRY2, 5); // tines
+  const beam = [[sd * 0.9, 17.6, -5.8], [sd * 2.2, 19.2, -5.6], [sd * 3.4, 20.9, -5.0], [sd * 4.3, 22.6, -4.0], [sd * 4.8, 24.2, -2.8]];
+  for (let i = 0; i < beam.length - 1; i++) { // a crystal chunk on every stretch of the beam
+    const a = beam[i], c = beam[i + 1], m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2];
+    const g = gem(HEAD, m, [0.55 - i * 0.06, 1.25, 0.55 - i * 0.06], i % 2 ? CRY2 : CRY);
+    g.lookAt(new T.Vector3(c[0], c[1], c[2]).add(new T.Vector3(0, 0, 0))); g.rotateX(Math.PI / 2);
+  }
+  [[1, [1.0, 1.0, -0.5], 1.9], [2, [0.8, 1.0, 0.6], 2.1], [2, [-0.2, 1.0, -0.9], 1.6], [3, [1.0, 0.9, 0.2], 1.8], [3, [-0.3, 1.0, 0.8], 1.5], [1, [0.2, 1.0, 0.9], 1.4]].forEach(([i, d, len], k) => {
+    const p = beam[i];
+    spike(HEAD, p, [sd * d[0], d[1], d[2]], len, 0.32, k % 2 ? PINKC : CRY, 5); // a crystal tine
   });
-  gem(HEAD, beam[3], [0.5, 0.9, 0.5], PINKC); // a glowing gem at each tip
-  gem(HEAD, [sd * 3.0, 20.6, -4.9], [0.3, 0.55, 0.3], PINKC);
+  gem(HEAD, beam[4], [0.55, 1.1, 0.55], PINKC); // a glowing pink gem at each tip
 });
 // rune rings floating round the antlers
-put(HEAD, new T.TorusGeometry(4.4, 0.08, 3, 40), VEIN, [0, 21.6, -4.4]).rotation.set(1.3, 0, 0.1);
-put(HEAD, new T.TorusGeometry(3.4, 0.07, 3, 36), PINKC, [0, 22.4, -4.2]).rotation.set(1.5, 0.3, -0.2);
+put(HEAD, new T.TorusGeometry(5.2, 0.1, 3, 40), VEIN, [0, 22.0, -4.2]).rotation.set(1.3, 0, 0.1);
+put(HEAD, new T.TorusGeometry(4.0, 0.09, 3, 36), PINKC, [0, 23.0, -4.0]).rotation.set(1.5, 0.3, -0.2);
 // ---- the TAIL: a short fan of crystal shards
 for (let k = 0; k < 3; k++) gem(TAIL, [(k - 1) * 0.5, 10.8 + k * 0.1, 5.2 + (k % 2) * 0.3], [0.3, 0.9, 0.5], k % 2 ? SIL : CRY2, [-0.6, 0, (k - 1) * 0.4]);
 

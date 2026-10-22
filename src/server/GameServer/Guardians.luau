@@ -1017,6 +1017,35 @@ return function(Ctx)
 				},
 			},
 		},
+		Crystal = { -- the LIVING GEODE (it was CRYSTAL QUAKE - renamed, a creature): a rolling geode cracked open, a crystal cave inside + a nervous face, crystal shards orbiting it (Spin)
+			Height = 16.956,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://123956265674675",
+					Tex = "rbxassetid://93310108444881",
+					Size = Vector3.new(15.509, 15.734, 15.058),
+					Centre = Vector3.new(0.025, 8, 0.359),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://130833168581792",
+					Tex = "rbxassetid://127172902257537",
+					Size = Vector3.new(14.886, 15.499, 15.618),
+					Centre = Vector3.new(0.539, 8.975, 0.579),
+					Glow = true,
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://94565125614759",
+					Tex = "rbxassetid://81915215984390",
+					Size = Vector3.new(22.226, 10.3, 22.956),
+					Centre = Vector3.new(0.346, 8, 0.174),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

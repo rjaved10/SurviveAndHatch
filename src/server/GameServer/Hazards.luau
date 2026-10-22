@@ -2431,10 +2431,34 @@ return function(Ctx)
 	end
 
 	-- CRYSTAL SPIKES (Crystal): a ring of crystal spears bursts up out of the floor
+	local CLUSTER = { Cluster = Vector3.new(0, 0.4, 0), GlowCluster = Vector3.new(0.209, 4.797, 0.39) } -- (design centres, x/z flipped - from the bake)
 	function H.CrystalSpikes(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 7, Color3.fromRGB(120, 240, 255), 1.1)
+		launchOrb(stage, pos, 1.1, Color3.fromRGB(255, 154, 232), 2.2, Enum.Material.Neon) -- (a shard flung by the Living Geode)
 		task.wait(1.1)
+		-- (owner: "10000x cooler") a CLUSTER of big gem crystals bursts up out of the floor (Claude Design SHMeshes
+		-- Cluster_Crystal: tall hexagonal prisms + tipped-up floor chunks), then shatters
+		local cl = shModel("Cluster_Crystal", CLUSTER, 1.0)
+		if cl then
+			local cf = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+			local t1 = os.clock()
+			while os.clock() - t1 < 0.15 do
+				local u = (os.clock() - t1) / 0.15
+				cl.place(cf, 0.6 + 0.4 * u, 0.1 + 0.95 * u)
+				task.wait()
+			end
+			cl.place(cf, 1, 1)
+			stageSound(stage, "GlassSmash")
+			task.wait(0.1)
+			hitNear(pos, 6.5, "CrystalSpikes", stage)
+			task.wait(1.4)
+			cl.destroy()
+			for _ = 1, 3 do
+				burst(pos + Vector3.new(0, 3, 0), Color3.fromHSV(0.5 + rng:NextNumber() * 0.4, 0.45, 1), 5, 0.8)
+			end
+			return
+		end
 		local spikes = {}
 		for i = 1, 7 do
 			local a = i / 7 * math.pi * 2
@@ -2477,6 +2501,7 @@ return function(Ctx)
 			Transparency = 0.6,
 			CFrame = CFrame.new(0, 0.15, pos.Z),
 		})
+		launchOrb(stage, Vector3.new(0, 2, pos.Z), 1.2, Color3.fromRGB(255, 154, 232), 2.6, Enum.Material.Neon) -- (the Living Geode fires the beam)
 		task.wait(1.2)
 		band:Destroy()
 		local beams = {}
@@ -2797,7 +2822,7 @@ return function(Ctx)
 			AimEvery = 2,
 		},
 		Crystal = {
-			Name = "💎 CRYSTAL QUAKE!",
+			Name = "🔮 LIVING GEODE!",
 			Ambient = { "CrystalSpikes", "CrystalSpikes", "PrismBeam" },
 			Gap = 0.4,
 			Aim = "CrystalSpikes",

@@ -7924,7 +7924,7 @@ end)();
 				Jungle = "🌱 TOXIC FLYTRAP!", -- (a giant carnivorous plant)
 				Abyss = "🌊 TSUNAMI!",
 				Candy = "🍬 GUMBALL GOBBLER!", -- (a living gumball machine)
-				Crystal = "💎 CRYSTAL QUAKE!",
+				Crystal = "🔮 LIVING GEODE!", -- (a living cracked-open geode)
 				Wasteland = "☢️ MELTDOWN!",
 				Shadow = "🌑 ECLIPSE!",
 			}

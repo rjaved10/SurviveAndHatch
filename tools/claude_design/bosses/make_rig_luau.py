@@ -5,7 +5,7 @@ size + centre), upload.txt (textures), mesh_ids.json (each piece's mesh id, read
 import json
 import os
 
-BOSSES = {"Volcano": "MoltenGuardian"}
+BOSSES = {"Meadow": "MeadowGolem", "Volcano": "MoltenGuardian"}
 ROOT = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "Bosses")
 
 
@@ -41,7 +41,8 @@ for key, folder in BOSSES.items():
     info = json.load(open(os.path.join(d, "boss.json"), encoding="utf-8"))
     mesh = json.load(open(os.path.join(d, "mesh_ids.json"), encoding="utf-8"))
     tex = {}
-    for line in open(os.path.join(d, "upload.txt"), encoding="utf-8"):
+    up = os.path.join(d, "upload.txt")
+    for line in open(up if os.path.exists(up) else os.path.join(d, "sa_upload.txt"), encoding="utf-8"):
         f = line.strip().split("\t")
         if len(f) == 3 and f[0].startswith("tex_"):
             tex[f[0][4:-4]] = f[2]

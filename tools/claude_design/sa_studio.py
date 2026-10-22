@@ -1,11 +1,12 @@
-"""python sa_studio.py > <served dir>/sa_studio.luau   (run the .luau in Studio EDIT, then Ctrl+S)
+"""python sa_studio.py [Group ...] > <served dir>/sa_studio.luau   (run the .luau in Studio EDIT, then Ctrl+S)
 Builds ReplicatedStorage.SHMeshes.<Group>.<Part> = MeshPart + SurfaceAppearance(colour, stud normal map) for every
 model sa_bake.py baked (sa_upload.txt in its folder: the FBX + tex_/nrm_ image ids). Glow parts = Neon + TextureID.
 The game clones these (src/shared/SHMeshes.luau); a script can't set SurfaceAppearance maps at runtime."""
 import os
+import sys
 
 M = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models")
-GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}),
+GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}),
           ("Dis_Meadow", "Disasters/BeeSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"})]
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
@@ -56,7 +57,10 @@ print('\tm:Destroy()')
 print('\tf.Parent = root')
 print('\ttable.insert(out, group .. " " .. n)')
 print('end')
+ONLY = sys.argv[1:]  # (python sa_studio.py Boss_Meadow ... : just those groups)
 for group, rel, rename in GROUPS:
+    if ONLY and group not in ONLY:
+        continue
     d = os.path.join(M, rel)
     model, tex, nrm = None, {}, {}
     for line in open(os.path.join(d, "sa_upload.txt"), encoding="utf-8"):

@@ -101,6 +101,7 @@ function play(n) {
 play('Idle');
 window.hold = (n, t) => { auto = false; if (n !== cur) play(n); from = null; window.holdT = t; };
 window.free = () => { window.holdT = null; };
+window.setYaw = (v) => { yaw = v; };
 let yaw = 0.35, drag = null;
 cv.onpointerdown = (e) => { drag = e.clientX; };
 onpointerup = () => { drag = null; };
@@ -130,7 +131,7 @@ function frame() {
   });
   last = mixd;
   root.position.set(0, mixd.y, -mixd.f);
-  if (!drag) yaw += 0.003;
+  if (!drag && window.holdT == null) yaw += 0.003;
   turn.rotation.y = yaw;
   r.render(scene, cam);
   requestAnimationFrame(frame);

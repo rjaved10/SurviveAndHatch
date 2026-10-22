@@ -2051,6 +2051,7 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			local t0 = os.clock()
 			hum.PlatformStand = true
 			SoundFX.Play("Tornado")
+			SoundFX.Play("Death") -- (the one "oof" of being caught: the slap's hit sends you flying)
 			local conn
 			conn = RunService.Heartbeat:Connect(function()
 				local t = math.clamp((os.clock() - t0) / dur, 0, 1)

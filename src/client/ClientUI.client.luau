@@ -7940,7 +7940,7 @@ end)();
 				"The egg flew back to its nest! Get faster and try again 👟",
 				2.6
 			)
-			SoundFX.Play("Death")
+			-- (no "oof" here: it plays once, on the slap's hit - ClientFX Ragdoll / Fling. Owner: "i heard 2 oofs")
 		elseif kind == "Secured" then
 			local list = a or {}
 			local first = list[1]

@@ -1446,6 +1446,9 @@ local function buildSkeleton(key, scaleOverride)
 			p.Size = spec.Size * s
 			-- (the meshes load turned half round: their rest pose in the boss's own space)
 			local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
+			if spec.Bone == "Lids" then
+				p.Transparency = 1 -- (closed eyes: only shown while a nest guardian sleeps - see below)
+			end
 			table.insert(
 				parts,
 				{ Part = p, Bone = spec.Bone, Size = p.Size, Rel = CFrame.new(bonePos[spec.Bone]):Inverse() * rest }
@@ -2735,6 +2738,19 @@ RunService.RenderStepped:Connect(function(dt)
 						end
 					end
 					poseSkeleton(N.Rig, pos, face, bones, y, f)
+					-- asleep = eyes SHUT (owner: "shouldn't the eyes be closed hes sleeping"): the Lids piece shows,
+					-- the open Eyes hide (also for the first moment of waking up, before they snap open)
+					local shut = name == "Sleep" or (name == "Wake" and t < 0.2)
+					if N.Shut ~= shut then
+						N.Shut = shut
+						for _, x in ipairs(N.Rig.Parts) do
+							if x.Bone == "Lids" then
+								x.Part.Transparency = shut and 0 or 1
+							elseif x.Bone == "Eyes" then
+								x.Part.Transparency = shut and 1 or 0
+							end
+						end
+					end
 					-- NOTICED YOU: its eyes POP out (owner: "what about the notice animation like when the eyes pop
 					-- out") - the old guardian's springy bulge (Guardians PopK), bigger, on a rig with an Eyes piece
 					local pop = 1

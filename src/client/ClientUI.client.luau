@@ -7916,7 +7916,7 @@ end)();
 			-- the whole stage goes off (Hazards.storm): name the disaster
 			local STORM = {
 				Meadow = "🐝 BEE SWARM!",
-				Desert = "🌪️ SANDSTORM!",
+				Desert = "🌪️ SAND TORNADO!", -- (owner: it's a tornado, not a sandstorm)
 				Frozen = "🧊 BLIZZARD!",
 				Volcano = "🌋 ERUPTION!",
 				Storm = "⚡ THUNDERSTORM!",

@@ -1937,7 +1937,7 @@ return function(Ctx)
 			ExtraEvery = 5,
 		},
 		Desert = {
-			Name = "🌪️ SANDSTORM!",
+			Name = "🌪️ SAND TORNADO!",
 			Ambient = { "SandBurst", "SandBurst", "Tornado" },
 			Gap = 1.2,
 			Gust = 7,

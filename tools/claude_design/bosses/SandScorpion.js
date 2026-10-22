@@ -13,6 +13,7 @@ const cylZ = (r, len, seg) => { const g = new T.CylinderGeometry(r, r, len, seg 
 const BODY = bone('Body', null, [0, 3.6, 0]);
 const HEAD = bone('Head', 'Body', [0, 3.8, -3.8]);
 const EYES = bone('Eyes', 'Head', [0, 4.25, -6.7]);
+const LIDS = bone('Lids', 'Head', [0, 4.25, -6.7]); // (closed eyes: shown only while it sleeps - BossClient swaps Eyes / Lids)
 const T1 = bone('Tail1', 'Body', [0, 3.9, 4.6]);
 const T2 = bone('Tail2', 'Tail1', [0, 5.6, 7.4]);
 const T3 = bone('Tail3', 'Tail2', [0, 8.6, 8.6]);
@@ -57,6 +58,13 @@ put(HEAD, box(1.7, 0.3, 0.1), BLK, [0, 3.0, -6.65]); // mouth slit: y 2.85..3.15
   put(EYES, box(1.3, 1.1, 0.1), EYE, [sd * 1.2, 4.25, -6.85]); // z -6.8..-6.9
   put(EYES, box(0.28, 0.85, 0.06), BLK, [sd * 1.2, 4.2, -6.93]); // pupil
   put(EYES, box(0.32, 0.32, 0.06), WHITE, [sd * 1.2 + 0.42, 4.55, -6.93]); // glint (clear of the pupil)
+});
+
+// closed eyes (own bone, Lids): in the same spot as the open ones - only one of the two shows at a time
+[-1, 1].forEach((sd) => {
+  put(LIDS, box(1.7, 1.5, 0.3), SAND2, [sd * 1.2, 4.25, -6.75]); // the lid, over the socket
+  put(LIDS, box(1.3, 0.2, 0.06), BLK, [sd * 1.2, 4.1, -6.93]); // the shut line
+  put(LIDS, box(0.25, 0.2, 0.06), BLK, [sd * 1.2 + sd * 0.72, 4.22, -6.93], [0, 0, -sd * 0.6]); // its outer corner, curling up
 });
 
 // ---- tail: four chunky segments arcing up and over, knuckle joints, a glowing stinger on a bulb

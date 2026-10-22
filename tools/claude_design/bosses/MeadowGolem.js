@@ -18,6 +18,7 @@ const CHEST = bone('Chest', 'Spine', [0, 9.6, 0]);
 const HEAD = bone('Head', 'Chest', [0, 16.2, -0.4]);
 const TREE = bone('Sapling', 'Head', [0, 20.8, 0.2]);
 const EYES = bone('Eyes', 'Head', [0, 19.1, -3.4]); // (its own piece: they POP out when it notices you - BossClient)
+const LIDS = bone('Lids', 'Head', [0, 19.1, -3.4]); // (closed eyes: shown only while it sleeps)
 const SH = {}, EL = {}, HA = {}, HI = {}, KN = {}, FO = {};
 [['L', -1], ['R', 1]].forEach(([s, sd]) => {
   SH[s] = bone('Shoulder' + s, 'Chest', [sd * 5.4, 13.4, 0]);
@@ -74,6 +75,10 @@ put(HEAD, box(7.2, 1.1, 1.4), DARKROCK, [0, 20.2, -3.4], [-0.12, 0, 0]); // brow
   put(EYES, box(1.0, 0.6, 0.3), EYE, [sd * 1.5, 19.15, -3.45], [0, 0, sd * 0.15]);
   put(EYES, box(0.3, 0.3, 0.2), HEART2, [sd * 1.5 - 0.25, 19.3, -3.6]);
   put(HEAD, box(1.0, 0.45, 0.2), CHEEK, [sd * 2.4, 18.1, -3.32]);
+});
+[-1, 1].forEach((sd) => {
+  put(LIDS, box(1.4, 1.0, 0.3), ROCK2, [sd * 1.5, 19.1, -3.35]); // the shut lid, over the socket
+  put(LIDS, box(1.1, 0.18, 0.06), DARK, [sd * 1.5, 18.95, -3.53]); // the shut line
 });
 put(HEAD, box(1.6, 0.35, 0.25), DARK, [0, 17.7, -3.35]); // a small flat grumpy mouth
 put(HEAD, box(7.0, 0.8, 6.2), MOSS, [0, 21.35, -0.4]); // grass cap

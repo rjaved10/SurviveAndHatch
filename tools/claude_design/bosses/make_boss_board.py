@@ -129,6 +129,8 @@ function frame() {
     mixd.bones[name] = v;
     bones[name].rotation.set(v[0] * D, v[1] * D, v[2] * D);
   });
+  // closed eyes while it sleeps (the game swaps the Eyes / Lids pieces the same way - BossClient)
+  if (bones.Lids) { bones.Lids.visible = cur === 'Sleep'; if (bones.Eyes) bones.Eyes.visible = cur !== 'Sleep'; }
   last = mixd;
   root.position.set(0, mixd.y, -mixd.f);
   if (!drag && window.holdT == null) yaw += 0.003;

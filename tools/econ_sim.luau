@@ -192,7 +192,15 @@ local function run(label)
 	for _, st in ipairs(Config.Stages) do
 		local a = arrived[st.Key]
 		if a then
-			print(string.format("  %-10s %6.1f h  (+%.1f h)   %s", st.Key, a / 3600, (a - prev) / 3600, costs[st.Key] or ""))
+			print(
+				string.format(
+					"  %-10s %6.1f h  (+%.1f h)   %s",
+					st.Key,
+					a / 3600,
+					(a - prev) / 3600,
+					costs[st.Key] or ""
+				)
+			)
 			prev = a
 		else
 			print(string.format("  %-10s not reached in 200 h", st.Key))

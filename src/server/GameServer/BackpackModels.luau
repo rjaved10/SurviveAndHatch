@@ -8,7 +8,7 @@ return {
 			{
 				Name = "Body",
 				Mesh = "rbxassetid://110611356525214",
-				Tex = "rbxassetid://83099694103512",
+				Tex = "rbxassetid://134674131276114",
 				Size = Vector3.new(1.5246, 1.3025, 0.9150),
 				Centre = Vector3.new(0.0223, 0.6788, 0.3775),
 				Glow = false,
@@ -22,7 +22,7 @@ return {
 			{
 				Name = "Body",
 				Mesh = "rbxassetid://78153343126877",
-				Tex = "rbxassetid://130195226249318",
+				Tex = "rbxassetid://131298112383676",
 				Size = Vector3.new(2.3600, 2.8997, 1.5400),
 				Centre = Vector3.new(0.0000, 1.4499, 0.6700),
 				Glow = false,
@@ -36,7 +36,7 @@ return {
 			{
 				Name = "Body",
 				Mesh = "rbxassetid://116047367901351",
-				Tex = "rbxassetid://114412732368921",
+				Tex = "rbxassetid://114980981264533",
 				Size = Vector3.new(3.0900, 3.9207, 1.6700),
 				Centre = Vector3.new(-0.0650, 1.8996, 0.7350),
 				Glow = false,
@@ -44,7 +44,7 @@ return {
 			{
 				Name = "GlowBody",
 				Mesh = "rbxassetid://101203887155153",
-				Tex = "rbxassetid://130191208409126",
+				Tex = "rbxassetid://130925459066595",
 				Size = Vector3.new(0.2000, 0.3400, 0.2000),
 				Centre = Vector3.new(1.3000, 2.6800, 0.2500),
 				Glow = true,
@@ -58,7 +58,7 @@ return {
 			{
 				Name = "Body",
 				Mesh = "rbxassetid://87697121863680",
-				Tex = "rbxassetid://116805390981689",
+				Tex = "rbxassetid://102102833001778",
 				Size = Vector3.new(3.7592, 4.0915, 1.4950),
 				Centre = Vector3.new(0.0000, 1.9908, 0.6475),
 				Glow = false,
@@ -66,7 +66,7 @@ return {
 			{
 				Name = "GlowBody",
 				Mesh = "rbxassetid://126460026321711",
-				Tex = "rbxassetid://140721768759741",
+				Tex = "rbxassetid://121832586921776",
 				Size = Vector3.new(2.9200, 5.0000, 1.1200),
 				Centre = Vector3.new(0.0000, 1.6000, 0.7900),
 				Glow = true,
@@ -80,7 +80,7 @@ return {
 			{
 				Name = "Body",
 				Mesh = "rbxassetid://78009336386158",
-				Tex = "rbxassetid://107214763974025",
+				Tex = "rbxassetid://131043748222620",
 				Size = Vector3.new(6.8320, 3.9060, 1.7392),
 				Centre = Vector3.new(0.0000, 2.0630, 0.7696),
 				Glow = false,
@@ -88,7 +88,7 @@ return {
 			{
 				Name = "GlowBody",
 				Mesh = "rbxassetid://80550629228645",
-				Tex = "rbxassetid://134796541391693",
+				Tex = "rbxassetid://79724518219308",
 				Size = Vector3.new(6.2000, 3.1250, 1.1750),
 				Centre = Vector3.new(0.0000, 2.1375, 1.1075),
 				Glow = true,

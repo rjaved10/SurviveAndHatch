@@ -696,14 +696,14 @@ return function(Ctx)
 				{
 					Name = "Body",
 					Mesh = "rbxassetid://96032269358480",
-					Tex = "rbxassetid://86737900257387",
+					Tex = "rbxassetid://137071530441444",
 					Size = Vector3.new(12.992, 9.748, 16.678),
 					Centre = Vector3.new(0, 9.96, 1.949),
 				},
 				{
 					Name = "BodyGlow",
 					Mesh = "rbxassetid://96935055296988",
-					Tex = "rbxassetid://128968701595947",
+					Tex = "rbxassetid://101805414622651",
 					Size = Vector3.new(5.616, 6.408, 1.248),
 					Centre = Vector3.new(0, 12.324, -6.264),
 					Glow = true,
@@ -711,14 +711,14 @@ return function(Ctx)
 				{
 					Name = "Spin",
 					Mesh = "rbxassetid://74743816312889",
-					Tex = "rbxassetid://83056722324578",
+					Tex = "rbxassetid://122759401400502",
 					Size = Vector3.new(23.872, 7.11, 24.376),
 					Centre = Vector3.new(0, 9.31, 0.926),
 				},
 				{
 					Name = "SpinGlow",
 					Mesh = "rbxassetid://103905042039295",
-					Tex = "rbxassetid://89662446848285",
+					Tex = "rbxassetid://77937616050512",
 					Size = Vector3.new(21.106, 5.489, 17.329),
 					Centre = Vector3.new(0, 10.416, -2.834),
 					Glow = true,

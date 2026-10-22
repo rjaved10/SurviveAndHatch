@@ -6,12 +6,19 @@ import sys
 
 import bpy
 
-D = sys.argv[sys.argv.index("--") + 1:][0]
+_a = sys.argv[sys.argv.index("--") + 1:]
+D = _a[0]
+# (owner: "built by studs" - S_ materials get the raised-stud grid on every face, like the pets / guardians:
+#  the stud tile box-projected in object space, STUDS per design unit; design units = studs here, so 1 stud each)
+TILE = _a[1] if len(_a) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "stud_square.png")
+STUDS = float(_a[2]) if len(_a) > 2 else 0.55
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.wm.obj_import(filepath=os.path.join(D, "pet.obj"), forward_axis="NEGATIVE_Z", up_axis="Y")
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"
 sc.cycles.samples = 64
+tile = bpy.data.images.load(TILE)
+tile.colorspace_settings.name = "Non-Color"
 try:
     sc.cycles.device = "GPU"
 except Exception:
@@ -43,8 +50,32 @@ def bake_mat(src, ao_on=True):
     mul.data_type = "RGBA"
     mul.blend_type = "MULTIPLY"
     mul.inputs["Factor"].default_value = 1
-    nt.links.new(rgb.outputs[0], mul.inputs[6])
     nt.links.new(soft.outputs[0], mul.inputs[7])
+    if src.name.startswith("S_") and ao_on:
+        # the stud grid: colour x (stud tile x 1.6), the same shading as pet_bake.py
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (STUDS,) * 3
+        nt.links.new(tc.outputs["Object"], mp.inputs[0])
+        st = nt.nodes.new("ShaderNodeTexImage")
+        st.image = tile
+        st.projection = "BOX"
+        st.projection_blend = 0.0
+        st.interpolation = "Closest"
+        nt.links.new(mp.outputs[0], st.inputs[0])
+        k = nt.nodes.new("ShaderNodeMath")
+        k.operation = "MULTIPLY"
+        k.inputs[1].default_value = 2.0  # (stud_square.png: 0.5 grey = no change, lit / shadowed edges round each stud)
+        nt.links.new(st.outputs["Color"], k.inputs[0])
+        studded = nt.nodes.new("ShaderNodeMix")
+        studded.data_type = "RGBA"
+        studded.blend_type = "MULTIPLY"
+        studded.inputs["Factor"].default_value = 1
+        nt.links.new(rgb.outputs[0], studded.inputs[6])
+        nt.links.new(k.outputs[0], studded.inputs[7])
+        nt.links.new(studded.outputs[2], mul.inputs[6])
+    else:
+        nt.links.new(rgb.outputs[0], mul.inputs[6])
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(mul.outputs[2], em.inputs[0])
     nt.links.new(em.outputs[0], out.inputs[0])

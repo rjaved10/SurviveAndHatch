@@ -5,7 +5,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://79447444023799",
+			Tex = "rbxassetid://73939613110070",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -13,7 +13,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://115453308345852",
+			Tex = "rbxassetid://116925979133474",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -21,7 +21,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://78290935068239",
+			Tex = "rbxassetid://117239378989473",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -31,7 +31,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://139626658210400",
+			Tex = "rbxassetid://96284451645313",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -39,7 +39,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://140543691639605",
+			Tex = "rbxassetid://94367746526751",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -47,7 +47,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://110573253253617",
+			Tex = "rbxassetid://100367093511327",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -57,7 +57,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://104692290103678",
+			Tex = "rbxassetid://100394998916110",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -65,7 +65,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://101377208164915",
+			Tex = "rbxassetid://95982969066148",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -73,7 +73,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://134158410538802",
+			Tex = "rbxassetid://117528442532370",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -83,7 +83,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://111263874503158",
+			Tex = "rbxassetid://129370260826344",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -91,7 +91,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://126622749832919",
+			Tex = "rbxassetid://131809373470876",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -99,7 +99,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://124615116484085",
+			Tex = "rbxassetid://129335023479080",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -109,7 +109,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://74865226900861",
+			Tex = "rbxassetid://72144288667357",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -117,7 +117,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://115818438526666",
+			Tex = "rbxassetid://102203975580478",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -125,7 +125,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://138121679529988",
+			Tex = "rbxassetid://114136906125584",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -135,7 +135,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://115095122577191",
+			Tex = "rbxassetid://81058653317679",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -143,7 +143,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://87433463971919",
+			Tex = "rbxassetid://134915519695741",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -151,7 +151,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://99430698400065",
+			Tex = "rbxassetid://116153788740197",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -161,7 +161,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://129573601989867",
+			Tex = "rbxassetid://122750910389787",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -169,7 +169,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://73568400317337",
+			Tex = "rbxassetid://120728901073361",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -177,7 +177,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://75040993280117",
+			Tex = "rbxassetid://94866547434793",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -187,7 +187,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://90652433385870",
+			Tex = "rbxassetid://123317456500360",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -195,7 +195,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://92063580983189",
+			Tex = "rbxassetid://132428393933537",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -203,7 +203,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://113927653619650",
+			Tex = "rbxassetid://94491723799165",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -213,7 +213,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://128678461592798",
+			Tex = "rbxassetid://100901961852013",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -221,7 +221,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://115992116432659",
+			Tex = "rbxassetid://90148502785925",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -229,7 +229,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://95790000533092",
+			Tex = "rbxassetid://76531781357790",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -239,7 +239,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://140559092941120",
+			Tex = "rbxassetid://85839588829092",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -247,7 +247,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://80252799704006",
+			Tex = "rbxassetid://71323077303767",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -255,7 +255,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://95394912868617",
+			Tex = "rbxassetid://80667208513235",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -265,7 +265,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://103593604629744",
+			Tex = "rbxassetid://105552345816704",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -273,7 +273,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://121375249201662",
+			Tex = "rbxassetid://109118441902318",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -281,7 +281,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://71981204993263",
+			Tex = "rbxassetid://125153311524299",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,
@@ -291,7 +291,7 @@ return {
 		{
 			Name = "Root",
 			Mesh = "rbxassetid://104636362277564",
-			Tex = "rbxassetid://134328527907870",
+			Tex = "rbxassetid://74357778230676",
 			Size = Vector3.new(16.55, 29.8094, 13),
 			Centre = Vector3.new(1.775, 14.9047, 0),
 			Glow = false,
@@ -299,7 +299,7 @@ return {
 		{
 			Name = "GlowRoot",
 			Mesh = "rbxassetid://90672907602534",
-			Tex = "rbxassetid://125339459310531",
+			Tex = "rbxassetid://100645581738181",
 			Size = Vector3.new(13.75, 28.783, 9.9),
 			Centre = Vector3.new(1.925, 20.4385, 0),
 			Glow = true,
@@ -307,7 +307,7 @@ return {
 		{
 			Name = "Hips",
 			Mesh = "rbxassetid://119443985646879",
-			Tex = "rbxassetid://72474370933779",
+			Tex = "rbxassetid://135906580551247",
 			Size = Vector3.new(3.5, 0.11, 3.5),
 			Centre = Vector3.new(0, 27.655, 0),
 			Glow = false,

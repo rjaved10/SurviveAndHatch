@@ -2581,6 +2581,23 @@ do
 		end
 		return true, "Gave " .. Format(amount) .. " speed to " .. n .. " player(s)"
 	end
+	-- (owner: "can u add a way to teleport stages"): to the start of a stage, facing in - a little deeper than the
+	-- portals drop you, so a boss gate you haven't beaten doesn't push you straight back out
+	function cmds.ToStage(admin, who, key)
+		local st = Config.StageIndex[key]
+		if not st then
+			return false, "No stage " .. tostring(key)
+		end
+		local n = 0
+		for _, plr in ipairs(targets(admin, who)) do
+			if plr.Character then
+				plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
+				plr.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 5, st.Z0 - 70), Vector3.new(0, 5, st.Z0 - 120)))
+				n += 1
+			end
+		end
+		return n > 0, n > 0 and ("Sent to " .. st.Name) or "Player not found"
+	end
 	function cmds.ToPen(admin, who)
 		for _, plr in ipairs(targets(admin, who)) do
 			if plr.Character then

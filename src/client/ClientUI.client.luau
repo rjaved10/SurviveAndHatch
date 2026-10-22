@@ -6185,6 +6185,17 @@ end)();
 	end
 
 	page("Players", "👤", PURPLE)
+	-- (owner: "can u add a way to teleport stages") - sends the target (blank = you) to the start of that stage
+	section("🌍 Teleport the target to a stage")
+	local rTp = row()
+	for _, st in ipairs(Config.Stages) do
+		btn(rTp, st.Name, PURPLE, function()
+			run("ToStage", who(), st.Key)
+		end)
+	end
+	btn(rTp, "🏠 Pens", ORANGE, function()
+		run("ToPen", who())
+	end)
 	section("🛡️ Moderate the target")
 	local r9 = row()
 	btn(r9, "God Mode", BLUE, function()

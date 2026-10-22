@@ -2838,23 +2838,80 @@ RunService.RenderStepped:Connect(function(dt)
 					else
 						N.PopHeld = nil
 					end
-					-- the cartoon TAKE (owner: "something like this tom and jerry"): the eyes don't just grow - they SHOOT
-					-- OUT of the face, stretched into long tubes (the back stays on the face, the front flies forward)
+					-- the cartoon TAKE (owner: "something like this tom and jerry"): its EYEBALLS bulge out of its head.
+					-- (owner, the golem's take: "still dont like how it looks" - "the popped eyes": its flat glowing eye
+					-- piece flying off the face looked like stickers) - now real cartoon eyeballs: round and white, a big
+					-- black pupil + a shine, swelling out of each socket while its own eyes hide, then snapping back in
 					if pop ~= 1 or N.Popped then
 						N.Popped = pop ~= 1
-						-- (owner: "it looks bad" - stretching the whole eye piece turned the dark sockets into binoculars)
-						-- the dark SOCKETS stay on the face; the glowing EYEBALLS burst out of them, ballooning as they fly
-						-- forward, like a cartoon's eyes shooting out of its head
 						local k = pop - 1 -- (0 .. ~1.4)
 						local scale = (N.Rig.S or 1)
-						for _, x in ipairs(N.Rig.Parts) do
-							if x.Bone == "Eyes" then
-								if string.sub(x.Part.Name, 1, 4) == "Glow" then
-									x.Part.Size = x.Size * (1 + k * 0.75)
-									x.Part.CFrame = x.Part.CFrame * CFrame.new(0, k * 0.25 * scale, k * 1.8 * scale) -- (+Z = out of its face)
-								else
-									x.Part.Size = x.Size * (1 + k * 0.12) -- (the socket gapes a little)
+						if N.Popped and not N.Balls then
+							-- one eyeball per eye: a wide eye piece = a pair, a squarish one = a single (cyclops) eye
+							N.Balls = {}
+							for _, x in ipairs(N.Rig.Parts) do
+								if x.Bone == "Eyes" and string.sub(x.Part.Name, 1, 4) == "Glow" then
+									local sz = x.Size
+									local pair = sz.X > sz.Y * 1.6
+									local d = math.max(pair and sz.X * 0.36 or sz.X * 0.8, sz.Y * 1.25)
+									for _, ex in ipairs(pair and { -sz.X * 0.3, sz.X * 0.3 } or { 0 }) do
+										local function ball(name, dia, color, mat)
+											local b = Instance.new("Part")
+											b.Name = name
+											b.Shape = Enum.PartType.Ball
+											b.Size = Vector3.one * dia
+											b.Color = color
+											b.Material = mat or Enum.Material.SmoothPlastic
+											b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow =
+												true, false, false, false, false
+											b.Parent = N.Rig.Model
+											return b
+										end
+										table.insert(N.Balls, {
+											Src = x,
+											X = ex,
+											D = d,
+											White = ball("EyeWhite", d, Color3.fromRGB(255, 255, 255)),
+											Pupil = ball("EyePupil", d * 0.5, Color3.fromRGB(15, 12, 20)),
+											Shine = ball(
+												"EyeShine",
+												d * 0.17,
+												Color3.fromRGB(255, 255, 255),
+												Enum.Material.Neon
+											),
+										})
+									end
 								end
+							end
+						end
+						for _, x in ipairs(N.Rig.Parts) do
+							if x.Bone == "Eyes" and string.sub(x.Part.Name, 1, 4) == "Glow" then
+								x.Part.Transparency = N.Popped and 1 or 0 -- (its own eyes hide while the eyeballs are out)
+							end
+						end
+						if N.Balls then
+							if N.Popped then
+								local t = os.clock()
+								for i, e in ipairs(N.Balls) do
+									local base = e.Src.Part.CFrame -- (+Z = out of its face)
+									local d = e.D * (0.75 + k * 0.55) -- (they SWELL as they come out)
+									local wob = math.sin(t * 30 + i) * 0.06 * k
+									local c = base
+										* CFrame.new(e.X * (1 + k * 0.15), k * 0.15 * scale, d * 0.25 + k * 1.1 * scale)
+									e.White.Size = Vector3.one * d
+									e.White.CFrame = c * CFrame.Angles(wob, wob, 0)
+									e.Pupil.Size = Vector3.one * d * 0.5
+									e.Pupil.CFrame = c * CFrame.new(0, 0, d * 0.32)
+									e.Shine.Size = Vector3.one * d * 0.17
+									e.Shine.CFrame = c * CFrame.new(-d * 0.12, d * 0.13, d * 0.47)
+								end
+							else
+								for _, e in ipairs(N.Balls) do
+									e.White:Destroy()
+									e.Pupil:Destroy()
+									e.Shine:Destroy()
+								end
+								N.Balls = nil
 							end
 						end
 					end

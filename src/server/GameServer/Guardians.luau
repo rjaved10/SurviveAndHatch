@@ -1309,6 +1309,9 @@ return function(Ctx)
 		stageSound(e.Stage, "EggCrack")
 	end
 
+	-- how far behind you a chasing disaster stalks (+ its radius): close enough to be clearly hunting you, too far to
+	-- touch you (the catch is the wave's)
+	local STALK_GAP = 22
 	-- the LIMB POSE: how each body part turns this frame, from how fast the guardian is moving
 	-- (walking: legs step, arms swing the other way; standing: it breathes, arms sway, head looks round;
 	-- asleep: head droops). Raids / attacks can add e.PoseExtra[limb] = CFrame on top.
@@ -1775,19 +1778,19 @@ return function(Ctx)
 
 	-- SLAM: a disaster bursts out in front of its guardian (behind the thief),
 	-- then it holds still for HOLD_TIME and can't catch anyone for GRACE_TIME more
-	-- where its disaster climbs out (owner: "it should spawn in the middle of the stage"): the stage's centre
-	-- lane, just past the guardian's front edge - or further down the lane if the thief is standing right there
-	-- (owner: "it should be like in the middle middle" - the centre of the stage, not up near its front)
 	local function spawnSpot(g, plr, dRadius)
 		local r = plr and rootOf(plr)
 		local from = r and r.Position or g.Home
 		local st = g.Stage
-		local z = st.Z0 + (st.Z1 - st.Z0) * 0.7 -- (then: "upper middle" - up the stage, past the middle, not so close)
-		-- (a stage can move it sideways: Stage.EmergeX, + = the right as you face up the stage - owner, Shadow:
-		-- "make the location summon to the right")
-		local x = st.EmergeX or 0
-		if math.abs(from.X - x) < dRadius + 8 and math.abs(from.Z - z) < dRadius + 8 then
-			z = from.Z - dRadius - 12 -- (never on top of you: just behind you in the lane)
+		-- (owner: "why is it spawning infront shouldn't it be spawned behind" - the fixed spot up the stage was AHEAD
+		-- of a thief stealing deep in it, on their way out): it climbs out BEHIND you - deeper into the stage than
+		-- you are, in your lane - and then stalks you out
+		local back = math.min(st.Z0, st.Z1) + dRadius + 8 -- (not into the stage's back wall)
+		local z = math.max(from.Z - dRadius - 34, back)
+		local hw = Config.PathHalfWidth - dRadius - 6
+		local x = math.clamp(from.X, -hw, hw)
+		if from.Z - z < dRadius + 14 then -- (no room behind you - a nest by the back wall: it climbs out beside you)
+			x = math.clamp(from.X + (from.X > 0 and -1 or 1) * (dRadius + 22), -hw, hw)
 		end
 		return Vector3.new(x, 0, math.min(z, Config.SafeZoneZ - dRadius - 10))
 	end
@@ -2328,9 +2331,15 @@ return function(Ctx)
 										if slow then
 											d.Roam = Vector3.new(r.Position.X, 0, r.Position.Z)
 										else
-											-- (its heel spot when it has one - even if the wave front is closer; the wave
-											-- only decides the catch)
-											local z = heel > -math.huge and heel or fz - d.Radius * 0.8
+											-- STALKS YOU (owner: "its launching that but its not chasing u" -> "Stalks you
+											-- closely"): it runs right behind you, STALK studs back, hunting you down while it
+											-- throws its strikes - never behind the wave front, and never close enough to
+											-- touch you: the wave still decides the catch
+											local stalk = r.Position.Z - (STALK_GAP + d.Radius)
+											local z = math.max(fz - d.Radius * 0.8, stalk)
+											if heel > -math.huge then
+												z = math.max(z, heel)
+											end
 											d.Roam = Vector3.new(r.Position.X, 0, z)
 										end
 										d.RoamUntil = now + 0.2

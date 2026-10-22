@@ -43,6 +43,9 @@
       },
       "BossRigData": {
         "$path": "src/shared/BossRigData.luau"
+      },
+      "SHMeshes": {
+        "$path": "src/shared/SHMeshes.luau"
       }
     },
     "ReplicatedFirst": {

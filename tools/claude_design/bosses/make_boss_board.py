@@ -44,7 +44,7 @@ cam.position.set(%(cam)s); cam.lookAt(%(look)s);
 scene.add(new T.HemisphereLight(0xffe8d8, 0x2a1810, 0.9));
 const key = new T.DirectionalLight(0xffffff, 1.2); key.position.set(10, 22, 14); scene.add(key);
 const rim = new T.PointLight('%(accent)s', 2.2, 60); rim.position.set(-8, 10, -10); scene.add(rim);
-const studU = { value: 2.4 };
+const studU = { value: 0.55 };
 const studify = (mat) => {
   mat.flatShading = true;
   mat.onBeforeCompile = (sh) => {
@@ -54,11 +54,11 @@ const studify = (mat) => {
       '#include <color_fragment>',
       'vec3 fnS = normalize(cross(dFdx(vSP), dFdy(vSP)));', 'vec3 anS = abs(fnS);',
       'vec2 suv = (anS.x > anS.y && anS.x > anS.z) ? vSP.zy : ((anS.y > anS.z) ? vSP.xz : vSP.xy);',
-      'suv *= uStud;', 'vec2 fc = fract(suv); vec2 cell = fc - 0.5; float dS = length(cell);',
-      'float disk = 1.0 - smoothstep(0.26, 0.30, dS);', 'float edge = smoothstep(0.17, 0.27, dS) * disk;',
-      'float lit = dot(cell / max(dS, 0.001), vec2(-0.707, 0.707));',
-      'float seam = 1.0 - smoothstep(0.0, 0.035, min(min(fc.x, 1.0 - fc.x), min(fc.y, 1.0 - fc.y)));',
-      'diffuseColor.rgb *= 1.0 + disk * 0.07 + edge * lit * 0.42 - seam * 0.16;',
+      'suv *= uStud;', 'vec2 fc = fract(suv); vec2 cell = fc - 0.5; vec2 ac = abs(cell); float dS = max(ac.x, ac.y);',
+      'float box = 1.0 - step(0.31, dS);', 'float edge = box * step(0.23, dS);',
+      'float lit = (ac.x > ac.y) ? -sign(cell.x) : sign(cell.y);',
+      'float seam = 1.0 - smoothstep(0.0, 0.03, min(min(fc.x, 1.0 - fc.x), min(fc.y, 1.0 - fc.y)));',
+      'diffuseColor.rgb *= 1.0 + box * 0.06 + edge * lit * 0.32 - seam * 0.14;',
     ].join('\n'));
   };
   return mat;

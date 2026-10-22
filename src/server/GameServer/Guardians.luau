@@ -685,6 +685,7 @@ return function(Ctx)
 	local assets = ReplicatedStorage:WaitForChild("V17Assets")
 	local gTemplates = assets:WaitForChild("Guardians")
 	local dTemplates = assets:FindFirstChild("Disasters")
+	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
 	-- NEW DISASTERS made with tools/claude_design (baked meshes, built here at start - nothing in the place file):
 	-- they replace that stage's old template. Meadow = the BEE SWARM (owner: "giant bee swarm" - its ring of workers
 	-- is the Spin part, orbiting the queen). Pieces: design size + centre (studs, front -Z in design).
@@ -742,9 +743,13 @@ return function(Ctx)
 			local left, okAll = #spec.Parts, true
 			for _, ps in ipairs(spec.Parts) do
 				task.spawn(function()
-					local ok, mp = pcall(function()
-						return AssetService:CreateMeshPartAsync(Content.fromUri(ps.Mesh))
-					end)
+					local tmpl = SHMeshes.get("Dis_" .. key, ps.Name)
+					local ok, mp = true, tmpl
+					if not tmpl then
+						ok, mp = pcall(function()
+							return AssetService:CreateMeshPartAsync(Content.fromUri(ps.Mesh))
+						end)
+					end
 					if ok and mp then
 						mp.Name = ps.Name
 						mp.TextureID = ps.Tex

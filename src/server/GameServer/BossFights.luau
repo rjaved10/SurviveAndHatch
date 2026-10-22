@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local BF = Config.BossFight
+local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
 
 return function(Ctx)
 	local API = {}
@@ -152,9 +153,14 @@ return function(Ctx)
 			local left = #rd.Parts
 			for _, spec in ipairs(rd.Parts) do
 				task.spawn(function() -- (all at once: ~1 s each, one after another took half a minute)
-					local ok, mp = pcall(function()
-						return AssetService:CreateMeshPartAsync(Content.fromUri(spec.Mesh))
-					end)
+					-- (the stall-recipe template if it's in the place, else the old runtime mesh)
+					local tmpl = SHMeshes.get("Boss_" .. key, spec.Name)
+					local ok, mp = true, tmpl
+					if not tmpl then
+						ok, mp = pcall(function()
+							return AssetService:CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+						end)
+					end
 					if ok and mp then
 						mp.Name = spec.Name
 						mp.TextureID = spec.Tex

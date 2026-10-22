@@ -633,12 +633,17 @@ return function(Ctx)
 		CheckpointModels = {}
 	end
 	local cpCache = {}
-	local function checkpointMesh(spec)
+	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+	local function checkpointMesh(spec, group)
 		local c = cpCache[spec.Mesh .. spec.Tex]
 		if c == nil then
-			local ok, mp = pcall(function()
-				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
-			end)
+			local tmpl = group and SHMeshes.get(group, spec.Name)
+			local ok, mp = true, tmpl
+			if not tmpl then
+				ok, mp = pcall(function()
+					return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+				end)
+			end
 			if ok and mp then
 				mp.TextureID = spec.Tex
 				mp.Anchored, mp.CanQuery, mp.CanTouch = true, false, false
@@ -657,11 +662,11 @@ return function(Ctx)
 	task.spawn(function() -- (the meshes take a moment: built in the background)
 		-- (all the meshes load at once - ~1 s each one after another was half a minute)
 		local left = 0
-		for _, spec in pairs(CheckpointModels) do
+		for stKey, spec in pairs(CheckpointModels) do
 			for _, ps in ipairs(spec) do
 				left += 1
 				task.spawn(function()
-					checkpointMesh(ps)
+					checkpointMesh(ps, "CP_" .. stKey)
 					left -= 1
 				end)
 			end
@@ -729,7 +734,7 @@ return function(Ctx)
 						-- (the model's banner is on its +X side; the meshes load turned half round)
 						local base = CFrame.new(x, 0, z) * CFrame.Angles(0, sd < 0 and 0 or math.pi, 0)
 						for _, pspec in ipairs(spec) do
-							local mp = checkpointMesh(pspec)
+							local mp = checkpointMesh(pspec, "CP_" .. (home and "Meadow" or st.Key))
 							if mp then
 								local c = mp:Clone()
 								c.Size = pspec.Size * s
@@ -901,12 +906,16 @@ return function(Ctx)
 	local BackpackModels = require(script.Parent:WaitForChild("BackpackModels"))
 	local SACK_SCALE = 0.85 -- (design units = studs; a touch smaller on the character)
 	local meshCache = {} -- [mesh id] = template MeshPart | false
-	local function meshPart(spec)
-		local c = meshCache[spec.Mesh]
+	local function meshPart(spec, group)
+		local c = meshCache[spec.Mesh .. spec.Tex]
 		if c == nil then
-			local ok, mp = pcall(function()
-				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
-			end)
+			local tmpl = group and SHMeshes.get(group, spec.Name)
+			local ok, mp = true, tmpl
+			if not tmpl then
+				ok, mp = pcall(function()
+					return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+				end)
+			end
 			if ok and mp then
 				mp.TextureID = spec.Tex
 				if spec.Glow then
@@ -921,7 +930,7 @@ return function(Ctx)
 				warn("[Carry] backpack mesh didn't load: " .. tostring(mp))
 				c = false
 			end
-			meshCache[spec.Mesh] = c
+			meshCache[spec.Mesh .. spec.Tex] = c
 		end
 		return c or nil
 	end
@@ -961,7 +970,7 @@ return function(Ctx)
 		end
 		local s = SACK_SCALE
 		for _, spec in ipairs(bp.Parts) do
-			local t = meshPart(spec)
+			local t = meshPart(spec, "Pack_" .. tier)
 			if t then
 				local mp = t:Clone()
 				mp.Name = spec.Name == "Body" and "Bag" or spec.Name
@@ -1037,7 +1046,7 @@ return function(Ctx)
 			mdl.Name = tostring(i)
 			mdl:SetAttribute("DisplayName", bp.Name)
 			for _, spec in ipairs(bp.Parts) do
-				local t = meshPart(spec)
+				local t = meshPart(spec, "Pack_" .. i)
 				if t then
 					local mp = t:Clone()
 					mp.Anchored = true

@@ -37,7 +37,8 @@ local POINT_RAISE = 1.2 -- (owner: "the point is too fast") ~0.7 s real to raise
 local CUT_AT = POINT_DELAY + POINT_RAISE -- (owner: "as soon as he does the arm point it should switch") cut when the arm is up
 local EMPTY_BEAT = 0.7
 local RELEASE_AT = CUT_AT + EMPTY_BEAT
-local WAKE_TIME = 0.75 -- stirs (0.25) -> notices you, "!" (0.5) -> straight into the point (no get-up hop any more)
+local WAKE_TIME = 1.65 -- stirs (0.25) -> notices you, "!" (1.4: the cartoon TAKE holds ~0.8 s real - owner: "it does
+-- the other animation too quick") -> straight into the point (no get-up hop any more)
 -- (was 2.0 s, the same for every guardian - owner: "they're still doing this first animation which looks the same")
 -- the whole wake-up + summon plays this much faster than the times above (quick and punchy)
 local SPEED = 1.7
@@ -1672,7 +1673,7 @@ return function(Ctx)
 				--     up over its face (everyone sees it) and it glares for a moment
 				--  3) gets up: rises to full height with a little overshoot, then the summoning dance starts
 				local fromFace = g.Face or face
-				local STIR, NOTICE = 0.25, 0.5
+				local STIR, NOTICE = 0.25, 1.4 -- (WAKE_TIME = STIR + NOTICE)
 				local lowSy, lowSxz = 1, 1 -- (it stays standing: just the eyes pop + the alert)
 				local noticed = false
 				while (os.clock() - t0) * SPEED < wake and g.Token == my do

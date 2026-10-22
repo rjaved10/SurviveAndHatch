@@ -2784,8 +2784,10 @@ RunService.RenderStepped:Connect(function(dt)
 						pop = 1 + 1.4 * (1 - math.exp(-at * 14)) + 0.5 * math.exp(-at * 5) * math.sin(at * 24)
 						N.PopHeld = pop
 					elseif st == "Summon" and N.PopHeld then
-						local k = math.clamp((at - 0.6) / 0.6, 0, 1) -- (holds 0.6 s into the roar, then eases back)
-						pop = N.PopHeld + (1 - N.PopHeld) * (k * k * (3 - 2 * k))
+						-- (owner: "keeps the eyes popping while doing it") the take ends: the eyes SNAP back in, fast,
+						-- before the roar gets going
+						local k = math.clamp(at / 0.12, 0, 1)
+						pop = N.PopHeld + (1 - N.PopHeld) * k
 						if k >= 1 then
 							N.PopHeld = nil
 						end

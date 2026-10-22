@@ -2536,10 +2536,32 @@ return function(Ctx)
 	end
 
 	-- ACID GEYSER (Wasteland): the ground hisses, then a column of radioactive acid blasts up
+	local BARREL = { Barrel = Vector3.new(-0.005, 1.96, 0), GlowBarrel = Vector3.new(-0.9, 1.208, 1.4) } -- (design centres, x/z flipped - from the bake)
 	function H.AcidGeyser(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 6, Color3.fromRGB(170, 255, 60), 1.2)
-		task.wait(1.2)
+		-- (owner: "10000x cooler") the Sludge Monster HURLS a leaking radioactive barrel (Claude Design SHMeshes
+		-- Barrel_Wasteland) - it slams into the ground and the acid geyser bursts out of it
+		local from = launchFrom(stage, pos)
+		local brl = from and shModel("Barrel_Wasteland", BARREL, 1.4) or nil
+		if brl then
+			local mid = (from + pos) / 2 + Vector3.new(0, 10 + (from - pos).Magnitude * 0.25, 0)
+			local t1 = os.clock()
+			while os.clock() - t1 < 1.2 do
+				local u = (os.clock() - t1) / 1.2
+				local q = 1 - u
+				local p2 = from * (q * q) + mid * (2 * q * u) + pos * (u * u)
+				brl.place(CFrame.new(p2) * CFrame.Angles(u * 9, u * 5, 0), 1)
+				task.wait()
+			end
+			brl.place(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0.15), 1) -- (it lands upright-ish)
+			burst(pos, Color3.fromRGB(150, 110, 60), 6, 1)
+			task.delay(2.6, function()
+				brl.destroy()
+			end)
+		else
+			task.wait(1.2)
+		end
 		local col = part({
 			Name = "Geyser",
 			Shape = Enum.PartType.Cylinder,
@@ -2596,6 +2618,7 @@ return function(Ctx)
 	function H.RadZone(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 11, Color3.fromRGB(230, 255, 60), 1.3)
+		launchOrb(stage, pos, 1.3, Color3.fromRGB(200, 255, 60), 3, Enum.Material.Neon) -- (a blob of sludge flung out of it)
 		task.wait(1.3)
 		local dome = part({
 			Name = "RadZone",
@@ -2829,7 +2852,7 @@ return function(Ctx)
 			AimEvery = 1.1,
 		},
 		Wasteland = {
-			Name = "☢️ MELTDOWN!",
+			Name = "☢️ SLUDGE MONSTER!",
 			Ambient = { "AcidGeyser", "AcidGeyser", "RadZone" },
 			Gap = 0.45,
 			Aim = "AcidGeyser",

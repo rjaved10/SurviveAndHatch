@@ -7925,7 +7925,7 @@ end)();
 				Abyss = "🌊 TSUNAMI!",
 				Candy = "🍬 GUMBALL GOBBLER!", -- (a living gumball machine)
 				Crystal = "🔮 LIVING GEODE!", -- (a living cracked-open geode)
-				Wasteland = "☢️ MELTDOWN!",
+				Wasteland = "☢️ SLUDGE MONSTER!", -- (a living heap of toxic goo)
 				Shadow = "🌑 ECLIPSE!",
 			}
 			local who = st and STORM[st.Key] or "⚠️ DISASTER!"

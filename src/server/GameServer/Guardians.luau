@@ -1046,6 +1046,42 @@ return function(Ctx)
 				},
 			},
 		},
+		Wasteland = { -- the SLUDGE MONSTER (it was MELTDOWN - renamed, a creature): a towering heap of toxic goo full of junk, five goggling eyes + a drooling mouth, goo + junk orbiting it (Spin)
+			Height = 16.492,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://131731220156159",
+					Tex = "rbxassetid://82388241483534",
+					Size = Vector3.new(17.6, 17.024, 17.6),
+					Centre = Vector3.new(0, 7.912, 0),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://132006999298329",
+					Tex = "rbxassetid://77027946575161",
+					Size = Vector3.new(12.25, 12.3, 9.913),
+					Centre = Vector3.new(0.225, 8.3, -1.057),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://72530041859033",
+					Tex = "rbxassetid://85043195382345",
+					Size = Vector3.new(23.571, 8.395, 23.493),
+					Centre = Vector3.new(-0.215, 7.384, 0.088),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://127391873105818",
+					Tex = "rbxassetid://136751438925780",
+					Size = Vector3.new(17.577, 12.8, 17.577),
+					Centre = Vector3.new(0, 8.1, 0),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

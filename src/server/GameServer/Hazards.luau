@@ -1982,6 +1982,14 @@ return function(Ctx)
 			CFrame = CFrame.new(x, 0.15, (startZ + endZ) / 2),
 		})
 		stageSound(stage, "CandyBounce")
+		launchOrb(
+			stage,
+			Vector3.new(x, 2, startZ),
+			1.3,
+			Color3.fromHSV(rng:NextNumber(), 0.7, 1),
+			3,
+			Enum.Material.SmoothPlastic
+		) -- (the Gumball Gobbler dispenses it)
 		task.wait(1.3)
 		lane:Destroy()
 		local r = 4.5
@@ -2002,18 +2010,38 @@ return function(Ctx)
 			Material = Enum.Material.Neon,
 			Transparency = 0.3,
 		})
+		-- (owner: "10000x cooler") candy SWIRL stripes wrapped round it (they roll with it)
+		local stripes = {}
+		for i = 1, 3 do
+			table.insert(
+				stripes,
+				part({
+					Name = "Gumball",
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(0.8, r * 2.08, r * 2.08),
+					Color = Color3.new(1, 1, 1),
+					Material = Enum.Material.SmoothPlastic,
+				})
+			)
+		end
 		local speed, z, ang = stage.ChaseSpeed + 10, startZ, 0
 		while z < endZ do
 			local dt = task.wait()
 			z += speed * dt
 			ang -= speed * dt / r
 			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(ang, 0, 0)
+			for i, st in ipairs(stripes) do
+				st.CFrame = ball.CFrame * CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.Angles(0, 0, 0)
+			end
 			shine.CFrame = CFrame.new(x - r * 0.45, r * 1.6, z - r * 0.3)
 			hitNear(ball.Position - Vector3.new(0, r - 1, 0), r + 1.5, "Gumball", stage)
 		end
 		burst(ball.Position, ball.Color, 10, 1.4)
 		ball:Destroy()
 		shine:Destroy()
+		for _, st in ipairs(stripes) do
+			st:Destroy()
+		end
 	end
 
 	-- CARAMEL (Candy): a sticky pool spreads out; anyone in it slows to a crawl
@@ -2035,14 +2063,14 @@ return function(Ctx)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, honey and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(230, 150, 60), 1.2)
 		local GOLD, AMBER = Color3.fromRGB(255, 186, 30), Color3.fromRGB(235, 140, 20)
-		local honeyFrom = honey and launchFrom(stage, pos) or nil
-		if honey and honeyFrom then
+		local honeyFrom = launchFrom(stage, pos) -- (the Queen Bee's honey / the Gumball Gobbler's caramel)
+		if honeyFrom then
 			-- the queen LOBS a big glob of honey at you (it lands as the warning runs out)
 			local glob = part({
 				Name = "HoneyGlob",
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.new(3.4, 3.4, 3.4),
-				Color = GOLD,
+				Color = honey and GOLD or Color3.fromRGB(200, 120, 40),
 				Material = Enum.Material.Glass,
 				Transparency = 0.1,
 				Reflectance = 0.2,
@@ -2762,7 +2790,7 @@ return function(Ctx)
 			AimEvery = 1.7,
 		},
 		Candy = {
-			Name = "🍬 SUGAR STORM!",
+			Name = "🍬 GUMBALL GOBBLER!",
 			Ambient = { "Gumball", "Caramel", "Gumball" },
 			Gap = 0.9,
 			Aim = "Gumball",

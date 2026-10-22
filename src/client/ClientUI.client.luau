@@ -7923,7 +7923,7 @@ end)();
 				Cosmic = "🕳️ THE DEVOURER!", -- (a living black hole)
 				Jungle = "🌱 TOXIC FLYTRAP!", -- (a giant carnivorous plant)
 				Abyss = "🌊 TSUNAMI!",
-				Candy = "🍬 SUGAR STORM!",
+				Candy = "🍬 GUMBALL GOBBLER!", -- (a living gumball machine)
 				Crystal = "💎 CRYSTAL QUAKE!",
 				Wasteland = "☢️ MELTDOWN!",
 				Shadow = "🌑 ECLIPSE!",

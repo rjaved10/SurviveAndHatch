@@ -989,6 +989,34 @@ return function(Ctx)
 				},
 			},
 		},
+		Candy = { -- the GUMBALL GOBBLER (it was SUGAR STORM - renamed, a creature): a living gumball machine with a gumball-packed head, boggling eyes + a gumball-tooth grin, sweets orbiting it (Spin)
+			Height = 18.2,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://100990258666127",
+					Tex = "rbxassetid://131769787794047",
+					Size = Vector3.new(9.55, 18.2, 9.2),
+					Centre = Vector3.new(0.175, 9.1, 0),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://128351553760903",
+					Tex = "rbxassetid://134996809182879",
+					Size = Vector3.new(2.66, 0.36, 0.36),
+					Centre = Vector3.new(0, 13.75, -3.62),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://133962774241496",
+					Tex = "rbxassetid://98484270400314",
+					Size = Vector3.new(23.9, 11.9, 22.4),
+					Centre = Vector3.new(0, 8.5, 0),
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

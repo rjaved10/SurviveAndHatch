@@ -523,7 +523,7 @@ local SPIN = {
 	Desert = { "Y", 7 },
 	Frozen = { "Y", 1.6 },
 	Volcano = { "Y", 2.5 }, -- (the Living Meteor: rocks + embers orbiting it)
-	Storm = { "Y", 9 },
+	Storm = { "Y", 2.4 }, -- (the Thunderhead: its ring of little storm clouds orbits it)
 	Cosmic = { "Y", 2.2 },
 	Jungle = { "Y", 3 },
 	Abyss = { "Y", 4.5 },
@@ -841,6 +841,42 @@ return function(Ctx)
 					Tex = "rbxassetid://125721567337168",
 					Size = Vector3.new(16.941, 10.56, 17.449),
 					Centre = Vector3.new(0, 9, -0.086),
+					Glow = true,
+				},
+			},
+		},
+		Storm = { -- the THUNDERHEAD: a living storm cloud with an anvil top + a cackling maniac face, bolts hanging out of its belly, its ring of little storm clouds orbiting it (Spin)
+			Height = 19.8,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://116058409295645",
+					Tex = "rbxassetid://85624212910704",
+					Size = Vector3.new(21.6, 13.2, 21.4),
+					Centre = Vector3.new(0, 13.2, 0.4),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://96447741544609",
+					Tex = "rbxassetid://112609747927411",
+					Size = Vector3.new(12.629, 15.561, 12.825),
+					Centre = Vector3.new(-0.185, 8.891, -0.915),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://80879013381232",
+					Tex = "rbxassetid://72348296325343",
+					Size = Vector3.new(28.8, 4.7, 25.553),
+					Centre = Vector3.new(0, 14.15, 0),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://110844705573630",
+					Tex = "rbxassetid://107629488486361",
+					Size = Vector3.new(26.88, 10.285, 22.531),
+					Centre = Vector3.new(0, 12.107, 0),
 					Glow = true,
 				},
 			},

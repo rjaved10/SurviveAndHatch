@@ -7919,7 +7919,7 @@ end)();
 				Desert = "🌪️ SAND TORNADO!", -- (owner: it's a tornado, not a sandstorm)
 				Frozen = "🌨️ BLIZZARD SPIRIT!", -- (it is the spirit that brings the blizzard)
 				Volcano = "☄️ LIVING METEOR!", -- (it is a meteor, not an eruption)
-				Storm = "⚡ THUNDERSTORM!",
+				Storm = "⛈️ THUNDERHEAD!", -- (a living storm cloud)
 				Cosmic = "🕳️ BLACK HOLE!",
 				Jungle = "☣️ ACID RAIN!",
 				Abyss = "🌊 TSUNAMI!",

@@ -86,11 +86,10 @@ put(HEAD, box(7.2, 1.1, 1.4), DARKROCK, [0, 20.2, -3.4], [-0.12, 0, 0]); // brow
 put(HEAD, box(1.7, 0.42, 0.2), DARK, [0, 17.55, -3.4]); // the middle: y 17.34..17.76
 [-1, 1].forEach((sd) => put(HEAD, box(0.62, 0.42, 0.2), DARK, [sd * 1.05, 17.38, -3.4], [0, 0, sd * 0.55])); // corners bent down
 put(HEAD, box(2.2, 0.22, 0.24), ROCK3, [0, 17.88, -3.42]); // the stone lip ridge above it
-// the GASP (own bone, shown only while it does its take - owner: "ones without jaws their expression should change"):
-// a big round open mouth over the grumpy one, a pink tongue in it
-put(GASP, box(1.9, 1.7, 0.3), DARK, [0, 17.35, -3.5]); // y 16.5..18.2, z -3.35..-3.65 (in front of the flat mouth)
-put(GASP, box(1.3, 1.9, 0.3), DARK, [0, 17.35, -3.5]); // (rounding its corners)
-put(GASP, box(1.0, 0.45, 0.1), CHEEK, [0, 16.85, -3.7]); // the tongue
+// the SHOCKED SQUIGGLE (own bone, shown only during its take - owner didn't like the big open "O"): a pale stone
+// plate covering the frown, a thin wavy zig-zag mouth on it - the classic cartoon "startled" mouth
+put(GASP, box(2.5, 0.95, 0.12), ROCK3, [0, 17.5, -3.56]); // covers the frown + its lip (z -3.5..-3.62)
+for (let k = 0; k < 6; k++) put(GASP, box(0.5, 0.16, 0.06), DARK, [-1.03 + k * 0.41, 17.5, -3.65], [0, 0, k % 2 ? -0.6 : 0.6]); // (one joined zig-zag)
 put(HEAD, box(7.0, 0.8, 6.2), MOSS, [0, 21.35, -0.4]); // grass cap
 for (let i = 0; i < 7; i++) spike(HEAD, [-2.7 + i * 0.9, 21.7, -2.6 + (i % 2) * 0.6], [((i * 3) % 5 - 2) * 0.12, 1, 0], 0.7 + (i % 2) * 0.3, 0.2, GRASS, 4);
 flower(HEAD, [2.6, 21.9, -2.9], PETAL2, 0.9);

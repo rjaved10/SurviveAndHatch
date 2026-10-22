@@ -765,8 +765,29 @@ return function(Ctx)
 		local pos = target or randomPoint(stage)
 		local warn = 1.1
 		warnCircle(pos, 7, Color3.fromRGB(255, 230, 60), warn)
+		-- (owner: "10000x cooler") the bolt comes OUT of the Thunderhead when it's chasing (it charges up: crackling
+		-- arcs dance round the warning circle first), else out of the sky
+		local charge = {}
+		task.spawn(function()
+			local t0 = os.clock()
+			while os.clock() - t0 < warn do
+				local a = rng:NextNumber(0, math.pi * 2)
+				local p1 = pos + Vector3.new(math.cos(a) * 6.5, 0.4, math.sin(a) * 6.5)
+				local p2 = p1 + Vector3.new(rng:NextNumber(-2, 2), rng:NextNumber(1, 3), rng:NextNumber(-2, 2))
+				local arc = part({
+					Name = "ChargeArc",
+					Size = Vector3.new(0.2, 0.2, (p2 - p1).Magnitude),
+					Color = Color3.fromRGB(120, 240, 255),
+					Material = Enum.Material.Neon,
+					CFrame = CFrame.lookAt((p1 + p2) / 2, p2),
+				})
+				table.insert(charge, arc)
+				Debris:AddItem(arc, 0.12)
+				task.wait(0.06)
+			end
+		end)
 		task.wait(warn)
-		local top = pos + Vector3.new(rng:NextNumber(-10, 10), 130, rng:NextNumber(-10, 10))
+		local top = launchFrom(stage, pos) or (pos + Vector3.new(rng:NextNumber(-10, 10), 130, rng:NextNumber(-10, 10)))
 		local segs = {}
 		-- a jagged bolt: a white-hot core inside a thick yellow glow, with forks branching off
 		local function zap(from, to, n, thick, jag)
@@ -908,10 +929,11 @@ return function(Ctx)
 	local function makeTornado(pos, stage)
 		local m = Instance.new("Model")
 		m.Name = "Tornado"
-		if stage and stage.Key == "Desert" then
+		local twGroup = stage and ({ Desert = "Strike_Desert", Storm = "Strike_Storm" })[stage.Key] -- (same shape)
+		if twGroup then
 			local ps = {}
 			for name in pairs(TWISTER) do
-				local mp = SHMeshes.get("Strike_Desert", name)
+				local mp = SHMeshes.get(twGroup, name)
 				if mp then
 					mp.Size = mp.Size * TWISTER_SCALE
 					mp.Parent = m
@@ -2489,7 +2511,7 @@ return function(Ctx)
 			AimEvery = 1.4,
 		},
 		Storm = {
-			Name = "⚡ THUNDERSTORM!",
+			Name = "⛈️ THUNDERHEAD!",
 			Ambient = { "Lightning" },
 			Gap = 0.35,
 			Aim = "Lightning",

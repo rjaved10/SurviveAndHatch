@@ -19,6 +19,7 @@ STAGES = {
     "Crystal": ("2e3150", "23253e", "c88aff", "8ff0ff", "crystal"),
     "Wasteland": ("5a5a48", "444434", "9ad23a", "ffd02a", "waste"),
     "Shadow": ("241c34", "1a1426", "9a4aff", "ff5ae0", "shadow"),
+    "Grand": ("4a3a7a", "382a60", "a86aff", "ffd84a", "grand"),
 }
 
 TEMPLATE = r'''// META {"name":"%(name)s Arch","rarity":"Common","egg":"Disaster","anim":"Boss","accent":"#%(acc)s","bg":"#141020","cam":[-22,16,-34],"look":[0,15,0]}

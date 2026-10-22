@@ -44,4 +44,8 @@ return {
 		Arch = Vector3.new(0, 20.138, 0),
 		GlowArch = Vector3.new(0, 18.575, -0.409),
 	},
+	Grand = {
+		Arch = Vector3.new(0, 19.863, 0.043),
+		GlowArch = Vector3.new(0, 20.9, 0),
+	},
 }

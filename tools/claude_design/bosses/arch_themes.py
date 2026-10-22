@@ -76,4 +76,15 @@ for (let k = 0; k < 4; k++) put(ARCH, box(0.5, 0.8, 0.2), S(0x241c34), [-1.1 + k
 [-1, 1].forEach((sd) => { put(ARCH, box(1.3, 1.1, 0.4), AC2, [sd * 1.1, 36.6, -2.25]); spike(ARCH, [sd * 2.5, 37.6, 0], [sd * 1, 0.9, 0], 4.0, 0.8, S(0x2a2238), 4);
   for (let k = 0; k < 5; k++) spike(ARCH, [sd * 11.2, 4 + k * 3.6, -0.4], [sd * 1, 0.35, 0], 2.6, 0.7, S(0x120c1c), 4);
   for (let k = 0; k < 4; k++) spike(ARCH, [sd * (12.4 + k * 1.1), 0, -2.0 + k * 1.0], [0, 1, 0], 5.0 - k * 0.9, 0.95, k % 2 ? AC : AC2, 5); });""",
+    "grand": r"""// THE GRAND PORTAL (the one portal in the hub - owner: "we have super limited space in the hub"): a golden crown
+// set with a gem in EVERY stage's colour, gold filigree up the pillars, a big glowing gem on each foot
+const STAGE_GEMS = [0xffc85a, 0x7fd8ff, 0xff6a2a, 0xffe05a, 0xb07aff, 0x4ad36a, 0x3ab4f0, 0xff6fb4, 0xc88aff, 0x9ad23a, 0x9a4aff];
+put(ARCH, new T.CylinderGeometry(5.6, 5.0, 2.0, 22), S(0xe8b83a), [0, 35.0, 0]);
+for (let k = 0; k < 11; k++) { const t = k / 11 * Math.PI * 2; const p = [Math.cos(t) * 5.0, 36.4, Math.sin(t) * 5.0];
+  spike(ARCH, p, [Math.cos(t) * 0.2, 1, Math.sin(t) * 0.2], 2.6 + (k % 2) * 1.2, 0.6, S(0xf2c84a), 4);
+  put(ARCH, new T.OctahedronGeometry(0.7, 0), G(STAGE_GEMS[k]), [Math.cos(t) * 5.3, 35.0, Math.sin(t) * 5.3]); }
+put(ARCH, new T.OctahedronGeometry(1.6, 0), WH, [0, 39.6, 0]);
+[-1, 1].forEach((sd) => { for (let k = 0; k < 4; k++) put(ARCH, new T.OctahedronGeometry(0.75, 0), G(STAGE_GEMS[(k * 3 + (sd > 0 ? 1 : 0)) % 11]), [sd * 8.9, 4.6 + k * 4.0, -2.6]);
+  put(ARCH, new T.TorusGeometry(1.2, 0.25, 6, 16), S(0xf2c84a), [sd * 8.9, 11.2, -2.6]);
+  put(ARCH, new T.OctahedronGeometry(1.8, 0), AC2, [sd * 12.8, 2.4, -1.2]); put(ARCH, blob(2.4, 0.8, 2.4, 1), S(0xe8b83a), [sd * 12.8, 0.4, -1.2]); });""",
 }

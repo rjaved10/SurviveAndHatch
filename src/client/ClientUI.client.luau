@@ -10843,44 +10843,111 @@ do
 end
 
 -- =====================================================================
--- RUN PORTALS (GameServer > RunPortals, the Portal Hall): each player sees their OWN lit / locked arches - a stage
--- you haven't reached yet is a dark portal, chained, with a 🔒
+-- PORTAL MENU (GameServer > RunPortals: the one Grand Portal in the hub - owner: "One big portal + menu"): walk into
+-- the portal and this opens - a card for every stage, numbered + in its own colour. A stage you've reached is lit
+-- (tap: straight to its guardian's nests); one you haven't is dark with a 🔒. The server checks everything again.
 -- =====================================================================
 task.spawn(function()
-	local folder = workspace:WaitForChild("RunPortals", 60)
-	if not folder then
+	local PortalEvent = Remotes:WaitForChild("RunPortal", 60)
+	if not PortalEvent then
 		return
 	end
-	local orig = {}
-	while true do
-		local reached = data and data.Reached or {}
-		for _, m in ipairs(folder:GetChildren()) do
-			local key = m:GetAttribute("Stage")
-			local pad = m:FindFirstChild("Pad")
-			if key and pad then
-				-- (the Portal Hall arches: a reached stage's portal glows; a locked one goes dark, chained + padlocked)
-				local open = reached[key] == true
-				for _, p in ipairs(m:GetChildren()) do
-					if p:IsA("BasePart") then
-						if p.Name == "Pad" or p.Name == "PadTop" or p.Name == "Core" then
-							orig[p] = orig[p] or { p.Color, p.Transparency }
-							p.Color = open and orig[p][1] or Color3.fromRGB(26, 22, 36)
-							p.Transparency = open and orig[p][2] or 0.05
-							local sw = p:FindFirstChild("Swirl")
-							if sw then
-								sw.Enabled = open
-							end
-							local lock = p:FindFirstChild("Lock")
-							if lock then
-								lock.Enabled = not open
-							end
-						elseif p.Name == "Chain" then
-							p.Transparency = open and 1 or 0
-						end
+	local LOOK = {
+		Desert = { "🏜️", Color3.fromRGB(227, 169, 72) },
+		Frozen = { "❄️", Color3.fromRGB(88, 184, 240) },
+		Volcano = { "🌋", Color3.fromRGB(255, 106, 42) },
+		Storm = { "⛈️", Color3.fromRGB(78, 94, 216) },
+		Cosmic = { "🌌", Color3.fromRGB(154, 90, 255) },
+		Jungle = { "🌴", Color3.fromRGB(47, 162, 85) },
+		Abyss = { "🌊", Color3.fromRGB(31, 134, 200) },
+		Candy = { "🍬", Color3.fromRGB(255, 111, 180) },
+		Crystal = { "💎", Color3.fromRGB(176, 122, 255) },
+		Wasteland = { "☢️", Color3.fromRGB(140, 194, 42) },
+		Shadow = { "🌑", Color3.fromRGB(106, 58, 184) },
+	}
+	local LOCKED = Color3.fromRGB(60, 56, 78)
+	local w = makeWindow("Portals", "🌀", PURPLE, UDim2.fromOffset(760, 520))
+	label({
+		Size = UDim2.new(1, 0, 0, 26),
+		Text = "Tap a stage you've reached - straight to its guardian's nests!",
+		TextColor3 = Color3.fromRGB(200, 190, 230),
+		NoStroke = true,
+		Parent = w.Body,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
+	local grid = new("Frame", {
+		Name = "Cards",
+		Size = UDim2.new(1, 0, 1, -36),
+		Position = UDim2.fromOffset(0, 36),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	}, {
+		new("UIGridLayout", {
+			CellSize = UDim2.new(0.25, -12, 0, 92),
+			CellPadding = UDim2.fromOffset(14, 16),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		pad(10, 4, 4, 4),
+	})
+	local cards = {}
+	for i, st in ipairs(Config.Stages) do
+		local look = LOOK[st.Key]
+		if look then
+			local key = st.Key
+			local b = button3D({
+				Size = UDim2.new(0, 100, 0, 92),
+				Color = look[2],
+				Text = look[1] .. " " .. (st.Name or key),
+				Font = BODY,
+				LayoutOrder = i,
+				Radius = 16,
+				Parent = grid,
+				OnClick = function()
+					if data and data.Reached and data.Reached[key] then
+						PortalEvent:FireServer(key)
+						toggleWindow("Portals")
+					else
+						toast("🔒 Reach the " .. (st.Name or key) .. " first!", "warn")
 					end
-				end
+				end,
+			})
+			new("UITextSizeConstraint", { MaxTextSize = 20, Parent = b.Label })
+			-- the stage's number in a white badge on its corner
+			new("Frame", {
+				Name = "Badge",
+				Size = UDim2.fromOffset(26, 26),
+				Position = UDim2.fromOffset(6, -9),
+				BackgroundColor3 = WHITE,
+				ZIndex = 5,
+				Parent = b.Base,
+			}, {
+				round(),
+				stroke(BLACK, 2),
+				label({
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					Text = tostring(i),
+					TextColor3 = Color3.fromRGB(23, 18, 31),
+					NoStroke = true,
+					ZIndex = 6,
+				}, { new("UITextSizeConstraint", { MaxTextSize = 14 }) }),
+			})
+			cards[key] = { B = b, Color = look[2], Text = look[1] .. " " .. (st.Name or key), Name = st.Name or key }
+		end
+	end
+	local function refresh()
+		local reached = data and data.Reached or {}
+		for key, c in pairs(cards) do
+			local open = reached[key] == true
+			c.B.SetColor(open and c.Color or LOCKED)
+			c.B.SetText(open and c.Text or ("🔒 " .. c.Name))
+		end
+	end
+	PortalEvent.OnClientEvent:Connect(function(kind)
+		if kind == "Open" then
+			refresh()
+			if not w.Frame.Visible then
+				toggleWindow("Portals")
 			end
 		end
-		task.wait(1)
-	end
+	end)
 end)

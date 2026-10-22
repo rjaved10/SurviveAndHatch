@@ -1901,13 +1901,41 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 						look
 					)
 				end
+				-- shot 0 (owner: "some angles where i cant even see the guardian jaw drop and eye pop"): while it does
+				-- its cartoon take, straight in FRONT of its face, close - the nest rig's own head, the way it faces
+				local model = target:FindFirstAncestorWhichIsA("Model")
+				local stageF = model and model.Parent
+				local ng = workspace:FindFirstChild("NestGuardians")
+				local rig = ng and stageF and ng:FindFirstChild("NestGuardian_" .. stageF.Name)
+				local head = rig and rig:FindFirstChild("Head")
+				local function faceShot()
+					local f = model:GetAttribute("GFace") or Vector3.new(0, 0, 1)
+					f = Vector3.new(f.X, 0, f.Z)
+					f = f.Magnitude > 0.01 and f.Unit or Vector3.new(0, 0, 1)
+					local hp = head.Position
+					return CFrame.lookAt(hp + f * math.max(13, size * 0.75) + Vector3.new(0, size * 0.06, 0), hp)
+				end
+				local function inTake()
+					local st = model and model:GetAttribute("GState")
+					return st == "Sleep" or st == "Notice"
+				end
 				cam.CameraType = Enum.CameraType.Scriptable
 				player:SetAttribute("SpottedCam", true)
+				local t1 = os.clock()
+				if head and inTake() then
+					TweenService:Create(cam, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+						CFrame = faceShot(),
+					}):Play()
+					task.wait(0.2)
+					while os.clock() - t1 < 3 and inTake() and head.Parent do
+						cam.CFrame = cam.CFrame:Lerp(faceShot(), 0.35)
+						RS.RenderStepped:Wait()
+					end
+				end
 				TweenService:Create(cam, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 					CFrame = guardianShot(),
 				}):Play()
 				shakeUntil = math.max(shakeUntil, os.clock() + 0.6)
-				local t1 = os.clock()
 				task.wait(0.3)
 				while os.clock() - t1 < (spot and cutIn or releaseIn) and target.Parent do
 					cam.CFrame = cam.CFrame:Lerp(guardianShot(), 0.2)

@@ -691,37 +691,55 @@ return function(Ctx)
 	-- is the Spin part, orbiting the queen). Pieces: design size + centre (studs, front -Z in design).
 	local NEW_DISASTERS = {
 		Meadow = {
-			Height = 12.5,
+			Height = 15,
 			Radius = 10,
 			Parts = {
 				{
 					Name = "Body",
-					Mesh = "rbxassetid://96032269358480",
-					Tex = "rbxassetid://137071530441444",
-					Size = Vector3.new(12.992, 9.748, 16.678),
-					Centre = Vector3.new(0, 9.96, 1.949),
+					Mesh = "rbxassetid://125689359563636",
+					Tex = "rbxassetid://128691656478233",
+					Size = Vector3.new(7.266, 9.527, 17.984),
+					Centre = Vector3.new(0, 10.163, 2.019),
 				},
 				{
 					Name = "BodyGlow",
-					Mesh = "rbxassetid://96935055296988",
-					Tex = "rbxassetid://101805414622651",
-					Size = Vector3.new(5.616, 6.408, 1.248),
-					Centre = Vector3.new(0, 12.324, -6.264),
+					Mesh = "rbxassetid://71162860870870",
+					Tex = "rbxassetid://89597853322338",
+					Size = Vector3.new(6.58, 7.51, 18.56),
+					Centre = Vector3.new(0, 10.635, 1.94),
 					Glow = true,
 				},
 				{
+					Name = "WingL",
+					Mesh = "rbxassetid://81167562313947",
+					Tex = "rbxassetid://111105397946477",
+					Size = Vector3.new(5.797, 2.611, 5.152),
+					Centre = Vector3.new(-4.583, 12.957, 0.97),
+					Limb = "WingN",
+					Joint = Vector3.new(-2.683, -1.357, 1.37),
+				},
+				{
+					Name = "WingR",
+					Mesh = "rbxassetid://111395045735106",
+					Tex = "rbxassetid://133150097156140",
+					Size = Vector3.new(5.797, 2.611, 5.152),
+					Centre = Vector3.new(4.583, 12.957, 0.97),
+					Limb = "WingP",
+					Joint = Vector3.new(2.683, -1.357, 1.37),
+				},
+				{
 					Name = "Spin",
-					Mesh = "rbxassetid://74743816312889",
-					Tex = "rbxassetid://122759401400502",
-					Size = Vector3.new(23.872, 7.11, 24.376),
-					Centre = Vector3.new(0, 9.31, 0.926),
+					Mesh = "rbxassetid://70774517931673",
+					Tex = "rbxassetid://78278638562375",
+					Size = Vector3.new(32.41, 7.224, 32.794),
+					Centre = Vector3.new(-0.192, 9.001, 0.384),
 				},
 				{
 					Name = "SpinGlow",
-					Mesh = "rbxassetid://103905042039295",
-					Tex = "rbxassetid://77937616050512",
-					Size = Vector3.new(21.106, 5.489, 17.329),
-					Centre = Vector3.new(0, 10.416, -2.834),
+					Mesh = "rbxassetid://87720453479350",
+					Tex = "rbxassetid://111775662890271",
+					Size = Vector3.new(29.013, 6.066, 29.156),
+					Centre = Vector3.new(-0.071, 9.807, 0.143),
 					Glow = true,
 				},
 			},
@@ -760,6 +778,10 @@ return function(Ctx)
 						mp.CFrame = CFrame.new(-ps.Centre.X, ps.Centre.Y, -ps.Centre.Z)
 						if ps.Name == "SpinGlow" then
 							mp:SetAttribute("Spin", true)
+						end
+						if ps.Limb then -- (the queen's wings: they buzz - limbPose WingN / WingP)
+							mp:SetAttribute("Limb", ps.Limb)
+							mp:SetAttribute("Joint", ps.Joint)
 						end
 						if ps.Name == "Body" and key == "Meadow" then
 							-- the swarm's own buzz, heard from where it is (only while it's out: offstage = silent)
@@ -957,6 +979,10 @@ return function(Ctx)
 		P.TentN = P.TentN or CFrame.Angles(R(6) * tw * math.sin(now * 2.2), 0, R(9) * tw * math.sin(now * 1.7))
 		P.TentP = P.TentP
 			or CFrame.Angles(R(6) * tw * math.sin(now * 2.2 + 1.6), 0, -R(9) * tw * math.sin(now * 1.7 + 1.1))
+		-- wings (the Meadow queen bee): a fast buzz, always (WingN = the wing on +X, flapping up = +Z turn)
+		local flap = R(32) * math.sin(now * 45)
+		P.WingN = P.WingN or CFrame.Angles(0, 0, flap)
+		P.WingP = P.WingP or CFrame.Angles(0, 0, -flap)
 		for k, cf in pairs(e.PoseExtra or {}) do
 			P[k] = (P[k] or CFrame.identity) * cf
 		end

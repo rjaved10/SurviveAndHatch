@@ -123,7 +123,7 @@ for o in objs:
     bpy.ops.object.mode_set(mode="OBJECT")
     for i, slot in enumerate(o.material_slots):
         o.material_slots[i].material = make_mat(slot.material)
-    big = o.name in ("Body", "Hips", "Spine", "Chest", "Head", "Tail1", "Root", "Bag") or len(objs) <= 3
+    big = o.name in ("Body", "Hips", "Spine", "Chest", "Head", "Tail1", "Root", "Bag", "Spin") or len(objs) <= 3
     res = 256 if glow else (TEX if big else TEX // 2)
     imgs = {}
     for kind in (["color"] if glow else ["color", "ao", "normal"]):

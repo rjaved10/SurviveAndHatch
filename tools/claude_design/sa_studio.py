@@ -7,7 +7,8 @@ import sys
 
 M = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models")
 GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses/MeadowGolem", {}),
-          ("Dis_Meadow", "Disasters/BeeSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"})]
+          ("Dis_Meadow", "Disasters/QueenSwarm", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
+          ("Strike_Meadow", "Disasters/StrikeBee", {})]
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):

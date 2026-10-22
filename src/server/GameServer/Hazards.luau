@@ -1274,17 +1274,125 @@ return function(Ctx)
 	function H.Caramel(stage, target, honey)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, honey and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(230, 150, 60), 1.2)
-		task.wait(1.2)
+		local GOLD, AMBER = Color3.fromRGB(255, 186, 30), Color3.fromRGB(235, 140, 20)
+		if honey then
+			-- (owner: strikes "1000x better looking") a big glob of honey drops out of the sky, stretching as it falls
+			local glob = part({
+				Name = "HoneyGlob",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(4, 4, 4),
+				Color = GOLD,
+				Material = Enum.Material.Glass,
+				Transparency = 0.1,
+				Reflectance = 0.2,
+				CFrame = CFrame.new(pos + Vector3.new(0, 60, 0)),
+			})
+			local tail = part({
+				Name = "HoneyGlob",
+				Size = Vector3.new(1.6, 6, 1.6),
+				Color = AMBER,
+				Material = Enum.Material.Glass,
+				Transparency = 0.2,
+				CFrame = glob.CFrame + Vector3.new(0, 4, 0),
+			})
+			local g0 = os.clock()
+			while os.clock() - g0 < 1.2 do
+				local u = (os.clock() - g0) / 1.2
+				local y = 60 - 58 * u * u
+				glob.CFrame = CFrame.new(pos + Vector3.new(0, y, 0))
+				glob.Size = Vector3.new(4 - u * 0.6, 4 + u * 1.6, 4 - u * 0.6)
+				tail.Size = Vector3.new(1.6, 2 + u * 7, 1.6)
+				tail.CFrame = CFrame.new(pos + Vector3.new(0, y + 2 + tail.Size.Y / 2, 0))
+				task.wait()
+			end
+			glob:Destroy()
+			tail:Destroy()
+		else
+			task.wait(1.2)
+		end
+		local extras = {}
 		if honey then
 			stageSound(stage, "EggTap") -- (a soft gooey thud - the water splash sounded wrong)
+			-- SPLAT: blobs of honey round the rim (a lumpy puddle, not a perfect disc), a crown of droplets flying out,
+			-- and bubbles that swell and pop while it sits there
+			for i = 1, 9 do
+				local a = i / 9 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+				local d = rng:NextNumber(7.2, 9.2)
+				local r = rng:NextNumber(2.2, 3.6)
+				local blob = part({
+					Name = "HoneyBlob",
+					Shape = Enum.PartType.Cylinder,
+					Size = Vector3.new(0.45, 0.5, 0.5),
+					Color = i % 2 == 0 and GOLD or AMBER,
+					Material = Enum.Material.SmoothPlastic,
+					Reflectance = 0.2,
+					CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * d, 0.22, math.sin(a) * d))
+						* CFrame.Angles(0, 0, math.pi / 2),
+				})
+				TweenService:Create(blob, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = Vector3.new(0.45, r * 2, r * 2),
+				}):Play()
+				table.insert(extras, blob)
+			end
+			for _ = 1, 12 do
+				local a = rng:NextNumber(0, math.pi * 2)
+				local drop = part({
+					Name = "HoneyDrop",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * rng:NextNumber(0.7, 1.4),
+					Color = GOLD,
+					Material = Enum.Material.Glass,
+					Transparency = 0.1,
+					CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)),
+				})
+				local out = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(8, 13)
+				local up = rng:NextNumber(4, 8)
+				task.spawn(function()
+					local d0 = os.clock()
+					while os.clock() - d0 < 0.5 and drop.Parent do
+						local u = (os.clock() - d0) / 0.5
+						drop.CFrame = CFrame.new(
+							(pos + Vector3.new(0, 1, 0)):Lerp(out, u) + Vector3.new(0, up * 4 * u * (1 - u), 0)
+						)
+						task.wait()
+					end
+					-- landed: a little honey spot
+					drop.Shape = Enum.PartType.Cylinder
+					drop.Size = Vector3.new(0.3, 1.6, 1.6)
+					drop.CFrame = CFrame.new(out + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+				end)
+				table.insert(extras, drop)
+			end
+			task.spawn(function()
+				local b0 = os.clock()
+				while os.clock() - b0 < 4.4 do
+					local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, 7)
+					local bub = part({
+						Name = "HoneyBubble",
+						Shape = Enum.PartType.Ball,
+						Size = Vector3.one * 0.3,
+						Color = Color3.fromRGB(255, 220, 110),
+						Material = Enum.Material.Glass,
+						Transparency = 0.25,
+						CFrame = CFrame.new(pos + Vector3.new(math.cos(a) * d, 0.4, math.sin(a) * d)),
+					})
+					local sz = rng:NextNumber(1, 2)
+					TweenService:Create(bub, TweenInfo.new(0.6), { Size = Vector3.one * sz }):Play()
+					task.delay(0.6, function()
+						burst(bub.Position - Vector3.new(0, 1, 0), GOLD, 3, 0.35) -- (pop)
+						bub:Destroy()
+					end)
+					task.wait(rng:NextNumber(0.25, 0.5))
+				end
+			end)
 		end
 		local pool = part({
 			Name = "Caramel",
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(0.4, 18, 18),
-			Color = honey and Color3.fromRGB(255, 180, 30) or Color3.fromRGB(200, 120, 40),
+			Color = honey and GOLD or Color3.fromRGB(200, 120, 40),
 			Material = Enum.Material.SmoothPlastic,
-			Reflectance = 0.15,
+			Reflectance = honey and 0.22 or 0.15,
 			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 		})
 		local t0 = os.clock()
@@ -1319,6 +1427,12 @@ return function(Ctx)
 		end
 		TweenService:Create(pool, TweenInfo.new(0.6), { Transparency = 1 }):Play()
 		Debris:AddItem(pool, 0.65)
+		for _, x in ipairs(extras) do
+			if x.Parent then
+				TweenService:Create(x, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+				Debris:AddItem(x, 0.65)
+			end
+		end
 	end
 
 	caramelFn = H.Caramel
@@ -1328,62 +1442,186 @@ return function(Ctx)
 	end
 	honeyFn = H.Honey
 
-	-- STINGER DIVE (Meadow's bee swarm - owner: "giant bee swarm"): a red circle on the ground, then a big angry bee
-	-- dive-bombs out of the sky and stings it (dodge out of the circle)
+	-- STINGER DIVE (Meadow's bee swarm - owner: "every disaster strike ... 1000x better looking"): a red circle and
+	-- the bee's shadow growing in it, then a big Claude Design worker bee (SHMeshes Strike_Meadow, stall-recipe
+	-- baked) swoops in on a curve with a golden trail, flips its stinger down and STABS the ground: a shockwave ring,
+	-- pollen, cracks - it wiggles its stinger free and buzzes off up and away. (Part-built bee if the meshes aren't
+	-- in the place.)
+	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+	local BEE_GLOW_OFF = Vector3.new(0, 1.559, 5.135) -- (the eyes / antenna tips, from the body's centre: front = +Z)
+	local function strikeBee()
+		local bee = Instance.new("Model")
+		bee.Name = "Bee"
+		local body = SHMeshes.get("Strike_Meadow", "Body")
+		if body then
+			body:SetAttribute("Off", Vector3.zero)
+			body.Parent = bee
+			local glow = SHMeshes.get("Strike_Meadow", "GlowBody")
+			if glow then
+				glow.Material = Enum.Material.Neon
+				glow:SetAttribute("Off", BEE_GLOW_OFF)
+				glow.Parent = bee
+			end
+			return bee, body
+		end
+		-- the fallback: a striped body, a dark head with red eyes, a stinger, two wings (front = +Z)
+		local function bp(size, off, color, mat)
+			local q = Instance.new("Part")
+			q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+			q.Size = size
+			q.Color = color
+			q.Material = mat or Enum.Material.SmoothPlastic
+			q:SetAttribute("Off", off)
+			q.Parent = bee
+			return q
+		end
+		local Y, B = Color3.fromRGB(255, 200, 60), Color3.fromRGB(28, 22, 18)
+		local main = bp(Vector3.new(3, 3, 1.2), Vector3.new(0, 0, -0.8), Y)
+		bp(Vector3.new(3.1, 3.1, 0.9), Vector3.new(0, 0, -1.8), B)
+		bp(Vector3.new(2.6, 2.6, 1), Vector3.new(0, 0, -2.7), Y)
+		bp(Vector3.new(2.8, 2.8, 2), Vector3.new(0, 0.3, 0.9), B)
+		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(-0.7, 0.6, 1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(0.7, 0.6, 1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
+		bp(Vector3.new(0.5, 0.5, 2.2), Vector3.new(0, -0.2, -4.2), Color3.fromRGB(40, 40, 40))
+		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(-2.2, 1.9, -0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
+		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(2.2, 1.9, -0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
+		return bee, main
+	end
+	local function placeBee(bee, cf)
+		for _, c in ipairs(bee:GetChildren()) do
+			if c:IsA("BasePart") then
+				c.CFrame = cf * CFrame.new(c:GetAttribute("Off") or Vector3.zero)
+			end
+		end
+	end
 	function H.StingerDive(stage, target)
 		local pos = target or randomPoint(stage)
 		local R = 6
-		warnCircle(pos, R, Color3.fromRGB(255, 50, 40), 1.1)
+		local WARN = 1.1
+		warnCircle(pos, R, Color3.fromRGB(255, 50, 40), WARN)
 		stageSound(stage, "BeeDive")
-		-- the bee: a striped body, a dark head with red eyes, a stinger, two wings
-		local bee = Instance.new("Model")
-		bee.Name = "Bee"
-		local function bp(size, off, color, mat)
-			local p = Instance.new("Part")
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-			p.Size = size
-			p.Color = color
-			p.Material = mat or Enum.Material.SmoothPlastic
-			p:SetAttribute("Off", off)
-			p.Parent = bee
-			return p
-		end
-		local Y, B = Color3.fromRGB(255, 200, 60), Color3.fromRGB(28, 22, 18)
-		bp(Vector3.new(3, 3, 1.2), Vector3.new(0, 0, 0.8), Y)
-		bp(Vector3.new(3.1, 3.1, 0.9), Vector3.new(0, 0, 1.8), B)
-		bp(Vector3.new(2.6, 2.6, 1), Vector3.new(0, 0, 2.7), Y)
-		bp(Vector3.new(2.8, 2.8, 2), Vector3.new(0, 0.3, -0.9), B)
-		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(-0.7, 0.6, -1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
-		bp(Vector3.new(0.9, 1, 0.2), Vector3.new(0.7, 0.6, -1.95), Color3.fromRGB(255, 60, 40), Enum.Material.Neon)
-		bp(Vector3.new(0.5, 0.5, 2.2), Vector3.new(0, -0.2, 4.2), Color3.fromRGB(40, 40, 40))
-		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(-2.2, 1.9, 0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
-		bp(Vector3.new(3.4, 0.15, 2), Vector3.new(2.2, 1.9, 0.3), Color3.fromRGB(215, 240, 255), Enum.Material.Glass)
+		-- its shadow on the ground, growing as it comes
+		local shadow = part({
+			Name = "BeeShadow",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.1, 1, 1),
+			Color = Color3.fromRGB(20, 14, 10),
+			Material = Enum.Material.SmoothPlastic,
+			Transparency = 0.75,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.32, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(shadow, TweenInfo.new(WARN, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Size = Vector3.new(0.1, 7, 7),
+			Transparency = 0.4,
+		}):Play()
+		local bee, main = strikeBee()
 		bee.Parent = folder
-		-- it buzzes in high from behind, then dives nose-first (stinger) into the circle
-		local from = pos + Vector3.new(rng:NextNumber(-20, 20), 60, -25)
+		-- a golden streak behind it
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, 0.9, 0), Vector3.new(0, -0.9, 0)
+		a0.Parent, a1.Parent = main, main
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a0, a1
+		trail.Color = ColorSequence.new(Color3.fromRGB(255, 225, 90), Color3.fromRGB(255, 160, 30))
+		trail.Transparency = NumberSequence.new(0.3, 1)
+		trail.LightEmission = 0.6
+		trail.Lifetime = 0.35
+		trail.FaceCamera = true
+		trail.Parent = main
+		-- the swoop: from high up off to one side, a curve (quadratic bezier) that comes round onto the circle
+		local side = rng:NextNumber() < 0.5 and -1 or 1
+		local p0 = pos + Vector3.new(side * rng:NextNumber(26, 36), rng:NextNumber(45, 55), -rng:NextNumber(10, 25))
+		local p1 = pos + Vector3.new(-side * 18, 26, rng:NextNumber(-12, 12))
+		local p2 = pos + Vector3.new(0, 5.2, 0)
+		local function at(u)
+			local q = 1 - u
+			return p0 * (q * q) + p1 * (2 * q * u) + p2 * (u * u)
+		end
 		local t0 = os.clock()
-		local dur = 1.1
-		while os.clock() - t0 < dur and bee.Parent do
-			local u = (os.clock() - t0) / dur
-			local p = from:Lerp(pos + Vector3.new(0, 2.5, 0), u * u)
-			local look = CFrame.lookAt(p, pos)
-				* CFrame.Angles(0, math.pi, 0)
-				* CFrame.Angles(0, 0, math.sin(os.clock() * 40) * 0.06)
-			for _, c in ipairs(bee:GetChildren()) do
-				c.CFrame = look * CFrame.new(c:GetAttribute("Off"))
-			end
+		local stingDown = CFrame.Angles(-math.pi / 2, 0, 0) -- (front up, the stinger (-Z) pointing at the ground)
+		while os.clock() - t0 < WARN and bee.Parent do
+			local u = math.clamp((os.clock() - t0) / WARN, 0, 1)
+			local e = u * u * (3 - 2 * u)
+			local p = at(e)
+			local dir = at(math.min(1, e + 0.03)) - p
+			local fly = dir.Magnitude > 0.01 and CFrame.lookAt(p, p - dir) or CFrame.new(p) -- (front +Z leads)
+			-- the last stretch: it flips over, stinger first
+			local flip = math.clamp((u - 0.78) / 0.22, 0, 1)
+			local cf = fly:Lerp(CFrame.new(p) * stingDown, flip * flip)
+			local wob = CFrame.Angles(math.sin(os.clock() * 37) * 0.07, 0, math.sin(os.clock() * 29) * 0.1)
+			placeBee(bee, cf * wob)
 			task.wait()
 		end
-		-- STING
+		shadow:Destroy()
+		-- STING: it stabs the ground
+		placeBee(bee, CFrame.new(pos + Vector3.new(0, 4.4, 0)) * stingDown)
 		stageSound(stage, "EggTap")
-		burst(pos + Vector3.new(0, 1, 0), Color3.fromRGB(255, 210, 80), 14, 2)
+		burst(pos + Vector3.new(0, 0.5, 0), Color3.fromRGB(255, 215, 80), 16, 0.9)
+		burst(pos, Color3.fromRGB(120, 95, 60), 6, 1.2) -- (a little dirt)
 		hitNear(pos, R + 0.5, "StingerDive", stage)
-		task.wait(0.35)
-		for _, c in ipairs(bee:GetChildren()) do
-			TweenService:Create(c, TweenInfo.new(0.5), { Transparency = 1, CFrame = c.CFrame + Vector3.new(0, 30, 0) })
-				:Play()
+		-- a golden shockwave ring rolling out, and cracks where it struck
+		local ring = part({
+			Name = "StingRing",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.3, 2, 2),
+			Color = Color3.fromRGB(255, 220, 90),
+			Material = Enum.Material.Neon,
+			Transparency = 0.15,
+			CFrame = CFrame.new(pos + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+		TweenService:Create(ring, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = Vector3.new(0.1, R * 2.6, R * 2.6),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(ring, 0.5)
+		local cracks = {}
+		for i = 1, 5 do
+			local ang = i / 5 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+			local len = rng:NextNumber(2.2, 3.6)
+			table.insert(
+				cracks,
+				part({
+					Name = "StingCrack",
+					Size = Vector3.new(0.35, 0.08, len),
+					Color = Color3.fromRGB(45, 35, 25),
+					Material = Enum.Material.SmoothPlastic,
+					CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0))
+						* CFrame.Angles(0, ang, 0)
+						* CFrame.new(0, 0, -len / 2 - 0.4),
+				})
+			)
 		end
-		Debris:AddItem(bee, 0.6)
+		-- stuck for a moment, wiggling its stinger free
+		local w0 = os.clock()
+		while os.clock() - w0 < 0.45 and bee.Parent do
+			local k = os.clock() - w0
+			placeBee(
+				bee,
+				CFrame.new(pos + Vector3.new(0, 4.4 + k * 0.6, 0))
+					* stingDown
+					* CFrame.Angles(0, math.sin(k * 40) * 0.12, math.sin(k * 33) * 0.1)
+			)
+			task.wait()
+		end
+		-- and off it buzzes, up and away
+		local from = pos + Vector3.new(0, 4.7, 0)
+		local away = pos + Vector3.new(-side * 30, 40, rng:NextNumber(-20, 20))
+		local dir = (away - from).Unit
+		local f0 = os.clock()
+		while os.clock() - f0 < 0.7 and bee.Parent do
+			local u = (os.clock() - f0) / 0.7
+			placeBee(
+				bee,
+				CFrame.new(from:Lerp(away, u * u))
+					* stingDown:Lerp(CFrame.lookAt(Vector3.zero, -dir), math.min(1, u * 3))
+			)
+			task.wait()
+		end
+		bee:Destroy()
+		for _, c in ipairs(cracks) do
+			TweenService:Create(c, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+			Debris:AddItem(c, 0.85)
+		end
 	end
 
 	-- CRYSTAL SPIKES (Crystal): a ring of crystal spears bursts up out of the floor

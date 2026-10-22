@@ -41,6 +41,9 @@ return function(Ctx)
 	API.beaten = beaten
 	-- the first boss gate (in stage order) between you and stage st that you haven't beaten
 	function API.lockedBy(plr, st)
+		if plr:GetAttribute("PassBorders") then -- (admin "Pass Borders": no gate holds them)
+			return nil
+		end
 		for _, s in ipairs(Config.Stages) do
 			if s.Index > st.Index then
 				break
@@ -795,7 +798,7 @@ return function(Ctx)
 			task.wait(0.25)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
-				if r and not fighterOf[plr] and r.Position.Y < 400 then
+				if r and not fighterOf[plr] and r.Position.Y < 400 and not plr:GetAttribute("PassBorders") then
 					for key, B in pairs(Boss) do
 						local z = r.Position.Z
 						if z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then

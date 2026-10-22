@@ -2504,6 +2504,16 @@ do
 		end
 		return true, "God mode " .. (on and "ON" or "OFF")
 	end
+	-- (owner: "add a way for me to bypass these borders cause i cant even skip past the boss fight border")
+	function cmds.PassBorders(admin, who)
+		local list = targets(admin, who)
+		local on = not (list[1] and list[1]:GetAttribute("PassBorders"))
+		for _, plr in ipairs(list) do
+			plr:SetAttribute("PassBorders", on or nil)
+			plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3)
+		end
+		return true, "Pass borders " .. (on and "ON - walk through the boss doors" or "OFF")
+	end
 	function cmds.Goto(admin, who)
 		local t = targets(admin, who)[1]
 		local a, b = admin.Character, t and t.Character

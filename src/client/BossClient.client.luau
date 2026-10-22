@@ -2591,6 +2591,19 @@ local function refreshDoors()
 			d.Model:Destroy()
 			doors[key] = buildDoor(g)
 		end
+		-- (admin "Pass Borders" - owner: "add a way for me to bypass these borders": the sealed door lets you through)
+		local dd = doors[key]
+		if dd and dd.Model then
+			local pass = player:GetAttribute("PassBorders") == true
+			for _, p in ipairs(dd.Model:GetDescendants()) do
+				if p:IsA("BasePart") then
+					if p:GetAttribute("WasSolid") == nil then
+						p:SetAttribute("WasSolid", p.CanCollide)
+					end
+					p.CanCollide = p:GetAttribute("WasSolid") and not pass
+				end
+			end
+		end
 	end
 end
 task.spawn(function()
@@ -2599,7 +2612,7 @@ task.spawn(function()
 	refreshDoors()
 end)
 player.AttributeChanged:Connect(function(name)
-	if string.sub(name, 1, 5) == "Boss_" then
+	if string.sub(name, 1, 5) == "Boss_" or name == "PassBorders" then
 		refreshDoors()
 	end
 end)

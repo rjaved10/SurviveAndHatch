@@ -5729,68 +5729,168 @@ end)();
 	if not AdminFn then
 		return
 	end
-	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(780, 600))
-	-- organised in tabs: a "who" bar on top (applies to every tab), a tab row, then the tab's page
-	local whoBar = new("Frame", {
-		Name = "WhoBar",
-		Size = UDim2.new(1, -10, 0, 44),
+	local w = makeWindow("Admin", "🛠️", RED, UDim2.fromOffset(920, 660))
+	-- ADMIN v2 (owner 2026-10-22: "redo the admin panel ui its bad" - too cluttered, off-style, bad tabs; built from the
+	-- approved Figma mockup "Admin v2 - Teleport tab"): a SIDEBAR of tabs on the left, ONE target card on top (who every
+	-- button acts on + Find), and each tab's things grouped in CARDS with a coloured header
+	local CARD_BG, CARD_EDGE = Color3.fromRGB(34, 28, 51), Color3.fromRGB(58, 49, 82)
+	local DIM = Color3.fromRGB(168, 156, 200)
+	local TAB_OFF = Color3.fromRGB(46, 39, 66)
+	local SIDE_W = 160
+	local sideBar = new("Frame", {
+		Name = "Sidebar",
+		Size = UDim2.new(0, SIDE_W, 1, 0),
 		BackgroundTransparency = 1,
 		Parent = w.Body,
 	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
+		new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		pad(0, 6, 2, 0),
 	})
-	-- FIND BAR (owner: "make the admin panel 100000x better its just so ass hard to look for what u need"): a search
-	-- box that pulls every matching button from every tab into one list, and your last actions as one-tap chips
-	local findBar = new("Frame", {
-		Name = "FindBar",
-		Size = UDim2.new(1, -10, 0, 44),
-		Position = UDim2.fromOffset(0, 52),
+	local main = new("Frame", {
+		Name = "Main",
+		Size = UDim2.new(1, -SIDE_W - 12, 1, 0),
+		Position = UDim2.fromOffset(SIDE_W + 12, 0),
 		BackgroundTransparency = 1,
 		Parent = w.Body,
+	})
+	-- ===== the TARGET card: who the buttons act on =====
+	local targetCard = new("Frame", {
+		Name = "TargetCard",
+		Size = UDim2.new(1, -14, 0, 70), -- (lines up with the cards below it)
+		BackgroundColor3 = Color3.fromRGB(44, 34, 70),
+		Parent = main,
+	}, { corner(16), stroke(Color3.fromRGB(106, 76, 255), 2) })
+	local avatar = new("ImageLabel", {
+		Name = "Avatar",
+		Size = UDim2.fromOffset(46, 46),
+		Position = UDim2.fromOffset(12, 12),
+		BackgroundColor3 = Color3.fromRGB(255, 190, 70),
+		Parent = targetCard,
+	}, { round(), stroke(BLACK, 2.5) })
+	local allIcon = label({
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "👥",
+		Visible = false,
+		Parent = avatar,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 24 }) })
+	label({
+		Size = UDim2.fromOffset(160, 18),
+		Position = UDim2.fromOffset(70, 8),
+		Text = "TARGET",
+		TextColor3 = Color3.fromRGB(184, 168, 255),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		NoStroke = true,
+		Parent = targetCard,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
+	local targetLabel = label({
+		Size = UDim2.new(0.42, -70, 0, 30),
+		Position = UDim2.fromOffset(70, 30),
+		Text = "you",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = targetCard,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 22 }) })
+	local targetBtns = new("Frame", {
+		Name = "TargetButtons",
+		Size = UDim2.new(0.58, -12, 0, 46),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		BackgroundTransparency = 1,
+		Parent = targetCard,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
-		}),
-	})
-	local tabBar = new("Frame", {
-		Name = "Tabs",
-		Size = UDim2.new(1, -10, 0, 42),
-		Position = UDim2.fromOffset(0, 104),
-		BackgroundTransparency = 1,
-		Parent = w.Body,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 8),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	local targetName = "me"
+	local nameBox -- (the type-a-name box on the Players tab)
+	local function setTarget(n)
+		n = (n == nil or n == "") and "me" or n
+		targetName = n
+		local lower = string.lower(n)
+		local plr
+		if lower == "me" then
+			plr = player
+		elseif lower ~= "all" then
+			for _, p in ipairs(Players:GetPlayers()) do
+				local a, b = string.lower(p.Name), string.lower(p.DisplayName)
+				if
+					a == lower
+					or b == lower
+					or string.sub(a, 1, #lower) == lower
+					or string.sub(b, 1, #lower) == lower
+				then
+					plr = p
+					break
+				end
+			end
+		end
+		allIcon.Visible = lower == "all"
+		avatar.Image = ""
+		if plr then
+			targetLabel.Text = plr.DisplayName .. (plr == player and " (you)" or "")
+			task.spawn(function()
+				local ok, img = pcall(function()
+					return Players:GetUserThumbnailAsync(
+						plr.UserId,
+						Enum.ThumbnailType.HeadShot,
+						Enum.ThumbnailSize.Size100x100
+					)
+				end)
+				if ok and targetName == n then
+					avatar.Image = img
+				end
+			end)
+		else
+			targetLabel.Text = lower == "all" and "EVERYONE" or (n .. " ?")
+		end
+		if nameBox and nameBox.Text ~= n and lower ~= "me" and lower ~= "all" then
+			nameBox.Text = n
+		end
+	end
+	local function who()
+		return targetName
+	end
+	local function smallBtn(text, color, width, order, fn)
+		local b = button3D({
+			Size = UDim2.fromOffset(width, 46),
+			Color = color,
+			Text = text,
+			Font = BODY,
+			NoTilt = true,
+			LayoutOrder = order,
+			Parent = targetBtns,
+			OnClick = fn,
+		})
+		new("UITextSizeConstraint", { MaxTextSize = 18, Parent = b.Label })
+		return b
+	end
 	local pagesHolder = new("Frame", {
 		Name = "Pages",
-		Size = UDim2.new(1, 0, 1, -156),
-		Position = UDim2.fromOffset(0, 156),
+		Size = UDim2.new(1, 0, 1, -82),
+		Position = UDim2.fromOffset(0, 82),
 		BackgroundTransparency = 1,
-		Parent = w.Body,
+		Parent = main,
 	})
-	local pages, tabs, tabColor, tabCount = {}, {}, {}, 0
-	local TAB_OFF = Color3.fromRGB(70, 78, 122)
-	local list -- the page sections/rows are added to
+	-- ===== tabs (sidebar) + pages =====
+	local pages, tabs, tabColor, tabMark, tabCount = {}, {}, {}, {}, 0
+	local list -- the page the cards are added to
 	local function showPage(name)
 		for n, pg in pairs(pages) do
 			pg.Visible = n == name
 			tabs[n].SetColor(n == name and tabColor[n] or TAB_OFF)
+			tabMark[n].Bar.Visible = n == name
+			tabMark[n].Dot.Visible = n ~= name
 		end
 	end
 	local curPage
 	local sections = {} -- { Header, Rows, Page, Text } in build order (the search walks these)
-	local curSection
+	local curSection, curCard
+	local cardOrder = 0
 	local function page(name, icon, color)
 		curPage = name
 		if not pages[name] then
@@ -5807,27 +5907,48 @@ end)();
 				Visible = false,
 				Parent = pagesHolder,
 			}, {
-				new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-				pad(4, 4, 16, 12),
+				new("UIListLayout", { Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }),
+				pad(2, 2, 14, 12),
 			})
 			tabColor[name] = color
-			tabs[name] = button3D({
-				Size = UDim2.new(0.2, -7, 1, 0),
+			local t = button3D({
+				Size = UDim2.new(1, -4, 0, 54),
 				Color = TAB_OFF,
-				Text = icon .. " " .. name,
+				Text = icon .. "  " .. name,
 				Font = BODY,
 				LayoutOrder = tabCount,
 				NoTilt = true,
-				Parent = tabBar,
+				Radius = 14,
+				Parent = sideBar,
 				OnClick = function()
 					showPage(name)
 				end,
 			})
-			new("UITextSizeConstraint", { MaxTextSize = 17, Parent = tabs[name].Label })
+			new("UITextSizeConstraint", { MaxTextSize = 19, Parent = t.Label })
+			tabs[name] = t
+			-- selected: a white bar beside it; not selected: a dot in the tab's own colour
+			tabMark[name] = {
+				Bar = new("Frame", {
+					Size = UDim2.fromOffset(6, 34),
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(0, -3, 0.5, 0),
+					BackgroundColor3 = WHITE,
+					Visible = false,
+					Parent = t.Base,
+				}, { corner(3) }),
+				Dot = new("Frame", {
+					Size = UDim2.fromOffset(9, 9),
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0),
+					BackgroundColor3 = color,
+					ZIndex = 3,
+					Parent = t.Base,
+				}, { round() }),
+			}
 		end
 		list = pages[name]
 	end
-	local CELL = UDim2.new(0.25, -8, 0, 44)
+	local CELL = UDim2.new(0.25, -8, 0, 50)
 	local order = 0
 	local function nextOrder()
 		order += 1
@@ -5838,35 +5959,69 @@ end)();
 		toast(tostring(msg or (ok and "Done" or "Failed")), ok and "good" or "warn")
 		return ok
 	end
-	local function section(text)
-		-- header in its own row (fixed height) so it never sits on top of the buttons
-		local h = new(
-			"Frame",
-			{ Size = UDim2.new(1, -10, 0, 34), BackgroundTransparency = 1, LayoutOrder = nextOrder(), Parent = list }
-		)
+	-- a CARD: dark rounded panel, a coloured bar + title, an optional hint on the right; rows go inside it
+	local function section(text, accent, hint)
+		curCard = new("Frame", {
+			Name = "Card",
+			Size = UDim2.new(1, -4, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = CARD_BG,
+			LayoutOrder = nextOrder(),
+			Parent = list,
+		}, {
+			corner(16),
+			stroke(CARD_EDGE, 2),
+			new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+			pad(14, 16, 16, 18),
+		})
+		cardOrder = 0
+		local h = new("Frame", {
+			Name = "Header",
+			Size = UDim2.new(1, 0, 0, 28),
+			BackgroundTransparency = 1,
+			LayoutOrder = nextOrder(),
+			Parent = curCard,
+		})
+		new("Frame", {
+			Size = UDim2.fromOffset(6, 26),
+			BackgroundColor3 = accent or GOLD,
+			Parent = h,
+		}, { corner(3) })
 		label({
-			Size = UDim2.new(1, 0, 0, 24),
-			Position = UDim2.fromOffset(2, 8),
+			Size = UDim2.new(hint and 0.6 or 1, -18, 1, 0),
+			Position = UDim2.fromOffset(16, 0),
 			Text = text,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = GOLD,
 			Parent = h,
 		}, { new("UITextSizeConstraint", { MaxTextSize = 20 }) })
+		if hint then
+			label({
+				Size = UDim2.new(0.4, 0, 0, 22),
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Text = hint,
+				TextColor3 = DIM,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				NoStroke = true,
+				Parent = h,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
+		end
 		curSection = { Header = h, Rows = {}, Page = curPage, Text = string.lower(text) }
 		table.insert(sections, curSection)
 	end
 	local function row()
 		local r = new("Frame", {
-			Size = UDim2.new(1, -10, 0, 0),
+			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			LayoutOrder = nextOrder(),
-			Parent = list,
+			Parent = curCard,
 		}, {
 			new(
 				"UIGridLayout",
-				{ CellSize = CELL, CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }
+				{ CellSize = CELL, CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder }
 			),
+			pad(4, 0, 0, 4),
 		})
 		if curSection then
 			table.insert(curSection.Rows, r)
@@ -5874,7 +6029,7 @@ end)();
 		return r
 	end
 	local keyOf = {} -- button -> what the search matches (its text, plus extras like a pet's rarity)
-	local addRecent -- (below: the Recent chips)
+	local addRecent -- (below: the Recent tab)
 	local function btn(parent, text, color, fn, extra)
 		local b = button3D({
 			Size = CELL,
@@ -5896,90 +6051,237 @@ end)();
 	local function box(parent, placeholder, default)
 		return new("TextBox", {
 			Size = CELL,
-			BackgroundColor3 = Color3.fromRGB(22, 24, 36),
+			BackgroundColor3 = Color3.fromRGB(16, 12, 24),
 			Text = default or "",
 			PlaceholderText = placeholder,
 			ClearTextOnFocus = false,
 			Font = BODY,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = WHITE,
-			PlaceholderColor3 = Color3.fromRGB(140, 145, 165),
+			PlaceholderColor3 = Color3.fromRGB(140, 130, 170),
 			Parent = parent,
-		}, { corner(10), stroke(Color3.fromRGB(90, 95, 120), 2) })
+		}, { corner(12), stroke(Color3.fromRGB(106, 76, 255), 2) })
+	end
+	-- a numbered corner badge (the stage tiles)
+	local function badge(b, text)
+		new("Frame", {
+			Name = "Badge",
+			Size = UDim2.fromOffset(24, 24),
+			Position = UDim2.fromOffset(6, -9),
+			BackgroundColor3 = WHITE,
+			ZIndex = 5,
+			Parent = b.Base,
+		}, {
+			round(),
+			stroke(BLACK, 2),
+			label({
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = text,
+				TextColor3 = Color3.fromRGB(23, 18, 31),
+				NoStroke = true,
+				ZIndex = 6,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 13 }) }),
+		})
+	end
+	-- an ON/OFF pill on a toggle button (shows YOUR state - the server toggles whoever is targeted)
+	local function onOffPill(b, attr)
+		local pill = new("Frame", {
+			Name = "Pill",
+			Size = UDim2.fromOffset(52, 22),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, 9),
+			BackgroundColor3 = Color3.fromRGB(23, 18, 31),
+			ZIndex = 5,
+			Parent = b.Base,
+		}, { corner(11), stroke(BLACK, 1.5) })
+		local pl = label({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "OFF",
+			NoStroke = true,
+			ZIndex = 6,
+			Parent = pill,
+		}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
+		local function upd()
+			local on = player:GetAttribute(attr) == true
+			pill.BackgroundColor3 = on and Color3.fromRGB(184, 255, 106) or Color3.fromRGB(23, 18, 31)
+			pl.Text = on and "ON" or "OFF"
+			pl.TextColor3 = on and Color3.fromRGB(23, 18, 31) or DIM
+		end
+		player:GetAttributeChangedSignal(attr):Connect(upd)
+		upd()
 	end
 
-	-- who: typed name, me or all (every button on every tab uses this)
-	local target = box(whoBar, "name / me / all", "me")
-	target.Size = UDim2.new(0.34, -8, 1, 0)
-	target.LayoutOrder = 1
-	local function who()
-		return target.Text ~= "" and target.Text or "me"
-	end
-	local function pickBtns(holder)
-		for _, c in ipairs(holder:GetChildren()) do
+	-- ===== target buttons =====
+	smallBtn("🙋 Me", BLUE, 78, 1, function()
+		setTarget("me")
+	end)
+	smallBtn("👥 All", ORANGE, 78, 2, function()
+		setTarget("all")
+	end)
+	smallBtn("👆 Pick", PURPLE, 92, 3, function()
+		showPage("Players")
+	end)
+	local search = new("TextBox", {
+		Name = "Search",
+		Size = UDim2.fromOffset(150, 46),
+		BackgroundColor3 = Color3.fromRGB(16, 12, 24),
+		Text = "",
+		PlaceholderText = "🔎 Find...",
+		ClearTextOnFocus = false,
+		Font = BODY,
+		TextSize = 16,
+		TextColor3 = WHITE,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		PlaceholderColor3 = GOLD,
+		LayoutOrder = 4,
+		Parent = targetBtns,
+	}, { corner(12), stroke(GOLD, 2), pad(4, 10, 8, 4) })
+
+	-- ===================== 👤 PLAYERS =====================
+	page("Players", "👤", PURPLE)
+	section("👥 Pick a player", PURPLE, "tap one to target them")
+	local picks = row()
+	picks.Name = "PlayerPicks"
+	local rName = row()
+	nameBox = box(rName, "or type a name...", "")
+	nameBox.FocusLost:Connect(function()
+		if nameBox.Text ~= "" then
+			setTarget(nameBox.Text)
+		end
+	end)
+	local function pickBtns()
+		for _, c in ipairs(picks:GetChildren()) do
 			if c:IsA("GuiObject") then
 				c:Destroy()
 			end
 		end
-		for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
-			btn(holder, plr.DisplayName, PURPLE, function()
-				target.Text = plr.Name
+		for _, plr in ipairs(Players:GetPlayers()) do
+			btn(picks, plr.DisplayName, PURPLE, function()
+				setTarget(plr == player and "me" or plr.Name)
 				toast("Target: " .. plr.DisplayName, "info")
 			end)
 		end
 	end
-	local picks
-	for i, b in ipairs({
-		btn(whoBar, "🙋 Me", BLUE, function()
-			target.Text = "me"
+	btn(rName, "🔄 Refresh", Color3.fromRGB(70, 78, 122), function()
+		pickBtns()
+	end)
+	pickBtns()
+	Players.PlayerAdded:Connect(pickBtns)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(pickBtns)
+	end)
+
+	section("⚡ Quick toggles", GOLD, "ON / OFF shows yours")
+	local rT = row()
+	onOffPill(
+		btn(rT, "🛡️ God Mode", BLUE, function()
+			run("God", who())
 		end),
-		btn(whoBar, "👥 All Players", ORANGE, function()
-			target.Text = "all"
+		"God"
+	)
+	onOffPill(
+		btn(rT, "🧱 Pass Borders", BLUE, function()
+			run("PassBorders", who())
 		end),
-		btn(whoBar, "🔄 Refresh", Color3.fromRGB(70, 78, 122), function()
-			pickBtns(picks)
+		"PassBorders"
+	)
+	onOffPill(
+		btn(rT, "⏩ Instant Eggs", ORANGE, function()
+			run("InstantEggs", who())
 		end),
-	}) do
-		b.Base.Size = UDim2.new(0.22, -8, 1, 0)
-		b.Base.LayoutOrder = i + 1
+		"InstantEggs"
+	)
+	btn(rT, "💚 Heal", GREEN, function()
+		run("Heal", who())
+	end)
+
+	section("🧭 Move them", BLUE)
+	local rM = row()
+	btn(rM, "➡️ Go To", PURPLE, function()
+		run("Goto", who())
+	end)
+	btn(rM, "⬅️ Bring", PURPLE, function()
+		run("Bring", who())
+	end)
+	btn(rM, "🏠 To Pen", ORANGE, function()
+		run("ToPen", who())
+	end)
+	btn(rM, "🎓 Tutorial", GREEN, function()
+		run("Tutorial", who())
+	end)
+
+	section("🛡️ Moderate", RED)
+	local r9 = row()
+	local speedBox = box(r9, "speed", "50")
+	btn(r9, "👟 Set Speed", BLUE, function()
+		run("Speed", who(), speedBox.Text)
+	end)
+	local kickArm = 0
+	btn(r9, "🚫 Kick", RED, function()
+		if os.clock() - kickArm > 3 then
+			kickArm = os.clock()
+			toast("Press Kick again within 3 seconds to confirm!", "warn")
+			return
+		end
+		kickArm = 0
+		run("Kick", who(), "Kicked by an admin")
+	end)
+
+	-- ===================== 🌍 TELEPORT =====================
+	page("Teleport", "🌍", BLUE)
+	-- (owner: "can u add a way to teleport stages") - each stage in its own colour, numbered
+	section("🌍 Teleport to a stage", BLUE, "sends the TARGET to its start")
+	local rTp = row()
+	local STAGE_LOOK = {
+		Meadow = { "🌼", Color3.fromRGB(92, 194, 74) },
+		Desert = { "🏜️", Color3.fromRGB(227, 169, 72) },
+		Frozen = { "❄️", Color3.fromRGB(88, 184, 240) },
+		Volcano = { "🌋", Color3.fromRGB(255, 106, 42) },
+		Storm = { "⛈️", Color3.fromRGB(78, 94, 216) },
+		Cosmic = { "🌌", Color3.fromRGB(154, 90, 255) },
+		Jungle = { "🌴", Color3.fromRGB(47, 162, 85) },
+		Abyss = { "🌊", Color3.fromRGB(31, 134, 200) },
+		Candy = { "🍬", Color3.fromRGB(255, 111, 180) },
+		Crystal = { "💎", Color3.fromRGB(176, 122, 255) },
+		Wasteland = { "☢️", Color3.fromRGB(140, 194, 42) },
+		Shadow = { "🌑", Color3.fromRGB(106, 58, 184) },
+	}
+	for i, st in ipairs(Config.Stages) do
+		local look = STAGE_LOOK[st.Key] or { "🗺️", PURPLE }
+		badge(
+			btn(rTp, look[1] .. " " .. st.Name, look[2], function()
+				run("ToStage", who(), st.Key)
+			end, "teleport stage"),
+			tostring(i)
+		)
 	end
+	btn(rTp, "🏠 Pens", ORANGE, function()
+		run("ToPen", who())
+	end, "teleport home hub")
 
-	page("Players", "👤", PURPLE)
-	section("👤 Tap a player to target them")
-	picks = row()
-	picks.Name = "PlayerPicks"
-	pickBtns(picks)
-
-	page("Economy", "💵", GREEN)
-	section("💵 Cash & speed (type an amount, then tap)")
+	-- ===================== 💵 MONEY =====================
+	page("Money", "💵", GREEN)
+	section("💵 Cash & speed", GREEN, "type an amount, then tap")
 	local r1 = row()
 	local amount = box(r1, "amount", "100000")
-	btn(r1, "Give Cash", GREEN, function()
+	btn(r1, "💵 Give Cash", GREEN, function()
 		run("GiveCash", who(), amount.Text)
 	end)
-	btn(r1, "Set Cash", ORANGE, function()
+	btn(r1, "✏️ Set Cash", ORANGE, function()
 		run("SetCash", who(), amount.Text)
 	end)
-	btn(r1, "Give 👟 Speed", Color3.fromRGB(70, 170, 255), function()
+	btn(r1, "👟 Give Speed", Color3.fromRGB(70, 170, 255), function()
 		run("GiveSpeed", who(), amount.Text)
 	end)
-
-	section("🏠 Pen level")
+	section("🏠 Pen level", BLUE)
 	local r1b = row()
 	local penBox = box(r1b, "pen level 1-" .. #Config.PenLevels, "7")
-	btn(r1b, "Set Pen Lv", BLUE, function()
+	btn(r1b, "🏠 Set Pen Lv", BLUE, function()
 		run("SetPen", who(), penBox.Text)
 	end)
-
-	section("🥚 Give an egg")
-	local r2 = row()
-	for _, key in ipairs(Config.EggOrder) do
-		btn(r2, "🥚 " .. Config.Eggs[key].DisplayName, PURPLE, function()
-			run("GiveEgg", who(), key, 1)
-		end)
-	end
-
-	section("⚠️ Danger (tap twice to confirm)")
+	section("⚠️ Danger zone", RED, "tap twice to confirm")
 	local r3 = row()
 	local resetArm = 0
 	btn(r3, "♻️ Reset Progress", RED, function()
@@ -5992,8 +6294,9 @@ end)();
 		run("ResetData", who())
 	end)
 
+	-- ===================== 🐾 PETS =====================
 	page("Pets", "🐾", Color3.fromRGB(255, 150, 60))
-	section("🐾 Give any pet (pick a mutation + KG, then tap a pet)")
+	section("🧬 Mutation + weight", Color3.fromRGB(255, 150, 60), "pick, then tap a pet below")
 	local rpm = row()
 	local petMut = ""
 	local mutBtns = {}
@@ -6005,13 +6308,13 @@ end)();
 		else
 			picked[m] = not picked[m] or nil
 		end
-		local list = {}
+		local mlist = {}
 		for _, k in ipairs(Config.MutationOrder) do
 			if picked[k] then
-				table.insert(list, k)
+				table.insert(mlist, k)
 			end
 		end
-		petMut = Config.MutKey(list)
+		petMut = Config.MutKey(mlist)
 		for k, b in pairs(mutBtns) do
 			b.SetColor(((k == "" and petMut == "") or picked[k]) and GOLD or Color3.fromRGB(70, 78, 122))
 		end
@@ -6034,6 +6337,7 @@ end)();
 		removeBtn.SetText(removeMode and "🗑️ Remove: ON" or "🗑️ Remove: OFF")
 		removeBtn.SetColor(removeMode and RED or Color3.fromRGB(70, 78, 122))
 	end)
+	section("🐾 Give a pet", Color3.fromRGB(255, 150, 60), "colour = rarity")
 	local rpp = row()
 	local seenPet = {}
 	for _, eggKey in ipairs(Config.EggOrder) do
@@ -6060,70 +6364,75 @@ end)();
 		end
 	end
 
-	page("Passes", "🎁", GOLD)
-	section("🎁 Give game passes (tap again to take away)")
+	-- ===================== 🎁 ITEMS =====================
+	page("Items", "🎁", GOLD)
+	section("🎁 Game passes", GOLD, "tap again to take away")
 	local rp = row()
 	for _, info in ipairs(Config.PassInfo) do -- only the passes still in the shop
 		btn(rp, info.Icon .. " " .. info.Title, GOLD, function()
 			run("GivePass", who(), info.Key)
 		end)
 	end
-	section("🥚 Eggs")
-	local reg = row()
-	btn(reg, "⏩ Eggs Ready Now", GREEN, function()
+	section("🥚 Eggs", PURPLE)
+	local r2 = row()
+	btn(r2, "⏩ Eggs Ready Now", GREEN, function()
 		run("EggsReady", who())
 	end)
-	btn(reg, "⚡ Instant Eggs (on/off)", ORANGE, function()
-		run("InstantEggs", who())
-	end)
-	section("🧪 Give potions")
+	for _, key in ipairs(Config.EggOrder) do
+		btn(r2, "🥚 " .. Config.Eggs[key].DisplayName, PURPLE, function()
+			run("GiveEgg", who(), key, 1)
+		end, "give egg")
+	end
+	section("🧪 Potions", Color3.fromRGB(80, 220, 160))
 	local rq = row()
 	for _, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
 		btn(rq, pt.Icon .. " " .. key, pt.Color, function()
 			run("GivePotion", who(), key)
-		end)
+		end, "potion")
 	end
-	section("⚔️ Give weapons (Weapon Shop)")
+	section("⚔️ Weapons", ORANGE, "the Weapon Shop's")
 	local rw = row()
-	for _, w in ipairs(Config.Weapons) do
-		btn(rw, w.Name, w.C2 or ORANGE, function()
-			run("GiveWeapon", who(), w.Key)
-		end)
+	for _, wp in ipairs(Config.Weapons) do
+		btn(rw, wp.Name, wp.C2 or ORANGE, function()
+			run("GiveWeapon", who(), wp.Key)
+		end, "weapon")
 	end
 	btn(rw, "Reset (Bat only)", RED, function()
 		run("ResetWeapons", who())
-	end)
-	page("Events", "📢", ORANGE)
-	section("📢 Announce to everyone")
+	end, "weapon")
+
+	-- ===================== 🎉 EVENTS =====================
+	page("Events", "🎉", Color3.fromRGB(255, 90, 168))
+	section("📢 Announce to everyone", ORANGE)
 	local r7 = row()
+	r7:FindFirstChildOfClass("UIGridLayout"):Destroy()
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = r7,
+	})
 	local msg = new("TextBox", {
-		Size = UDim2.new(0.75, -8, 0, 44),
-		BackgroundColor3 = Color3.fromRGB(22, 24, 36),
+		Size = UDim2.new(0.75, -10, 0, 50),
+		BackgroundColor3 = Color3.fromRGB(16, 12, 24),
 		Text = "",
 		PlaceholderText = "message to everyone...",
 		LayoutOrder = 1,
 		ClearTextOnFocus = false,
 		Font = BODY,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = WHITE,
-		PlaceholderColor3 = Color3.fromRGB(140, 145, 165),
+		PlaceholderColor3 = Color3.fromRGB(140, 130, 170),
 		Parent = r7,
-	}, { corner(10), stroke(Color3.fromRGB(90, 95, 120), 2) })
-	r7:FindFirstChildOfClass("UIGridLayout"):Destroy()
-	new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = r7,
-	})
-	btn(r7, "Send", ORANGE, function()
+	}, { corner(12), stroke(ORANGE, 2) })
+	btn(r7, "📢 Send", ORANGE, function()
 		if run("Announce", msg.Text) then
 			msg.Text = ""
 		end
 	end).Base.LayoutOrder =
 		2
-	section("🎉 Events")
+	section("🥚 Event eggs", Color3.fromRGB(30, 180, 120))
 	local r8 = row()
 	btn(r8, "🥚 Secret Egg", Color3.fromRGB(30, 180, 120), function()
 		run("SecretEgg")
@@ -6143,33 +6452,36 @@ end)();
 			run("BiomeEgg", "Meadow", mk)
 		end)
 	end
-	btn(r8, "🌙 Force Night", Color3.fromRGB(70, 80, 160), function()
+	section("✨ Server boosts", GOLD)
+	local r8a = row()
+	btn(r8a, "🌙 Force Night", Color3.fromRGB(70, 80, 160), function()
 		run("ForceNight")
 	end)
-	btn(r8, "2x Cash 10m", GREEN, function()
+	btn(r8a, "💵 2x Cash 10m", GREEN, function()
 		run("CashEvent", 2, 10)
 	end)
-	btn(r8, "3x Cash 10m", GOLD, function()
+	btn(r8a, "💰 3x Cash 10m", GOLD, function()
 		run("CashEvent", 3, 10)
 	end)
-	btn(r8, "Stop Event", RED, function()
+	btn(r8a, "■ Stop Boost", RED, function()
 		run("CashEvent", 1, 0)
 	end)
-	section("⛈️ Disaster Forecast: a stage goes LIVE (non-stop disaster + storm eggs)")
+	section("⛈️ Disaster Forecast", Color3.fromRGB(90, 100, 170), "a stage goes LIVE: non-stop disaster")
 	local r8b = row()
 	btn(r8b, "▶ Next Up", ORANGE, function()
 		run("Forecast", "")
 	end)
 	for _, st in ipairs(Config.Stages) do
-		btn(r8b, st.Name, Color3.fromRGB(90, 100, 170), function()
+		local look = STAGE_LOOK[st.Key] or { "🗺️", PURPLE }
+		btn(r8b, look[1] .. " " .. st.Name, darken(look[2], 0.15), function()
 			run("Forecast", st.Key)
-		end)
+		end, "forecast")
 	end
 	btn(r8b, "■ End It", RED, function()
 		run("ForecastStop")
 	end)
 	if Config.RaidsOn then -- (raids are off for now: no buttons for them)
-		section("⚔️ Guardian Raid: the whole server fights a giant guardian")
+		section("⚔️ Guardian Raid", RED, "the whole server fights a giant guardian")
 		local r8c = row()
 		btn(r8c, "▶ Next Up", ORANGE, function()
 			run("Raid", "")
@@ -6177,57 +6489,63 @@ end)();
 		for _, st in ipairs(Config.Stages) do
 			btn(r8c, st.Name, Color3.fromRGB(170, 60, 60), function()
 				run("Raid", st.Key)
-			end)
+			end, "raid")
 		end
 		btn(r8c, "■ End It", RED, function()
 			run("RaidStop")
 		end)
 	end
 
-	page("Players", "👤", PURPLE)
-	-- (owner: "can u add a way to teleport stages") - sends the target (blank = you) to the start of that stage
-	section("🌍 Teleport the target to a stage")
-	local rTp = row()
-	for _, st in ipairs(Config.Stages) do
-		btn(rTp, st.Name, PURPLE, function()
-			run("ToStage", who(), st.Key)
-		end)
+	-- ===================== ⭐ RECENT =====================
+	page("Recent", "⭐", Color3.fromRGB(106, 114, 144))
+	section("⭐ Your last actions", GOLD, "tap to do it again")
+	local recentRow = row()
+	local recentEmpty = label({
+		Size = UDim2.new(1, 0, 0, 40),
+		Text = "Nothing yet - the buttons you tap show up here",
+		TextColor3 = DIM,
+		NoStroke = true,
+		Parent = curCard,
+		LayoutOrder = nextOrder(),
+	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
+	local recent = {}
+	local function drawRecent()
+		for _, c in ipairs(recentRow:GetChildren()) do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		for i, r in ipairs(recent) do
+			local b = button3D({
+				Size = CELL,
+				Color = r.Color,
+				Text = r.Text,
+				Font = BODY,
+				LayoutOrder = i,
+				Parent = recentRow,
+				OnClick = function()
+					r.Fn()
+				end,
+			})
+			new("UITextSizeConstraint", { MaxTextSize = 18, Parent = b.Label })
+		end
+		recentEmpty.Visible = #recent == 0
 	end
-	btn(rTp, "🏠 Pens", ORANGE, function()
-		run("ToPen", who())
-	end)
-	section("🛡️ Moderate the target")
-	local r9 = row()
-	btn(r9, "God Mode", BLUE, function()
-		run("God", who())
-	end)
-	btn(r9, "Heal", GREEN, function()
-		run("Heal", who())
-	end)
-	btn(r9, "Pass Borders", BLUE, function()
-		run("PassBorders", who())
-	end)
-	btn(r9, "Go To", PURPLE, function()
-		run("Goto", who())
-	end)
-	btn(r9, "Bring", PURPLE, function()
-		run("Bring", who())
-	end)
-	btn(r9, "To Pen", ORANGE, function()
-		run("ToPen", who())
-	end)
-	btn(r9, "Kick", RED, function()
-		run("Kick", who(), "Kicked by an admin")
-	end)
-	local speedBox = box(r9, "speed", "50")
-	btn(r9, "Set Speed", BLUE, function()
-		run("Speed", who(), speedBox.Text)
-	end)
-	btn(r9, "🎓 Restart Tutorial", GREEN, function()
-		run("Tutorial", who())
-	end)
+	addRecent = function(text, color, fn)
+		for i = #recent, 1, -1 do
+			if recent[i].Text == text then
+				table.remove(recent, i)
+			end
+		end
+		table.insert(recent, 1, { Text = text, Color = color, Fn = fn })
+		while #recent > 8 do
+			table.remove(recent)
+		end
+		drawRecent()
+	end
+	drawRecent()
 
-	-- ===== FIND: search box + Recent chips =====
+	-- ===== FIND: typing in the target card's box pulls every matching button from every tab into one list =====
 	local searchPage = new("ScrollingFrame", {
 		Name = "Search",
 		Size = UDim2.fromScale(1, 1),
@@ -6246,27 +6564,12 @@ end)();
 	local noHits = label({
 		Size = UDim2.new(1, -10, 0, 40),
 		Text = "Nothing matches - try a shorter word",
-		TextColor3 = Color3.fromRGB(170, 175, 200),
+		TextColor3 = DIM,
 		LayoutOrder = 0,
 		Visible = false,
 		Parent = searchPage,
 	}, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
-	local search = new("TextBox", {
-		Name = "Search",
-		Size = UDim2.new(0.36, -8, 1, 0),
-		BackgroundColor3 = Color3.fromRGB(22, 24, 36),
-		Text = "",
-		PlaceholderText = "🔎 Search: cash, rhino, mythic, raid, kick...",
-		ClearTextOnFocus = false,
-		Font = BODY,
-		TextSize = 15,
-		TextColor3 = WHITE,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		PlaceholderColor3 = Color3.fromRGB(150, 155, 180),
-		LayoutOrder = 1,
-		Parent = findBar,
-	}, { corner(10), stroke(GOLD, 2), pad(4, 4, 10, 10) })
-	local home = {} -- moved section header / row -> { Parent, LayoutOrder } to put it back
+	local home = {} -- moved card header / row -> { Parent, LayoutOrder } to put it back
 	local lastPage = "Players"
 	local function putBack()
 		for inst, h in pairs(home) do
@@ -6298,52 +6601,56 @@ end)();
 			end
 			pg.Visible = false
 			tabs[n].SetColor(TAB_OFF)
+			tabMark[n].Bar.Visible = false
+			tabMark[n].Dot.Visible = true
 		end
 		searchPage.Visible = true
 		searchPage.CanvasPosition = Vector2.zero
 		local o, hits = 0, 0
 		for _, sec in ipairs(sections) do
-			local whole = string.find(sec.Text, q, 1, true) ~= nil
-			local matched = {}
-			for _, r in ipairs(sec.Rows) do
-				local any = false
-				for _, c in ipairs(r:GetChildren()) do
-					local key = keyOf[c]
-					if key then
-						local hit = whole or string.find(key, q, 1, true) ~= nil
-						c.Visible = hit
-						if hit then
-							any = true
-							hits += 1
-						end
-					end
-				end
-				if any then
-					table.insert(matched, r)
-				end
-			end
-			if #matched > 0 then
-				-- the section header + its matching rows, plus its rows with type-in boxes (a pet needs its
-				-- mutation + KG row, cash needs its amount) shown whole
+			if sec.Page ~= "Recent" then
+				local whole = string.find(sec.Text, q, 1, true) ~= nil
+				local matched = {}
 				for _, r in ipairs(sec.Rows) do
-					if not table.find(matched, r) and r:FindFirstChildWhichIsA("TextBox") then
-						for _, c in ipairs(r:GetChildren()) do
-							if c:IsA("GuiObject") then
-								c.Visible = true
+					local any = false
+					for _, c in ipairs(r:GetChildren()) do
+						local key = keyOf[c]
+						if key then
+							local hit = whole or string.find(key, q, 1, true) ~= nil
+							c.Visible = hit
+							if hit then
+								any = true
+								hits += 1
 							end
 						end
+					end
+					if any then
 						table.insert(matched, r)
 					end
 				end
-				table.sort(matched, function(a, b)
-					return a.LayoutOrder < b.LayoutOrder
-				end)
-				table.insert(matched, 1, sec.Header)
-				for _, inst in ipairs(matched) do
-					home[inst] = { Parent = inst.Parent, LayoutOrder = inst.LayoutOrder }
-					o += 1
-					inst.LayoutOrder = o
-					inst.Parent = searchPage
+				if #matched > 0 then
+					-- the card's header + its matching rows, plus its rows with type-in boxes (a pet needs its
+					-- mutation + KG row, cash needs its amount) shown whole
+					for _, r in ipairs(sec.Rows) do
+						if not table.find(matched, r) and r:FindFirstChildWhichIsA("TextBox") then
+							for _, c in ipairs(r:GetChildren()) do
+								if c:IsA("GuiObject") then
+									c.Visible = true
+								end
+							end
+							table.insert(matched, r)
+						end
+					end
+					table.sort(matched, function(a, b)
+						return a.LayoutOrder < b.LayoutOrder
+					end)
+					table.insert(matched, 1, sec.Header)
+					for _, inst in ipairs(matched) do
+						home[inst] = { Parent = inst.Parent, LayoutOrder = inst.LayoutOrder }
+						o += 1
+						inst.LayoutOrder = o
+						inst.Parent = searchPage
+					end
 				end
 			end
 		end
@@ -6362,77 +6669,7 @@ end)();
 			end
 		end)
 	end
-	local clearBtn = button3D({
-		Size = UDim2.new(0.1, -8, 1, 0),
-		Color = Color3.fromRGB(70, 78, 122),
-		Text = "✖ Clear",
-		Font = BODY,
-		NoTilt = true,
-		LayoutOrder = 2,
-		Parent = findBar,
-		OnClick = function()
-			search.Text = ""
-		end,
-	})
-	new("UITextSizeConstraint", { MaxTextSize = 15, Parent = clearBtn.Label })
-	-- ⭐ RECENT: your last 5 actions, one tap to do them again (with the target + boxes as they are now)
-	local recentHolder = new("Frame", {
-		Name = "Recent",
-		Size = UDim2.new(0.54, 0, 1, 0),
-		BackgroundTransparency = 1,
-		LayoutOrder = 3,
-		Parent = findBar,
-	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-		}),
-	})
-	label({
-		Size = UDim2.new(0, 64, 1, 0),
-		Text = "⭐ Recent",
-		TextColor3 = GOLD,
-		LayoutOrder = 0,
-		Parent = recentHolder,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
-	local recent = {}
-	local function drawRecent()
-		for _, c in ipairs(recentHolder:GetChildren()) do
-			if c:IsA("GuiObject") and c:GetAttribute("Chip") then
-				c:Destroy()
-			end
-		end
-		for i, r in ipairs(recent) do
-			local b = button3D({
-				Size = UDim2.new(0, 78, 0, 36),
-				Color = r.Color,
-				Text = r.Text,
-				Font = BODY,
-				NoTilt = true,
-				LayoutOrder = i,
-				Parent = recentHolder,
-				OnClick = function()
-					r.Fn()
-				end,
-			})
-			b.Base:SetAttribute("Chip", true)
-			new("UITextSizeConstraint", { MaxTextSize = 13, Parent = b.Label })
-		end
-	end
-	addRecent = function(text, color, fn)
-		for i = #recent, 1, -1 do
-			if recent[i].Text == text then
-				table.remove(recent, i)
-			end
-		end
-		table.insert(recent, 1, { Text = text, Color = color, Fn = fn })
-		while #recent > 5 do
-			table.remove(recent)
-		end
-		drawRecent()
-	end
+	setTarget("me")
 
 	showPage("Players")
 	-- (the Admin button is on the HUD above the speed counter, admins only: HUD.client.luau)

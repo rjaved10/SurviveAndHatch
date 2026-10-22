@@ -2650,6 +2650,25 @@ local nest = {} -- [stageKey] = { Rig, Model, Hidden }
 local nestFolder = Instance.new("Folder")
 nestFolder.Name = "NestGuardians" -- (not in BossFX: that's cleared when a fight ends)
 nestFolder.Parent = workspace
+-- each nest guardian drawn at the SAME HEIGHT as the old part-built guardian it replaced (owner: "make sure all the new
+-- guardians have the same size as before") = old Awake model height / the rig's design height (measured 2026-10-22)
+local NEST_SCALE = {
+	Meadow = 17 / 27.0,
+	Desert = 12 / 14.8,
+	Frozen = 19 / 23.0,
+	Volcano = 23 / 23.5,
+	Storm = 21 / 28.7,
+	Cosmic = 29 / 26.2,
+	Jungle = 19 / 23.4,
+	Abyss = 38 / 25.6,
+	Candy = 47 / 25.7,
+	Crystal = 44 / 25.3,
+	Wasteland = 61 / 18.8,
+	Shadow = 146 / 25.1,
+}
+-- (owner: "move the shadow guardian a little up its too back its inside of a wall" - the rebuilt king's cape, halo +
+-- ring of orbs reach ~51 studs behind him and the stage's back wall is 21 behind his spot: drawn forward, out of it)
+local NEST_SHIFT = { Shadow = Vector3.new(0, 0, 36) }
 local function hideOld(model)
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("BasePart") then
@@ -2677,7 +2696,7 @@ RunService.RenderStepped:Connect(function(dt)
 				if N and N.Rig then
 					N.Rig.Model:Destroy()
 				end
-				local rig = buildSkeleton(key, 1)
+				local rig = buildSkeleton(key, NEST_SCALE[key] or 1)
 				if rig then
 					rig.Model.Name = "NestGuardian_" .. key
 					rig.Model.Parent = nestFolder
@@ -2700,6 +2719,7 @@ RunService.RenderStepped:Connect(function(dt)
 					local face = g:GetAttribute("GFace") or Vector3.new(0, 0, 1)
 					face = Vector3.new(face.X, 0, face.Z)
 					face = face.Magnitude > 0.01 and face.Unit or Vector3.new(0, 0, 1)
+					pos += NEST_SHIFT[key] or Vector3.zero
 					local st, at = g:GetAttribute("GState") or "Sleep", now - (g:GetAttribute("GStateAt") or now)
 					local name, t = "Idle", tsec
 					if st == "Sleep" then

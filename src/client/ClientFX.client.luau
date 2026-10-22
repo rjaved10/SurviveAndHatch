@@ -1618,6 +1618,19 @@ local function playSlap(victim, stageKey)
 		local FRONT = CFrame.Angles(0, math.pi, 0)
 		g:PivotTo(face * FRONT * CFrame.new(0, -ext2.Y, 0))
 		g.Parent = workspace
+		-- (owner: "for the reaper the slap animation should be it swinging its scythe and slap": a disaster with a
+		-- Scythe limb swings it round its hand - raised up + back on the wind-up, CHOPPED down + across into you)
+		local scythe = {}
+		do
+			local piv = g:GetPivot()
+			for _, p in ipairs(g:GetDescendants()) do
+				if p:IsA("BasePart") and p:GetAttribute("Limb") == "Scythe" then
+					local rel = piv:ToObjectSpace(p.CFrame)
+					local j = p:GetAttribute("Joint") or Vector3.zero
+					table.insert(scythe, { p = p, rel = rel, jm = rel * CFrame.new(j * k) })
+				end
+			end
+		end
 		-- the grown hand (disasters without hands): it comes out of the disaster's side toward you
 		local handColor = SLAP_HAND[tostring(stageKey)]
 		local hand, placeHand, A, dirHit, sideV, L, eHit
@@ -1666,6 +1679,25 @@ local function playSlap(victim, stageKey)
 				yaw = yaw * 0.3 -- (the hand does the slapping: the body just leans into it)
 			end
 			g:PivotTo(face * CFrame.new(0, y, -lunge) * CFrame.Angles(lean, yaw, 0) * FRONT)
+			if #scythe > 0 then
+				local ax, ay = 0, 0
+				if t < 0.2 then
+					ax, ay = 0, 0
+				elseif t < SLAP_HIT - 0.12 then -- raised up + back over its shoulder
+					local u = (t - 0.2) / (SLAP_HIT - 0.32)
+					u = u * u * (3 - 2 * u)
+					ax, ay = -0.6 * u, 0.3 * u
+				elseif t < SLAP_HIT + 0.08 then -- THE CHOP: down + across, fast
+					local u = ((t - (SLAP_HIT - 0.12)) / 0.2) ^ 1.5
+					ax, ay = -0.6 + 1.95 * u, 0.3 - 0.7 * u
+				else
+					ax, ay = 1.35, -0.4
+				end
+				local piv = g:GetPivot()
+				for _, sc in ipairs(scythe) do
+					sc.p.CFrame = piv * sc.jm * CFrame.Angles(ax, ay, 0) * sc.jm:Inverse() * sc.rel
+				end
+			end
 			if hand then
 				-- grow out (0.12-0.32 s), wind up out to the side and up, pull back, SWING across into you, follow
 				-- through, then shrink back in as the disaster sinks away

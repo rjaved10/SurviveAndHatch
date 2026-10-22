@@ -1082,6 +1082,61 @@ return function(Ctx)
 				},
 			},
 		},
+		Shadow = { -- the REAPER (the old Eclipse reaper rebuilt, same size - owner: "same size same everything make it 10000x cooler"): hooded skeleton, glowing pink eyes + soul-fire, open ribcage + violet heart, a SCYTHE it swings when it slaps you (Scythe limb), jagged wings, orbs + skulls + ghost hands orbiting (Spin)
+			Height = 59.962,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://105003868097046",
+					Tex = "rbxassetid://110215651684531",
+					Size = Vector3.new(29.328, 46.454, 18.794),
+					Centre = Vector3.new(0, 20.687, 0.587),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://111485683242790",
+					Tex = "rbxassetid://133738137945258",
+					Size = Vector3.new(31.399, 42.201, 18.753),
+					Centre = Vector3.new(0, 22.682, 1.303),
+					Glow = true,
+				},
+				{
+					Name = "Scythe",
+					Mesh = "rbxassetid://111431395235634",
+					Tex = "rbxassetid://102526561260367",
+					Size = Vector3.new(10.03, 55.066, 2.183),
+					Centre = Vector3.new(4.981, 32.429, -6.191),
+					Limb = "Scythe",
+					Joint = Vector3.new(-3.995, -6.725, -0.071),
+				},
+				{
+					Name = "ScytheGlow",
+					Mesh = "rbxassetid://133100926712820",
+					Tex = "rbxassetid://103755901103514",
+					Size = Vector3.new(7.713, 15.268, 0.857),
+					Centre = Vector3.new(4.007, 52.145, -6.12),
+					Glow = true,
+					Limb = "Scythe",
+					Joint = Vector3.new(-4.969, -26.441, 0),
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://100131398176500",
+					Tex = "rbxassetid://98449253060524",
+					Size = Vector3.new(35.546, 9.996, 36.949),
+					Centre = Vector3.new(-1.6, 18.36, 0.161),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://82554395134149",
+					Tex = "rbxassetid://86230851353770",
+					Size = Vector3.new(47.617, 20.094, 47.005),
+					Centre = Vector3.new(0, 15.453, 0),
+					Glow = true,
+				},
+			},
+		},
 	}
 	if dTemplates then
 		local AssetService = game:GetService("AssetService")

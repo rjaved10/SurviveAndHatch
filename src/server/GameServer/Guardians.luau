@@ -521,7 +521,7 @@ local SPIN = {
 	Meadow = { "Y", 2.6 }, -- (the bee swarm: the workers orbit the queen)
 	Desert = { "Y", 7 },
 	Frozen = { "Y", 1.6 },
-	Volcano = { "X", 2.5 },
+	Volcano = { "Y", 2.5 }, -- (the Living Meteor: rocks + embers orbiting it)
 	Storm = { "Y", 9 },
 	Cosmic = { "Y", 2.2 },
 	Jungle = { "Y", 3 },
@@ -690,21 +690,21 @@ return function(Ctx)
 	-- they replace that stage's old template. Meadow = the BEE SWARM (owner: "giant bee swarm" - its ring of workers
 	-- is the Spin part, orbiting the queen). Pieces: design size + centre (studs, front -Z in design).
 	local NEW_DISASTERS = {
-		Meadow = {
-			Height = 15,
-			Radius = 10,
+		Meadow = { -- the BEE SWARM: the smug QUEEN BEE (her wings buzz: WingN / WingP) + her ring of workers orbiting her (Spin)
+			Height = 14.974,
+			Radius = 8,
 			Parts = {
 				{
 					Name = "Body",
-					Mesh = "rbxassetid://125689359563636",
-					Tex = "rbxassetid://128691656478233",
+					Mesh = "rbxassetid://73328091147388",
+					Tex = "rbxassetid://136574615225951",
 					Size = Vector3.new(7.266, 9.527, 17.984),
 					Centre = Vector3.new(0, 10.163, 2.019),
 				},
 				{
 					Name = "BodyGlow",
-					Mesh = "rbxassetid://71162860870870",
-					Tex = "rbxassetid://89597853322338",
+					Mesh = "rbxassetid://82304646713697",
+					Tex = "rbxassetid://137410239667923",
 					Size = Vector3.new(6.58, 7.51, 18.56),
 					Centre = Vector3.new(0, 10.635, 1.94),
 					Glow = true,
@@ -712,7 +712,7 @@ return function(Ctx)
 				{
 					Name = "WingL",
 					Mesh = "rbxassetid://81167562313947",
-					Tex = "rbxassetid://111105397946477",
+					Tex = "rbxassetid://127478960508055",
 					Size = Vector3.new(5.797, 2.611, 5.152),
 					Centre = Vector3.new(-4.583, 12.957, 0.97),
 					Limb = "WingN",
@@ -721,7 +721,7 @@ return function(Ctx)
 				{
 					Name = "WingR",
 					Mesh = "rbxassetid://111395045735106",
-					Tex = "rbxassetid://133150097156140",
+					Tex = "rbxassetid://133133648551276",
 					Size = Vector3.new(5.797, 2.611, 5.152),
 					Centre = Vector3.new(4.583, 12.957, 0.97),
 					Limb = "WingP",
@@ -730,89 +730,116 @@ return function(Ctx)
 				{
 					Name = "Spin",
 					Mesh = "rbxassetid://70774517931673",
-					Tex = "rbxassetid://78278638562375",
+					Tex = "rbxassetid://96754081410509",
 					Size = Vector3.new(32.41, 7.224, 32.794),
 					Centre = Vector3.new(-0.192, 9.001, 0.384),
 				},
 				{
 					Name = "SpinGlow",
 					Mesh = "rbxassetid://87720453479350",
-					Tex = "rbxassetid://111775662890271",
+					Tex = "rbxassetid://135874607320544",
 					Size = Vector3.new(29.013, 6.066, 29.156),
 					Centre = Vector3.new(-0.071, 9.807, 0.143),
 					Glow = true,
 				},
 			},
 		},
-		Desert = { -- the SAND TORNADO (owner: "its a tornado"): a twisting sand funnel with an angry face, its swirl of
-			-- sand bands + junk whirling round it (Spin)
-			Height = 19,
+		Desert = { -- the SAND TORNADO (owner: "its a tornado"): a twisting sand funnel with a crazed face, its swirl of sand bands + junk whirling round it (Spin)
+			Height = 19.1,
 			Radius = 8,
 			Parts = {
 				{
 					Name = "Body",
-					Mesh = "rbxassetid://88856253849241",
-					Tex = "rbxassetid://80828060166726",
+					Mesh = "rbxassetid://101571864830292",
+					Tex = "rbxassetid://85524897005003",
 					Size = Vector3.new(14.427, 19.1, 14.043),
 					Centre = Vector3.new(-0.719, 9.55, 0),
 				},
 				{
-					Name = "BodyGlow",
-					Mesh = "rbxassetid://72135436525439",
-					Tex = "rbxassetid://89571525566121",
-					Size = Vector3.new(3.7, 1.038, 0.429),
-					Centre = Vector3.new(0, 11.55, -5.282),
-					Glow = true,
-				},
-				{
 					Name = "Spin",
 					Mesh = "rbxassetid://108041983520979",
-					Tex = "rbxassetid://118289574439197",
+					Tex = "rbxassetid://127916125674502",
 					Size = Vector3.new(20.831, 17.18, 17.433),
 					Centre = Vector3.new(-0.707, 9.69, 0.545),
 				},
 				{
 					Name = "SpinGlow",
 					Mesh = "rbxassetid://103474391985763",
-					Tex = "rbxassetid://114845472274988",
+					Tex = "rbxassetid://130797915571903",
 					Size = Vector3.new(13.703, 14.9, 15.987),
 					Centre = Vector3.new(1.166, 9.2, 1.131),
 					Glow = true,
 				},
 			},
 		},
-		Frozen = { -- the BLIZZARD SPIRIT: a hooded wraith of ice + snow, its storm of clouds, shards, snowballs + snowflakes whirling round it (Spin)
+		Frozen = { -- the BLIZZARD SPIRIT: an eerie hooded wraith of ice + snow, its storm of clouds, shards, snowballs + snowflakes whirling round it (Spin)
 			Height = 24.345,
 			Radius = 8,
 			Parts = {
 				{
 					Name = "Body",
-					Mesh = "rbxassetid://102858010982511",
-					Tex = "rbxassetid://89932291738829",
+					Mesh = "rbxassetid://90235174675569",
+					Tex = "rbxassetid://83391440667690",
 					Size = Vector3.new(14.977, 20.8, 13.259),
 					Centre = Vector3.new(0, 13.9, -1.112),
 				},
 				{
 					Name = "BodyGlow",
-					Mesh = "rbxassetid://104910063892560",
-					Tex = "rbxassetid://117342047096474",
-					Size = Vector3.new(2.95, 7.681, 2.35),
-					Centre = Vector3.new(0, 15.571, -3.675),
+					Mesh = "rbxassetid://130416499540475",
+					Tex = "rbxassetid://79347521416634",
+					Size = Vector3.new(2.7, 7.72, 2.35),
+					Centre = Vector3.new(0, 15.59, -3.675),
 					Glow = true,
 				},
 				{
 					Name = "Spin",
 					Mesh = "rbxassetid://91272407701870",
-					Tex = "rbxassetid://105390795399726",
+					Tex = "rbxassetid://118009589985019",
 					Size = Vector3.new(22.385, 11.463, 23.406),
 					Centre = Vector3.new(-0.082, 10.468, -0.078),
 				},
 				{
 					Name = "SpinGlow",
 					Mesh = "rbxassetid://133678410244178",
-					Tex = "rbxassetid://111384388409351",
+					Tex = "rbxassetid://103182646830584",
 					Size = Vector3.new(19.101, 8, 18.281),
 					Centre = Vector3.new(0, 8.5, 0),
+					Glow = true,
+				},
+			},
+		},
+		Volcano = { -- the LIVING METEOR (renamed - it is a meteor): a raging basalt boulder with lava cracks, horns + a tail of fire, molten rocks + embers orbiting it (Spin)
+			Height = 19.855,
+			Radius = 8,
+			Parts = {
+				{
+					Name = "Body",
+					Mesh = "rbxassetid://95437610212035",
+					Tex = "rbxassetid://131268022371099",
+					Size = Vector3.new(17.6, 13.19, 11.385),
+					Centre = Vector3.new(0, 10.422, -0.107),
+				},
+				{
+					Name = "BodyGlow",
+					Mesh = "rbxassetid://109525624225491",
+					Tex = "rbxassetid://113000141917759",
+					Size = Vector3.new(11.24, 15.079, 18.825),
+					Centre = Vector3.new(-0.022, 11.805, 4.013),
+					Glow = true,
+				},
+				{
+					Name = "Spin",
+					Mesh = "rbxassetid://95145490611024",
+					Tex = "rbxassetid://89825267590120",
+					Size = Vector3.new(17.942, 7.446, 18.193),
+					Centre = Vector3.new(0, 9, 0),
+				},
+				{
+					Name = "SpinGlow",
+					Mesh = "rbxassetid://127280923788581",
+					Tex = "rbxassetid://125721567337168",
+					Size = Vector3.new(16.941, 10.56, 17.449),
+					Centre = Vector3.new(0, 9, -0.086),
 					Glow = true,
 				},
 			},
@@ -847,7 +874,9 @@ return function(Ctx)
 						mp.Size = ps.Size
 						mp.Color = Color3.new(1, 1, 1)
 						mp.Material = ps.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
-						-- (the game's disasters face +Z: the design's -Z front, turned round)
+						-- (the game's disasters face +Z: the design's -Z front, turned round - the meshes load turned half
+						-- round already, so only each piece's spot is mirrored. Checked in game 2026-10-22: adding another
+						-- half turn made the queen bee lead with her stinger)
 						mp.CFrame = CFrame.new(-ps.Centre.X, ps.Centre.Y, -ps.Centre.Z)
 						if ps.Name == "SpinGlow" then
 							mp:SetAttribute("Spin", true)
@@ -1096,6 +1125,20 @@ return function(Ctx)
 			e.Model:SetAttribute("GPos", pos)
 		end
 		local yaw = math.atan2(-face.X, -face.Z) + math.pi -- model front is +Z
+		-- LAUNCHING a strike (API.launcher): a quick rear-back then a lunge forward, and a pulse
+		if e.CastAt then
+			local k = (os.clock() - e.CastAt) / 0.45
+			if k < 1 then
+				local lean = k < 0.35 and -(k / 0.35) * 0.35 or -0.35 + ((k - 0.35) / 0.65) * 0.75
+				lean = lean * (1 - k)
+				rot = (rot or CFrame.identity) * CFrame.Angles(lean, 0, 0)
+				local pulse = 1 + math.sin(k * math.pi) * 0.12
+				sy = (sy or 1) * pulse
+				sxz = (sxz or 1) * pulse
+			else
+				e.CastAt = nil
+			end
+		end
 		local rootCF = CFrame.new(pos + Vector3.new(0, lift or 0, 0))
 			* CFrame.Angles(0, yaw, 0)
 			* (rot or CFrame.identity)
@@ -1866,6 +1909,28 @@ return function(Ctx)
 			summon(g)
 		end
 		return handle
+	end
+
+	-- THE DISASTER LAUNCHES THE STRIKES (owner: "the disaster guardian should chase u and launch disasters at u"):
+	-- the chasing disaster in this stage nearest to where a strike is going does its launch move, and the strike
+	-- flies out of it - returns the spot it comes from (its front, 60% up), or nil (none out: strikes come from the sky)
+	function API.launcher(stage, target)
+		local best, bd
+		for _, d in ipairs(Pools[stage.Key] or {}) do
+			if d.State == "Chase" and d.Root and d.Root.Parent then
+				local dist = target and (d.Root.Position - target).Magnitude or 0
+				if not best or dist < bd then
+					best, bd = d, dist
+				end
+			end
+		end
+		if not best then
+			return nil
+		end
+		best.CastAt = os.clock()
+		local h = (best.Height or 12) * 0.6
+		local fwd = best.Face or Vector3.zAxis
+		return best.Root.Position + Vector3.new(0, h, 0) + Vector3.new(fwd.X, 0, fwd.Z) * 3
 	end
 
 	function API.release(plr)

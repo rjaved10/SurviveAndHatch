@@ -23,6 +23,8 @@ const CHEST = bone('Chest', 'Spine', [0, 13.5, -4]);
 const NECK = bone('Neck', 'Chest', [0, 16, -6.5]);
 const HEAD = bone('Head', 'Neck', [0, 17.5, -9]);
 const JAW = bone('Jaw', 'Head', [0, 16.2, -10.5]);
+const EYES = bone('Eyes', 'Head', [0, 19.75, -13.0]);
+const LIDS = bone('Lids', 'Head', [0, 19.75, -13.0]);
 const SH = {}, EL = {}, HA = {}, HI = {}, KN = {}, FO = {};
 [['L', -1], ['R', 1]].forEach(([s, sd]) => {
   SH[s] = bone('Shoulder' + s, 'Chest', [sd * 3.2, 12.4, -6.4]);
@@ -60,8 +62,11 @@ put(HEAD, box(4.8, 2.5, 4.4), HIDE2, [0, 17.7, -14.6]); // the snout
 put(HEAD, box(4.9, 0.6, 4.5), HIDE3, [0, 19.05, -14.6]);
 [-1, 1].forEach((sd) => {
   // (owner: "why is it worried" - the brows must slant DOWN toward the middle: a V, inner ends low = angry)
-  put(HEAD, box(1.6, 0.95, 0.2), EYE, [sd * 1.4, 19.75, -12.98], [0, 0, sd * 0.2]);
-  put(HEAD, box(0.36, 0.8, 0.24), DARK, [sd * 1.2, 19.68, -13.05]);
+  // the eyes are their own piece (Eyes - they POP when it notices you); Lids = shut, while it sleeps at its nest
+  put(EYES, box(1.6, 0.95, 0.4), EYE, [sd * 1.4, 19.75, -13.08], [0, 0, sd * 0.2]); // (thick so it shows: z -12.88..-13.28)
+  put(EYES, box(0.36, 0.8, 0.1), DARK, [sd * 1.2, 19.68, -13.33]); // slit pupil, on the eye's front
+  put(LIDS, box(1.7, 1.05, 0.4), HIDE2, [sd * 1.4, 19.75, -13.08], [0, 0, sd * 0.2]); // a scaly lid
+  put(LIDS, box(1.4, 0.16, 0.06), DARK, [sd * 1.4, 19.6, -13.31], [0, 0, sd * 0.2]); // the shut line
   put(HEAD, box(1.9, 0.4, 0.24), LAVA, [sd * 1.4, 20.35, -13.0], [0, 0, sd * 0.45]); // angry glowing brows
   put(HEAD, box(0.5, 0.5, 0.2), LAVA, [sd * 1.1, 18.4, -16.85]); // nostrils
   for (let i = 0; i < 4; i++) put(HEAD, box(0.4, 0.75, 0.4), TEETH, [sd * 2.25, 16.25, -16.2 + i * 1.05]); // side teeth

@@ -7918,7 +7918,7 @@ end)();
 				Meadow = "🐝 BEE SWARM!",
 				Desert = "🌪️ SAND TORNADO!", -- (owner: it's a tornado, not a sandstorm)
 				Frozen = "🌨️ BLIZZARD SPIRIT!", -- (it is the spirit that brings the blizzard)
-				Volcano = "🌋 ERUPTION!",
+				Volcano = "☄️ LIVING METEOR!", -- (it is a meteor, not an eruption)
 				Storm = "⚡ THUNDERSTORM!",
 				Cosmic = "🕳️ BLACK HOLE!",
 				Jungle = "☣️ ACID RAIN!",

@@ -75,7 +75,7 @@ put(HEAD, box(5.4, 3.0, 0.3), MASK, [0, 15.7, -8.45]); // face mask: y 14.2..17.
 put(HEAD, box(7.2, 1.2, 1.4), FUR2, [0, 17.8, -9.0]); // the heavy BROW shelf: y 17.2..18.4, z -8.3..-9.7
 shagRow(HEAD, [-3.4, 17.2, -9.4], [-2.6, 17.2, -9.4], 2, [-0.4, -1, -0.3], 0.9, 0.4); // brow shag at its ends only
 shagRow(HEAD, [2.6, 17.2, -9.4], [3.4, 17.2, -9.4], 2, [0.4, -1, -0.3], 0.9, 0.4);
-[-1, 1].forEach((sd) => put(HEAD, box(2.2, 0.5, 0.15), HORN2, [sd * 1.5, 17.55, -9.78], [0, 0, sd * 0.32])); // ANGRY brows, on the brow shelf's front (a V)
+[-1, 1].forEach((sd) => put(HEAD, box(2.6, 0.7, 0.15), HORN2, [sd * 1.45, 17.5, -9.78], [0, 0, sd * 0.42])); // heavy furious brows, on the brow shelf's front (a deep V)
 put(HEAD, box(1.4, 0.9, 0.6), SKIN2, [0, 15.0, -8.9]); // the nose on the mask: y 14.55..15.45
 put(HEAD, box(0.3, 0.3, 0.06), DARK, [-0.35, 14.75, -9.23]);
 put(HEAD, box(0.3, 0.3, 0.06), DARK, [0.35, 14.75, -9.23]);
@@ -93,9 +93,11 @@ shagRow(HEAD, [3.7, 18.4, -8.1], [3.7, 18.4, -7.0], 2, [1, -0.6, 0], 1.2);
 });
 // eyes (own bone) on the mask, under the brow
 [-1, 1].forEach((sd) => {
+  // FEROCIOUS (owner: "why do all the facial expressions look the same"): small, deep-set, burning eyes glaring
+  // out from under the heavy brow - a beast, not a grumpy face
   put(EYES, box(1.7, 1.2, 0.2), DARK, [sd * 1.45, 16.3, -8.7]); // socket: y 15.7..16.9, z -8.6..-8.8
-  put(EYES, box(1.3, 0.85, 0.1), EYE, [sd * 1.45, 16.3, -8.85]);
-  put(EYES, box(0.32, 0.32, 0.06), WHITE, [sd * 1.45 + 0.35, 16.5, -8.93]);
+  put(EYES, box(0.85, 0.5, 0.4), EYE, [sd * 1.3, 16.45, -8.95]); // a small hot glint of an eye (thick so it shows)
+  put(EYES, box(0.2, 0.2, 0.06), WHITE, [sd * 1.3 + 0.22, 16.55, -9.18]);
   put(LIDS, box(1.7, 1.2, 0.2), SKIN2, [sd * 1.45, 16.3, -8.7]);
   put(LIDS, box(1.3, 0.16, 0.06), DARK, [sd * 1.45, 16.1, -8.83]);
 });
@@ -145,8 +147,8 @@ const A = (t, b, r, e) => ({ t, b, r, e });
 const arms = (x, z, el) => ({ ShoulderL: [x, 0, -z], ShoulderR: [x, 0, z], ElbowL: [el || 0, 0, 0], ElbowR: [el || 0, 0, 0] });
 const mix = (...o) => Object.assign({}, ...o);
 anim('Idle', { dur: 3, loop: true, keys: [
-  A(0, mix(arms(4, 2, 8), { Chest: [-2, 0, 1], Head: [3, -6, 0], Jaw: [5, 0, 0] })),
-  A(1.5, mix(arms(-2, 4, 14), { Chest: [2, 0, -1], Head: [-2, 6, 0], Jaw: [0, 0, 0], Spine: [1, 0, 0] }), { y: 0.25 }),
+  A(0, mix(arms(4, 2, 8), { Chest: [-2, 0, 1], Head: [3, -6, 0], Jaw: [16, 0, 0] })), // (jaw hanging open: a snarl, breathing hard)
+  A(1.5, mix(arms(-2, 4, 14), { Chest: [2, 0, -1], Head: [-2, 6, 0], Jaw: [11, 0, 0], Spine: [1, 0, 0] }), { y: 0.25 }),
 ] });
 anim('Walk', { dur: 1.2, loop: true, keys: [
   A(0, mix(arms(0, 4, 14), { ShoulderL: [-28, 0, -4], ShoulderR: [30, 0, 4], HipL: [26, 0, 0], KneeL: [-6, 0, 0], HipR: [-20, 0, 0], FootR: [12, 0, 0], Hips: [0, 6, -3], Chest: [-6, -6, 3], Head: [0, 6, 0] }), { y: -0.4 }),

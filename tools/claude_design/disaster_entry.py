@@ -28,7 +28,9 @@ meta = json.load(open(os.path.join(d, "boss.json"), encoding="utf-8"))
 g = lambda v: "%g" % round(v, 3)
 height = math_h = meta["max"][1]
 e = "\t\t%s = { -- %s\n\t\t\tHeight = %s,\n\t\t\tRadius = 8,\n\t\t\tParts = {\n" % (key, comment, g(height))
-for k in ["Body", "BodyGlow", "Spin", "SpinGlow"]:
+bones = {b["name"]: b["pos"] for b in meta["bones"]}
+LIMB = {"WingL": "WingN", "WingR": "WingP"} # (the queen bee's wings: limbs that buzz - Guardians limbPose)
+for k in ["Body", "BodyGlow", "WingL", "WingR", "Spin", "SpinGlow"]:
     if k not in box:
         continue
     lo, hi = box[k]
@@ -37,6 +39,10 @@ for k in ["Body", "BodyGlow", "Spin", "SpinGlow"]:
         ", ".join(g(hi[i] - lo[i]) for i in range(3)), ", ".join(g((hi[i] + lo[i]) / 2) for i in range(3)))
     if "Glow" in k:
         e += "\t\t\t\t\tGlow = true,\n"
+    if k in LIMB and k in bones:
+        j, c = bones[k], [(hi[i] + lo[i]) / 2 for i in range(3)]
+        # the joint in the part's own space = game coords (the meshes load turned half round: x, z flipped)
+        e += '\t\t\t\t\tLimb = "%s",\n\t\t\t\t\tJoint = Vector3.new(%s),\n' % (LIMB[k], ", ".join(g(v) for v in [-j[0] + c[0], j[1] - c[1], -j[2] + c[2]]))
     e += "\t\t\t\t},\n"
 e += "\t\t\t},\n\t\t},\n"
 p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "server", "GameServer", "Guardians.luau")

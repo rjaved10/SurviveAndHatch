@@ -6,7 +6,7 @@
 // on their own bones (WingL / WingR: they buzz in the game) - and her ring of eight worker bees orbiting her (Spin).
 // Faces -Z, hovering ~9 up.
 const YEL = S(0xffc531), YEL2 = S(0xf2a614), FUZZ = S(0xffd347), CREAM = S(0xfff1c4), BLK = S(0x221a16), BLK2 = S(0x342822);
-const EYEB = P(0x2a1f3d), GLINT = P(0xffffff), DARK = P(0x0b0807), WING = P(0xdff4ff), WING2 = P(0xc4e4f6), VEIN = P(0x8fb3cc);
+const EYEB = P(0x6a45a8), GLINT = P(0xffffff), DARK = P(0x0b0807), WING = P(0xdff4ff), WING2 = P(0xc4e4f6), VEIN = P(0x8fb3cc);
 const STING = P(0x2b2b2b), GOLD = S(0xffcf3a), RED = G(0xff3324), GEM = G(0xff4fd2), GEM2 = G(0x5fd8ff), TIP = G(0xffe27a), POLLEN = G(0xfff08a);
 const cylZ = (r, len, seg) => { const g = new T.CylinderGeometry(r, r, len, seg || 12); g.rotateX(Math.PI / 2); return g; };
 const Q = bone('Body', null, [0, 9, 0]);
@@ -33,13 +33,13 @@ put(Q, ball(0.32, 1), TIP, [0, 7.2, 10.9]);
 put(Q, box(4.8, 4.0, 3.2), BLK, [0, 10.4, -3.8]);
 put(Q, box(4.2, 1.2, 0.6), BLK2, [0, 8.6, -5.2]);
 [-1, 1].forEach((sd) => {
-  // the compound eye: a big dark-violet slab with a grid of facets, a red glare and a white glint
-  put(Q, box(1.9, 2.4, 0.9), EYEB, [sd * 1.45, 10.6, -5.35], [0, sd * 0.25, 0]);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) put(Q, box(0.5, 0.5, 0.15), BLK2, [sd * (1.05 + c * 0.75), 9.9 + r * 0.72, -5.85 + c * sd * 0.0], [0, sd * 0.25, 0]);
-  put(Q, box(0.8, 0.9, 0.2), RED, [sd * 1.3, 10.5, -5.95], [0, sd * 0.25, 0]);
-  put(Q, box(0.35, 0.35, 0.2), GLINT, [sd * 1.05, 11.2, -6.0]);
-  // angry brow
-  put(Q, box(2.0, 0.45, 0.5), DARK, [sd * 1.3, 12.0, -5.5], [0, 0, sd * 0.38]);
+  // SMUG QUEEN (owner: "why do all the facial expressions look the same"): big glossy eyes, HALF-LIDDED (a gold
+  // lid over each one's top half), long lashes, a white shine - she looks down her nose at you
+  put(Q, box(1.6, 1.8, 0.15), EYEB, [sd * 1.2, 10.4, -5.475]); // eye: z -5.4..-5.55
+  put(Q, box(0.42, 0.42, 0.06), GLINT, [sd * 1.2 + 0.35, 10.0, -5.58]); // shine, on the eye's lower half
+  put(Q, box(1.7, 0.85, 0.2), YEL2, [sd * 1.2, 10.93, -5.65]); // the lazy half-lid: z -5.55..-5.75
+  put(Q, box(1.7, 0.12, 0.06), DARK, [sd * 1.2, 10.5, -5.78]); // its lower edge line
+  for (let k = 0; k < 3; k++) spike(Q, [sd * (0.75 + k * 0.42), 10.5, -5.78], [sd * (0.4 + k * 0.3), -0.35, -0.6], 0.55, 0.08, DARK, 3); // lashes
   // mandibles: hooked jaws under the face
   limb(Q, [sd * 0.8, 8.4, -5.3], [sd * 0.3, 7.6, -6.2], 0.28, 0.16, BLK2, 4);
   // antennae: up, out, then curling forward, gold glowing tips
@@ -53,6 +53,12 @@ put(Q, box(4.2, 1.2, 0.6), BLK2, [0, 8.6, -5.2]);
     put(Q, blob(0.4, 0.3, 0.45, 1), CREAM, [sd * 3.0, 5.7, -0.95 + z * 1.0]);
   });
 });
+// her brows: the left one ARCHED up high (unimpressed), the right one low + flat over its lid
+put(Q, box(1.6, 0.3, 0.2), DARK, [-1.2, 12.05, -5.5], [0, 0, 0.22]);
+put(Q, box(1.6, 0.3, 0.2), DARK, [1.2, 11.55, -5.5], [0, 0, 0.05]);
+// a SMIRK: a short mouth line, its right corner tucked up, on the lower face band
+put(Q, box(1.3, 0.22, 0.06), DARK, [0.25, 8.72, -5.53], [0, 0, 0.28]);
+put(Q, box(0.22, 0.4, 0.06), DARK, [0.92, 8.98, -5.53], [0, 0, 0.5]); // the dimple at its up-turned corner
 // the crown: a gold band with five points, gems in it
 put(Q, box(3.6, 0.8, 2.4), GOLD, [0, 12.75, -3.9]);
 for (let i = 0; i < 5; i++) {

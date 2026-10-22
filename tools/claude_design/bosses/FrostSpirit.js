@@ -50,9 +50,16 @@ spike(BODY, [0, 20.2, -3.0], [0, -1, -0.1], 0.9, 0.35, SHARD, 4); // an icicle o
 chain(BODY, [[0, 22.2, 0.6], [0, 23.4, 1.4], [0, 23.8, 2.8], [0, 23.0, 3.8]], 0.9, 0.3, SNOW, 5); // the floppy peak, drooping back
 put(BODY, ball(0.5, 1), ICEB, [0, 22.9, 4.1]); // a frost bobble on its tip
 // the face, deep in the opening: glowing slanted eyes, a jagged grin
-[-1, 1].forEach((sd) => put(BODY, box(1.2, 0.65, 0.6), EYE, [sd * 0.8, 18.9, -2.8], [0, 0, sd * 0.35])); // angry: inner ends DOWN (owner: "it looks sad")
-// an evil GRIN: teeth along a line that curves UP at the corners
-for (let k = 0; k < 7; k++) { const x = -1.35 + k * 0.45; spike(BODY, [x, 17.15 + x * x * 0.22, -2.65], [0, k % 2 ? 1 : -1, 0], 0.45, 0.16, WHITE, 4); }
+// EERIE (owner: "why do all the facial expressions look the same"): no brows at all - two round, hollow, glowing
+// eyes staring out of the dark, and a thin smile far too WIDE, full of tiny teeth, curling up at the corners
+[-1, 1].forEach((sd) => {
+  put(BODY, box(1.0, 1.0, 0.6), EYE, [sd * 0.85, 18.95, -2.8]); // a round-ish glowing eye (thick so it shows)
+  put(BODY, box(0.6, 0.6, 0.6), EYE, [sd * 0.85, 18.95, -2.8]).rotation.z = Math.PI / 4; // its corners rounded off
+});
+for (let k = 0; k < 11; k++) { // the too-wide smile: tiny teeth along a curve that sweeps up at both ends
+  const x = -1.6 + k * 0.32;
+  spike(BODY, [x, 17.05 + x * x * 0.32, -2.65], [0, k % 2 ? 1 : -1, 0], 0.32, 0.11, WHITE, 4);
+}
 // ---- arms: from under the mantle, long + reaching forward, clawed ice hands
 [-1, 1].forEach((sd) => {
   const sh = [sd * 4.2, 14.2, -0.4], el = [sd * 6.2, 11.4, -2.4], wr = [sd * 6.6, 10.0, -5.2];

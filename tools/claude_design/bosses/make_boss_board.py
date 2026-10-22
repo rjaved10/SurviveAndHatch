@@ -102,6 +102,8 @@ play('Idle');
 window.hold = (n, t) => { auto = false; if (n !== cur) play(n); from = null; window.holdT = t; };
 window.free = () => { window.holdT = null; };
 window.setYaw = (v) => { yaw = v; };
+window.view = (p, l) => { cam.position.set(p[0], p[1], p[2]); cam.lookAt(l[0], l[1], l[2]); }; // (close-ups for checking faces)
+window.hideBone = (n) => { if (bones[n]) bones[n].visible = false; };
 let yaw = 0.35, drag = null;
 cv.onpointerdown = (e) => { drag = e.clientX; };
 onpointerup = () => { drag = null; };

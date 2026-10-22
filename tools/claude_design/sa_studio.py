@@ -12,7 +12,9 @@ GROUPS = [("Boss_Volcano", "Bosses/MoltenGuardian", {}), ("Boss_Meadow", "Bosses
           ("Dis_Desert", "Disasters/SandTornado", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
           ("Strike_Desert", "Disasters/StrikeTornado", {}), ("Burst_Desert", "Disasters/SandGeyser", {}),
           ("Dis_Frozen", "Disasters/FrostSpirit", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
-          ("Strike_Frozen", "Disasters/StrikeIcicle", {}), ("Rim_Frozen", "Disasters/IceRim", {})]
+          ("Strike_Frozen", "Disasters/StrikeIcicle", {}), ("Rim_Frozen", "Disasters/IceRim", {}),
+          ("Dis_Volcano", "Disasters/LivingMeteor", {"GlowBody": "BodyGlow", "GlowSpin": "SpinGlow"}),
+          ("Strike_Volcano", "Disasters/StrikeFireball", {})]
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):

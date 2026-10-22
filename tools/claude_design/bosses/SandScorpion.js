@@ -48,21 +48,26 @@ put(HEAD, box(4.4, 0.6, 2.6), SAND3, [0, 5.4, -5.2]); // y 5.1..5.7
 put(HEAD, new T.OctahedronGeometry(0.45, 0), GEM, [0, 6.15, -5.2]); // sits on the crown plate
 // the face, all on the front face (z -6.6): brows above the eyes, a mouth with two fangs below
 [-1, 1].forEach((sd) => {
-  put(HEAD, box(1.9, 0.42, 0.3), DARK, [sd * 1.2, 5.45, -6.75], [0, 0, sd * 0.2]); // angry brow (y ~5.05..5.85)
-  spike(HEAD, [sd * 0.55, 2.85, -6.68], [0, -1, -0.15], 0.55, 0.16, WHITE, 4); // a fang under the mouth
+  // SNEAKY (owner: "why do all the facial expressions look the same"): the left brow cocked UP, the right one low
+  // and slanted down over its squint - a sly, scheming look
+  put(HEAD, box(1.8, 0.38, 0.3), DARK, [sd * 1.2, sd < 0 ? 5.6 : 4.95, -6.75], [0, 0, sd < 0 ? -0.12 : 0.3]);
 });
-put(HEAD, box(1.7, 0.3, 0.1), BLK, [0, 3.0, -6.65]); // mouth slit: y 2.85..3.15
+// a SLY lopsided grin: a mouth line curling up on the right, ONE fang poking down at that side
+put(HEAD, box(1.6, 0.28, 0.1), BLK, [0.2, 3.0, -6.65], [0, 0, 0.18]);
+put(HEAD, box(0.6, 0.28, 0.1), BLK, [1.15, 3.28, -6.65], [0, 0, 0.7]); // the up-curl
+spike(HEAD, [0.75, 2.98, -6.7], [0, -1, -0.1], 0.6, 0.17, WHITE, 4); // the one fang
 // eyes (own bone - they POP): dark socket, amber eye on it, a slit pupil + a glint on that
 [-1, 1].forEach((sd) => {
-  put(EYES, box(1.7, 1.5, 0.2), BLK, [sd * 1.2, 4.25, -6.7]); // y 3.5..5.0, z -6.6..-6.8
-  put(EYES, box(1.3, 1.1, 0.1), EYE, [sd * 1.2, 4.25, -6.85]); // z -6.8..-6.9
-  put(EYES, box(0.28, 0.85, 0.06), BLK, [sd * 1.2, 4.2, -6.93]); // pupil
-  put(EYES, box(0.32, 0.32, 0.06), WHITE, [sd * 1.2 + 0.42, 4.55, -6.93]); // glint (clear of the pupil)
+  // narrowed, SHIFTY eyes: a squint, both pupils slid to one side (it's eyeing you up)
+  put(EYES, box(1.7, 0.95, 0.2), BLK, [sd * 1.2, 4.2, -6.7]); // y 3.72..4.68
+  put(EYES, box(1.35, 0.6, 0.3), EYE, [sd * 1.2, 4.2, -6.9]); // (thick so it shows)
+  put(EYES, box(0.3, 0.55, 0.06), BLK, [sd * 1.2 - 0.38, 4.2, -7.08]); // pupil, slid sideways
+  put(EYES, box(0.2, 0.2, 0.06), WHITE, [sd * 1.2 + 0.4, 4.35, -7.08]); // glint
 });
 
 // closed eyes (own bone, Lids): in the same spot as the open ones - only one of the two shows at a time
 [-1, 1].forEach((sd) => {
-  put(LIDS, box(1.7, 1.5, 0.3), SAND2, [sd * 1.2, 4.25, -6.75]); // the lid, over the socket
+  put(LIDS, box(1.7, 0.95, 0.3), SAND2, [sd * 1.2, 4.2, -6.75]); // the lid, over the socket
   put(LIDS, box(1.3, 0.2, 0.06), BLK, [sd * 1.2, 4.1, -6.93]); // the shut line
   put(LIDS, box(0.25, 0.2, 0.06), BLK, [sd * 1.2 + sd * 0.72, 4.22, -6.93], [0, 0, -sd * 0.6]); // its outer corner, curling up
 });

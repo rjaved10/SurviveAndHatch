@@ -299,17 +299,111 @@ return function(Ctx)
 		end
 	end
 
+	-- THE DISASTER LAUNCHES THE STRIKES (owner: "the disaster guardian should chase u and launch disasters at u"):
+	-- where this strike flies out of (the chasing disaster in this stage nearest to it - it lunges as it fires), or
+	-- nil (no disaster out there: the strike comes out of the sky like before)
+	local function launchFrom(stage, target)
+		local G = Ctx.Guardians
+		return G and G.launcher and G.launcher(stage, target) or nil
+	end
+	-- fly a part (or several, with an "Off" offset attribute each) on an arc from -> to over dur seconds
+	-- (peak = how high the arc bows up), spinning a bit; blocks until it lands, then removes it
+	local function lob(from, to, dur, obj, peak, spin)
+		local list = obj:IsA("BasePart") and { obj } or {}
+		if not obj:IsA("BasePart") then
+			for _, c in ipairs(obj:GetChildren()) do
+				if c:IsA("BasePart") then
+					table.insert(list, c)
+				end
+			end
+		end
+		local mid = (from + to) / 2 + Vector3.new(0, peak or ((from - to).Magnitude * 0.25 + 6), 0)
+		local t0 = os.clock()
+		while os.clock() - t0 < dur and obj.Parent do
+			local u = (os.clock() - t0) / dur
+			local q = 1 - u
+			local p = from * (q * q) + mid * (2 * q * u) + to * (u * u)
+			local cf
+			if spin == "face" then -- (pointed along its flight: its front (+Z) leading, a tail trailing)
+				local ahead = from * ((1 - u - 0.02) ^ 2)
+					+ mid * (2 * (1 - u - 0.02) * (u + 0.02))
+					+ to * ((u + 0.02) ^ 2)
+				cf = (ahead - p).Magnitude > 1e-3 and CFrame.lookAt(p, p - (ahead - p)) or CFrame.new(p)
+			else
+				cf = CFrame.new(p) * CFrame.Angles(u * (spin or 6), u * (spin or 6) * 0.7, 0)
+			end
+			for _, c in ipairs(list) do
+				c.CFrame = cf * CFrame.new(c:GetAttribute("Off") or Vector3.zero)
+			end
+			task.wait()
+		end
+		obj:Destroy()
+	end
+	-- a glowing ball shot out of the disaster at a strike's spot, landing as the warning runs out
+	local function launchOrb(stage, to, dur, color, size, material, from)
+		from = from or launchFrom(stage, to)
+		if not from then
+			return
+		end
+		local orb = part({
+			Name = "LaunchOrb",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * (size or 2.4),
+			Color = color,
+			Material = material or Enum.Material.Neon,
+			CFrame = CFrame.new(from),
+		})
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Position, a1.Position = Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0)
+		a0.Parent, a1.Parent = orb, orb
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Color = ColorSequence.new(color)
+		tr.Transparency = NumberSequence.new(0.2, 1)
+		tr.LightEmission = 0.5
+		tr.Lifetime = 0.3
+		tr.FaceCamera = true
+		tr.Parent = orb
+		task.spawn(lob, from, to + Vector3.new(0, 0.6, 0), dur, orb)
+	end
+
 	-- ===================== the disasters =====================
 	local H = {}
 
+	local FIREBALL_SCALE = 2.2
+	local FIREBALL_GLOW_OFF = Vector3.new(0.05, 0, -2.0) -- (its flames, behind its centre; loaded turned half round)
 	-- METEOR: red circle, then a burning rock smashes down
 	function H.Meteor(stage, target)
 		local pos = target or randomPoint(stage)
 		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
 		warnCircle(pos, 8, Color3.fromRGB(255, 50, 40), warn)
-		task.wait(warn - 0.45)
-		local rock = meshOf("Meteor", 7.5)
-		if rock then
+		-- (spat out of the Living Meteor, if it's out: it lunges + fires 1 s before the hit, an arc out of its mouth)
+		task.wait(math.max(0, warn - 1.0))
+		local from = launchFrom(stage, pos)
+		if not from then
+			task.wait(math.max(0, 1.0 - 0.45))
+		end
+		-- the FIREBALL (Claude Design SHMeshes Strike_Volcano: a burning basalt chunk with a tail of flames)
+		local fb = SHMeshes.get("Strike_Volcano", "Fireball")
+		if fb and from then
+			local m = Instance.new("Model")
+			m.Name = "Meteor"
+			fb.Size *= FIREBALL_SCALE
+			fb:SetAttribute("Off", Vector3.zero)
+			fb.Parent = m
+			local glow = SHMeshes.get("Strike_Volcano", "GlowFireball")
+			if glow then
+				glow.Size *= FIREBALL_SCALE
+				glow:SetAttribute("Off", FIREBALL_GLOW_OFF * FIREBALL_SCALE)
+				glow.Parent = m
+			end
+			m.Parent = folder
+			lob(from, pos + Vector3.new(0, 2, 0), math.min(1.0, warn), m, nil, "face") -- (flames trailing behind it)
+		end
+		local rock = (not (fb and from)) and meshOf("Meteor", 7.5) or nil
+		if fb and from then
+			rock = nil
+		elseif rock then
 			rock.Name = "Meteor"
 			rock.CFrame = CFrame.new(pos + Vector3.new(30, 110, 18))
 		else
@@ -322,17 +416,26 @@ return function(Ctx)
 				CFrame = CFrame.new(pos + Vector3.new(30, 110, 18)),
 			})
 		end
-		local fire = Instance.new("Fire")
-		fire.Size, fire.Heat, fire.Color, fire.SecondaryColor =
-			9, 15, Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 60, 20)
-		fire.Parent = rock
-		TweenService:Create(
-			rock,
-			TweenInfo.new(0.45, Enum.EasingStyle.Linear),
-			{ CFrame = CFrame.new(pos + Vector3.new(0, 2, 0)) * CFrame.Angles(2.5, 1.6, 0.8) }
-		):Play()
-		task.wait(0.45)
-		rock:Destroy()
+		if rock then
+			local fire = Instance.new("Fire")
+			fire.Size, fire.Heat, fire.Color, fire.SecondaryColor =
+				9, 15, Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 60, 20)
+			fire.Parent = rock
+		end
+		if fb and from then
+			-- (already flown in, above)
+			fb = nil
+		elseif from then
+			lob(from, pos + Vector3.new(0, 2, 0), math.min(1.0, warn), rock, nil, 5) -- (an arc out of its mouth)
+		else
+			TweenService:Create(
+				rock,
+				TweenInfo.new(0.45, Enum.EasingStyle.Linear),
+				{ CFrame = CFrame.new(pos + Vector3.new(0, 2, 0)) * CFrame.Angles(2.5, 1.6, 0.8) }
+			):Play()
+			task.wait(0.45)
+			rock:Destroy()
+		end
 		burst(pos, Color3.fromRGB(255, 120, 40), 8, 1.4)
 		local boom = part({
 			Shape = Enum.PartType.Ball,
@@ -365,6 +468,7 @@ return function(Ctx)
 		local warn = math.max(0.9, 1.6 - stage.Index * 0.1)
 		warnCircle(pos, 8, Color3.fromRGB(235, 190, 110), warn)
 		local sand = Color3.fromRGB(222, 184, 120)
+		launchOrb(stage, pos, warn, sand, 2.6, Enum.Material.Sand) -- (flung out of the Sand Tornado)
 		-- cracks spread out from the middle while it warns
 		local cracks = {}
 		for i = 1, 6 do
@@ -531,14 +635,32 @@ return function(Ctx)
 				mp.CFrame = base * CFrame.new(ICICLE[name])
 			end
 		end
-		at(80)
-		task.wait(warn - 0.35)
-		-- the drop: 0.35 s, accelerating
-		local t0 = os.clock()
-		while os.clock() - t0 < 0.35 do
-			local u = (os.clock() - t0) / 0.35
-			at(80 - (80 + ICICLE_SINK) * u * u)
-			task.wait()
+		local from = launchFrom(stage, pos) -- (hurled by the Blizzard Spirit, if it's out)
+		if from then
+			-- an arc from the spirit, point-first, landing as the warning runs out
+			local dest = pos - Vector3.new(0, ICICLE_SINK, 0)
+			local mid = (from + dest) / 2 + Vector3.new(0, 10 + (from - dest).Magnitude * 0.3, 0)
+			local t0 = os.clock()
+			while os.clock() - t0 < warn do
+				local u = (os.clock() - t0) / warn
+				local q = 1 - u
+				local p = from * (q * q) + mid * (2 * q * u) + dest * (u * u)
+				local base = CFrame.new(p) * CFrame.Angles(0, spin, 0)
+				for name, mp in pairs(pieces) do
+					mp.CFrame = base * CFrame.new(ICICLE[name])
+				end
+				task.wait()
+			end
+		else
+			at(80)
+			task.wait(warn - 0.35)
+			-- the drop: 0.35 s, accelerating
+			local t0 = os.clock()
+			while os.clock() - t0 < 0.35 do
+				local u = (os.clock() - t0) / 0.35
+				at(80 - (80 + ICICLE_SINK) * u * u)
+				task.wait()
+			end
 		end
 		at(-ICICLE_SINK)
 		shadow:Destroy()
@@ -892,6 +1014,9 @@ return function(Ctx)
 			math.clamp(pos.Z, stage.Z1 + 8, stage.Z0 + (chasePlr and 400 or -8))
 		)
 		warnCircle(pos, 9, Color3.fromRGB(230, 200, 140), 1.6)
+		if not chasePlr and not huntPlr then
+			launchOrb(stage, pos, 1.6, Color3.fromRGB(215, 175, 110), 3, Enum.Material.Sand)
+		end
 		task.wait(1.6)
 		local m, rings, placeIt = makeTornado(pos, stage)
 		stageSound(stage, "Tornado")
@@ -1106,6 +1231,7 @@ return function(Ctx)
 			CFrame = cf,
 		})
 		stageSound(stage, "LavaBurst")
+		launchOrb(stage, cf.Position, 1.3, Color3.fromRGB(255, 110, 25), 2.4, Enum.Material.Neon)
 		task.wait(1.3)
 		warn:Destroy()
 		local lava = part({
@@ -1120,6 +1246,50 @@ return function(Ctx)
 			5, 8, Color3.fromRGB(255, 150, 40), Color3.fromRGB(255, 60, 20)
 		fire.Parent = lava
 		burst(cf.Position, Color3.fromRGB(255, 120, 40), 6, 1.2)
+		-- (owner: strikes "1000x better looking") the ground SPLITS: jagged slabs of dark rock heave up along both
+		-- edges of the lava, tipped back away from it, and lava bubbles swell + pop in it while it's open
+		local lips = {}
+		for side = -1, 1, 2 do
+			local n = math.max(3, math.floor(w / 3))
+			for k = 0, n - 1 do
+				local x = -w / 2 + (k + 0.5) * (w / n)
+				local h = rng:NextNumber(0.9, 1.8)
+				local slab = part({
+					Name = "LavaLip",
+					Size = Vector3.new(w / n * 0.95, 0.1, 1.2),
+					Color = k % 2 == 0 and Color3.fromRGB(45, 32, 30) or Color3.fromRGB(62, 46, 42),
+					Material = Enum.Material.Slate,
+					CFrame = cf
+						* CFrame.new(x, 0, side * (d / 2 + 0.55))
+						* CFrame.Angles(side * -0.45, 0, rng:NextNumber(-0.15, 0.15)),
+				})
+				TweenService:Create(slab, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+					Size = Vector3.new(w / n * 0.95, h, 1.2),
+					CFrame = slab.CFrame * CFrame.new(0, h / 2, 0),
+				}):Play()
+				table.insert(lips, slab)
+			end
+		end
+		local bubbling = true
+		task.spawn(function()
+			while bubbling do
+				local b = part({
+					Name = "LavaBubble",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * 0.4,
+					Color = Color3.fromRGB(255, 150, 40),
+					Material = Enum.Material.Neon,
+					CFrame = cf * CFrame.new(rng:NextNumber(-w / 2 + 1, w / 2 - 1), 0.3, rng:NextNumber(-d / 3, d / 3)),
+				})
+				local sz = rng:NextNumber(1.2, 2.2)
+				TweenService:Create(b, TweenInfo.new(0.5), { Size = Vector3.one * sz }):Play()
+				task.delay(0.5, function()
+					burst(b.Position - Vector3.new(0, 1, 0), Color3.fromRGB(255, 120, 30), 3, 0.4)
+					b:Destroy()
+				end)
+				task.wait(rng:NextNumber(0.2, 0.4))
+			end
+		end)
 		local t0 = os.clock()
 		while os.clock() - t0 < 5 do
 			task.wait(0.1)
@@ -1134,8 +1304,16 @@ return function(Ctx)
 			end
 		end
 		fire.Enabled = false
+		bubbling = false
 		TweenService:Create(lava, TweenInfo.new(0.6), { Transparency = 1, Color = Color3.fromRGB(60, 30, 25) }):Play()
 		Debris:AddItem(lava, 0.7)
+		for _, slab in ipairs(lips) do -- (the rock settles back down)
+			TweenService:Create(slab, TweenInfo.new(0.6), {
+				CFrame = slab.CFrame - Vector3.new(0, slab.Size.Y / 2, 0),
+				Transparency = 1,
+			}):Play()
+			Debris:AddItem(slab, 0.65)
+		end
 	end
 
 	-- ACID RAIN (Jungle): a green circle, then a burst of acid drops splashes down and leaves a
@@ -1464,6 +1642,7 @@ return function(Ctx)
 	function H.IcePatch(stage, target)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, Color3.fromRGB(170, 230, 255), 0.9)
+		launchOrb(stage, pos, 0.9, Color3.fromRGB(190, 240, 255), 2.2, Enum.Material.Neon)
 		task.wait(0.9)
 		local sx, sz = rng:NextNumber(16, 24), rng:NextNumber(12, 20)
 		local turn = CFrame.Angles(0, rng:NextNumber(0, math.pi), 0)
@@ -1606,7 +1785,21 @@ return function(Ctx)
 		local pos = target or randomPoint(stage)
 		warnCircle(pos, 9, honey and Color3.fromRGB(255, 200, 40) or Color3.fromRGB(230, 150, 60), 1.2)
 		local GOLD, AMBER = Color3.fromRGB(255, 186, 30), Color3.fromRGB(235, 140, 20)
-		if honey then
+		local honeyFrom = honey and launchFrom(stage, pos) or nil
+		if honey and honeyFrom then
+			-- the queen LOBS a big glob of honey at you (it lands as the warning runs out)
+			local glob = part({
+				Name = "HoneyGlob",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(3.4, 3.4, 3.4),
+				Color = GOLD,
+				Material = Enum.Material.Glass,
+				Transparency = 0.1,
+				Reflectance = 0.2,
+				CFrame = CFrame.new(honeyFrom),
+			})
+			lob(honeyFrom, pos + Vector3.new(0, 1, 0), 1.2, glob, nil, 3)
+		elseif honey then
 			-- (owner: strikes "1000x better looking") a big glob of honey drops out of the sky, stretching as it falls
 			local glob = part({
 				Name = "HoneyGlob",
@@ -1778,7 +1971,7 @@ return function(Ctx)
 	-- baked) swoops in on a curve with a golden trail, flips its stinger down and STABS the ground: a shockwave ring,
 	-- pollen, cracks - it wiggles its stinger free and buzzes off up and away. (Part-built bee if the meshes aren't
 	-- in the place.)
-	local BEE_GLOW_OFF = Vector3.new(0, 1.559, 5.135) -- (the eyes / antenna tips, from the body's centre: front = +Z)
+	local BEE_GLOW_OFF = Vector3.new(0, 1.559, 5.135) -- (the eyes / antenna tips, from the body's centre: front = +Z - the meshes load turned half round)
 	local function strikeBee()
 		local bee = Instance.new("Model")
 		bee.Name = "Bee"
@@ -1862,6 +2055,11 @@ return function(Ctx)
 		local side = rng:NextNumber() < 0.5 and -1 or 1
 		local p0 = pos + Vector3.new(side * rng:NextNumber(26, 36), rng:NextNumber(45, 55), -rng:NextNumber(10, 25))
 		local p1 = pos + Vector3.new(-side * 18, 26, rng:NextNumber(-12, 12))
+		local qf = launchFrom(stage, pos) -- (sent out by the Queen Bee, if she's out)
+		if qf then
+			p0 = qf
+			p1 = (qf + pos) / 2 + Vector3.new(side * 8, 14 + (qf - pos).Magnitude * 0.15, 0)
+		end
 		local p2 = pos + Vector3.new(0, 5.2, 0)
 		local function at(u)
 			local q = 1 - u
@@ -2284,7 +2482,7 @@ return function(Ctx)
 			AimEvery = 1.3,
 		},
 		Volcano = {
-			Name = "🌋 ERUPTION!",
+			Name = "☄️ LIVING METEOR!",
 			Ambient = { "Meteor", "Meteor", "LavaCrack" },
 			Gap = 0.5,
 			Aim = "Meteor",

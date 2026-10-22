@@ -33,18 +33,21 @@ const R = (y) => 1.4 + (y / 2.0) * 0.68; // the funnel's radius at height y
 // dz out from it, so they sit ON the surface, not in it
 const SLANT = -Math.atan(0.34 * Math.cos(Math.PI / 8));
 const onFace = (x, y, dz) => [x + OFF(Math.floor(y / 2)), y, -R(y) * Math.cos(Math.PI / 8) - dz];
-[-1, 1].forEach((sd) => {
-  put(BODY, box(1.6, 1.5, 0.3), BLK, onFace(sd * 1.25, 11.6, 0.15), [SLANT, 0, 0]); // socket
-  put(BODY, box(1.2, 1.05, 0.12), EYE, onFace(sd * 1.25, 11.55, 0.36), [SLANT, 0, 0]); // glowing eye on it
-  put(BODY, box(0.32, 0.32, 0.06), WHITE, onFace(sd * 1.25 + 0.35, 11.8, 0.45), [SLANT, 0, 0]); // glint
-  put(BODY, box(1.9, 0.45, 0.4), DUST, onFace(sd * 1.25, 12.75, 0.2), [SLANT, 0, sd * 0.3]); // angry brow
-});
-// the grin: a wide dark mouth with white teeth along its top + bottom edges
-put(BODY, box(3.2, 1.2, 0.3), BLK, onFace(0, 9.0, 0.15), [SLANT, 0, 0]);
-for (let k = 0; k < 4; k++) {
-  spike(BODY, onFace(-1.2 + k * 0.8, 9.55, 0.36), [0, -1, 0], 0.5, 0.2, WHITE, 4);
-  if (k < 3) spike(BODY, onFace(-0.8 + k * 0.8, 8.45, 0.36), [0, 1, 0], 0.45, 0.18, WHITE, 4);
-}
+// CRAZED (owner: "why do all the facial expressions look the same"): wild MISMATCHED eyes - one huge + bulging,
+// one tiny - with pin-prick pupils, brows flying off at crazy angles, a mouth wide open SCREAMING, tongue flapping
+const TONGUE = S(0xe0607a);
+put(BODY, box(2.2, 2.2, 0.3), BLK, onFace(-1.35, 11.7, 0.15), [SLANT, 0, 0]); // the big eye's socket
+put(BODY, box(1.8, 1.8, 0.5), WHITE, onFace(-1.35, 11.7, 0.4), [SLANT, 0, 0]); // the big eye (bulging out)
+put(BODY, box(0.4, 0.4, 0.1), BLK, onFace(-1.2, 11.55, 0.68), [SLANT, 0, 0]); // its pin-prick pupil
+put(BODY, box(1.1, 1.1, 0.3), BLK, onFace(1.35, 11.4, 0.15), [SLANT, 0, 0]); // the small eye's socket
+put(BODY, box(0.8, 0.8, 0.4), WHITE, onFace(1.35, 11.4, 0.35), [SLANT, 0, 0]); // the small eye
+put(BODY, box(0.26, 0.26, 0.1), BLK, onFace(1.3, 11.45, 0.58), [SLANT, 0, 0]); // its pupil
+put(BODY, box(1.9, 0.4, 0.4), DUST, onFace(-1.35, 13.25, 0.2), [SLANT, 0, -0.35]); // a brow shooting UP over the big eye
+put(BODY, box(1.5, 0.4, 0.4), DUST, onFace(1.35, 12.3, 0.2), [SLANT, 0, -0.45]); // a brow slammed DOWN over the small one
+// the SCREAM: a tall open mouth, a few teeth on its top edge, a tongue flopping out over its bottom lip
+put(BODY, box(2.6, 2.3, 0.3), BLK, onFace(0.1, 8.6, 0.15), [SLANT, 0, 0.08]); // y ~7.45..9.75
+for (let k = 0; k < 3; k++) spike(BODY, onFace(-0.7 + k * 0.7, 9.7, 0.36), [0, -1, 0], 0.5, 0.2, WHITE, 4);
+put(BODY, box(1.3, 1.4, 0.3), TONGUE, onFace(0.35, 7.7, 0.5), [SLANT - 0.35, 0, 0.12]); // the tongue, lolling out
 
 // ---- THE SPIN PART: sand bands spiralling round the funnel (each a block a little outside the surface), + junk
 for (let i = 0; i < 40; i++) {

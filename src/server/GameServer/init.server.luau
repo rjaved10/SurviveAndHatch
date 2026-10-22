@@ -1532,6 +1532,9 @@ Ctx.RunPortals = require(script:WaitForChild("RunPortals"))(Ctx) -- (hub pads to
 Ctx.Obstacles = require(script:WaitForChild("Obstacles"))(Ctx) -- (stage obstacles: slow ground)
 Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
 Ctx.BossFights = require(script:WaitForChild("BossFights"))(Ctx) -- (boss gates + the fights)
+task.spawn(function() -- (the stage landmarks: huge set pieces outside the walls - built in the background)
+	Ctx.Landmarks = require(script:WaitForChild("Landmarks"))(Ctx)
+end)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)
 local PenEggsApi = require(script:WaitForChild("PenEggs"))(Ctx)

@@ -11,6 +11,9 @@
       "ArchData": {
         "$path": "src/shared/ArchData.luau"
       },
+      "LandmarkData": {
+        "$path": "src/shared/LandmarkData.luau"
+      },
       "PetModels": {
         "$path": "src/shared/PetModels.luau"
       },

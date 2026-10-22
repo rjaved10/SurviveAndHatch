@@ -62,7 +62,7 @@ for (let k = 0; k < 10; k++) {
   put(HEAD, new T.OctahedronGeometry(0.3, 0), k % 2 ? GEMC : SPARK, [x, 21.5 + h + 0.2, z]);
 }
 // the pink HALO, tilted round its head
-put(HEAD, new T.TorusGeometry(4.2, 0.16, 6, 32), HALO, [0, 20.4, 0], [Math.PI / 2 - 0.35, 0.25, 0]);
+put(HEAD, new T.TorusGeometry(4.8, 0.16, 6, 32), HALO, [0, 20.4, -0.2], [Math.PI / 2 - 0.28, 0.25, 0]); // (wide enough to clear his head - owner: "band lowkey going through his head")
 // ---- the SHOULDERS: stone blocks bursting with HUGE pink + lilac crystal clusters (its signature)
 [['L', 1], ['R', -1]].forEach(([s, sd]) => {
   put(CHEST, box(4.4, 4.2, 5.4), STONE, [sd * 6.6, 15.4, 0.2]); // the shoulder block

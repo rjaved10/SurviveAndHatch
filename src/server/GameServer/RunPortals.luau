@@ -9,8 +9,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
-local PORTAL_Z = 45 -- (the plaza between the shops row and the back pens)
-local SPACING = 20
 local NEST_DROP = 70 -- studs in front of the guardian (toward the way out) a portal drops you
 
 return function(Ctx)
@@ -25,61 +23,325 @@ return function(Ctx)
 			table.insert(list, st)
 		end
 	end
-	local x0 = -(#list - 1) * SPACING / 2
-	local lastUse = {}
-	for i, st in ipairs(list) do
-		local col = (st.Floor and st.Floor[1]) or Color3.fromRGB(150, 220, 120)
-		local x = x0 + (i - 1) * SPACING
-		local m = Instance.new("Model")
-		m.Name = "Portal_" .. st.Key
-		m:SetAttribute("Stage", st.Key)
-		local pad = Instance.new("Part")
-		pad.Name = "Pad"
-		pad.Shape = Enum.PartType.Cylinder
-		pad.Size = Vector3.new(1, 14, 14)
-		pad.CFrame = CFrame.new(x, 0.6, PORTAL_Z) * CFrame.Angles(0, 0, math.pi / 2)
-		pad.Material = Enum.Material.Neon
-		pad.Color = col
-		pad.Anchored, pad.CanCollide, pad.CanTouch, pad.CanQuery = true, false, true, false
-		pad.Parent = m
-		local beam = Instance.new("Part")
-		beam.Name = "Beam"
-		beam.Size = Vector3.new(4, 14, 4)
-		beam.CFrame = CFrame.new(x, 7.5, PORTAL_Z)
-		beam.Material = Enum.Material.Neon
-		beam.Color = col
-		beam.Transparency = 0.6
-		beam.Anchored, beam.CanCollide, beam.CanTouch, beam.CanQuery, beam.CastShadow = true, false, false, false, false
-		beam.Parent = m
-		-- the name tag: a small glass pill (the HUD's look)
-		local bb = Instance.new("BillboardGui")
-		bb.Name = "Tag"
-		bb.Size = UDim2.fromScale(12, 2.6)
-		bb.StudsOffsetWorldSpace = Vector3.new(0, 9.5, 0)
-		bb.MaxDistance = 140
-		bb.LightInfluence = 0
-		local f = Instance.new("Frame")
-		f.Size = UDim2.fromScale(1, 1)
-		f.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
-		f.BackgroundTransparency = 0.45
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(1, 0)
-		c.Parent = f
+	-- THE PORTAL HALL (owner: "we need a new placement for these portals and a new look" -> the Figma mockup
+	-- "Portal Hall - player view"): a horseshoe of tall stage-themed stone ARCHES round the hub plaza, facing in, the
+	-- walkway from the pens out to the stages left open through the middle. Each arch: two pillars + a rounded top in its
+	-- stage's stone, its theme ornament on top, its number on the keystone, its name plate, and a glowing PORTAL inside -
+	-- walk into it. Locked arches go dark, chained, with a padlock (each player sees their own - ClientUI RUN PORTALS).
+	local HALL = Vector3.new(0, 0, 36) -- the plaza's centre (between the shops row and the back pens)
+	local RX, RZ = 56, 30 -- the horseshoe (an ellipse round it)
+	local GOLD = Color3.fromRGB(245, 192, 33)
+	local LOOK = { -- [stage] = { stone, accent, ornament }
+		Desert = { Color3.fromRGB(196, 150, 92), Color3.fromRGB(255, 200, 90), "spikes" },
+		Frozen = { Color3.fromRGB(200, 228, 245), Color3.fromRGB(120, 210, 255), "crystals" },
+		Volcano = { Color3.fromRGB(70, 50, 46), Color3.fromRGB(255, 110, 40), "flames" },
+		Storm = { Color3.fromRGB(60, 66, 100), Color3.fromRGB(255, 220, 80), "bolts" },
+		Cosmic = { Color3.fromRGB(40, 28, 70), Color3.fromRGB(170, 110, 255), "stars" },
+		Jungle = { Color3.fromRGB(96, 74, 50), Color3.fromRGB(70, 200, 90), "leaves" },
+		Abyss = { Color3.fromRGB(30, 70, 100), Color3.fromRGB(60, 170, 230), "bubbles" },
+		Candy = { Color3.fromRGB(255, 225, 240), Color3.fromRGB(255, 110, 180), "candy" },
+		Crystal = { Color3.fromRGB(44, 46, 74), Color3.fromRGB(200, 130, 255), "crystals" },
+		Wasteland = { Color3.fromRGB(80, 80, 66), Color3.fromRGB(150, 210, 50), "barrels" },
+		Shadow = { Color3.fromRGB(30, 24, 44), Color3.fromRGB(150, 80, 255), "spikes" },
+	}
+	local function part(m, name, size, cf, color, mat, props)
+		local q = Instance.new("Part")
+		q.Name = name
+		q.Size = size
+		q.CFrame = cf
+		q.Color = color
+		q.Material = mat or Enum.Material.SmoothPlastic
+		q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		q.Anchored, q.CanQuery = true, false
+		for k, v in pairs(props or {}) do
+			q[k] = v
+		end
+		q.Parent = m
+		return q
+	end
+	local function sign(parent, face, text, strokeT)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 40
+		sg.LightInfluence = 0
 		local l = Instance.new("TextLabel")
-		l.Name = "Text"
-		l.Size = UDim2.new(1, -8, 1, -4)
-		l.Position = UDim2.fromOffset(4, 2)
+		l.Size = UDim2.fromScale(1, 1)
 		l.BackgroundTransparency = 1
 		l.Font = Enum.Font.FredokaOne
 		l.TextScaled = true
 		l.TextColor3 = Color3.new(1, 1, 1)
-		l.Text = st.Name or st.Key
-		local s = Instance.new("UIStroke")
-		s.Thickness = 2
-		s.Parent = l
-		l.Parent = f
-		f.Parent = bb
-		bb.Parent = beam
+		l.Text = text
+		local s2 = Instance.new("UIStroke")
+		s2.Thickness = strokeT or 4
+		s2.Parent = l
+		l.Parent = sg
+		sg.Parent = parent
+		return l
+	end
+	local DISC = CFrame.Angles(0, 0, math.pi / 2) -- (a flat round floor piece)
+	-- the plaza: a round stone floor, a gold ring, a glowing emblem in the middle, the hall's name over it
+	local plaza = Instance.new("Model")
+	plaza.Name = "Plaza"
+	part(
+		plaza,
+		"Floor",
+		Vector3.new(0.4, RX * 2 + 22, RX * 2 + 22),
+		CFrame.new(HALL + Vector3.new(0, 0.12, 0)) * DISC,
+		Color3.fromRGB(214, 206, 190),
+		Enum.Material.Slate,
+		{ Shape = Enum.PartType.Cylinder }
+	)
+	part(
+		plaza,
+		"Ring",
+		Vector3.new(0.5, 78, 78),
+		CFrame.new(HALL + Vector3.new(0, 0.16, 0)) * DISC,
+		GOLD,
+		Enum.Material.Neon,
+		{ Shape = Enum.PartType.Cylinder, CanCollide = false }
+	)
+	part(
+		plaza,
+		"RingIn",
+		Vector3.new(0.6, 74, 74),
+		CFrame.new(HALL + Vector3.new(0, 0.18, 0)) * DISC,
+		Color3.fromRGB(214, 206, 190),
+		Enum.Material.Slate,
+		{ Shape = Enum.PartType.Cylinder, CanCollide = false }
+	)
+	local emb = part(
+		plaza,
+		"Emblem",
+		Vector3.new(0.7, 16, 16),
+		CFrame.new(HALL + Vector3.new(0, 0.2, 0)) * DISC,
+		Color3.fromRGB(150, 100, 255),
+		Enum.Material.Neon,
+		{ Shape = Enum.PartType.Cylinder, CanCollide = false }
+	)
+	local title = Instance.new("BillboardGui")
+	title.Name = "HallSign"
+	title.Size = UDim2.fromScale(30, 5)
+	title.StudsOffsetWorldSpace = Vector3.new(0, 30, 0)
+	title.MaxDistance = 260
+	title.LightInfluence = 0
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.fromScale(1, 1)
+	tl.BackgroundTransparency = 1
+	tl.Font = Enum.Font.FredokaOne
+	tl.TextScaled = true
+	tl.TextColor3 = Color3.new(1, 1, 1)
+	tl.Text = "🌀 PORTAL HALL"
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 4
+	ts.Color = Color3.fromRGB(70, 30, 140)
+	ts.Parent = tl
+	tl.Parent = title
+	title.Parent = emb
+	plaza.Parent = folder
+
+	-- where each arch stands: the left arc (front -> back) then the right arc (back -> front); the north + south
+	-- openings stay clear for the walkway
+	local spots = {}
+	local nL = math.ceil(#list / 2)
+	local nR = #list - nL
+	for i = 1, nL do
+		table.insert(spots, math.rad(250 - (i - 1) * (140 / math.max(1, nL - 1))))
+	end
+	for i = 1, nR do
+		table.insert(spots, math.rad(65 - (i - 1) * (130 / math.max(1, nR - 1))))
+	end
+	local lastUse = {}
+	for i, st in ipairs(list) do
+		local look = LOOK[st.Key]
+			or { Color3.fromRGB(120, 120, 130), (st.Floor and st.Floor[1]) or Color3.fromRGB(150, 220, 120), "spikes" }
+		local stone, acc = look[1], look[2]
+		local a = spots[i]
+		local pos = HALL + Vector3.new(math.cos(a) * RX, 0, math.sin(a) * RZ)
+		local base = CFrame.lookAt(pos, Vector3.new(HALL.X, 0, HALL.Z)) -- (faces the middle of the plaza)
+		local m = Instance.new("Model")
+		m.Name = "Portal_" .. st.Key
+		m:SetAttribute("Stage", st.Key)
+		local dark = stone:Lerp(Color3.new(0, 0, 0), 0.25)
+		-- the two pillars (a plinth, a gold band) + the rounded top made of blocks
+		for _, sd in ipairs({ -1, 1 }) do
+			part(
+				m,
+				"Pillar",
+				Vector3.new(3.4, 19, 3.4),
+				base * CFrame.new(sd * 7.6, 9.5, 0),
+				stone,
+				Enum.Material.Slate
+			)
+			part(
+				m,
+				"Plinth",
+				Vector3.new(4.6, 1.6, 4.6),
+				base * CFrame.new(sd * 7.6, 0.8, 0),
+				dark,
+				Enum.Material.Slate
+			)
+			part(m, "Band", Vector3.new(3.7, 0.7, 3.7), base * CFrame.new(sd * 7.6, 12, 0), GOLD)
+		end
+		for k = 0, 8 do
+			local t = math.pi * k / 8
+			part(
+				m,
+				"ArchTop",
+				Vector3.new(3.6, 3.4, 3.4),
+				base * CFrame.new(math.cos(t) * 7.6, 19 + math.sin(t) * 7.6, 0) * CFrame.Angles(0, 0, t - math.pi / 2),
+				k % 2 == 0 and stone or dark,
+				Enum.Material.Slate
+			)
+		end
+		-- the keystone with the stage's number, the name plate at its foot
+		local keyP = part(m, "Keystone", Vector3.new(4.4, 4.4, 3.8), base * CFrame.new(0, 27, 0), Color3.new(1, 1, 1))
+		sign(keyP, Enum.NormalId.Back, tostring(i + 1), 6).TextColor3 = Color3.fromRGB(30, 24, 44)
+		local plate = part(
+			m,
+			"Plate",
+			Vector3.new(15, 2.6, 0.6),
+			base * CFrame.new(0, 2.6, -1.4),
+			acc,
+			nil,
+			{ CanCollide = false }
+		)
+		sign(plate, Enum.NormalId.Back, string.upper(st.Name or st.Key), 4)
+		-- the PORTAL inside: a glowing panel with a rounded top (walk into it), a bright core, sparkles swirling off it
+		local pad = part(
+			m,
+			"Pad",
+			Vector3.new(11.6, 17, 0.6),
+			base * CFrame.new(0, 10.2, 0),
+			acc,
+			Enum.Material.Neon,
+			{ CanCollide = false, CanTouch = true, Transparency = 0.15 }
+		)
+		part(
+			m,
+			"PadTop",
+			Vector3.new(0.6, 11.6, 11.6),
+			base * CFrame.new(0, 18.7, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			acc,
+			Enum.Material.Neon,
+			{ Shape = Enum.PartType.Cylinder, CanCollide = false, CanTouch = false, Transparency = 0.15 }
+		)
+		local core = part(
+			m,
+			"Core",
+			Vector3.new(0.7, 7, 7),
+			base * CFrame.new(0, 12, 0) * CFrame.Angles(0, math.pi / 2, 0),
+			Color3.new(1, 1, 1),
+			Enum.Material.Neon,
+			{ Shape = Enum.PartType.Cylinder, CanCollide = false, CanTouch = false, Transparency = 0.25 }
+		)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name = "Swirl"
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Color = ColorSequence.new(Color3.new(1, 1, 1), acc)
+		pe.LightEmission = 1
+		pe.Rate = 14
+		pe.Lifetime = NumberRange.new(1, 1.6)
+		pe.Speed = NumberRange.new(2, 4)
+		pe.RotSpeed = NumberRange.new(-180, 180)
+		pe.SpreadAngle = Vector2.new(60, 60)
+		pe.Size = NumberSequence.new(1.2, 0)
+		pe.Parent = core
+		-- the chains + padlock a locked arch shows (ClientUI shows them for you)
+		for _, r in ipairs({ 0.45, -0.45 }) do
+			part(
+				m,
+				"Chain",
+				Vector3.new(15, 0.7, 0.7),
+				base * CFrame.new(0, 10, -0.6) * CFrame.Angles(0, 0, r),
+				Color3.fromRGB(140, 140, 150),
+				Enum.Material.Metal,
+				{ CanCollide = false, Transparency = 1 }
+			)
+		end
+		local lockB = Instance.new("BillboardGui")
+		lockB.Name = "Lock"
+		lockB.Size = UDim2.fromScale(6, 6)
+		lockB.MaxDistance = 160
+		lockB.Enabled = false
+		local ll = Instance.new("TextLabel")
+		ll.Size = UDim2.fromScale(1, 1)
+		ll.BackgroundTransparency = 1
+		ll.TextScaled = true
+		ll.Text = "🔒"
+		ll.Parent = lockB
+		lockB.Parent = core
+		-- its stage's theme on top of the arch
+		local orn = look[3]
+		local top = base * CFrame.new(0, 29.4, 0)
+		local function o(size, cf, color, mat, props)
+			props = props or {}
+			props.CanCollide = false
+			return part(m, "Ornament", size, top * cf, color, mat, props)
+		end
+		if orn == "flames" then
+			for k = -1, 1 do
+				o(
+					Vector3.new(1.6, 3.4 - math.abs(k), 1.6),
+					CFrame.new(k * 1.8, 1.4, 0) * CFrame.Angles(0, math.rad(45), 0),
+					k == 0 and Color3.fromRGB(255, 220, 90) or acc,
+					Enum.Material.Neon
+				)
+			end
+		elseif orn == "bubbles" or orn == "stars" then
+			for k = -1, 1 do
+				o(
+					Vector3.one * (k == 0 and 2.5 or 1.8),
+					CFrame.new(k * 2.4, k == 0 and 2.2 or 1.2, 0),
+					acc,
+					Enum.Material.Neon,
+					{ Shape = Enum.PartType.Ball }
+				)
+			end
+		elseif orn == "barrels" then
+			o(
+				Vector3.new(3, 2.4, 2.4),
+				CFrame.new(0, 1.3, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				Color3.fromRGB(230, 190, 40),
+				nil,
+				{ Shape = Enum.PartType.Cylinder }
+			)
+			o(
+				Vector3.new(0.4, 2.5, 2.5),
+				CFrame.new(0, 2.6, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				acc,
+				Enum.Material.Neon,
+				{ Shape = Enum.PartType.Cylinder }
+			)
+		elseif orn == "candy" then
+			for k = -1, 1, 2 do
+				o(Vector3.new(0.9, 5, 0.9), CFrame.new(k * 2.2, 2.2, 0), Color3.new(1, 1, 1))
+				o(Vector3.new(1, 1, 1), CFrame.new(k * 2.2, 2.2, 0), acc)
+			end
+			o(Vector3.one * 2.6, CFrame.new(0, 1.6, 0), acc, nil, { Shape = Enum.PartType.Ball })
+		elseif orn == "leaves" then
+			for k = -1, 1 do
+				o(
+					Vector3.new(4, 0.5, 2),
+					CFrame.new(k * 2, 1.2, 0) * CFrame.Angles(0, 0, k * 0.5),
+					acc,
+					Enum.Material.Grass
+				)
+			end
+		elseif orn == "bolts" then
+			o(Vector3.new(1, 3, 0.6), CFrame.new(-0.4, 2.2, 0) * CFrame.Angles(0, 0, 0.4), acc, Enum.Material.Neon)
+			o(Vector3.new(1, 3, 0.6), CFrame.new(0.4, 0.4, 0) * CFrame.Angles(0, 0, 0.4), acc, Enum.Material.Neon)
+		else -- crystals / spikes: a cluster of tall points
+			for k = -1, 1 do
+				o(
+					Vector3.new(1.4, 4.4 - math.abs(k) * 1.4, 1.4),
+					CFrame.new(k * 1.9, 1.9 - math.abs(k) * 0.6, 0) * CFrame.Angles(0, math.rad(45), k * -0.35),
+					acc,
+					orn == "crystals" and Enum.Material.Glass or nil,
+					{ Transparency = orn == "crystals" and 0.1 or 0 }
+				)
+			end
+		end
 		pad.Touched:Connect(function(hit)
 			local plr = Players:GetPlayerFromCharacter(hit.Parent)
 			local d = plr and Data[plr]

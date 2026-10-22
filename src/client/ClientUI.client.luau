@@ -10843,8 +10843,8 @@ do
 end
 
 -- =====================================================================
--- RUN PORTALS (GameServer > RunPortals): each player sees their OWN lit / locked pads - a stage you haven't
--- reached yet is grey with a 🔒 on its tag
+-- RUN PORTALS (GameServer > RunPortals, the Portal Hall): each player sees their OWN lit / locked arches - a stage
+-- you haven't reached yet is a dark portal, chained, with a 🔒
 -- =====================================================================
 task.spawn(function()
 	local folder = workspace:WaitForChild("RunPortals", 60)
@@ -10856,17 +10856,28 @@ task.spawn(function()
 		local reached = data and data.Reached or {}
 		for _, m in ipairs(folder:GetChildren()) do
 			local key = m:GetAttribute("Stage")
-			local pad, beam = m:FindFirstChild("Pad"), m:FindFirstChild("Beam")
-			if key and pad and beam then
-				orig[pad] = orig[pad] or pad.Color
+			local pad = m:FindFirstChild("Pad")
+			if key and pad then
+				-- (the Portal Hall arches: a reached stage's portal glows; a locked one goes dark, chained + padlocked)
 				local open = reached[key] == true
-				pad.Color = open and orig[pad] or Color3.fromRGB(90, 95, 112)
-				beam.Color = pad.Color
-				beam.Transparency = open and 0.6 or 0.85
-				local st = Config.StageIndex[key]
-				local txt = beam:FindFirstChild("Text", true)
-				if txt and txt:IsA("TextLabel") then
-					txt.Text = (open and "" or "🔒 ") .. (st and st.Name or key)
+				for _, p in ipairs(m:GetChildren()) do
+					if p:IsA("BasePart") then
+						if p.Name == "Pad" or p.Name == "PadTop" or p.Name == "Core" then
+							orig[p] = orig[p] or { p.Color, p.Transparency }
+							p.Color = open and orig[p][1] or Color3.fromRGB(26, 22, 36)
+							p.Transparency = open and orig[p][2] or 0.05
+							local sw = p:FindFirstChild("Swirl")
+							if sw then
+								sw.Enabled = open
+							end
+							local lock = p:FindFirstChild("Lock")
+							if lock then
+								lock.Enabled = not open
+							end
+						elseif p.Name == "Chain" then
+							p.Transparency = open and 1 or 0
+						end
+					end
 				end
 			end
 		end

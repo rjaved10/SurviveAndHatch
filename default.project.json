@@ -8,6 +8,9 @@
       "Config": {
         "$path": "src/shared/Config.luau"
       },
+      "ArchData": {
+        "$path": "src/shared/ArchData.luau"
+      },
       "PetModels": {
         "$path": "src/shared/PetModels.luau"
       },

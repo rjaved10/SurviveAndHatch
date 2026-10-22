@@ -2612,6 +2612,9 @@ Config.PathHalfWidth = 100 -- the path is 200 studs wide (owner: wider; was 140 
 -- fresh. The old boards aren't deleted - switch back to bring them back. (v1 -> v2: owner reset, Oct 2026)
 Config.BoardVersion = "v3" -- (2026-10-18 owner: "reset leaderboard" - pre-launch, empty boards; old v2 data stays untouched)
 Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
+-- the hub's Grand Portal unlocks once you REACH this stage (owner: "that should be unlockable like after stages start
+-- getting long" -> Volcano, ~800 studs); then it goes to every stage you've reached (GameServer RunPortals)
+Config.PortalUnlock = "Volcano"
 Config.Stages = {
 	{
 		Key = "Meadow",

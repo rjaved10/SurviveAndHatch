@@ -11035,10 +11035,60 @@ do
 		local hole = bit(Vector3.new(0.4, 5.4, 5.4), Color3.fromRGB(12, 4, 24), Enum.PartType.Cylinder)
 		hole.Material = Enum.Material.SmoothPlastic
 		vortex.Parent = workspace
+		-- the chains + padlock sign it wears while it's locked
+		local wasOpen = nil
+		local lockBits = {}
+		for _, r in ipairs({ 0.55, -0.55 }) do
+			local c = Instance.new("Part")
+			c.Name = "PortalChain"
+			c.Size = Vector3.new(13, 0.7, 0.7)
+			c.Color = Color3.fromRGB(150, 150, 160)
+			c.Material = Enum.Material.Metal
+			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+			c.CFrame = centre * CFrame.new(0, -1.5, -0.6) * CFrame.Angles(0, 0, r)
+			c.Transparency = 1
+			c.Parent = portal
+			table.insert(lockBits, c)
+		end
+		local lockSign = Instance.new("BillboardGui")
+		lockSign.Size = UDim2.fromScale(14, 4)
+		lockSign.StudsOffsetWorldSpace = Vector3.new(0, 0, 0)
+		lockSign.MaxDistance = 120
+		lockSign.Enabled = false
+		local ls = Instance.new("TextLabel")
+		ls.Size = UDim2.fromScale(1, 1)
+		ls.BackgroundTransparency = 1
+		ls.Font = Enum.Font.FredokaOne
+		ls.TextScaled = true
+		ls.TextColor3 = Color3.new(1, 1, 1)
+		local ust = Config.StageIndex[Config.PortalUnlock]
+		ls.Text = "🔒 Reach the " .. (ust and ust.Name or Config.PortalUnlock) .. " to unlock!"
+		local lstroke = Instance.new("UIStroke")
+		lstroke.Thickness = 3
+		lstroke.Parent = ls
+		ls.Parent = lockSign
+		lockSign.Parent = lockBits[1]
 		local list, cfs = {}, {}
 		RunService.RenderStepped:Connect(function()
 			local cam = workspace.CurrentCamera
 			if (cam.CFrame.Position - centre.Position).Magnitude > 200 then
+				return
+			end
+			-- (locked until you reach Config.PortalUnlock: dark, chained, no vortex)
+			local open = data and data.Reached and data.Reached[Config.PortalUnlock] == true
+			if open ~= wasOpen then
+				wasOpen = open
+				vortex.Parent = open and workspace or nil
+				for _, c in ipairs(lockBits) do
+					c.Transparency = open and 1 or 0
+				end
+				lockSign.Enabled = not open
+				if glow then
+					glow.LocalTransparencyModifier = open and 0.55 or 0
+					glow.Color = open and Color3.new(1, 1, 1) or Color3.fromRGB(40, 34, 56)
+				end
+			end
+			if not open then
 				return
 			end
 			local t = os.clock()

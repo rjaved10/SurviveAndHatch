@@ -40,6 +40,12 @@ return function(Ctx)
 		return Ctx.isCarrying and Ctx.isCarrying(plr) or false
 	end
 
+	-- the portal works once you've reached Config.PortalUnlock (this rebirth)
+	function API.unlocked(plr)
+		local d = Data[plr]
+		return d ~= nil and type(d.Reached) == "table" and d.Reached[Config.PortalUnlock] == true
+	end
+
 	-- the trip itself (every check happens here, on the server)
 	local lastUse = {}
 	local function travel(plr, key)
@@ -52,6 +58,9 @@ return function(Ctx)
 			return
 		end
 		lastUse[plr] = os.clock()
+		if not API.unlocked(plr) then
+			return
+		end
 		if not (type(d.Reached) == "table" and d.Reached[st.Key]) then
 			notify(
 				plr,
@@ -210,6 +219,15 @@ return function(Ctx)
 	pp.RequiresLineOfSight = false
 	pp.Parent = pad
 	pp.Triggered:Connect(function(plr)
+		if not API.unlocked(plr) then
+			local ust = Config.StageIndex[Config.PortalUnlock]
+			notify(
+				plr,
+				"🔒 Reach the " .. (ust and ust.Name or Config.PortalUnlock) .. " to unlock the portal!",
+				"hint"
+			)
+			return
+		end
 		PortalEvent:FireClient(plr, "Open")
 	end)
 	pad.CanTouch = false

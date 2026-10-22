@@ -2737,6 +2737,30 @@ RunService.RenderStepped:Connect(function(dt)
 							end
 						end
 					end
+					-- (the take: the jaw DROPS wide open too, on the ones with a jaw - the yeti, the dinosaur)
+					if N.HasJaw == nil then
+						N.HasJaw = false
+						for _, b in ipairs(rd.Bones) do
+							if b.Name == "Jaw" then
+								N.HasJaw = true
+							end
+						end
+						-- (which way its jaw opens: the sign of its widest roar - the dinosaur's is negative, the yeti's positive)
+						N.JawSign = 1
+						local best = 0
+						for _, kf in ipairs((rd.Anims.Roar or {}).Keys or {}) do
+							local j = kf.B and kf.B.Jaw
+							if j and math.abs(j[1]) > best then
+								best = math.abs(j[1])
+								N.JawSign = j[1] < 0 and -1 or 1
+							end
+						end
+					end
+					if st == "Notice" and N.HasJaw then
+						bones = table.clone(bones)
+						bones.Jaw = (bones.Jaw or Vector3.zero)
+							+ Vector3.new(math.min(at / 0.08, 1) * 40 * N.JawSign, 0, 0)
+					end
 					poseSkeleton(N.Rig, pos, face, bones, y, f)
 					-- asleep = eyes SHUT (owner: "shouldn't the eyes be closed hes sleeping"): the Lids piece shows,
 					-- the open Eyes hide (also for the first moment of waking up, before they snap open)
@@ -2768,12 +2792,17 @@ RunService.RenderStepped:Connect(function(dt)
 					else
 						N.PopHeld = nil
 					end
+					-- the cartoon TAKE (owner: "something like this tom and jerry"): the eyes don't just grow - they SHOOT
+					-- OUT of the face, stretched into long tubes (the back stays on the face, the front flies forward)
 					if pop ~= 1 or N.Popped then
 						N.Popped = pop ~= 1
+						local k = pop - 1 -- (0 .. ~1.4)
 						for _, x in ipairs(N.Rig.Parts) do
 							if x.Bone == "Eyes" then
-								x.Part.Size = x.Size * pop
-								x.Part.CFrame = x.Part.CFrame * CFrame.new(0, 0, (pop - 1) * 1.2)
+								local wide = 1 + k * 0.25
+								local long = 1 + k * 7 -- (x the eyes' depth: a fraction of a stud -> 2-3 studs out)
+								x.Part.Size = Vector3.new(x.Size.X * wide, x.Size.Y * wide, x.Size.Z * long)
+								x.Part.CFrame = x.Part.CFrame * CFrame.new(0, 0, x.Size.Z * (long - 1) / 2) -- (+Z = out of its face)
 							end
 						end
 					end

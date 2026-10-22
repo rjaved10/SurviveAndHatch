@@ -2853,7 +2853,7 @@ RunService.RenderStepped:Connect(function(dt)
 								if x.Bone == "Eyes" and string.sub(x.Part.Name, 1, 4) == "Glow" then
 									local sz = x.Size
 									local pair = sz.X > sz.Y * 1.6
-									local d = math.max(pair and sz.X * 0.36 or sz.X * 0.8, sz.Y * 1.25)
+									local d = math.max(pair and sz.X * 0.42 or sz.X * 0.9, sz.Y * 1.4)
 									for _, ex in ipairs(pair and { -sz.X * 0.3, sz.X * 0.3 } or { 0 }) do
 										local function ball(name, dia, color, mat)
 											local b = Instance.new("Part")
@@ -2894,10 +2894,10 @@ RunService.RenderStepped:Connect(function(dt)
 								local t = os.clock()
 								for i, e in ipairs(N.Balls) do
 									local base = e.Src.Part.CFrame -- (+Z = out of its face)
-									local d = e.D * (0.75 + k * 0.55) -- (they SWELL as they come out)
+									local d = e.D * (0.8 + k * 0.85) -- (they SWELL as they come out - ~2x at the peak)
 									local wob = math.sin(t * 30 + i) * 0.06 * k
 									local c = base
-										* CFrame.new(e.X * (1 + k * 0.15), k * 0.15 * scale, d * 0.25 + k * 1.1 * scale)
+										* CFrame.new(e.X * (1 + k * 0.3), k * 0.2 * scale, d * 0.25 + k * 1.3 * scale)
 									e.White.Size = Vector3.one * d
 									e.White.CFrame = c * CFrame.Angles(wob, wob, 0)
 									e.Pupil.Size = Vector3.one * d * 0.5

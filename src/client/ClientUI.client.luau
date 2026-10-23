@@ -6777,7 +6777,7 @@ task.spawn(function()
 		Name = "EnteringCard",
 		Size = UDim2.new(1, 0, 0, 66),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0, 150), -- (owner: "it should be more up" - just under the stage bar)
+		Position = UDim2.new(0.5, 0, 0, 110), -- (owner: "it should be more up" - just under the stage bar)
 		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
 		BackgroundTransparency = 0.45,
 		BorderSizePixel = 0,
@@ -11455,28 +11455,12 @@ task.spawn(function()
 end)
 
 -- =====================================================================
--- STAGE BAR v2 (owner: "u should add a little stage bar u can see where people are and how far they are through the
--- stage" -> "looks bad make it 10000x better"): a chunky glossy 3D bar across the top - shadow, gradient, gloss, one
--- outline - from a 🏠 cap (the hub) to a 👑 cap (Shadow's end). One segment per stage, its emoji in a round badge on
--- it; the stages BEHIND you light up in full colour, the ones ahead are dimmed, the one you're in pops + pulses.
--- Every player rides on it as a headshot PIN pointing down at their spot (you: bigger, glowing gold ring). Positions
--- come from the server (RunZ, twice a second - GameServer RunPortals), so far-away players show too.
+-- STAGE BAR v3 (owner: "u should add a little stage bar u can see where people are and how far they are through the
+-- stage" -> v2 "still not liking it" -> "Simple slim line"): a thin clean line across the top, a small dot + number
+-- at each stage, the part behind you filled in gold, and every player as a small headshot riding on it (you: a bit
+-- bigger, gold ring). Positions come from the server (RunZ, twice a second - GameServer RunPortals).
 -- =====================================================================
 task.spawn(function()
-	local LOOK = {
-		Meadow = { "🌼", Color3.fromRGB(92, 194, 74) },
-		Desert = { "🏜️", Color3.fromRGB(227, 169, 72) },
-		Frozen = { "❄️", Color3.fromRGB(88, 184, 240) },
-		Volcano = { "🌋", Color3.fromRGB(255, 106, 42) },
-		Storm = { "⛈️", Color3.fromRGB(78, 94, 216) },
-		Cosmic = { "🌌", Color3.fromRGB(154, 90, 255) },
-		Jungle = { "🌴", Color3.fromRGB(47, 162, 85) },
-		Abyss = { "🌊", Color3.fromRGB(31, 134, 200) },
-		Candy = { "🍬", Color3.fromRGB(255, 111, 180) },
-		Crystal = { "💎", Color3.fromRGB(176, 122, 255) },
-		Wasteland = { "☢️", Color3.fromRGB(140, 194, 42) },
-		Shadow = { "🌑", Color3.fromRGB(106, 58, 184) },
-	}
 	local stages = {}
 	for _, st in ipairs(Config.Stages) do
 		if st.Z0 and st.Z1 then
@@ -11487,120 +11471,52 @@ task.spawn(function()
 	if N == 0 then
 		return
 	end
-	local W, H = 620, 24 -- the bar itself (between the two caps)
+	local W = 520
 	local holder = new("Frame", {
 		Name = "StageBar",
-		Size = UDim2.fromOffset(W + 64, 92),
+		Size = UDim2.fromOffset(W, 50),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 6),
+		Position = UDim2.new(0.5, 0, 0, 10),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	local BAR_Y = 52 -- the bar's top inside the holder (the pins ride above it)
-	-- the shadow (offset down, the colour darkened + shifted blue), then the bar body
-	new("Frame", {
-		Name = "Shadow",
-		Size = UDim2.fromOffset(W, H),
-		Position = UDim2.fromOffset(32, BAR_Y + 4),
-		BackgroundColor3 = Color3.fromRGB(14, 10, 40),
+	local LINE_Y = 30
+	local line = new("Frame", {
+		Name = "Line",
+		Size = UDim2.new(1, 0, 0, 6),
+		Position = UDim2.fromOffset(0, LINE_Y),
+		BackgroundColor3 = Color3.fromRGB(20, 16, 30),
+		BackgroundTransparency = 0.25,
 		Parent = holder,
+	}, { round(), stroke(WHITE, 1.5, 0.5) })
+	local fill = new("Frame", {
+		Name = "Fill",
+		Size = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = GOLD,
+		Parent = line,
 	}, { round() })
-	local bar = new("Frame", {
-		Name = "Bar",
-		Size = UDim2.fromOffset(W, H),
-		Position = UDim2.fromOffset(32, BAR_Y),
-		BackgroundColor3 = Color3.fromRGB(30, 24, 46),
-		ClipsDescendants = false,
-		Parent = holder,
-	}, { round(), stroke(BLACK, 3) })
-	local inner = new("Frame", { -- (the segments, clipped to the bar's rounded shape)
-		Name = "Inner",
-		Size = UDim2.new(1, -6, 1, -6),
-		Position = UDim2.fromOffset(3, 3),
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		Parent = bar,
-	}, { round() })
-	local segs, badges = {}, {}
-	for i, st in ipairs(stages) do
-		local look = LOOK[st.Key] or { "•", Color3.fromRGB(150, 150, 150) }
-		local seg = new("Frame", {
-			Name = st.Key,
-			Size = UDim2.new(1 / N, 0, 1, 0),
-			Position = UDim2.new((i - 1) / N, 0, 0, 0),
-			BackgroundColor3 = look[2],
-			BorderSizePixel = 0,
-			Parent = inner,
-		}, { grad(WHITE, Color3.fromRGB(190, 190, 200), 90) })
-		if i > 1 then -- a thin dark divider between stages
-			new("Frame", {
-				Size = UDim2.new(0, 2, 1, 0),
-				BackgroundColor3 = Color3.fromRGB(20, 14, 30),
-				BorderSizePixel = 0,
-				Parent = seg,
-			})
+	local dots = {}
+	for i = 0, N do -- a dot at every stage boundary, the stage's number under the middle of each stretch
+		dots[i] = new("Frame", {
+			Size = UDim2.fromOffset(8, 8),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(i / N, 0, 0, LINE_Y + 3),
+			BackgroundColor3 = WHITE,
+			ZIndex = 2,
+			Parent = holder,
+		}, { round(), stroke(BLACK, 1.5) })
+		if i > 0 then
+			label({
+				Size = UDim2.fromOffset(20, 14),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new((i - 0.5) / N, 0, 0, LINE_Y + 8),
+				Text = tostring(i),
+				TextColor3 = Color3.fromRGB(230, 230, 240),
+				Parent = holder,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 12 }) })
 		end
-		segs[i] = { F = seg, C = look[2] }
-		-- its badge: a round chip with a white ring + the emoji, sitting on the bar's middle
-		local b = new("Frame", {
-			Name = "Badge_" .. st.Key,
-			Size = UDim2.fromOffset(24, 24),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(32 + (i - 0.5) / N * W, BAR_Y + H / 2),
-			BackgroundColor3 = look[2]:Lerp(Color3.new(0, 0, 0), 0.25),
-			ZIndex = 3,
-			Parent = holder,
-		}, { round(), stroke(WHITE, 2) })
-		local sc = new("UIScale", { Parent = b })
-		label({
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = look[1],
-			NoStroke = true,
-			ZIndex = 4,
-			Parent = b,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 15 }) })
-		badges[i] = { F = b, S = sc }
 	end
-	-- the gloss strip along the top of the bar
-	new("Frame", {
-		Name = "Gloss",
-		Size = UDim2.new(1, -16, 0, 5),
-		Position = UDim2.fromOffset(8, 4),
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.6,
-		ZIndex = 2,
-		Parent = bar,
-	}, { round() })
-	-- the two caps: 🏠 the hub, 👑 the end
-	local function cap(x, emoji, color)
-		new("Frame", {
-			Size = UDim2.fromOffset(36, 36),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(x, BAR_Y + H / 2 + 3),
-			BackgroundColor3 = Color3.fromRGB(14, 10, 40),
-			Parent = holder,
-		}, { round() })
-		local c = new("Frame", {
-			Size = UDim2.fromOffset(36, 36),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(x, BAR_Y + H / 2),
-			BackgroundColor3 = color,
-			ZIndex = 3,
-			Parent = holder,
-		}, { round(), stroke(BLACK, 3), grad(WHITE, Color3.fromRGB(190, 190, 200), 90) })
-		label({
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = emoji,
-			NoStroke = true,
-			ZIndex = 4,
-			Parent = c,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 20 }) })
-	end
-	cap(18, "🏠", Color3.fromRGB(92, 194, 74))
-	cap(W + 46, "👑", GOLD)
-	-- where a z sits on the bar (0 = the hub, 1 = Shadow's far end): each stage gets an equal share
+	-- where a z sits on the line (0 = the hub, 1 = Shadow's far end): each stage gets an equal share
 	local function frac(z)
 		if z >= stages[1].Z0 then
 			return 0
@@ -11612,50 +11528,21 @@ task.spawn(function()
 		end
 		return 1
 	end
-	-- a player's PIN: their headshot in a ring, a little pointer under it down to the bar
 	local heads = {}
 	local function headFor(plr)
 		if heads[plr] then
 			return heads[plr]
 		end
 		local me = plr == player
-		local size = me and 34 or 26
-		local ring = me and GOLD or WHITE
-		local pin = new("Frame", {
-			Name = "Pin_" .. plr.Name,
-			Size = UDim2.fromOffset(size, size + 10),
-			AnchorPoint = Vector2.new(0.5, 1),
-			BackgroundTransparency = 1,
-			ZIndex = me and 8 or 6,
-			Parent = holder,
-		})
-		new("Frame", { -- the pointer
-			Size = UDim2.fromOffset(10, 10),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 1, -7),
-			Rotation = 45,
-			BackgroundColor3 = ring,
-			ZIndex = me and 8 or 6,
-			Parent = pin,
-		}, { stroke(BLACK, 2) })
+		local size = me and 24 or 18
 		local img = new("ImageLabel", {
+			Name = plr.Name,
 			Size = UDim2.fromOffset(size, size),
+			AnchorPoint = Vector2.new(0.5, 1),
 			BackgroundColor3 = Color3.fromRGB(40, 32, 60),
-			ZIndex = me and 9 or 7,
-			Parent = pin,
-		}, { round(), stroke(ring, me and 3 or 2) })
-		local glow
-		if me then
-			glow = new("Frame", {
-				Size = UDim2.fromOffset(size + 12, size + 12),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5, 0, 0, size / 2),
-				BackgroundColor3 = GOLD,
-				BackgroundTransparency = 0.6,
-				ZIndex = 7,
-				Parent = pin,
-			}, { round() })
-		end
+			ZIndex = me and 5 or 4,
+			Parent = holder,
+		}, { round(), stroke(me and GOLD or WHITE, me and 2.5 or 1.5) })
 		task.spawn(function()
 			local ok, im = pcall(function()
 				return Players:GetUserThumbnailAsync(
@@ -11668,19 +11555,16 @@ task.spawn(function()
 				img.Image = im
 			end
 		end)
-		heads[plr] = { Pin = pin, Glow = glow, F = 0 }
+		heads[plr] = { Img = img, F = 0 }
 		return heads[plr]
 	end
 	Players.PlayerRemoving:Connect(function(plr)
 		if heads[plr] then
-			heads[plr].Pin:Destroy()
+			heads[plr].Img:Destroy()
 			heads[plr] = nil
 		end
 	end)
-	-- (the speed you need shows on the stage band - EnteringCard - on the right of the stage's name; once - owner: "wont
-	-- it say it twice")
 	RunService.RenderStepped:Connect(function(dt)
-		local t = os.clock()
 		local myF = 0
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local z
@@ -11692,21 +11576,15 @@ task.spawn(function()
 			if z then
 				local h = headFor(plr)
 				h.F += (frac(z) - h.F) * math.min(1, dt * 6) -- (slides, no jumps)
-				h.Pin.Position = UDim2.fromOffset(32 + h.F * W, BAR_Y - 2)
+				h.Img.Position = UDim2.new(h.F, 0, 0, LINE_Y - 2)
 				if plr == player then
 					myF = h.F
-					if h.Glow then
-						h.Glow.BackgroundTransparency = 0.55 + 0.25 * math.sin(t * 4)
-					end
 				end
 			end
 		end
-		-- behind you: full colour; ahead: dimmed; the one you're in: its badge pops + pulses
-		local cur = math.clamp(math.floor(myF * N) + 1, 1, N)
-		for i = 1, N do
-			local ahead = (i - 1) / N > myF + 1e-4
-			segs[i].F.BackgroundColor3 = ahead and segs[i].C:Lerp(Color3.fromRGB(30, 24, 46), 0.65) or segs[i].C
-			badges[i].S.Scale = (i == cur and myF > 0) and (1.25 + 0.08 * math.sin(t * 5)) or 1
+		fill.Size = UDim2.new(myF, 0, 1, 0)
+		for i = 0, N do
+			dots[i].BackgroundColor3 = i / N <= myF + 1e-4 and GOLD or WHITE
 		end
 	end)
 end)

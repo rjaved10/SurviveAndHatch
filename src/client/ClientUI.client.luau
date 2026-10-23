@@ -10110,7 +10110,10 @@ end)();
 		{ "🐣 Hatch It!", "Walk to your egg and " .. gold("hatch") .. " it!" },
 		{ "💰 Get Your " .. gold("Cash") .. "!", "Step on the " .. gold("green pad") .. "!" },
 		{ "👟 Get A " .. gold("Treadmill") .. "!", TAP .. " the " .. gold("sign") .. " to buy it!" },
-		{ "💨 Run On It!", "Run on the " .. gold("treadmill") .. " to get " .. gold("faster") .. "!" },
+		{
+			"💨 Run On It!",
+			TAP .. " " .. gold("Run") .. " at your " .. gold("treadmill") .. " to get " .. gold("faster") .. "!",
+		}, -- (it has a Run prompt now)
 		{ "🎉 You Did It!", "Get " .. gold("faster") .. " to steal " .. gold("better eggs") .. "!" },
 	}
 	local HOTBAR = {

@@ -6833,6 +6833,19 @@ task.spawn(function()
 		LayoutOrder = 2,
 		Parent = row,
 	})
+	-- (owner: "keep this like the old just add recommended speed on the right") the stage's recommended Speed, on the
+	-- right of the name: green if you have it, red if you don't
+	local stageSpeed = new("TextLabel", {
+		Size = UDim2.fromOffset(0, 64),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = Enum.Font.FredokaOne,
+		TextSize = 34,
+		TextColor3 = Color3.fromRGB(140, 255, 120),
+		Text = "",
+		LayoutOrder = 3,
+		Parent = row,
+	}, { new("UIStroke", { Color = Color3.fromRGB(38, 38, 44), Thickness = 3 }) })
 	-- (set after creation: the label helper's default italic face would win otherwise)
 	stageBanner.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular)
 	local function cardFade(t)
@@ -6840,6 +6853,8 @@ task.spawn(function()
 		stageBanner.TextTransparency = t
 		stageBanner:FindFirstChildOfClass("UIStroke").Transparency = t
 		stageEmoji.TextTransparency = t
+		stageSpeed.TextTransparency = t
+		stageSpeed:FindFirstChildOfClass("UIStroke").Transparency = t
 	end
 	local current = nil
 	local token = 0
@@ -6894,9 +6909,13 @@ task.spawn(function()
 				if stage then
 					stageBanner.Text = stage.Name
 					stageEmoji.Text = stage.Icon
+					local ok = (player:GetAttribute("Speed") or 0) >= (stage.Speed or 0)
+					stageSpeed.Text = "  👟 " .. F(stage.Speed or 0) .. (ok and " ✓" or " ✗")
+					stageSpeed.TextColor3 = ok and Color3.fromRGB(140, 255, 120) or Color3.fromRGB(255, 110, 110)
 				else
 					stageBanner.Text = "Safe Zone"
 					stageEmoji.Text = "🛡️"
+					stageSpeed.Text = ""
 				end
 				card.Visible = os.clock() - (player:GetAttribute("CaughtAt") or -99) > 4
 				-- fade + grow in, hold, fade out
@@ -11659,8 +11678,8 @@ task.spawn(function()
 		end
 	end)
 	-- THE SPEED YOU NEED (owner: "make it obvious in stages that u need this amount of speed the little sign is not
-	-- abvious"): walking into a stage pops a big banner - its name + the recommended Speed, green ✓ if you have it, red
-	-- "too slow" if not - and a chip under the bar keeps showing it the whole time you're in there
+	-- abvious"): the stage band (EnteringCard) shows it on the right of the stage's name, and a chip under the bar keeps
+	-- showing it the whole time you're in there
 	local function speedOk(st)
 		return (player:GetAttribute("Speed") or 0) >= (st.Speed or 0)
 	end
@@ -11687,56 +11706,6 @@ task.spawn(function()
 		Text = "",
 		Parent = chip,
 	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
-	local banner = new("Frame", {
-		Name = "StageBanner",
-		Size = UDim2.fromOffset(460, 96),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 140),
-		BackgroundColor3 = Color3.fromRGB(26, 20, 40),
-		BackgroundTransparency = 0.05,
-		Visible = false,
-		Parent = gui,
-	}, { corner(18), stroke(BLACK, 3) })
-	local bannerStroke = new("UIStroke", {
-		Thickness = 4,
-		Color = GOLD,
-		Parent = new("Frame", {
-			Size = UDim2.new(1, -6, 1, -6),
-			Position = UDim2.fromOffset(3, 3),
-			BackgroundTransparency = 1,
-			Parent = banner,
-		}, { corner(16) }),
-	})
-	local bTitle = label(
-		{ Size = UDim2.new(1, -20, 0, 44), Position = UDim2.fromOffset(10, 6), Text = "", Parent = banner },
-		{ new("UITextSizeConstraint", { MaxTextSize = 38 }) }
-	)
-	local bSub = label(
-		{ Size = UDim2.new(1, -20, 0, 32), Position = UDim2.fromOffset(10, 54), Text = "", Parent = banner },
-		{ new("UITextSizeConstraint", { MaxTextSize = 26 }) }
-	)
-	local bannerTok = 0
-	local function showBanner(st)
-		local look = LOOK[st.Key] or { "", WHITE }
-		local ok = speedOk(st)
-		bTitle.Text = look[1] .. " " .. string.upper(st.Name or st.Key)
-		bTitle.TextColor3 = look[2]
-		bSub.Text = "Recommended: 👟 " .. F(st.Speed or 0) .. " Speed  " .. (ok and "✓" or "- you're too slow!")
-		bSub.TextColor3 = ok and Color3.fromRGB(140, 255, 120) or Color3.fromRGB(255, 110, 110)
-		bannerStroke.Color = ok and Color3.fromRGB(110, 230, 90) or Color3.fromRGB(240, 70, 70)
-		bannerTok += 1
-		local my = bannerTok
-		banner.Visible = true
-		banner.Position = UDim2.new(0.5, 0, 0, 110)
-		TweenService
-			:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 140) })
-			:Play()
-		task.delay(3.2, function()
-			if my == bannerTok then
-				banner.Visible = false
-			end
-		end)
-	end
 	local lastStage
 	local function stageAt(z)
 		for _, st in ipairs(stages) do
@@ -11751,9 +11720,7 @@ task.spawn(function()
 		local st = r and stageAt(r.Position.Z)
 		if st ~= lastStage then
 			lastStage = st
-			if st then
-				showBanner(st)
-			end
+			-- (the stage band - EnteringCard - announces the stage + its speed: no second banner)
 		end
 		chip.Visible = st ~= nil
 		if st then

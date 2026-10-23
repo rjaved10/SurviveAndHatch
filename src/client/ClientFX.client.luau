@@ -1602,11 +1602,9 @@ local function playSlap(victim, stageKey)
 		end
 		-- a big, readable size whatever the guardian (11 studs tall), standing behind you (the side the chase came
 		-- from: deeper in the stages, -Z), facing you
-		local _, ext = g:GetBoundingBox()
-		local k = 13 / math.max(ext.Y, 1)
-		pcall(function()
-			g:ScaleTo(g:GetScale() * k)
-		end)
+		-- (owner: "when the reaper catches me it turns into its small size" - it was shrunk to 13 studs: the disaster
+		-- that slaps you is now the SAME SIZE as the one that chased you - its template's real size)
+		local k = 1
 		local bcf, ext2 = g:GetBoundingBox()
 		local back = math.max(ext2.X, ext2.Z) / 2 + 2.5
 		local ground = start.Y - 3

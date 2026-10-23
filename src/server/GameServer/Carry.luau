@@ -726,7 +726,9 @@ return function(Ctx)
 				-- the two pillars: the stage's Claude Design model (CheckpointModels, meshes made at runtime) - or plain
 				-- stone blocks if the meshes can't load. Each pillar's banner leans in over the path.
 				local spec = CheckpointModels[home and "Meadow" or st.Key]
-				for _, sd in ipairs({ -1, 1 }) do
+				-- (owner: "removing checkpoints would be better" - the pillars stand only at the safe line now; a stage's
+				-- banking line + its name stay on the floor)
+				for _, sd in ipairs(home and { -1, 1 } or {}) do
 					local x = sd * (HW - 12)
 					local placed = false
 					if spec then

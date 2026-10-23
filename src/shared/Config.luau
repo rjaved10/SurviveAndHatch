@@ -2591,21 +2591,20 @@ Config.Trails = {
 -- disasters. Speed is a recommendation (sign turns red), never a lock.
 -- studs per stage along the path (see the note in the table)
 Config.StageLengths = {
-	-- LONGER RUNS (2026-10-21, DESIGN_runs_and_bosses.md; tools/remap_runs.luau): each stage's nests sit (length - 90)
-	-- studs past its checkpoint, so the run back takes ~6 s (Desert) .. ~11.5 s (Shadow) at the stage's sign speed.
-	-- Starter stages stay short (owner: "starter stages shouldn't be big"). Run Portals skip the long walk.
+	-- SHORT STAGES AGAIN (owner 2026-10-22: "lowering the stage size back down to before ... would be better" - the
+	-- 2026-10-21 longer runs, Desert 375 .. Shadow 2410, reverted; tools/remap_stage_lengths.luau squeezed the map back)
 	Meadow = 160,
-	Desert = 375,
-	Frozen = 610,
-	Volcano = 800,
-	Storm = 960,
-	Cosmic = 1150,
-	Jungle = 1290,
-	Abyss = 1500,
-	Candy = 1700,
-	Crystal = 1970,
-	Wasteland = 2170,
-	Shadow = 2410,
+	Desert = 180,
+	Frozen = 240,
+	Volcano = 270,
+	Storm = 300,
+	Cosmic = 330,
+	Jungle = 360,
+	Abyss = 480,
+	Candy = 520,
+	Crystal = 560,
+	Wasteland = 600,
+	Shadow = 640,
 }
 Config.PathHalfWidth = 100 -- the path is 200 studs wide (owner: wider; was 140 - tools/widen_stages.luau)
 -- the global leaderboards (OrderedDataStores) live under this version: bump it to start every board

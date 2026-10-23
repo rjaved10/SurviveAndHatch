@@ -11276,7 +11276,12 @@ task.spawn(function()
 				Radius = 16,
 				Parent = grid,
 				OnClick = function()
-					if data and data.Reached and data.Reached[key] then
+					if (player:GetAttribute("Speed") or 0) < (st.Speed or 0) then
+						toast(
+							"🔒 You need 👟 " .. F(st.Speed or 0) .. " Speed for the " .. (st.Name or key) .. "!",
+							"warn"
+						)
+					elseif data and data.Reached and data.Reached[key] then
 						sentOff = true
 						PortalEvent:FireServer(key)
 						toggleWindow("Portals")
@@ -11431,7 +11436,8 @@ task.spawn(function()
 		local reached = data and data.Reached or {}
 		for key, c in pairs(cards) do
 			fillView(c)
-			local open = reached[key] == true
+			local slow = (player:GetAttribute("Speed") or 0) < (c.St.Speed or 0)
+			local open = reached[key] == true and not slow -- (and fast enough - the speed gates)
 			c.B.SetColor(open and c.Color or LOCKED)
 			c.View.ImageColor3 = open and Color3.new(1, 1, 1) or Color3.fromRGB(105, 105, 125)
 			c.Lock.Visible = not open
@@ -11587,4 +11593,74 @@ task.spawn(function()
 			dots[i].BackgroundColor3 = i / N <= myF + 1e-4 and GOLD or WHITE
 		end
 	end)
+end)
+
+-- =====================================================================
+-- SPEED GATES (owner: "u should need 900 speed to go to the next stage right untill u reach 900 u cant go in"): a
+-- glowing force-field barrier across every stage's entrance (after the first), "🔒 Need 👟 900 Speed" on both sides.
+-- RED + solid while you're too slow - you bump into it; GREEN + open once you have the speed. Your own game only
+-- (everyone sees their own); the server catches anyone slipping past (GameServer RunPortals). Pass Borders = open.
+-- =====================================================================
+task.spawn(function()
+	local folder = Instance.new("Folder")
+	folder.Name = "SpeedGates"
+	folder.Parent = workspace
+	local gates = {}
+	for i, st in ipairs(Config.Stages) do
+		if i > 1 and st.Z0 and st.Speed then
+			local wall = Instance.new("Part")
+			wall.Name = "Gate_" .. st.Key
+			wall.Size = Vector3.new(256, 44, 1)
+			wall.CFrame = CFrame.new(0, 22, st.Z0 - 1)
+			wall.Material = Enum.Material.ForceField
+			wall.Anchored, wall.CanQuery, wall.CanTouch, wall.CastShadow = true, false, false, false
+			wall.Parent = folder
+			local labels = {}
+			for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+				local sg = Instance.new("SurfaceGui")
+				sg.Face = face
+				sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+				sg.PixelsPerStud = 10
+				sg.LightInfluence = 0
+				sg.AlwaysOnTop = false
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.new(0, 900, 0, 120)
+				l.AnchorPoint = Vector2.new(0.5, 0.5)
+				l.Position = UDim2.fromScale(0.5, 0.62)
+				l.BackgroundTransparency = 1
+				l.Font = Enum.Font.FredokaOne
+				l.TextScaled = true
+				l.TextColor3 = Color3.new(1, 1, 1)
+				l.Text = "🔒 Need 👟 " .. F(st.Speed) .. " Speed"
+				local ls = Instance.new("UIStroke")
+				ls.Thickness = 6
+				ls.Parent = l
+				l.Parent = sg
+				sg.Parent = wall
+				table.insert(labels, l)
+			end
+			gates[i] = { Wall = wall, St = st, Labels = labels, Open = nil }
+		end
+	end
+	while true do
+		local speed = player:GetAttribute("Speed") or 0
+		local pass = player:GetAttribute("PassBorders") == true
+		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		for _, g in pairs(gates) do
+			local open = pass or speed >= g.St.Speed
+			-- (solid only from the OUTSIDE: someone already in the stage can always run back out)
+			g.Wall.CanCollide = not open and (r == nil or r.Position.Z > g.St.Z0 - 1)
+			if open ~= g.Open then
+				g.Open = open
+				g.Wall.Color = open and Color3.fromRGB(90, 230, 110) or Color3.fromRGB(255, 70, 70)
+				g.Wall.Transparency = open and 0.7 or 0.2
+				for _, l in ipairs(g.Labels) do
+					l.Text = open and ("✓ 👟 " .. F(g.St.Speed) .. " Speed")
+						or ("🔒 Need 👟 " .. F(g.St.Speed) .. " Speed")
+					l.TextColor3 = open and Color3.fromRGB(200, 255, 200) or Color3.new(1, 1, 1)
+				end
+			end
+		end
+		task.wait(0.25)
+	end
 end)

@@ -73,6 +73,14 @@ return function(Ctx)
 			notify(plr, "🥚 Bank your egg first!", "hint")
 			return
 		end
+		if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) then
+			notify(
+				plr,
+				"🔒 You need 👟 " .. Config.Format(st.Speed) .. " Speed for the " .. (st.Name or st.Key) .. "!",
+				"hint"
+			)
+			return
+		end
 		-- (a boss gate on the way you haven't beaten this rebirth: no portal past it)
 		local lock = Ctx.BossFights and Ctx.BossFights.lockedBy(plr, st)
 		if lock then
@@ -259,7 +267,51 @@ return function(Ctx)
 			end
 		end
 	end)
+	-- THE SPEED GATES (owner: "u should need 900 speed to go to the next stage right untill u reach 900 u cant go in"):
+	-- each stage after the first is shut until your Speed reaches its number. Every player's own game draws a glowing
+	-- barrier you bump into (ClientUI SPEED GATES); here the server catches anyone slipping past it - crossing INTO a
+	-- stage too slow puts you back just outside. (Admins with Pass Borders go through.)
+	local lastZ = {}
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				if r and not plr:GetAttribute("PassBorders") then
+					local z, was = r.Position.Z, lastZ[plr]
+					lastZ[plr] = z
+					if was then
+						for i, st in ipairs(Config.Stages) do
+							if i > 1 and st.Z0 and was >= st.Z0 - 2 and z < st.Z0 - 2 then
+								if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) then
+									plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 2)
+									plr.Character:PivotTo(
+										CFrame.lookAt(
+											Vector3.new(r.Position.X, r.Position.Y + 1, st.Z0 + 8),
+											Vector3.new(r.Position.X, r.Position.Y + 1, st.Z0 - 40)
+										)
+									)
+									lastZ[plr] = st.Z0 + 8
+									notify(
+										plr,
+										"🔒 You need 👟 "
+											.. Config.Format(st.Speed)
+											.. " Speed to enter the "
+											.. (st.Name or st.Key)
+											.. "!",
+										"warn"
+									)
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(plr)
+		lastZ[plr] = nil
 		lastUse[plr] = nil
 	end)
 	return API

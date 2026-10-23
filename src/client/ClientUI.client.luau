@@ -8199,7 +8199,7 @@ end)();
 				Shadow = "🌑 ECLIPSE!",
 			}
 			local who = st and STORM[st.Key] or "⚠️ DISASTER!"
-			runSub.Text = who .. "  Dodge it and bank your eggs at the 🚩 CHECKPOINT!"
+			runSub.Text = who .. "  Dodge it and run your eggs 🏠 HOME!"
 			SoundFX.Play("Countdown")
 		elseif kind == "Caught" then
 			player:SetAttribute("CaughtAt", os.clock()) -- the "Entering" card stays quiet while CAUGHT! shows
@@ -8347,13 +8347,13 @@ end)();
 		Name = "CheckpointChip",
 		Size = UDim2.fromOffset(92, 30),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14),
+		Position = UDim2.new(0.5, 0, 0, 66), -- (under the stage bar)
 	})
 	chip:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
 	local chipText = label({
 		Size = UDim2.new(1, -12, 1, -6),
 		Position = UDim2.fromOffset(6, 3),
-		Text = "🚩",
+		Text = "🏠",
 		TextColor3 = Color3.fromRGB(124, 240, 90),
 		Parent = chip,
 	})
@@ -8495,7 +8495,7 @@ end)();
 		local st = root and #carried > 0 and root.Position.Z < Config.SafeZoneZ and Config.StageAt(root.Position.Z)
 		chip.Visible = st ~= nil and st ~= false
 		if st and root then
-			local dist = "🚩 " .. math.max(0, math.floor((st.Z0 or Config.SafeZoneZ) - root.Position.Z))
+			local dist = "🏠 " .. math.max(0, math.floor(Config.SafeZoneZ - root.Position.Z)) -- (no checkpoints: the way home)
 			-- the GRAB WINDOW: seconds until the guardian comes for you (grab more eggs or run!)
 			local wake = player:GetAttribute("WakeAt")
 			local left = wake and math.ceil(wake - workspace:GetServerTimeNow())

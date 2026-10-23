@@ -478,13 +478,13 @@ return function(Ctx)
 		end
 		local c = Carrying[plr]
 		if c and #c.Eggs >= capacity(plr) then
-			notify(plr, "🎒 Your sack is full! Bank it at the checkpoint 🚩", "hint")
+			notify(plr, "🎒 Your sack is full! Run it home to bank it 🏠", "hint")
 			return
 		end
 		-- a GIANT / Secret egg takes the whole sack (only that one)
 		local big = nest.SizeKey == "Secret" or nest.EggKey == "Secret" or Config.isGiantPetEgg(nest.SizeKey)
 		if c and #c.Eggs > 0 and (big or c.Big) then
-			notify(plr, "🎒 A giant egg needs the whole sack - bank your eggs first! 🚩", "hint")
+			notify(plr, "🎒 A giant egg needs the whole sack - bank your eggs at home first! 🏠", "hint")
 			return
 		end
 		if not secretPetOK(plr, nest.SizeKey, nest.Stage) then
@@ -714,8 +714,9 @@ return function(Ctx)
 		end
 		for _, st in ipairs(Config.Stages) do
 			local z = st.Z0
-			if z and z <= Config.SafeZoneZ then
-				local home = z >= Config.SafeZoneZ
+			-- (owner: "remove the check point": only the safe line's gate is built - no stage checkpoints)
+			if z and z <= Config.SafeZoneZ and z >= Config.SafeZoneZ then
+				local home = true
 				local m = Instance.new("Model")
 				m.Name = "Checkpoint_" .. st.Key
 				local glow = home and Color3.fromRGB(124, 240, 90) or GLOW[st.Key] or Color3.fromRGB(124, 240, 90)
@@ -867,22 +868,7 @@ return function(Ctx)
 							plr:SetAttribute("WakeAt", nil)
 							plr:SetAttribute("Chased", true) -- (the RUN!! banner)
 						end
-						-- CHECKPOINTS: walking through any stage's entrance (either way) banks the sack
-						local z, lastZ = root.Position.Z, c.LastZ
-						c.LastZ = z
-						if lastZ then
-							for _, st in ipairs(Config.Stages) do
-								local g = st.Z0
-								if
-									g
-									and g < Config.SafeZoneZ
-									and ((lastZ < g and z >= g) or (lastZ >= g and z < g))
-								then
-									secure(plr, false, st)
-									break
-								end
-							end
-						end
+						-- (no checkpoints - owner: "remove the check point": eggs bank only back home, past the safe line)
 					end
 				end)
 				if not ok then

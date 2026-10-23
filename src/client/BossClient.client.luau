@@ -2947,7 +2947,7 @@ do
 	tag.Transparency = 1
 	tag.Anchored, tag.CanCollide, tag.CanQuery, tag.CanTouch = true, false, false, false
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(230, 56)
+	bb.Size = UDim2.fromOffset(140, 32) -- (owner: "guardian button i feel is too big")
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.MaxDistance = 5000
@@ -2960,12 +2960,12 @@ do
 	pc.Parent = panel
 	local ps = Instance.new("UIStroke")
 	ps.Color = Color3.fromRGB(255, 200, 60)
-	ps.Thickness = 3
+	ps.Thickness = 2
 	ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	ps.Parent = panel
 	local tl = Instance.new("TextLabel")
-	tl.Size = UDim2.new(1, -20, 1, -8)
-	tl.Position = UDim2.fromOffset(10, 4)
+	tl.Size = UDim2.new(1, -14, 1, -6)
+	tl.Position = UDim2.fromOffset(7, 3)
 	tl.BackgroundTransparency = 1
 	tl.Font = Enum.Font.FredokaOne
 	tl.TextScaled = true

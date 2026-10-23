@@ -11434,3 +11434,236 @@ task.spawn(function()
 		end
 	end)
 end)
+
+-- =====================================================================
+-- STAGE BAR (owner: "u should add a little stage bar u can see where people are and how far they are through the
+-- stage"): a slim bar across the top of the screen from the hub to Shadow - one coloured segment per stage with its
+-- emoji - and every player's headshot sliding along it as they run (you: bigger, gold ring). Positions come from the
+-- server (RunZ, twice a second - GameServer RunPortals), so far-away players show too.
+-- =====================================================================
+task.spawn(function()
+	local LOOK = {
+		Meadow = { "🌼", Color3.fromRGB(92, 194, 74) },
+		Desert = { "🏜️", Color3.fromRGB(227, 169, 72) },
+		Frozen = { "❄️", Color3.fromRGB(88, 184, 240) },
+		Volcano = { "🌋", Color3.fromRGB(255, 106, 42) },
+		Storm = { "⛈️", Color3.fromRGB(78, 94, 216) },
+		Cosmic = { "🌌", Color3.fromRGB(154, 90, 255) },
+		Jungle = { "🌴", Color3.fromRGB(47, 162, 85) },
+		Abyss = { "🌊", Color3.fromRGB(31, 134, 200) },
+		Candy = { "🍬", Color3.fromRGB(255, 111, 180) },
+		Crystal = { "💎", Color3.fromRGB(176, 122, 255) },
+		Wasteland = { "☢️", Color3.fromRGB(140, 194, 42) },
+		Shadow = { "🌑", Color3.fromRGB(106, 58, 184) },
+	}
+	local stages = {}
+	for _, st in ipairs(Config.Stages) do
+		if st.Z0 and st.Z1 then
+			table.insert(stages, st)
+		end
+	end
+	local N = #stages
+	if N == 0 then
+		return
+	end
+	local holder = new("Frame", {
+		Name = "StageBar",
+		Size = UDim2.fromOffset(560, 46),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 14),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	})
+	local track = new("Frame", {
+		Name = "Track",
+		Size = UDim2.new(1, 0, 0, 12),
+		Position = UDim2.new(0, 0, 1, -14),
+		BackgroundColor3 = Color3.fromRGB(20, 16, 30),
+		Parent = holder,
+	}, { round(), stroke(BLACK, 2.5) })
+	for i, st in ipairs(stages) do
+		local look = LOOK[st.Key] or { "•", Color3.fromRGB(150, 150, 150) }
+		new("Frame", {
+			Name = st.Key,
+			Size = UDim2.new(1 / N, -2, 1, -4),
+			Position = UDim2.new((i - 1) / N, 1, 0, 2),
+			BackgroundColor3 = look[2],
+			Parent = track,
+		}, { round() })
+		label({
+			Size = UDim2.fromOffset(18, 18),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new((i - 0.5) / N, 0, 0.5, 0),
+			Text = look[1],
+			NoStroke = true,
+			ZIndex = 2,
+			Parent = track,
+		}, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
+	end
+	-- where a z sits on the bar (0 = the hub, 1 = Shadow's far end): each stage gets an equal share
+	local function frac(z)
+		if z >= stages[1].Z0 then
+			return 0
+		end
+		for i, st in ipairs(stages) do
+			if z <= st.Z0 and z >= st.Z1 then
+				return (i - 1 + (st.Z0 - z) / math.max(st.Z0 - st.Z1, 1)) / N
+			end
+		end
+		return 1
+	end
+	local heads = {}
+	local function headFor(plr)
+		if heads[plr] then
+			return heads[plr]
+		end
+		local me = plr == player
+		local size = me and 30 or 22
+		local img = new("ImageLabel", {
+			Name = plr.Name,
+			Size = UDim2.fromOffset(size, size),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0, 0, 1, -12),
+			BackgroundColor3 = Color3.fromRGB(40, 32, 60),
+			ZIndex = me and 5 or 4,
+			Parent = holder,
+		}, { round(), stroke(me and GOLD or WHITE, me and 3 or 2) })
+		task.spawn(function()
+			local ok, im = pcall(function()
+				return Players:GetUserThumbnailAsync(
+					plr.UserId,
+					Enum.ThumbnailType.HeadShot,
+					Enum.ThumbnailSize.Size48x48
+				)
+			end)
+			if ok and img.Parent then
+				img.Image = im
+			end
+		end)
+		heads[plr] = { Img = img, F = 0 }
+		return heads[plr]
+	end
+	Players.PlayerRemoving:Connect(function(plr)
+		if heads[plr] then
+			heads[plr].Img:Destroy()
+			heads[plr] = nil
+		end
+	end)
+	-- THE SPEED YOU NEED (owner: "make it obvious in stages that u need this amount of speed the little sign is not
+	-- abvious"): walking into a stage pops a big banner - its name + the recommended Speed, green ✓ if you have it, red
+	-- "too slow" if not - and a chip under the bar keeps showing it the whole time you're in there
+	local function speedOk(st)
+		return (player:GetAttribute("Speed") or 0) >= (st.Speed or 0)
+	end
+	local chip = new("Frame", {
+		Name = "SpeedChip",
+		Size = UDim2.fromOffset(250, 26),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 1, 6),
+		BackgroundColor3 = Color3.fromRGB(26, 20, 40),
+		BackgroundTransparency = 0.1,
+		Visible = false,
+		Parent = holder,
+	}, { round(), stroke(BLACK, 2) })
+	local chipL = label({
+		Size = UDim2.new(1, -16, 1, -4),
+		Position = UDim2.fromOffset(8, 2),
+		Text = "",
+		Parent = chip,
+	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
+	local banner = new("Frame", {
+		Name = "StageBanner",
+		Size = UDim2.fromOffset(460, 96),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 110),
+		BackgroundColor3 = Color3.fromRGB(26, 20, 40),
+		BackgroundTransparency = 0.05,
+		Visible = false,
+		Parent = gui,
+	}, { corner(18), stroke(BLACK, 3) })
+	local bannerStroke = new("UIStroke", {
+		Thickness = 4,
+		Color = GOLD,
+		Parent = new("Frame", {
+			Size = UDim2.new(1, -6, 1, -6),
+			Position = UDim2.fromOffset(3, 3),
+			BackgroundTransparency = 1,
+			Parent = banner,
+		}, { corner(16) }),
+	})
+	local bTitle = label(
+		{ Size = UDim2.new(1, -20, 0, 44), Position = UDim2.fromOffset(10, 6), Text = "", Parent = banner },
+		{ new("UITextSizeConstraint", { MaxTextSize = 38 }) }
+	)
+	local bSub = label(
+		{ Size = UDim2.new(1, -20, 0, 32), Position = UDim2.fromOffset(10, 54), Text = "", Parent = banner },
+		{ new("UITextSizeConstraint", { MaxTextSize = 26 }) }
+	)
+	local bannerTok = 0
+	local function showBanner(st)
+		local look = LOOK[st.Key] or { "", WHITE }
+		local ok = speedOk(st)
+		bTitle.Text = look[1] .. " " .. string.upper(st.Name or st.Key)
+		bTitle.TextColor3 = look[2]
+		bSub.Text = "Recommended: 👟 " .. F(st.Speed or 0) .. " Speed  " .. (ok and "✓" or "- you're too slow!")
+		bSub.TextColor3 = ok and Color3.fromRGB(140, 255, 120) or Color3.fromRGB(255, 110, 110)
+		bannerStroke.Color = ok and Color3.fromRGB(110, 230, 90) or Color3.fromRGB(240, 70, 70)
+		bannerTok += 1
+		local my = bannerTok
+		banner.Visible = true
+		banner.Position = UDim2.new(0.5, 0, 0, 80)
+		TweenService
+			:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 110) })
+			:Play()
+		task.delay(3.2, function()
+			if my == bannerTok then
+				banner.Visible = false
+			end
+		end)
+	end
+	local lastStage
+	local function stageAt(z)
+		for _, st in ipairs(stages) do
+			if z <= st.Z0 and z >= st.Z1 then
+				return st
+			end
+		end
+		return nil
+	end
+	RunService.Heartbeat:Connect(function()
+		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local st = r and stageAt(r.Position.Z)
+		if st ~= lastStage then
+			lastStage = st
+			if st then
+				showBanner(st)
+			end
+		end
+		chip.Visible = st ~= nil
+		if st then
+			local ok = speedOk(st)
+			chipL.Text = "👟 "
+				.. F(st.Speed or 0)
+				.. " needed · you "
+				.. F(player:GetAttribute("Speed") or 0)
+				.. (ok and " ✓" or " ✗")
+			chipL.TextColor3 = ok and Color3.fromRGB(140, 255, 120) or Color3.fromRGB(255, 110, 110)
+		end
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local z
+			if plr == player then
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				z = r and r.Position.Z -- (yours: live)
+			end
+			z = z or plr:GetAttribute("RunZ")
+			if z then
+				local h = headFor(plr)
+				local target = frac(z)
+				h.F += (target - h.F) * math.min(1, dt * 6) -- (slides, no jumps)
+				h.Img.Position = UDim2.new(h.F, 0, 1, -12)
+			end
+		end
+	end)
+end)

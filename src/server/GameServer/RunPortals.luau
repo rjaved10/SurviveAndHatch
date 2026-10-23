@@ -241,6 +241,9 @@ return function(Ctx)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local d = Data[plr]
 				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				if r then -- (the stage progress bar: where you are, for everyone's HUD - ClientUI STAGE BAR)
+					plr:SetAttribute("RunZ", math.floor(r.Position.Z))
+				end
 				if d and r and r.Position.Z < Config.SafeZoneZ then
 					d.Reached = type(d.Reached) == "table" and d.Reached or {}
 					for _, st in ipairs(list) do

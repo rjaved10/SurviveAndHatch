@@ -16,6 +16,22 @@ local WALL_X = 127 -- the stages' side walls (MapParts.<Stage>.BrickWalls)
 local PLACES = {
 	{ Stage = "Volcano", Model = "LM_VolcanoMountain", Side = -1, At = 0.5, Scale = 4.2, Out = 110 },
 	{ Stage = "Volcano", Model = "LM_VolcanoSkull", Side = 1, At = 0.28, Scale = 3.6, Out = 75 },
+	{ Stage = "Storm", Model = "LM_StormTemple", Side = 1, At = 0.4, Scale = 3.2, Out = 90 },
+	{ Stage = "Storm", Model = "LM_StormTower", Side = -1, At = 0.72, Scale = 3.2, Out = 70 },
+	{ Stage = "Cosmic", Model = "LM_CosmicPlanet", Side = -1, At = 0.35, Scale = 3.0, Out = 110 },
+	{ Stage = "Cosmic", Model = "LM_CosmicObservatory", Side = 1, At = 0.68, Scale = 3.2, Out = 70 },
+	{ Stage = "Jungle", Model = "LM_JungleTree", Side = 1, At = 0.3, Scale = 3.2, Out = 70 },
+	{ Stage = "Jungle", Model = "LM_JungleTemple", Side = -1, At = 0.62, Scale = 3.8, Out = 90 },
+	{ Stage = "Abyss", Model = "LM_AbyssShip", Side = -1, At = 0.38, Scale = 3.4, Out = 80 },
+	{ Stage = "Abyss", Model = "LM_AbyssLighthouse", Side = 1, At = 0.66, Scale = 3.0, Out = 70 },
+	{ Stage = "Candy", Model = "LM_CandyCastle", Side = 1, At = 0.45, Scale = 3.8, Out = 90 },
+	{ Stage = "Candy", Model = "LM_CandyLollipops", Side = -1, At = 0.25, Scale = 3.2, Out = 70 },
+	{ Stage = "Crystal", Model = "LM_CrystalSpire", Side = -1, At = 0.42, Scale = 3.0, Out = 80 },
+	{ Stage = "Crystal", Model = "LM_CrystalGeode", Side = 1, At = 0.7, Scale = 3.6, Out = 80 },
+	{ Stage = "Wasteland", Model = "LM_WasteTower", Side = 1, At = 0.36, Scale = 2.8, Out = 100 },
+	{ Stage = "Wasteland", Model = "LM_WasteJunk", Side = -1, At = 0.6, Scale = 3.6, Out = 75 },
+	{ Stage = "Shadow", Model = "LM_ShadowCastle", Side = -1, At = 0.5, Scale = 2.8, Out = 110 },
+	{ Stage = "Shadow", Model = "LM_ShadowTree", Side = 1, At = 0.3, Scale = 3.2, Out = 70 },
 }
 
 return function(Ctx)
@@ -64,6 +80,14 @@ return function(Ctx)
 	-- same map. Skips anything that would land on obstacles, the nests or the guardian. The middle stays open.
 	local SETS = {
 		Volcano = { "EP_VolcanoRocks", "EP_VolcanoSpires", "EP_VolcanoBrazier", "EP_VolcanoVent" },
+		Storm = { "EP_StormCrystal", "EP_StormRod", "EP_StormRuin", "EP_StormCloud" },
+		Cosmic = { "EP_CosmicMeteor", "EP_CosmicCrystal", "EP_CosmicDish", "EP_CosmicLamp" },
+		Jungle = { "EP_JungleFerns", "EP_JungleMushroom", "EP_JungleTotem", "EP_JungleFlower" },
+		Abyss = { "EP_AbyssCoral", "EP_AbyssAnchor", "EP_AbyssChest", "EP_AbyssKelp" },
+		Candy = { "EP_CandyCane", "EP_CandyGumdrops", "EP_CandyCupcake", "EP_CandyDonut" },
+		Crystal = { "EP_CrystalCluster", "EP_CrystalShards", "EP_CrystalLamp", "EP_CrystalRock" },
+		Wasteland = { "EP_WasteBarrels", "EP_WasteTyres", "EP_WasteCar", "EP_WasteSign" },
+		Shadow = { "EP_ShadowGraves", "EP_ShadowCrystal", "EP_ShadowLantern", "EP_ShadowBones" },
 	}
 	local EDGE_IN, EDGE_OUT = 84, 116 -- props stand between these |x| (the walls are at 127)
 	local function placeProp(name, pos, yaw, scale, parent)

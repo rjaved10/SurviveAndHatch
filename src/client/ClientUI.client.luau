@@ -6777,7 +6777,7 @@ task.spawn(function()
 		Name = "EnteringCard",
 		Size = UDim2.new(1, 0, 0, 66),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.2), -- reference: band centre ~20% down the screen
+		Position = UDim2.new(0.5, 0, 0, 150), -- (owner: "it should be more up" - just under the stage bar)
 		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
 		BackgroundTransparency = 0.45,
 		BorderSizePixel = 0,
@@ -11677,63 +11677,8 @@ task.spawn(function()
 			heads[plr] = nil
 		end
 	end)
-	-- THE SPEED YOU NEED (owner: "make it obvious in stages that u need this amount of speed the little sign is not
-	-- abvious"): the stage band (EnteringCard) shows it on the right of the stage's name, and a chip under the bar keeps
-	-- showing it the whole time you're in there
-	local function speedOk(st)
-		return (player:GetAttribute("Speed") or 0) >= (st.Speed or 0)
-	end
-	local chip = new("Frame", {
-		Name = "SpeedChip",
-		Size = UDim2.fromOffset(240, 26),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, BAR_Y + H + 10),
-		BackgroundColor3 = Color3.fromRGB(70, 200, 90),
-		Visible = false,
-		Parent = holder,
-	}, { round(), stroke(BLACK, 2.5), grad(WHITE, Color3.fromRGB(200, 200, 205), 90) })
-	new("Frame", {
-		Name = "Gloss",
-		Size = UDim2.new(1, -16, 0, 5),
-		Position = UDim2.fromOffset(8, 3),
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.6,
-		Parent = chip,
-	}, { round() })
-	local chipL = label({
-		Size = UDim2.new(1, -16, 1, -4),
-		Position = UDim2.fromOffset(8, 2),
-		Text = "",
-		Parent = chip,
-	}, { new("UITextSizeConstraint", { MaxTextSize = 16 }) })
-	local lastStage
-	local function stageAt(z)
-		for _, st in ipairs(stages) do
-			if z <= st.Z0 and z >= st.Z1 then
-				return st
-			end
-		end
-		return nil
-	end
-	RunService.Heartbeat:Connect(function()
-		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local st = r and stageAt(r.Position.Z)
-		if st ~= lastStage then
-			lastStage = st
-			-- (the stage band - EnteringCard - announces the stage + its speed: no second banner)
-		end
-		chip.Visible = st ~= nil
-		if st then
-			local ok = speedOk(st)
-			chipL.Text = "👟 "
-				.. F(st.Speed or 0)
-				.. " needed · you "
-				.. F(player:GetAttribute("Speed") or 0)
-				.. (ok and " ✓" or " ✗")
-			chipL.TextColor3 = WHITE
-			chip.BackgroundColor3 = ok and Color3.fromRGB(70, 200, 90) or Color3.fromRGB(230, 70, 70)
-		end
-	end)
+	-- (the speed you need shows on the stage band - EnteringCard - on the right of the stage's name; once - owner: "wont
+	-- it say it twice")
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
 		local myF = 0

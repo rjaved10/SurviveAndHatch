@@ -2467,10 +2467,11 @@ local function buildDoor(gate)
 		up.Parent = ring
 		-- (owner: "why is the stand here in the ground" - hung off the rim, a cylinder turned on its side, its "14 up"
 		-- turned with it and laid the sign along the floor: it hangs from its own upright anchor over the circle now)
-		local anchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 14, 0)), lava)
+		local anchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 7, 6)), lava) -- (low over the circle, toward you: at 14 up it sat in the door's carved mouth - owner: "the text is in the mouth")
 		anchor.Transparency, anchor.CanCollide = 1, false
 		local lbb = Instance.new("BillboardGui")
-		lbb.Size = UDim2.fromScale(26, 5)
+		lbb.Size = UDim2.fromScale(22, 4)
+		lbb.AlwaysOnTop = true
 		lbb.MaxDistance = 200
 		lbb.LightInfluence = 0
 		lbb.Parent = anchor

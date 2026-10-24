@@ -2976,7 +2976,9 @@ return function(Ctx)
 	end
 	-- the point a strike of this kind should land on to meet the runner (a hair ahead: it goes off as you arrive)
 	local function meetPoint(r, kind, stage, extra)
-		local t = impactTime(kind, stage) + (extra or 0.1)
+		-- (+ LAUNCH_LEAD: strikes now fly OUT of the chasing disaster - its lunge + the flight land them ~0.55 s later
+		-- than the old drop from the sky; owner: "shooting their disaster strikes behind me so its not even keeping up")
+		local t = impactTime(kind, stage) + (extra or 0.1) + 0.6
 		local v = r.AssemblyLinearVelocity
 		return Vector3.new(r.Position.X + v.X * t * 0.5, 0, r.Position.Z + homeSpeed(r) * t)
 	end

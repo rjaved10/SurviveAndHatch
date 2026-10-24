@@ -534,10 +534,10 @@ return function(Ctx)
 				c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
 			end
 		elseif not c.WakeAt then
-			c.WakeAt = os.clock() + (Config.GrabWindow or 0)
+			c.WakeAt = os.clock() + Config.GrabWindowFor(c.Stage)
 			local r0 = rootOf(plr)
 			c.GrabPos = r0 and r0.Position -- (run off from here and it wakes at once - see the carry loop)
-			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + (Config.GrabWindow or 0)) -- (the HUD's ⏳)
+			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + Config.GrabWindowFor(c.Stage)) -- (the HUD's ⏳)
 		end
 	end
 

@@ -11477,7 +11477,7 @@ task.spawn(function()
 	if N == 0 then
 		return
 	end
-	local W = 520
+	local W = 760 -- (wide enough for a stage NAME under each stretch)
 	local holder = new("Frame", {
 		Name = "StageBar",
 		Size = UDim2.fromOffset(W, 50),
@@ -11512,11 +11512,11 @@ task.spawn(function()
 			Parent = holder,
 		}, { round(), stroke(BLACK, 1.5) })
 		if i > 0 then
-			label({
-				Size = UDim2.fromOffset(20, 14),
+			label({ -- (owner: "put the stage name instead of 1,2,3")
+				Size = UDim2.new(1 / N, -4, 0, 14),
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new((i - 0.5) / N, 0, 0, LINE_Y + 8),
-				Text = tostring(i),
+				Text = string.upper(stages[i].Key),
 				TextColor3 = Color3.fromRGB(230, 230, 240),
 				Parent = holder,
 			}, { new("UITextSizeConstraint", { MaxTextSize = 12 }) })

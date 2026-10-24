@@ -80,6 +80,7 @@ for nm, part in pairs(mesh) do
 			if NRM[nm] then
 				sa.NormalMap = NRM[nm]
 			end
+			sa.RoughnessMap = "rbxassetid://83260921139178" -- flat white = fully MATTE (owner: "why are the pets like glossy" - no roughness map = shiny plastic)
 			sa.Parent = part
 		else
 			part.TextureID = TEX[nm] or ""

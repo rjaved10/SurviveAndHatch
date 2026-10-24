@@ -156,6 +156,14 @@ Config.SackUpgrades = {
 -- the GRAB WINDOW (owner: "u cant even grab 3 eggs at once the thing is gonna get u"): your first egg wakes the
 -- guardian, but it only comes for you GrabWindow seconds later - rush for more eggs, or run
 Config.GrabWindow = 5 -- (was 8: owner "a bit too generous")
+-- each stage gets HARSHER on its own (owner: "how can i change it up" -> "easy and straight foward no extra steps"): the
+-- grab window shrinks the deeper you go - Meadow 6 s .. Shadow 2 s
+function Config.GrabWindowFor(stage)
+	local n = #(Config.Stages or {})
+	local i = stage and stage.Index or 1
+	local k = n > 1 and (i - 1) / (n - 1) or 0
+	return 6 - 4 * math.clamp(k, 0, 1)
+end
 -- HEAT: each egg after the first = +15% disaster (more strikes, aimed ones sooner, and they hunt fast runners too)
 Config.HeatPerEgg = 0.15
 Config.HeatMax = 1.5

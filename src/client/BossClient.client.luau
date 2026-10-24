@@ -2923,3 +2923,155 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+
+-- ---------------------------------------------------------------- SLEEPY GUARDIANS (owner: "how can i change it up" ->
+-- "easy and straight foward no extra steps" -> personality, no new rules): while a nest guardian sleeps it has a big
+-- 💤 snore bubble that swells + pops over its head, it MUMBLES in its sleep (a little speech bubble), and when you
+-- creep close it CRACKS AN EYE open for a moment ... then dozes off again. Looks only - nothing about the steal changes.
+do
+	local MUMBLES = {
+		"mmm... eggs...",
+		"5 more minutes...",
+		"*snort*",
+		"nobody touch my eggs... zzz",
+		"mmh... so comfy...",
+		"*grumble grumble*",
+		"who's there... zzz",
+		"*SNOOOORE*",
+	}
+	local state = {}
+	local function bubble(text, size)
+		local bb = Instance.new("BillboardGui")
+		bb.Size = UDim2.fromOffset(size.X, size.Y)
+		bb.LightInfluence = 0
+		bb.MaxDistance = 160
+		local f = Instance.new("Frame")
+		f.Size = UDim2.fromScale(1, 1)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		f.BackgroundTransparency = 0.05
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.5, 0)
+		c.Parent = f
+		local st = Instance.new("UIStroke")
+		st.Thickness = 2.5
+		st.Color = Color3.fromRGB(30, 26, 40)
+		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		st.Parent = f
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.new(1, -12, 1, -6)
+		l.Position = UDim2.fromOffset(6, 3)
+		l.BackgroundTransparency = 1
+		l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
+		l.TextScaled = true
+		l.TextColor3 = Color3.fromRGB(40, 34, 56)
+		l.Text = text
+		l.Parent = f
+		f.Parent = bb
+		local sc = Instance.new("UIScale")
+		sc.Parent = f
+		return bb, sc, f, l
+	end
+	RunService.Heartbeat:Connect(function()
+		local stages = workspace:FindFirstChild("Stages")
+		local ng = workspace:FindFirstChild("NestGuardians")
+		if not stages or not ng then
+			return
+		end
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local t = os.clock()
+		for key in pairs(RigData) do
+			local sf = stages:FindFirstChild(key)
+			local g = sf and sf:FindFirstChild("Guardian")
+			local rig = ng:FindFirstChild("NestGuardian_" .. key)
+			local head = rig and rig:FindFirstChild("Head")
+			local s = state[key]
+			local asleep = g and g:GetAttribute("GState") == "Sleep" and head ~= nil
+			local near = asleep and root and (root.Position - head.Position).Magnitude < 260
+			if not near then
+				if s then
+					s.Anchor:Destroy()
+					state[key] = nil
+				end
+			else
+				if not s then
+					local anchor = Instance.new("Part")
+					anchor.Name = "SleepyFX_" .. key
+					anchor.Size = Vector3.one
+					anchor.Transparency = 1
+					anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+					anchor.Parent = workspace
+					local zb, zsc = bubble("💤", Vector2.new(46, 46))
+					zb.Parent = anchor
+					local mb, msc, mf, ml = bubble("", Vector2.new(190, 40))
+					mb.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+					mf.Visible = false
+					mb.Parent = anchor
+					s = {
+						Anchor = anchor,
+						ZB = zb,
+						ZS = zsc,
+						MF = mf,
+						MS = msc,
+						ML = ml,
+						NextMumble = t + math.random(3, 8),
+						PeekCD = 0,
+					}
+					state[key] = s
+				end
+				local h = head.Size.Y
+				s.Anchor.CFrame = CFrame.new(head.Position + Vector3.new(0, h * 0.9 + 2, 0))
+				-- the snore bubble: swells over ~2.5 s, then POPS and starts again
+				local u = (t * 0.4) % 1
+				s.ZS.Scale = u < 0.9 and (0.4 + u) or (1.3 - (u - 0.9) * 13)
+				s.ZB.StudsOffsetWorldSpace = Vector3.new(h * 0.15, u * 2, 0)
+				-- sleep-talk now and then
+				if t >= s.NextMumble then
+					s.NextMumble = t + math.random(7, 14)
+					s.ML.Text = MUMBLES[math.random(1, #MUMBLES)]
+					s.MF.Visible = true
+					s.MS.Scale = 0.6
+					TweenService:Create(s.MS, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+					local my = s.NextMumble
+					task.delay(2.6, function()
+						if state[key] == s and s.NextMumble == my then
+							s.MF.Visible = false
+						end
+					end)
+				end
+				-- creep close: it cracks an eye open for a moment, then dozes off again
+				local close = (root.Position - head.Position).Magnitude < h * 3 + 18
+				if close and t >= s.PeekCD then
+					s.PeekCD = t + math.random(5, 9)
+					local lids, eyes = {}, {}
+					for _, p in ipairs(rig:GetChildren()) do
+						if p:IsA("BasePart") then
+							if p.Name == "Lids" then
+								table.insert(lids, p)
+							elseif p.Name == "Eyes" or p.Name == "GlowEyes" then
+								table.insert(eyes, p)
+							end
+						end
+					end
+					if #lids > 0 then
+						for _, p in ipairs(lids) do
+							p.Transparency = 1
+						end
+						for _, p in ipairs(eyes) do
+							p.Transparency = 0
+						end
+						task.delay(0.6, function()
+							if g:GetAttribute("GState") == "Sleep" then
+								for _, p in ipairs(lids) do
+									p.Transparency = 0
+								end
+								for _, p in ipairs(eyes) do
+									p.Transparency = 1
+								end
+							end
+						end)
+					end
+				end
+			end
+		end
+	end)
+end

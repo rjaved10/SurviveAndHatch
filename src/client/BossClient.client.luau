@@ -2137,6 +2137,129 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			sfx({ "BossBoing", 0.75 })
 		end)
 		local _ = stunScale
+	elseif kind == "Special" then
+		-- a WEAPON SPECIAL landed (BossFights.batHit, every 4th swing): its name pops up big + its own effect on
+		-- the boss (a = the player's UserId, b = the weapon key, c = the move's name)
+		local who = Players:GetPlayerByUserId(a)
+		local mine = a == player.UserId
+		local COL = {
+			Bat = Color3.fromRGB(255, 214, 70),
+			NailBat = Color3.fromRGB(230, 70, 60),
+			SteelBat = Color3.fromRGB(150, 200, 255),
+			IceHammer = Color3.fromRGB(140, 230, 255),
+			LavaSword = Color3.fromRGB(255, 110, 30),
+			StormAxe = Color3.fromRGB(255, 240, 90),
+			CosmicBlade = Color3.fromRGB(190, 120, 255),
+			VoidScythe = Color3.fromRGB(150, 60, 255),
+		}
+		local col = COL[b] or Color3.fromRGB(255, 226, 60)
+		if mine then
+			bigCard(c or "SPECIAL!", col, 1.3)
+			shake(1.1, 0.35)
+			screenFlash(col, 0.25)
+		end
+		local rig = Fight.Rig
+		local center = rig and rig.Root.Position or Fight.Center
+		local h = rig and rig.Height or 12
+		local mid = center + Vector3.new(0, h * 0.45, 0)
+		local floor = Vector3.new(center.X, Fight.Center.Y + 0.3, center.Z)
+		local wr = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+		sfx({ "Explosion", 1.1 }, { "BossSlam", 1.2 })
+		if b == "Bat" then -- HOME RUN: a huge golden crack + stars
+			boom(mid, col, h * 0.5)
+			burst(mid, Color3.new(1, 1, 1), 40, 80, 2.6)
+		elseif b == "NailBat" then -- NAIL FRENZY: three rapid red bursts
+			for i = 0, 2 do
+				task.delay(i * 0.12, function()
+					burst(
+						mid + Vector3.new(math.random(-4, 4), math.random(-3, 3), math.random(-4, 4)),
+						col,
+						18,
+						50,
+						1.6
+					)
+				end)
+			end
+		elseif b == "SteelBat" then -- STEEL SLAM: a ground ring + dizzy stars
+			local ring = disc(floor, 4, col, 0.3, 0.4)
+			tween(ring, 0.5, { Size = Vector3.new(0.4, h * 3, h * 3), Transparency = 1 })
+			Debris:AddItem(ring, 0.55)
+			boom(mid, col, h * 0.35)
+		elseif b == "IceHammer" or b == "VoidScythe" then -- FROZEN: it's locked in a block of ice / void crystal
+			local ice = fxPart({
+				Size = Vector3.new(h * 0.9, h * 1.15, h * 0.9),
+				CFrame = CFrame.new(center + Vector3.new(0, h * 0.55, 0)),
+				Color = col,
+				Material = b == "IceHammer" and Enum.Material.Ice or Enum.Material.Glass,
+				Transparency = 1,
+			})
+			tween(ice, 0.25, { Transparency = 0.45 })
+			local hold = b == "IceHammer" and 2.5 or 1.2
+			task.delay(hold, function()
+				tween(ice, 0.3, { Transparency = 1 })
+				burst(ice.Position, col, 30, 50, 2)
+			end)
+			Debris:AddItem(ice, hold + 0.4)
+			local ring = disc(floor, 4, col, 0.2, 0.4)
+			tween(ring, 0.6, { Size = Vector3.new(0.4, h * 4, h * 4), Transparency = 1 })
+			Debris:AddItem(ring, 0.65)
+			if b == "VoidScythe" then -- (a void rift opening under it first)
+				local rift = disc(floor, h * 1.4, Color3.fromRGB(20, 0, 40), 0.1, 0.3)
+				tween(
+					rift,
+					1.2,
+					{ Size = Vector3.new(0.3, 0.5, 0.5), Transparency = 1 },
+					Enum.EasingStyle.Quad,
+					Enum.EasingDirection.In
+				)
+				Debris:AddItem(rift, 1.25)
+			end
+			burst(mid, col, 36, 60, 2.2)
+		elseif b == "LavaSword" then -- MAGMA SPIN: a ring of fire + it burns (embers for the burn ticks)
+			local ring = disc(floor, 5, col, 0.2, 0.5)
+			tween(ring, 0.5, { Size = Vector3.new(0.5, h * 2.6, h * 2.6), Transparency = 1 })
+			Debris:AddItem(ring, 0.55)
+			for i = 0, 4 do
+				task.delay(i * 0.5, function()
+					burst(
+						mid + Vector3.new(math.random(-3, 3), math.random(-3, 3), math.random(-3, 3)),
+						col,
+						16,
+						30,
+						1.8,
+						"rbxasset://textures/particles/fire_main.dds"
+					)
+				end)
+			end
+		elseif b == "StormAxe" then -- THUNDER STRIKE: lightning bolts crash down on it
+			for i = 0, 3 do
+				task.delay(i * 0.22, function()
+					local top = mid + Vector3.new(math.random(-6, 6), 70, math.random(-6, 6))
+					local len = (top - mid).Magnitude
+					local bolt = fxPart({
+						Size = Vector3.new(0.9, 0.9, len),
+						CFrame = CFrame.lookAt((top + mid) / 2, mid),
+						Color = col,
+					})
+					tween(bolt, 0.25, { Transparency = 1, Size = Vector3.new(0.1, 0.1, len) })
+					Debris:AddItem(bolt, 0.3)
+					boom(mid, col, h * 0.25)
+				end)
+			end
+		elseif b == "CosmicBlade" then -- STAR BEAM: a beam of starlight from your blade into it
+			local from = wr and wr.Position + Vector3.new(0, 1.5, 0) or mid + Vector3.new(0, 0, 20)
+			local len = (mid - from).Magnitude
+			local beam = fxPart({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(len, 2.4, 2.4),
+				CFrame = CFrame.lookAt((from + mid) / 2, mid) * CFrame.Angles(0, math.pi / 2, 0),
+				Color = col,
+			})
+			tween(beam, 0.4, { Size = Vector3.new(len, 0.2, 0.2), Transparency = 1 })
+			Debris:AddItem(beam, 0.45)
+			boom(mid, col, h * 0.4)
+			burst(mid, Color3.new(1, 1, 1), 30, 60, 1.8)
+		end
 	elseif kind == "BossHit" then
 		local mine = a == player.UserId
 		local p = Fight.Rig and (Fight.Rig.Root.Position + Vector3.new(0, Fight.Rig.Height * 0.5, 0)) or Fight.Center

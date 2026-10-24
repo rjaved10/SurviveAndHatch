@@ -16,6 +16,7 @@ local IMMUNE = 4 -- seconds a victim can't be hit again
 return function(Ctx)
 	local API = {}
 	local lastSwing = {}
+	local lastDur = {} -- (the last swing's length: a special takes longer)
 	local immuneUntil = {}
 	local missHint = {}
 
@@ -228,10 +229,18 @@ return function(Ctx)
 		end
 		local style = weaponOf(plr).Swing or "Bat"
 		local st = Config.SwingStyles[style] or Config.SwingStyles.Bat
-		if lastSwing[plr] and t - lastSwing[plr] < math.max(COOLDOWN, st.Dur) then
+		if lastSwing[plr] and t - lastSwing[plr] < math.max(COOLDOWN, lastDur[plr] or st.Dur) then
 			return
 		end
+		-- a boss fight: every few swings is the weapon's SPECIAL (its own animation + effect - BossFights)
+		local wKey = weaponOf(plr).Key
+		local sp = Ctx.BossFights and Ctx.BossFights.nextSwing and Ctx.BossFights.nextSwing(plr, wKey)
+		if sp then
+			style = "Sp_" .. wKey
+			st = Config.SwingStyles[style]
+		end
 		lastSwing[plr] = t
+		lastDur[plr] = st.Dur
 		-- the closest egg carrier in front of you (asked when you click and again when the hit lands, so a
 		-- carrier running away / a bit of lag doesn't make a clean hit miss)
 		local function target(me, now)
@@ -264,7 +273,7 @@ return function(Ctx)
 			return
 		end
 		-- a BOSS next to you (a boss gate fight - GameServer BossFights): the swing hits it
-		if Ctx.BossFights and Ctx.BossFights.batHit(plr) then
+		if Ctx.BossFights and Ctx.BossFights.batHit(plr, sp, wKey) then
 			playSet(w.HitSfx, me, 0.85)
 			return
 		end

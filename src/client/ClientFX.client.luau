@@ -1029,6 +1029,74 @@ do
 			{ 0.52, Vector3.new(0, 135, 0), 105, 55 }, -- carried on round
 			{ 0.74, Vector3.zero, 0, 0 },
 		},
+		-- WEAPON SPECIALS (boss fights, every 4th swing - Config.WeaponSpecials): each weapon's own move.
+		-- (times line up with Config.WeaponSpecials Dur / HitAt: the hit lands on the big frame)
+		Sp_Bat = { -- HOME RUN: wound way back, a beat, then the biggest swing of your life
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.3, Vector3.new(30, -120, 0), 40, -60 },
+			{ 0.44, Vector3.new(34, -128, 0), 42, -64 }, -- (the held breath)
+			{ 0.55, Vector3.new(15, 90, 0), 90, 55 }, -- CRACK
+			{ 0.72, Vector3.new(10, 145, -15), 100, 72 },
+			{ 0.95, Vector3.zero, 0, 0 },
+		},
+		Sp_NailBat = { -- NAIL FRENZY: three wild back-and-forth whacks
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.1, Vector3.new(25, -70, 0), 35, -22 },
+			{ 0.2, Vector3.new(10, 62, 0), 85, 26 },
+			{ 0.32, Vector3.new(30, -62, 0), 40, -22 },
+			{ 0.44, Vector3.new(10, 62, 0), 85, 26 },
+			{ 0.56, Vector3.new(30, -62, 0), 40, -22 },
+			{ 0.68, Vector3.new(10, 70, 0), 88, 30 },
+			{ 0.95, Vector3.zero, 0, 0 },
+		},
+		Sp_SteelBat = { -- STEEL SLAM: straight up over your head, then smashed down like a hammer
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.3, Vector3.new(140, -5, 0), -20, -6 },
+			{ 0.44, Vector3.new(148, -5, 0), -28, -6 },
+			{ 0.55, Vector3.new(-50, 10, 0), 70, 10 },
+			{ 0.76, Vector3.new(-52, 10, 0), 72, 10 },
+			{ 1.0, Vector3.zero, 0, 0 },
+		},
+		Sp_IceHammer = { -- DEEP FREEZE: a big round-the-side wind-up into an overhead ground-shaking slam
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.25, Vector3.new(60, -95, 0), 20, -70 },
+			{ 0.47, Vector3.new(155, 0, 0), -32, 0 },
+			{ 0.65, Vector3.new(-55, 10, 0), 75, 15 },
+			{ 0.88, Vector3.new(-56, 10, 0), 76, 15 },
+			{ 1.1, Vector3.zero, 0, 0 },
+		},
+		Sp_LavaSword = { -- MAGMA SPIN: two huge whirling sweeps, the whole body twisting with them
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.15, Vector3.new(80, -100, 0), 20, -80 },
+			{ 0.3, Vector3.new(20, 100, 0), 80, 85 },
+			{ 0.45, Vector3.new(15, -95, 0), 70, -85 },
+			{ 0.62, Vector3.new(15, 112, 0), 80, 88 },
+			{ 0.95, Vector3.zero, 0, 0 },
+		},
+		Sp_StormAxe = { -- THUNDER STRIKE: the axe raised to the sky to call the lightning ... then slammed down
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.3, Vector3.new(172, 0, 0), -10, 0 },
+			{ 0.56, Vector3.new(175, 0, 0), -12, 0 },
+			{ 0.7, Vector3.new(-45, 12, 0), 65, 12 },
+			{ 0.92, Vector3.new(-48, 12, 0), 68, 12 },
+			{ 1.15, Vector3.zero, 0, 0 },
+		},
+		Sp_CosmicBlade = { -- STAR BEAM: drawn back, then thrust straight out - the beam fires off the tip
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.2, Vector3.new(30, -40, 0), 60, -30 },
+			{ 0.33, Vector3.new(30, -46, 0), 60, -34 },
+			{ 0.42, Vector3.new(90, 8, 0), 90, 22 },
+			{ 0.66, Vector3.new(90, 8, 0), 90, 22 },
+			{ 0.9, Vector3.zero, 0, 0 },
+		},
+		Sp_VoidScythe = { -- VOID REAPER: held high, then the widest double sweep - out and all the way round
+			{ 0, Vector3.zero, 0, 0 },
+			{ 0.3, Vector3.new(150, -30, 0), 40, -30 },
+			{ 0.56, Vector3.new(15, -132, 0), 70, -78 },
+			{ 0.85, Vector3.new(5, 125, 0), 100, 78 },
+			{ 1.02, Vector3.new(0, 150, 0), 105, 88 },
+			{ 1.35, Vector3.zero, 0, 0 },
+		},
 		Drink = { -- potion (GameServer > Potions): bottle up to the mouth, tipped back, glug, back down
 			{ 0, Vector3.zero, 0, 0 },
 			-- (ON TOP of the tool-hold pose, which already holds the arm out in front: a small lift brings the

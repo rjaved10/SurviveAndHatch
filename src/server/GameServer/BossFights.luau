@@ -556,6 +556,10 @@ return function(Ctx)
 		local last
 		local sinceStun = 0
 		while not F.Over do
+			-- FROZEN solid by a weapon special (Ice Hammer / Void Scythe): no new attack until it thaws
+			while now() < (F.FrozenUntil or 0) and not F.Over do
+				task.wait(0.1)
+			end
 			-- phases at 66% / 33%: it roars, gets faster, in the last one its disaster joins
 			local want = F.HP <= F.MaxHP * 0.33 and 3 or F.HP <= F.MaxHP * 0.66 and 2 or 1
 			if want > F.Phase then
@@ -739,29 +743,91 @@ return function(Ctx)
 		send(F, "State", state(F))
 	end
 
-	-- the bat (GameServer Bat): a swing at the boss from close enough lands
-	function API.batHit(plr)
+	-- WEAPON SPECIALS (Config.WeaponSpecials): every SpecialEvery-th swing at the boss (in reach) is your weapon's
+	-- special move. GameServer Bat asks this BEFORE the swing (so every screen plays the special's own animation).
+	local function inReach(F, r, extra)
+		local radius = 6 * (Boss[F.Key].Cfg.Scale or 1)
+		return flat(r.Position - bossPos(F)).Magnitude <= radius + BF.Reach + (extra or 0)
+	end
+	function API.nextSwing(plr, weaponKey)
+		local F = fighterOf[plr]
+		local f = F and F.Players[plr]
+		local r = rootOf(plr)
+		local sp = Config.WeaponSpecials[weaponKey]
+		if not F or not f or f.KO or F.Over or not F.Started or not r or not sp then
+			return nil
+		end
+		if not inReach(F, r, sp.Reach) then
+			return nil
+		end
+		f.Swings = (f.Swings or 0) + 1
+		if f.Swings % Config.SpecialEvery == 0 then
+			return sp
+		end
+		return nil
+	end
+
+	-- the bat (GameServer Bat): a swing at the boss from close enough lands (sp = this swing is a SPECIAL)
+	function API.batHit(plr, sp, weaponKey)
 		local F = fighterOf[plr]
 		local f = F and F.Players[plr]
 		local r = rootOf(plr)
 		if not F or not f or f.KO or F.Over or not F.Started or not r then
 			return false
 		end
-		local B = Boss[F.Key]
-		local radius = 6 * (B.Cfg.Scale or 1)
-		if flat(r.Position - bossPos(F)).Magnitude > radius + BF.Reach then
+		if not inReach(F, r, sp and sp.Reach) then
 			return false
 		end
 		if now() < (F.Invuln or 0) then
 			return true -- (it's roaring into the next phase: the swing bounces off)
 		end
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
+		local base = BF.BatHit * ((w and w.Damage) or 1)
+		if sp then
+			send(F, "Special", plr.UserId, weaponKey, sp.Name)
+			if sp.Freeze then
+				F.FrozenUntil = math.max(F.FrozenUntil or 0, now() + sp.Freeze)
+			end
+			local hold = sp.Freeze or sp.Stun
+			if hold and now() + hold > F.StunUntil then
+				F.StunUntil = now() + hold
+				send(F, "Stun", F.StunUntil)
+			end
+		end
 		local stunned = now() < F.StunUntil
-		local dmg = BF.BatHit * ((w and w.Damage) or 1) * (stunned and BF.StunMult or 1)
+		local dmg = base * (sp and sp.Mult or 1) * (stunned and BF.StunMult or 1)
 		F.HP -= dmg
 		f.Dmg += dmg
-		send(F, "BossHit", plr.UserId, math.floor(dmg), stunned)
+		send(F, "BossHit", plr.UserId, math.floor(dmg), stunned or sp ~= nil)
 		send(F, "State", state(F))
+		-- follow-up damage: burn / bleed ticks, chain lightning
+		local extra = {}
+		if sp and sp.Dot then
+			for i = 1, sp.Dot.Ticks do
+				table.insert(extra, { i * 0.5, sp.Dot.Mult })
+			end
+		end
+		if sp and sp.Chain then
+			for i = 1, sp.Chain do
+				table.insert(extra, { i * 0.22, sp.ChainMult })
+			end
+		end
+		if #extra > 0 then
+			task.spawn(function()
+				local t0 = os.clock()
+				for _, e in ipairs(extra) do
+					task.wait(math.max(0, t0 + e[1] - os.clock()))
+					if F.Over or F.HP <= 0 then
+						return
+					end
+					local d = base * e[2] * (now() < F.StunUntil and BF.StunMult or 1)
+					F.HP -= d
+					f.Dmg += d
+					send(F, "BossHit", plr.UserId, math.floor(d), false)
+					send(F, "State", state(F))
+				end
+			end)
+		end
 		return true
 	end
 

@@ -2485,6 +2485,26 @@ Config.SwingStyles = {
 	Slash = { Dur = 0.46, HitAt = 0.18 }, -- a quick diagonal cut (swords)
 	Reap = { Dur = 0.74, HitAt = 0.38 }, -- a huge wide sweep from far behind (scythe)
 }
+-- WEAPON SPECIALS (owner: "each weapon = own move" ... "with the animations of their own move"): in a BOSS FIGHT
+-- every SpecialEvery-th swing is your weapon's SPECIAL - its own animation (ClientFX STYLES "Sp_<Key>"), its own
+-- effect (BossClient "Special") and its own bonus (BossFights.batHit). No button: it just happens as you hit.
+--   Mult = x a normal hit; Stun = s the boss is stunned (StunMult hits); Freeze = s it's frozen solid (stunned + no
+--   new attack); Dot = { Ticks, Mult } damage over time (0.5 s apart); Chain = extra lightning hits (x ChainMult);
+--   Reach = extra studs of reach (a ranged special)
+Config.SpecialEvery = 4
+Config.WeaponSpecials = {
+	Bat = { Name = "HOME RUN!", Dur = 0.95, HitAt = 0.55, Mult = 2.5 },
+	NailBat = { Name = "NAIL FRENZY!", Dur = 0.95, HitAt = 0.3, Mult = 1, Dot = { Ticks = 4, Mult = 0.6 } },
+	SteelBat = { Name = "STEEL SLAM!", Dur = 1.0, HitAt = 0.55, Mult = 2, Stun = 1.2 },
+	IceHammer = { Name = "DEEP FREEZE!", Dur = 1.1, HitAt = 0.65, Mult = 2, Freeze = 2.5 },
+	LavaSword = { Name = "MAGMA SPIN!", Dur = 0.95, HitAt = 0.45, Mult = 1.5, Dot = { Ticks = 5, Mult = 0.5 } },
+	StormAxe = { Name = "THUNDER STRIKE!", Dur = 1.15, HitAt = 0.7, Mult = 1, Chain = 3, ChainMult = 0.9 },
+	CosmicBlade = { Name = "STAR BEAM!", Dur = 0.9, HitAt = 0.42, Mult = 3, Reach = 30 },
+	VoidScythe = { Name = "VOID REAPER!", Dur = 1.35, HitAt = 0.85, Mult = 3, Freeze = 1.2 },
+}
+for key, sp in pairs(Config.WeaponSpecials) do
+	Config.SwingStyles["Sp_" .. key] = { Dur = sp.Dur, HitAt = sp.HitAt }
+end
 Config.WeaponByKey = {}
 for i, w in ipairs(Config.Weapons) do
 	w.Index = i

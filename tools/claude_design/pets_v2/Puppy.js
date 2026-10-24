@@ -33,25 +33,25 @@ put(root, box(1.1, 0.22, 0.8), RED, [0, 1.95, -0.75]);
 put(root, box(0.26, 0.3, 0.08), TAG, [0, 1.72, -1.2]);
 // HEAD: skull, darker brow, cream muzzle + jaw, a wedge "stop" sloping from the forehead down to the muzzle
 const head = joint('Head', [0, 2.1, -0.8], { type: 'move', axis: [0, 0, 1], amp: 0.08, speed: 1.6 });
-put(head, box(1.45, 1.15, 1.2), TAN, [0, 2.75, -1.25]);
-put(head, box(1.5, 0.22, 0.35), TAN3, [0, 3.2, -1.72]);
-put(head, box(0.26, 0.5, 0.06), CRM, [0, 2.86, -1.87]); // forehead blaze
-put(head, wdg(0.34, 0.3, 0.35), TAN, [0, 2.86, -1.99]);
+put(head, box(1.62, 1.28, 1.3), TAN, [0, 2.8, -1.25]); // (a bit bigger: the face reads from pen distance)
+put(head, box(1.66, 0.22, 0.35), TAN3, [0, 3.32, -1.77]);
+put(head, box(0.26, 0.5, 0.06), CRM, [0, 2.92, -1.92]); // forehead blaze
+put(head, wdg(0.3, 0.3, 0.35), TAN, [0, 2.86, -2.04]);
 put(head, box(0.9, 0.42, 0.6), CRM, [0, 2.5, -2.12]); // muzzle
 put(head, box(0.42, 0.26, 0.2), BLK, [0, 2.64, -2.45]); // nose
 put(head, box(0.75, 0.22, 0.5), CRM, [0, 2.18, -2.05]); // jaw
 put(head, box(0.7, 0.05, 0.05), DRK, [0, 2.29, -2.33]); // mouth line
 put(head, box(0.26, 0.32, 0.06), PINK, [0, 2.1, -2.32]); // tongue out
 [-1, 1].forEach((sd) => {
-  put(head, box(0.3, 0.35, 0.45), CRM, [sd * 0.6, 2.42, -1.95]); // cheeks
+  put(head, box(0.3, 0.35, 0.45), CRM, [sd * 0.6, 2.42, -2.0]); // cheeks
   // square eyes: white, a black pupil looking in, a little shine
-  put(head, box(0.38, 0.36, 0.06), WHT, [sd * 0.4, 2.95, -1.88]);
-  put(head, box(0.2, 0.22, 0.06), BLK, [sd * 0.35, 2.92, -1.915]);
-  put(head, box(0.07, 0.07, 0.04), WHT, [sd * 0.39, 2.98, -1.95]);
+  put(head, box(0.5, 0.32, 0.06), WHT, [sd * 0.47, 3.0, -1.93]); // wide + flat, like the reference
+  put(head, box(0.22, 0.24, 0.06), BLK, [sd * 0.36, 2.97, -1.965]); // the pupil tucked in the inner corner
+  put(head, box(0.07, 0.07, 0.04), WHT, [sd * 0.4, 3.04, -2.0]);
   // floppy ears: a fold on top, a hanging slab, a darker tip
-  put(head, box(0.32, 0.25, 0.55), BRN, [sd * 0.72, 3.27, -1.1]);
-  put(head, box(0.2, 0.85, 0.6), BRN, [sd * 0.86, 2.8, -1.1]);
-  put(head, box(0.22, 0.25, 0.62), BRN2, [sd * 0.86, 2.27, -1.1]);
+  put(head, box(0.32, 0.25, 0.55), BRN, [sd * 0.8, 3.4, -1.1]);
+  put(head, box(0.2, 0.9, 0.6), BRN, [sd * 0.94, 2.9, -1.1]);
+  put(head, box(0.22, 0.25, 0.62), BRN2, [sd * 0.94, 2.35, -1.1]);
 });
 // LEGS: shins + paws (thick thighs on the back legs), cream paws with toe lines
 [[-0.5, 'F'], [1.25, 'B']].forEach(([z, fb]) => {

@@ -1,51 +1,68 @@
-// META {"name":"Fire Fox","rarity":"Epic","egg":"Volcano","anim":"Fox","accent":"#ff7a1a","bg":"#2a1410","cam":[5,3.4,-8.5],"look":[0,1.8,0.3]}
+// META {"name":"Fire Fox","rarity":"Epic","egg":"Volcano","anim":"Fox","accent":"#ff7a1a","bg":"#2a1410","cam":[5,3.6,-8.5],"look":[0,2.0,0.3]}
 // ==== MODEL START
-// FIRE FOX v2 (Epic) - BLOCK BUILT (owner's reference: boxy brick animals, studs on flat sides, square eyes). A scarlet
-// block fox: a box head with a cream snout block + white cheek blocks, square amber eyes, tall block ears with GLOWING
-// flame tips, a glowing ember diamond on its forehead, charcoal block socks with glowing ember toes, and a big stepped
-// block tail that bursts into glowing flame blocks at the end (Epic: glow woven in).
-const RED = S(0xe2461e), RED2 = S(0xc23a16), ORA = S(0xf58e3c), CRM = S(0xfff0dc), CHAR = S(0x2e1c1a);
-const WHT = P(0xffffff), BLK = P(0x120a08), AMB = P(0xe86a10), FL = G(0xff7a1a), FL2 = G(0xffd34a), EMB = G(0xff5a10);
+// FIRE FOX v3 (Epic) - BLOCK BUILT in the owner's reference style (the Puppy v3 rules: layered blocks, two-tone,
+// wedges, real proportions). A scarlet fox: chest / middle / hips with a darker stripe down the back, a cream bib +
+// belly, a neck; a skull with a darker brow, white cheek ruffs, a tapering cream muzzle (two steps) + jaw, wide flat
+// amber eyes with slit pupils, tall stepped ears with a dark inside. Epic flair woven in: GLOWING flame ear tips, a
+// glowing ember diamond on its forehead, glowing ember veins down its flanks, glowing ember toes on charcoal socks,
+// and a big bushy stepped tail that bursts into glowing flame blocks (embers drifting off it).
+const RED = S(0xe2461e), RED2 = S(0xb8320f), ORA = S(0xf58e3c), CRM = S(0xfff0dc), CHAR = S(0x2e1c1a);
+const WHT = P(0xffffff), BLK = P(0x120a08), AMB = P(0xe86a10), DRK = P(0x5a1a0a);
+const FL = G(0xff7a1a), FL2 = G(0xffd34a), EMB = G(0xff5a10);
 // BODY
-put(root, box(1.35, 1.1, 2.1), RED, [0, 1.3, 0.35]);
-put(root, box(0.95, 0.85, 0.12), CRM, [0, 1.3, -0.72]); // cream chest
-put(root, box(1.0, 0.12, 1.4), CRM, [0, 0.72, 0.3]); // belly
+put(root, box(1.3, 1.15, 0.8), RED, [0, 1.4, -0.45]);
+put(root, box(1.2, 1.0, 1.0), RED, [0, 1.38, 0.4]);
+put(root, box(1.3, 1.1, 0.7), RED, [0, 1.4, 1.15]);
+put(root, box(1.0, 0.12, 2.2), RED2, [0, 1.98, 0.35]); // darker stripe down the back
+put(root, box(0.9, 0.9, 0.1), CRM, [0, 1.35, -0.88]); // bib
+put(root, box(0.9, 0.12, 1.8), CRM, [0, 0.86, 0.35]); // belly
+[-1, 1].forEach((sd) => [0.15, 0.6].forEach((z, i) => put(root, box(0.04, 0.1, 0.45 - i * 0.1), EMB, [sd * 0.62, 1.55 - i * 0.18, z], [sd * 0.3, 0, 0]))); // ember veins
+put(root, box(0.9, 0.75, 0.6), RED, [0, 1.95, -0.7]); // neck
 // HEAD
-const head = joint('Head', [0, 1.9, -0.5], { type: 'move', axis: [0, 0, 1], amp: 0.08, speed: 1.4 });
-put(head, box(1.6, 1.35, 1.4), RED, [0, 2.55, -0.8]);
-put(head, box(0.8, 0.5, 0.65), CRM, [0, 2.15, -1.78]); // snout
-put(head, box(0.32, 0.24, 0.12), BLK, [0, 2.35, -2.12]); // nose
-put(head, box(0.3, 0.3, 0.06), EMB, [0, 3.0, -1.53], [0, 0, Math.PI / 4]); // forehead ember diamond
+const head = joint('Head', [0, 2.05, -0.75], { type: 'move', axis: [0, 0, 1], amp: 0.08, speed: 1.4 });
+put(head, box(1.5, 1.15, 1.2), RED, [0, 2.7, -1.2]);
+put(head, box(1.55, 0.2, 0.3), RED2, [0, 3.2, -1.68]); // brow
+put(head, box(0.3, 0.3, 0.06), EMB, [0, 3.0, -1.83], [0, 0, Math.PI / 4]); // forehead ember diamond
+put(head, box(0.75, 0.4, 0.55), CRM, [0, 2.42, -2.05]); // muzzle
+put(head, box(0.5, 0.32, 0.25), CRM, [0, 2.42, -2.4]); // muzzle tip
+put(head, box(0.28, 0.2, 0.14), BLK, [0, 2.55, -2.55]); // nose
+put(head, box(0.6, 0.18, 0.5), CRM, [0, 2.17, -2.0]); // jaw
+put(head, box(0.55, 0.04, 0.05), DRK, [0, 2.26, -2.26]); // mouth line
 [-1, 1].forEach((sd) => {
-  put(head, box(0.42, 0.55, 0.5), CRM, [sd * 0.82, 2.1, -1.1]); // cheek fluff blocks
-  put(head, box(0.4, 0.42, 0.06), WHT, [sd * 0.4, 2.7, -1.53]);
-  put(head, box(0.22, 0.26, 0.06), AMB, [sd * 0.34, 2.65, -1.57]);
-  put(head, box(0.1, 0.18, 0.05), BLK, [sd * 0.32, 2.64, -1.61]);
-  // tall block ears: red outside, charcoal inside, glowing flame tips
-  const ear = [sd * 0.55, 3.55, -0.75];
-  put(head, box(0.5, 0.8, 0.3), RED, ear, [0, 0, -sd * 0.18]);
-  put(head, box(0.3, 0.55, 0.06), CHAR, [ear[0] - sd * 0.02, ear[1] - 0.05, ear[2] - 0.17], [0, 0, -sd * 0.18]);
-  put(head, box(0.34, 0.34, 0.3), FL, [ear[0] + sd * 0.1, ear[1] + 0.55, ear[2]], [0, 0, -sd * 0.18]);
-  put(head, box(0.18, 0.22, 0.2), FL2, [ear[0] + sd * 0.14, ear[1] + 0.82, ear[2]], [0, 0, -sd * 0.18]);
+  put(head, box(0.4, 0.55, 0.6), CRM, [sd * 0.72, 2.35, -1.35]); // white cheek ruffs
+  // wide flat amber eyes, slit pupils
+  put(head, box(0.46, 0.3, 0.06), WHT, [sd * 0.4, 2.92, -1.83]);
+  put(head, box(0.24, 0.26, 0.06), AMB, [sd * 0.34, 2.9, -1.865]);
+  put(head, box(0.07, 0.22, 0.05), BLK, [sd * 0.33, 2.9, -1.9]);
+  put(head, box(0.05, 0.05, 0.04), WHT, [sd * 0.38, 2.97, -1.925]);
+  // tall stepped ears, dark inside, glowing flame tips
+  put(head, box(0.5, 0.45, 0.32), RED, [sd * 0.5, 3.45, -0.95]);
+  put(head, box(0.38, 0.4, 0.28), RED, [sd * 0.52, 3.85, -0.95]);
+  put(head, box(0.28, 0.6, 0.05), CHAR, [sd * 0.5, 3.6, -1.12]);
+  put(head, box(0.26, 0.32, 0.24), FL, [sd * 0.54, 4.2, -0.95]);
+  put(head, box(0.14, 0.2, 0.14), FL2, [sd * 0.55, 4.45, -0.95]);
 });
-// LEGS: charcoal block socks, glowing ember toes
-[[-0.35, 'F'], [1.05, 'B']].forEach(([z, fb]) => {
+// LEGS: red thighs, charcoal socks + paws, glowing ember toes
+[[-0.5, 'F'], [1.15, 'B']].forEach(([z, fb]) => {
   [-1, 1].forEach((sd) => {
-    const x = sd * 0.44;
-    const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 0.95, z], { type: 'leg', phase: sd });
-    put(L, box(0.42, 0.75, 0.42), CHAR, [x, 0.55, z]);
-    put(L, box(0.46, 0.2, 0.52), CHAR, [x, 0.1, z - 0.04]);
-    put(L, box(0.4, 0.08, 0.06), EMB, [x, 0.12, z - 0.31]);
+    const x = sd * 0.42;
+    const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 1.0, z], { type: 'leg', phase: sd });
+    if (fb === 'F') put(L, box(0.45, 0.45, 0.45), RED, [x, 1.0, z]);
+    else put(L, box(0.5, 0.7, 0.6), RED, [x, 1.05, z]);
+    put(L, box(0.38, 0.55, 0.38), CHAR, [x, 0.45, z]);
+    put(L, box(0.44, 0.18, 0.52), CHAR, [x, 0.09, z - 0.05]);
+    put(L, box(0.38, 0.07, 0.05), EMB, [x, 0.1, z - 0.33]);
   });
 });
-// TAIL: big stepped blocks, bigger toward the end, bursting into flame blocks
-const tail = joint('Tail', [0, 1.6, 1.4], { type: 'move', axis: [0, 1, 0], amp: 0.3, speed: 2.4 });
-put(tail, box(0.55, 0.55, 0.7), RED, [0, 1.75, 1.7], [-0.5, 0, 0]);
-put(tail, box(0.85, 0.85, 0.8), RED2, [0, 2.3, 2.15], [-0.3, 0, 0]);
-put(tail, box(0.95, 0.95, 0.85), ORA, [0, 3.0, 2.3], [-0.1, 0, 0]);
-put(tail, box(0.75, 0.6, 0.7), FL, [0, 3.65, 2.25]);
-put(tail, box(0.45, 0.5, 0.45), FL2, [0, 4.1, 2.2]);
-[-1, 1].forEach((sd) => put(tail, box(0.3, 0.42, 0.3), FL, [sd * 0.32, 3.95, 2.3], [0, 0, sd * 0.3]));
+// TAIL: big bushy stepped blocks with a dark band, bursting into flame blocks
+const tail = joint('Tail', [0, 1.6, 1.45], { type: 'move', axis: [0, 1, 0], amp: 0.3, speed: 2.4 });
+put(tail, box(0.5, 0.5, 0.6), RED, [0, 1.8, 1.7], [-0.5, 0, 0]);
+put(tail, box(0.8, 0.8, 0.75), RED, [0, 2.3, 2.15], [-0.3, 0, 0]);
+put(tail, box(0.84, 0.14, 0.79), RED2, [0, 2.62, 2.22], [-0.2, 0, 0]);
+put(tail, box(0.9, 0.85, 0.8), ORA, [0, 3.05, 2.3], [-0.1, 0, 0]);
+put(tail, box(0.7, 0.55, 0.65), FL, [0, 3.65, 2.25]);
+put(tail, box(0.42, 0.45, 0.42), FL2, [0, 4.05, 2.2]);
+[-1, 1].forEach((sd) => put(tail, box(0.28, 0.4, 0.28), FL, [sd * 0.32, 3.9, 2.3], [0, 0, sd * 0.3]));
 fx('Tail', [0, 4.4, 2.2], 'embers');
 // ---- ITS OWN TRICKS
 act('Flame Flick', 1.4, [

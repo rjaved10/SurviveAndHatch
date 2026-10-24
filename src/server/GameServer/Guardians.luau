@@ -2248,6 +2248,74 @@ return function(Ctx)
 	end
 
 	local lastCatch = {}
+	-- PEEK-A-BOO (owner: "the guardian sleeping is like the same as steal an egg" -> "lets try ur recommendation"): an
+	-- asleep guardian STIRS (a warning - GPeek "Stir", 0.9 s), then OPENS ITS EYES (GPeek "Look") for a moment. Anyone
+	-- in its stage who is MOVING while it looks is SPOTTED: carrying an egg = it wakes on you right now; empty-handed
+	-- = it shoos you back to the stage's start. Freeze and it doesn't see you. Later stages peek more often + longer.
+	local STIR, MOVE_SPEED = 0.9, 4
+	local function peekGap(st)
+		local k = math.clamp(((st.Index or 1) - 1) / 11, 0, 1)
+		return 7.5 - 4.8 * k + math.random() * 2.0 -- (Meadow ~7.5-9.5 s .. Shadow ~2.7-4.7 s)
+	end
+	local function peekLook(st)
+		return 1.3 + 0.6 * math.clamp(((st.Index or 1) - 1) / 11, 0, 1)
+	end
+	local function setPeek(g, v)
+		if g.Model and g.Model:GetAttribute("GPeek") ~= v then
+			g.Model:SetAttribute("GPeek", v)
+			g.Model:SetAttribute("GPeekAt", workspace:GetServerTimeNow())
+		end
+	end
+	local function peekTick(g, now)
+		local st = g.Stage
+		if g.State ~= "Sleep" then
+			g.PeekPhase, g.PeekAt = nil, nil
+			setPeek(g, nil)
+			return
+		end
+		if not g.PeekAt then
+			g.PeekAt = now + peekGap(st)
+		end
+		if not g.PeekPhase and now >= g.PeekAt then
+			g.PeekPhase, g.PeekPhaseAt, g.Seen = "Stir", now, {}
+			setPeek(g, "Stir")
+		elseif g.PeekPhase == "Stir" and now - g.PeekPhaseAt >= STIR then
+			g.PeekPhase, g.PeekPhaseAt = "Look", now
+			setPeek(g, "Look")
+		elseif g.PeekPhase == "Look" then
+			if now - g.PeekPhaseAt >= peekLook(st) then
+				g.PeekPhase = nil
+				g.PeekAt = now + peekGap(st)
+				setPeek(g, nil)
+				return
+			end
+			for _, plr in ipairs(Players:GetPlayers()) do
+				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				local inStage = r and r.Position.Z <= st.Z0 and r.Position.Z >= st.Z1
+				if
+					inStage
+					and not g.Seen[plr]
+					and not plr:GetAttribute("God")
+					and (tonumber(plr:GetAttribute("Tutorial")) or 99) >= 99 -- (new players learn first)
+					and (r.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > MOVE_SPEED
+				then
+					g.Seen[plr] = true
+					FxEvent:FireClient(plr, "PeekSpotted", st.Key)
+					if Ctx.Carry and Ctx.Carry.spotted and Ctx.Carry.spotted(plr) then
+						-- (carrying: Carry wakes it on you)
+					else
+						plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 2)
+						plr.Character:PivotTo(
+							CFrame.lookAt(
+								Vector3.new(r.Position.X, r.Position.Y + 1, st.Z0 - 8),
+								Vector3.new(r.Position.X, r.Position.Y + 1, st.Z0 - 60)
+							)
+						)
+					end
+				end
+			end
+		end
+	end
 	task.spawn(function()
 		while true do
 			local dt = task.wait()
@@ -2435,6 +2503,7 @@ return function(Ctx)
 						end
 					end
 					-- the guardian: asleep, or awake at home glaring at the nearest of its disasters
+					peekTick(g, now)
 					if g.State == "Sleep" then
 						place(g, g.Home, nil, sleepStyle(g, now))
 					elseif g.State == "Watch" then

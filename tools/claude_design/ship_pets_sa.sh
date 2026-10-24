@@ -9,7 +9,7 @@ for n in "$@"; do
   d="$GAME/$n"
   node "$HERE/pet_export.js" "$HERE/pets/$n.js" "$HERE/vendor/three.r128.min.js" "$d" > /dev/null 2>&1 || { echo "$n EXPORT FAILED"; continue; }
   rm -f "$d"/tex_*.png "$d"/nrm_*.png
-  "$B" -b -P "$HERE/sa_bake.py" -- "$(cygpath -w "$d")" --tex 512 --studs 2.4 2>&1 | grep -qE "^DONE" || { echo "$n BAKE FAILED"; continue; }
+  "$B" -b -P "$HERE/sa_bake.py" -- "$(cygpath -w "$d")" --tex 512 --studs 7 # (small dense studs like the owner's reference pets - 2.4 looked like waffles) 2>&1 | grep -qE "^DONE" || { echo "$n BAKE FAILED"; continue; }
   (cd "$d" && python "$HERE/../roblox_upload.py" pet.fbx tex_*.png nrm_*.png > sa_upload.txt 2> sa_upload_err.txt)
   grep -q "pet.fbx" "$d/sa_upload.txt" || { echo "$n UPLOAD FAILED"; continue; }
   python "$HERE/pet_studio.py" "$d" > "$TEMP/claude/sh_models/studio_$n.luau"

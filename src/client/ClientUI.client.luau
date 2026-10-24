@@ -11612,7 +11612,7 @@ task.spawn(function()
 			wall.Name = "Gate_" .. st.Key
 			wall.Size = Vector3.new(256, 44, 1)
 			wall.CFrame = CFrame.new(0, 22, st.Z0 - 1)
-			wall.Material = Enum.Material.ForceField
+			wall.Material = Enum.Material.Neon -- (owner: "make the wall more red" - the old ForceField read as "floating water")
 			wall.Anchored, wall.CanQuery, wall.CanTouch, wall.CastShadow = true, false, false, false
 			wall.Parent = folder
 			local labels = {}
@@ -11652,9 +11652,10 @@ task.spawn(function()
 			g.Wall.CanCollide = not open and (r == nil or r.Position.Z > g.St.Z0 - 1)
 			if open ~= g.Open then
 				g.Open = open
-				g.Wall.Color = open and Color3.fromRGB(90, 230, 110) or Color3.fromRGB(255, 70, 70)
-				g.Wall.Transparency = open and 0.7 or 0.2
+				g.Wall.Color = Color3.fromRGB(255, 30, 30)
+				g.Wall.Transparency = open and 1 or 0.55 -- (owner: "if you have unlocked the speed gate it should dissapear")
 				for _, l in ipairs(g.Labels) do
+					l.Parent.Enabled = not open
 					l.Text = open and ("✓ 👟 " .. F(g.St.Speed) .. " Speed")
 						or ("🔒 Need 👟 " .. F(g.St.Speed) .. " Speed")
 					l.TextColor3 = open and Color3.fromRGB(200, 255, 200) or Color3.new(1, 1, 1)

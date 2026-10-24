@@ -44,12 +44,12 @@ put(SPINE, box(7.8, 2.6, 5.6), ROCK, [0, 8.3, 0]);
 // ---- the chest: a big boulder torso, cracked plates, the crystal heart, vines + flowers, the grass cap
 put(CHEST, box(10.4, 5.6, 6.6), ROCK, [0, 12.2, 0]);
 put(CHEST, box(10.8, 1.3, 7), ROCK3, [0, 9.8, 0]);
-put(CHEST, box(4.6, 3.6, 0.8), ROCK3, [-2.6, 12.4, -3.4], [0, 0, 0.06]); // a carved plate
-put(CHEST, box(3.6, 2.8, 0.8), ROCK2, [2.9, 11.6, -3.4], [0, 0, -0.08]);
+put(CHEST, box(4.0, 3.6, 0.8), ROCK3, [-2.85, 12.4, -3.4], [0, 0, 0.06]); // a carved plate
+put(CHEST, box(3.6, 2.8, 0.8), ROCK2, [2.85, 11.6, -3.4], [0, 0, -0.08]);
 // the heart: a glowing green crystal set in a stone ring
-put(CHEST, cylZ(1.5, 0.6, 8), DARKROCK, [0.6, 12.8, -3.7]);
-const heart = put(CHEST, new T.OctahedronGeometry(1.1, 0), HEART, [0.6, 12.8, -4.0]); heart.scale.set(0.8, 1.2, 0.6);
-put(CHEST, ball(0.35, 1), HEART2, [0.6, 12.9, -4.6]);
+put(CHEST, cylZ(1.5, 0.6, 8), DARKROCK, [0, 12.8, -3.7]);
+const heart = put(CHEST, new T.OctahedronGeometry(1.1, 0), HEART, [0, 12.8, -4.0]); heart.scale.set(0.8, 1.2, 0.6);
+put(CHEST, ball(0.35, 1), HEART2, [0, 12.9, -4.6]);
 // the mossy cap draped over the shoulders, grass tufts poking up
 put(CHEST, box(11.2, 1.2, 7.4), MOSS, [0, 15.4, 0]);
 put(CHEST, box(10.4, 0.9, 7.6), MOSS2, [0, 14.6, -0.1]);

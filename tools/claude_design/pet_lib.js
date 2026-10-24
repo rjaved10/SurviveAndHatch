@@ -94,6 +94,19 @@ const chain = (parent, pts, r1, r2, mat, seg) => { // a tube through points, rou
 };
 const curvePts = (arr, n) => new T.CatmullRomCurve3(arr.map((a) => V(a[0], a[1], a[2]))).getPoints(n).map((v) => [v.x, v.y, v.z]);
 const flat = (sx, sy, sz, det) => blob(sx, sy, sz, det ?? 1); // (a squashed blob: spots, patches, leaves)
+// a SLOPE block (BLOCK-BUILT pets, BLOCK_GUIDE.md): a box with one sloped face - full height at +Z, down to nothing at
+// -Z (rotate it with put's rot to point it anywhere): fins, beaks, ear tips, tapers, horns, roofs of a snout
+const slope = (sx, sy, sz) => {
+  const sh = new T.Shape();
+  sh.moveTo(-sz / 2, -sy / 2);
+  sh.lineTo(sz / 2, -sy / 2);
+  sh.lineTo(sz / 2, sy / 2);
+  sh.lineTo(-sz / 2, -sy / 2);
+  const g = new T.ExtrudeGeometry(sh, { depth: sx, bevelEnabled: false });
+  g.rotateY(-Math.PI / 2);
+  g.translate(sx / 2, 0, 0);
+  return g;
+};
 // a cute cartoon eye on a surface: white, big dark pupil, two glints. at = centre, n = outward normal
 const eye = (parent, at, n, r, irisHex) => {
   const N = V(n[0], n[1], n[2]).normalize();

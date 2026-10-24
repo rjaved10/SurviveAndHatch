@@ -11690,6 +11690,13 @@ task.spawn(function()
 		end
 	end)
 	RunService.RenderStepped:Connect(function(dt)
+		-- (owner: "in pen remove the bar line and put it back": only out on the run - hidden in the hub / your pen,
+		-- where it sat on top of the hub banners)
+		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		holder.Visible = me ~= nil and me.Position.Z < Config.SafeZoneZ
+		if not holder.Visible then
+			return
+		end
 		local myF = 0
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local z

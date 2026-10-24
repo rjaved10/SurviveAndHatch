@@ -3039,9 +3039,9 @@ return function(Ctx)
 		return storming[stage.Key] == true
 	end
 	function API.storm(stage)
-		-- CHECKPOINTS (new run loop): a stage's disaster chases you to ITS OWN entrance (the checkpoint gate that banks
-		-- your eggs), not all the way to the hub - the pacing, the wave's stop line and the strikes all aim at it
-		local home = math.min(stage.Z0, Config.SafeZoneZ)
+		-- (2026-10-24: checkpoints are GONE - eggs only bank at home - so it chases you all the way to the safe line,
+		-- through the shallower stages too; owner: "the disaster strikes only are being shot at their own stage")
+		local home = Config.SafeZoneZ
 		if storming[stage.Key] then
 			return
 		end

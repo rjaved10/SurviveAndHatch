@@ -186,18 +186,6 @@ return function(Ctx)
 		end
 		return false
 	end
-	-- the asleep guardian PEEKED and saw you moving (Guardians peek-a-boo): carrying an egg = its grab window ends
-	-- now, it wakes on you. True if you had an egg.
-	function API.spotted(plr)
-		local c = Carrying[plr]
-		if not c or #c.Eggs == 0 then
-			return false
-		end
-		if not c.Chaser then
-			c.WakeAt = 0
-		end
-		return true
-	end
 	function API.isChased(plr)
 		return Carrying[plr] ~= nil and plr:GetAttribute("Chased") == true
 	end

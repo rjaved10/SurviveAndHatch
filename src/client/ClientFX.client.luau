@@ -2973,6 +2973,7 @@ task.spawn(function()
 		-- (owner: "make the upper part look more like this ... i like the bold, like the cash and rarity"): the RARITY in
 		-- big chunky letters in its colour (light -> dark gradient), the pet's name small, the CASH big + bold green,
 		-- every line with a thick dark outline
+		big *= 1.6 -- (the reference's tags are BIG)
 		bb.Size = UDim2.fromOffset(200 * big, 86 * big)
 		-- sit just above the top of the pet (not in the middle of its body)
 		local cf, ext = model:GetBoundingBox()

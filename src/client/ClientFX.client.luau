@@ -5310,7 +5310,7 @@ task.spawn(function()
 		local h = (g:GetAttribute("Height") or 12)
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "Zzz"
-		bb.Size = UDim2.fromOffset(34, 34)
+		bb.Size = UDim2.fromOffset(52, 52) -- (bigger snoring Zs - owner picked "more personality while sleeping")
 		bb.StudsOffsetWorldSpace = Vector3.new(math.random(-10, 10) / 10, h + 0.5, 0)
 		bb.LightInfluence = 0
 		bb.MaxDistance = 160
@@ -5331,7 +5331,7 @@ task.spawn(function()
 		TweenService:Create(
 			bb,
 			TweenInfo.new(2.4, Enum.EasingStyle.Sine),
-			{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + drift, Size = UDim2.fromOffset(70, 70) }
+			{ StudsOffsetWorldSpace = bb.StudsOffsetWorldSpace + drift, Size = UDim2.fromOffset(110, 110) }
 		):Play()
 		TweenService
 			:Create(l, TweenInfo.new(2.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 })

@@ -2925,8 +2925,8 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 
 -- ---------------------------------------------------------------- SLEEPY GUARDIANS (owner: "how can i change it up" ->
--- "easy and straight foward no extra steps" -> personality, no new rules): while a nest guardian sleeps it has a big
--- 💤 snore bubble that swells + pops over its head, it MUMBLES in its sleep (a little speech bubble), and when you
+-- "easy and straight foward no extra steps" -> personality, no new rules): while a nest guardian sleeps (its big blue Zs are
+-- ClientFX's - owner: "the ZZZZ stack up" with a 2nd set here), it MUMBLES in its sleep (a little speech bubble), and when you
 -- creep close it CRACKS AN EYE open for a moment ... then dozes off again. Looks only - nothing about the steal changes.
 do
 	local MUMBLES = {
@@ -3000,16 +3000,12 @@ do
 					anchor.Transparency = 1
 					anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
 					anchor.Parent = workspace
-					local zb, zsc = bubble("💤", Vector2.new(46, 46))
-					zb.Parent = anchor
 					local mb, msc, mf, ml = bubble("", Vector2.new(190, 40))
 					mb.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 					mf.Visible = false
 					mb.Parent = anchor
 					s = {
 						Anchor = anchor,
-						ZB = zb,
-						ZS = zsc,
 						MF = mf,
 						MS = msc,
 						ML = ml,
@@ -3020,10 +3016,6 @@ do
 				end
 				local h = head.Size.Y
 				s.Anchor.CFrame = CFrame.new(head.Position + Vector3.new(0, h * 0.9 + 2, 0))
-				-- the snore bubble: swells over ~2.5 s, then POPS and starts again
-				local u = (t * 0.4) % 1
-				s.ZS.Scale = u < 0.9 and (0.4 + u) or (1.3 - (u - 0.9) * 13)
-				s.ZB.StudsOffsetWorldSpace = Vector3.new(h * 0.15, u * 2, 0)
 				-- sleep-talk now and then
 				if t >= s.NextMumble then
 					s.NextMumble = t + math.random(7, 14)

@@ -53,20 +53,26 @@ put(head, box(0.26, 0.32, 0.06), PINK, [0, 2.1, -2.32]); // tongue out
   put(head, box(0.2, 0.9, 0.6), BRN, [sd * 0.94, 2.9, -1.1]);
   put(head, box(0.22, 0.25, 0.62), BRN2, [sd * 0.94, 2.35, -1.1]);
 });
-// LEGS: shins + paws (thick thighs on the back legs), cream paws with toe lines
-[[-0.5, 'F'], [1.25, 'B']].forEach(([z, fb]) => {
+// LEGS (owner: "im seeing overlapping ... the back legs": the thigh's side was FLUSH with the hips - the faces fought
+// and it poked out at angles as it swung): the back legs are HAUNCHES that stand proud of the hips on purpose (their
+// own clear block, like the reference wolf), pivoting from the top of the haunch; front legs sit a touch proud too.
+[[-0.5, 'F'], [1.2, 'B']].forEach(([z, fb]) => {
   [-1, 1].forEach((sd) => {
-    const x = sd * 0.45;
-    const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 1.0, z], { type: 'leg', phase: sd });
     if (fb === 'F') {
-      put(L, box(0.5, 0.55, 0.5), TAN, [x, 0.95, z]);
-      put(L, box(0.42, 0.5, 0.42), TAN2, [x, 0.45, z]);
+      const x = sd * 0.5;
+      const L = joint('LegF' + (sd < 0 ? 'N' : 'P'), [x, 1.2, z], { type: 'leg', phase: sd });
+      put(L, box(0.55, 0.6, 0.55), TAN, [x, 0.95, z]);
+      put(L, box(0.44, 0.5, 0.44), TAN2, [x, 0.45, z]);
+      put(L, box(0.52, 0.2, 0.62), CRM, [x, 0.1, z - 0.06]);
+      [-0.09, 0.09].forEach((dx) => put(L, box(0.03, 0.12, 0.04), DRK, [x + dx, 0.11, z - 0.38]));
     } else {
-      put(L, box(0.55, 0.75, 0.65), TAN, [x, 1.05, z]);
-      put(L, box(0.42, 0.55, 0.42), TAN2, [x, 0.45, z + 0.05]);
+      const x = sd * 0.56;
+      const L = joint('LegB' + (sd < 0 ? 'N' : 'P'), [x, 1.6, z], { type: 'leg', phase: sd });
+      put(L, box(0.5, 0.9, 0.8), TAN, [x, 1.4, z]); // the haunch: outer face 0.81 out, the hips are 0.725
+      put(L, box(0.42, 0.62, 0.42), TAN2, [x, 0.62, z + 0.08]); // shin
+      put(L, box(0.5, 0.2, 0.6), CRM, [x, 0.1, z + 0.02]);
+      [-0.09, 0.09].forEach((dx) => put(L, box(0.03, 0.12, 0.04), DRK, [x + dx, 0.11, z - 0.29]));
     }
-    put(L, box(0.5, 0.2, 0.6), CRM, [x, 0.1, z - 0.06]);
-    [-0.08, 0.08].forEach((dx) => put(L, box(0.03, 0.12, 0.04), DRK, [x + dx, 0.11, z - 0.37]));
   });
 });
 // TAIL: a curl of blocks up and over, cream tip

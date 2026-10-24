@@ -3225,13 +3225,8 @@ return function(Ctx)
 							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, home - 6)
 							local huntedPlr = #hunted > 0 and hunted[rng:NextInteger(1, #hunted)]
 							local who = huntedPlr and rootOf(huntedPlr)
-							-- (not for a runner who has outgrown the stage: they've left it behind - its strikes stay
-							-- back with the disaster)
-							local hs = huntedPlr
-								and (Ctx.effSpeed and Ctx.effSpeed(huntedPlr) or huntedPlr:GetAttribute("Speed"))
-							if huntedPlr and Config.OutgrewStage(stage, hs) then
-								who = nil
-							end
+							-- (even for a runner who has outgrown the stage - they used to stay back with the disaster;
+							-- owner, twice: "the disaster strike still happens behind me")
 							-- (a beam across the WHOLE path at once can't be sidestepped: aimed where you'll be, it
 							-- caught everyone - owner: "crystal is unbeatable ... i had 3 billion". It fires back at
 							-- the disaster instead, so it only gets you if you're slow or you stop.)
@@ -3303,7 +3298,8 @@ return function(Ctx)
 								r
 								and carrying(plr)
 								and not plr:GetAttribute("SummonFrozen")
-								and (not f or r.Position.Z - f.Z < 70 or hot > 1.01)
+								-- (aimed strikes keep coming however far ahead of the wave you are - owner: "the disaster
+								-- strike still happens behind me")
 							then
 								if not nextAim[plr] then
 									nextAim[plr] = now + 1 -- a moment to start running

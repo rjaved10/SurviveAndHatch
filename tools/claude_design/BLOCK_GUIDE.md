@@ -27,6 +27,10 @@ SHAPES change.
    eyes / pupils / mouth lines / tongue, `G(hex)` glow (Neon) for glowing details.
 7. Overlaps: blocks may sink into each other (that's how brick builds join) but no z-fighting faces: a slab laid ON a
    face sits 0.03+ proud of it, never exactly flush.
+8. **LEGS vs BODY (owner: "im seeing overlapping ... the back legs")**: a leg block's side must NEVER be flush with (or a
+   hair inside) the body's side - the faces fight, and when the leg swings it pokes out at odd angles. Either keep legs
+   clearly INSIDE the body's width (0.1+ in) or make them clearly PROUD of it (0.06+ out) as their own haunch/shoulder
+   block. Put a leg joint at the TOP of the leg's top block (it pivots from there), not halfway down it.
 
 ## Rarity ladder (same as DESIGN_GUIDE.md, in blocks)
 - Common / Uncommon: clean + cute, one small glow accent.

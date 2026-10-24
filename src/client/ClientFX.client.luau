@@ -3042,11 +3042,13 @@ task.spawn(function()
 		-- big chunky letters in its colour (light -> dark gradient), the pet's name small, the CASH big + bold green,
 		-- every line with a thick dark outline
 		big *= 1.6 -- (the reference's tags are BIG)
-		bb.Size = UDim2.fromOffset(200 * big, 86 * big)
-		-- sit just above the top of the pet (not in the middle of its body)
+		-- (twice as tall, the lines in the TOP half: the billboard's centre = the tag's BOTTOM edge, pinned just over the
+		-- pet's head - owner "make sure it stays up above the pet look its inside": centred, a tall tag sank into the pet
+		-- from further away, since its size is in screen pixels)
+		bb.Size = UDim2.fromOffset(200 * big, 2 * 86 * big)
 		local cf, ext = model:GetBoundingBox()
 		local top = (cf.Position.Y + ext.Y / 2) - model.PrimaryPart.Position.Y
-		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 2.2, 0)
+		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 0.4, 0)
 		bb.MaxDistance = 75
 		bb.LightInfluence = 0
 		bb.Adornee = model.PrimaryPart

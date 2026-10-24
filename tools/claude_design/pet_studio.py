@@ -12,12 +12,17 @@ d = sys.argv[1]
 height = float(sys.argv[2]) if len(sys.argv) > 2 else 2.8
 info = json.load(open(os.path.join(d, "pet.json"), encoding="utf-8"))
 ids = {}
-for line in open(os.path.join(d, "upload.txt"), encoding="utf-8"):
+# (owner: "its just the stud texture u know how were doing models now that how i need it" - a pet re-baked with the
+# STALL RECIPE (sa_bake.py: colour + stud NORMAL map, sa_upload.txt) gets a SurfaceAppearance per part, like the
+# guardians; an old painted-stud pet (upload.txt) keeps its TextureID)
+SA = os.path.exists(os.path.join(d, "sa_upload.txt")) and os.path.getsize(os.path.join(d, "sa_upload.txt")) > 0
+for line in open(os.path.join(d, "sa_upload.txt" if SA else "upload.txt"), encoding="utf-8"):
     f = line.strip().split("\t")
     if len(f) == 3:
         ids[f[0]] = f[2]
 model_id = ids["pet.fbx"]
 tex = {k[4:-4]: v for k, v in ids.items() if k.startswith("tex_")}
+nrm = {k[4:-4]: v for k, v in ids.items() if k.startswith("nrm_")}
 name = info["meta"]["name"]
 key = "Pet_" + name.replace(" ", "")
 moves = {p["name"]: p for p in info["parts"] if p["motion"].get("type") == "move"}
@@ -42,6 +47,8 @@ L.append('local m = Instance.new("Model")')
 L.append('m.Name = "%s"' % key)
 L.append('local TEX = {%s}' % ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in tex.items()))
 L.append('local GLOW = {%s}' % ", ".join('["%s"] = "%s"' % (k, v) for k, v in info["glow"].items()))
+L.append('local NRM = {%s}' % ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in nrm.items()))
+L.append('local SA = %s' % ("true" if SA else "false"))
 L.append('''-- design -> loaded space, measured on the Body (it loads unrotated)
 local body = mesh.Body
 local dMin, dMax = %s, %s
@@ -66,7 +73,17 @@ for nm, part in pairs(mesh) do
 	else
 		part.Material = Enum.Material.SmoothPlastic
 		part.Color = Color3.new(1, 1, 1)
-		part.TextureID = TEX[nm] or ""
+		if SA and TEX[nm] then
+			part.TextureID = ""
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = TEX[nm]
+			if NRM[nm] then
+				sa.NormalMap = NRM[nm]
+			end
+			sa.Parent = part
+		else
+			part.TextureID = TEX[nm] or ""
+		end
 	end
 	part.Parent = m
 	n += 1

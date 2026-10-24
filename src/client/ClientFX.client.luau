@@ -2970,36 +2970,55 @@ task.spawn(function()
 			def.Rarity,
 			"Mythic"
 		) and 1.15 or 1
-		bb.Size = UDim2.fromOffset(150 * big, 58 * big)
+		-- (owner: "make the upper part look more like this ... i like the bold, like the cash and rarity"): the RARITY in
+		-- big chunky letters in its colour (light -> dark gradient), the pet's name small, the CASH big + bold green,
+		-- every line with a thick dark outline
+		bb.Size = UDim2.fromOffset(200 * big, 86 * big)
 		-- sit just above the top of the pet (not in the middle of its body)
 		local cf, ext = model:GetBoundingBox()
 		local top = (cf.Position.Y + ext.Y / 2) - model.PrimaryPart.Position.Y
-		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 1.6, 0)
+		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 2.2, 0)
 		bb.MaxDistance = 75
 		bb.LightInfluence = 0
 		bb.Adornee = model.PrimaryPart
-		local function line(text, y, h, color)
+		local function line(text, y, h, color, strokeColor, thick)
 			local l = Instance.new("TextLabel")
 			l.BackgroundTransparency = 1
 			l.Size = UDim2.new(1, 0, 0, h * big)
 			l.Position = UDim2.fromOffset(0, y * big)
 			l.Text = text
 			l.TextScaled = true
-			l.Font = Enum.Font.FredokaOne
-			l.TextColor3 = color
+			l.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
+			l.TextColor3 = Color3.new(1, 1, 1)
+			local g = Instance.new("UIGradient")
+			g.Rotation = 90
+			g.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(Color3.new(0, 0, 0), 0.15))
+			g.Parent = l
 			local st = Instance.new("UIStroke")
-			st.Thickness = 2
+			st.Thickness = thick * big
+			st.Color = strokeColor
+			st.LineJoinMode = Enum.LineJoinMode.Round
 			st.Parent = l
 			l.Parent = bb
 		end
+		local rcol = mi and mi.Color or Config.RarityColors[def.Rarity] or Color3.new(1, 1, 1)
 		line(
-			mi and (mi.Icon .. " " .. string.upper(mi.Name) .. " " .. def.Rarity) or def.Rarity,
+			mi and (mi.Icon .. " " .. mi.Name .. " " .. def.Rarity) or def.Rarity,
 			0,
-			18,
-			mi and mi.Color or Config.RarityColors[def.Rarity] or Color3.new(1, 1, 1)
+			30,
+			rcol,
+			rcol:Lerp(Color3.fromRGB(10, 8, 16), 0.8),
+			3
 		)
-		line(def.Name, 18, 20, Color3.new(1, 1, 1))
-		line("$" .. Config.Format(income) .. "/s", 38, 20, Color3.fromRGB(120, 255, 140))
+		line(def.Name, 30, 18, Color3.new(1, 1, 1), Color3.fromRGB(20, 18, 28), 2)
+		line(
+			"$" .. Config.Format(income) .. "/s",
+			50,
+			32,
+			Color3.fromRGB(110, 255, 90),
+			Color3.fromRGB(14, 60, 10),
+			3.5
+		)
 		-- KG + gender: only pops up when you hover (or tap) the pet - a clean pill IN THE MIDDLE of the pet (owner:
 		-- "make the kg ui better and in the middle of the pet", "keep it simple but just better"): a gender badge and
 		-- the KG in heavy type, ink outline, gradient + soft shadow, pops in

@@ -2266,6 +2266,22 @@ return function(Ctx)
 			g.Model:SetAttribute("GPeekAt", workspace:GetServerTimeNow())
 		end
 	end
+	-- someone grabbed an egg from this guardian's nests: it stirs + peeks almost at once (the steal is the loud bit)
+	function API.alert(stage)
+		local g = stage and G[stage.Key]
+		if g and g.State == "Sleep" and not g.PeekPhase then
+			g.PeekAt = math.min(g.PeekAt or math.huge, os.clock() + 0.7)
+		end
+	end
+	local function carrierIn(st)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if r and r.Position.Z <= st.Z0 and r.Position.Z >= st.Z1 and Ctx.isCarrying and Ctx.isCarrying(plr) then
+				return true
+			end
+		end
+		return false
+	end
 	local function peekTick(g, now)
 		local st = g.Stage
 		if g.State ~= "Sleep" then
@@ -2285,7 +2301,8 @@ return function(Ctx)
 		elseif g.PeekPhase == "Look" then
 			if now - g.PeekPhaseAt >= peekLook(st) then
 				g.PeekPhase = nil
-				g.PeekAt = now + peekGap(st)
+				-- (while someone sneaks off with one of its eggs it peeks twice as often)
+				g.PeekAt = now + peekGap(st) * (carrierIn(st) and 0.5 or 1)
 				setPeek(g, nil)
 				return
 			end

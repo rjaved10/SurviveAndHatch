@@ -545,12 +545,13 @@ return function(Ctx)
 				c.Chaser.Stop()
 				c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
 			end
-		elseif not c.WakeAt then
-			c.WakeAt = os.clock() + (Config.GrabWindow or 0)
-			local r0 = rootOf(plr)
-			c.GrabPos = r0 and r0.Position -- (run off from here and it wakes at once - see the carry loop)
-			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + (Config.GrabWindow or 0)) -- (the HUD's ⏳)
 		end
+		-- grabbing an egg makes NOISE: its guardian stirs + peeks right away (Guardians peek-a-boo)
+		if Ctx.Guardians and Ctx.Guardians.alert then
+			Ctx.Guardians.alert(c.Stage)
+		end
+		-- (no grab timer any more - owner: "whats the point if it still detects u if it doesn't peak ... both systems
+		-- overlap": the guardian wakes ONLY when its peek catches you moving - Guardians peek-a-boo -> API.spotted)
 	end
 
 	-- grab a dropped egg: it's yours to carry home (and the stage's disaster comes for you)
@@ -874,8 +875,8 @@ return function(Ctx)
 						-- (the grab window is for grabbing MORE eggs at the nests: run off with them - 30 studs from where
 						-- you took the first - and it wakes right away. Owner: "why aren't the disaster guardians chasing"
 						-- - the short stages were banked before the 5 s window ran out)
-						local ranOff = c.GrabPos and ((root.Position - c.GrabPos) * Vector3.new(1, 0, 1)).Magnitude > 30
-						if not c.Chaser and c.WakeAt and (os.clock() >= c.WakeAt or ranOff) and c.Stage then
+						-- (WakeAt is only set by a peek that spotted you - API.spotted)
+						if not c.Chaser and c.WakeAt and os.clock() >= c.WakeAt and c.Stage then
 							c.Chaser = Ctx.Guardians.wake(c.Stage, plr) -- (the grab window is over: here it comes)
 							plr:SetAttribute("WakeAt", nil)
 							plr:SetAttribute("Chased", true) -- (the RUN!! banner)

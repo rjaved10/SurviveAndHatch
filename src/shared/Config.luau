@@ -3202,7 +3202,7 @@ Config.TutorialHatchTime = 10 -- the tutorial's first egg doesn't make a new pla
 -- the Faster Hatching game pass is the 2x (and the Quick Hatch Potion still doubles the speed)
 Config.OnlineHatchSpeed = 1
 Config.EggTapSeconds = 2
-Config.EggTapMax = 0.25
+Config.EggTapMax = 0.5 -- (owner: "tap to hatch" -> tapping speeds it up: up to half its time)
 -- pet weight (KG) by rarity: random in this range, x the egg size's KG
 Config.RarityKG = {
 	Common = { 1, 6 },

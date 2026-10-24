@@ -8769,6 +8769,53 @@ end)();
 		local rel = root.Position - c
 		return math.abs(rel.X) < s / 2 + 6 and math.abs(rel.Z) < sz / 2 + 6
 	end
+	-- THE SPOT GRID (owner: "need a better egg placement system" -> ghost preview + click): the SAME grid the server
+	-- drops eggs on (GameServer PenEggs spots/freeSpot - 6 studs apart, the gate row kept clear, 5 studs from other
+	-- eggs), so the preview shows EXACTLY where the egg will land
+	local function freeSpots(pen)
+		local c = pen:GetAttribute("Center")
+		local W = pen:GetAttribute("Size")
+		local D = pen:GetAttribute("SizeZ") or W
+		local list = {}
+		if not (c and W) then
+			return list
+		end
+		local half, halfZ = W / 2 - 4, D / 2 - 4
+		for x = -half, half, 6 do
+			for z = -halfZ, halfZ - 6, 6 do
+				local s = Vector3.new(x, 0, -z)
+				local ok = true
+				for _, e in ipairs(data and data.PenEggs or {}) do
+					if e.X and (Vector3.new(e.X, 0, e.Z) - s).Magnitude < 5 then
+						ok = false
+						break
+					end
+				end
+				if ok then
+					table.insert(list, Vector3.new(c.X + s.X, 0, c.Z + s.Z))
+				end
+			end
+		end
+		return list
+	end
+	local function penFull()
+		return data ~= nil and #(data.PenEggs or {}) >= Config.PenFloorSlots(data.PenLevel or 1)
+	end
+	-- the free spot nearest a floor point (nil = no room)
+	local function snapSpot(pen, pos)
+		if penFull() then
+			return nil
+		end
+		local best, bd = nil, math.huge
+		for _, s in ipairs(freeSpots(pen)) do
+			local d = (Vector3.new(pos.X, 0, pos.Z) - s).Magnitude
+			if d < bd then
+				best, bd = s, d
+			end
+		end
+		return best and Vector3.new(best.X, pos.Y, best.Z)
+	end
+	local pending = nil -- (phones: the first tap shows the ghost there, a second tap on it places it)
 	local function place(worldPos)
 		if not selectedEgg then
 			return
@@ -8852,7 +8899,27 @@ end)();
 		local rel = pos - c
 		local sz = (pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ")) or s
 		if math.abs(rel.X) < s / 2 and math.abs(rel.Z) < sz / 2 and pos.Y < 3 then
-			place(pos)
+			if petKeyId(selectedEgg) then
+				place(pos)
+				return
+			end
+			local spot = snapSpot(pen, pos)
+			if not spot then
+				toast("Your pen floor is full! Hatch some eggs first", "warn")
+				return
+			end
+			if isTouch then
+				-- phones: tap once = the ghost shows where it goes, tap it again = placed
+				if pending and (pending - spot).Magnitude < 1 then
+					pending = nil
+					place(spot)
+				else
+					pending = spot
+					SoundFX.Play("Click")
+				end
+				return
+			end
+			place(spot)
 		end
 	end
 	UserInputService.InputBegan:Connect(function(input, gp)
@@ -8937,16 +9004,56 @@ end)();
 		m.Parent = workspace.CurrentCamera
 		ghost, ghostKey = m, k
 	end
+	-- every FREE spot glows as a faint dot on your pen floor while you hold an egg (you see where eggs can go)
+	local dots, dotsFor, dotsAt = {}, nil, 0
+	local function showDots(pen)
+		local n = 0
+		if pen and not penFull() then
+			if dotsFor == pen and os.clock() - dotsAt < 0.25 then
+				return
+			end
+			dotsFor, dotsAt = pen, os.clock()
+			local y = (pen:GetAttribute("Center") or Vector3.zero).Y
+			ray.FilterDescendantsInstances = { player.Character :: Instance, workspace.CurrentCamera }
+			for _, sp in ipairs(freeSpots(pen)) do
+				n += 1
+				local d = dots[n]
+				if not d then
+					d = Instance.new("Part")
+					d.Name = "PlaceSpotDot"
+					d.Shape = Enum.PartType.Cylinder
+					d.Material = Enum.Material.Neon
+					d.Color = Color3.fromRGB(255, 255, 255)
+					d.Transparency = 0.6
+					d.Size = Vector3.new(0.08, 1.6, 1.6)
+					d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+					dots[n] = d
+				end
+				local h = workspace:Raycast(sp + Vector3.new(0, y + 6, 0), Vector3.new(0, -14, 0), ray)
+				d.CFrame = CFrame.new(Vector3.new(sp.X, (h and h.Position.Y or y) + 0.06, sp.Z))
+					* CFrame.Angles(0, 0, math.pi / 2)
+				d.Parent = workspace.CurrentCamera
+			end
+		else
+			dotsFor = nil
+		end
+		for i = n + 1, #dots do
+			dots[i].Parent = nil
+		end
+	end
 	RunService.RenderStepped:Connect(function()
 		local k = selectedEgg
 		-- eggs only (pets go in with one click anywhere; potions aren't placed)
 		local isEgg = k ~= nil and not petKeyId(k) and not string.match(k, "^#")
 		local pen = isEgg and myPen()
+		if not isEgg then
+			pending = nil
+		end
 		local c, s =
 			pen and pen:GetAttribute("Center"), pen and (pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size"))
+		local phone = UserInputService.TouchEnabled and not UserInputService.MouseEnabled and not usingPad()
 		if
 			not (c and s)
-			or UserInputService.TouchEnabled and not UserInputService.MouseEnabled and not usingPad()
 			or player:GetAttribute("Chased") == true
 			or (openWindow ~= nil and openWindow ~= "How It Works")
 			or not inMyPen()
@@ -8954,11 +9061,16 @@ end)();
 			if ghost then
 				clearGhost()
 			end
+			showDots(nil)
+			pending = nil
 			return
 		end
+		showDots(pen)
 		ray.FilterDescendantsInstances = { player.Character :: Instance, workspace.CurrentCamera }
 		local hit
-		if usingPad() then
+		if phone then
+			hit = pending and { Position = pending } or nil
+		elseif usingPad() then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then
 				local at = root.Position + root.CFrame.LookVector * 3
@@ -8984,11 +9096,18 @@ end)();
 		if not ghost then
 			return
 		end
-		local pos = hit.Position
-		ghost:PivotTo(CFrame.new(pos + Vector3.new(0, ghostLift, 0)) * CFrame.Angles(0, os.clock() * 0.8, 0))
-		ghost.Parent = workspace.CurrentCamera
+		-- snapped onto the grid spot it will really land on; no room = a red ring and no ghost
+		local spot = snapSpot(pen, hit.Position)
+		local pos = spot or hit.Position
+		ring.Color = spot and Color3.fromRGB(90, 255, 140) or Color3.fromRGB(255, 70, 70)
+		if spot then
+			ghost:PivotTo(CFrame.new(pos + Vector3.new(0, ghostLift, 0)) * CFrame.Angles(0, os.clock() * 0.8, 0))
+			ghost.Parent = workspace.CurrentCamera
+		else
+			ghost.Parent = nil
+		end
 		ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-		ring.Transparency = 0.45 + 0.15 * math.sin(os.clock() * 5)
+		ring.Transparency = 0.35 + 0.15 * math.sin(os.clock() * 5)
 		ring.Parent = workspace.CurrentCamera
 	end)
 end)()

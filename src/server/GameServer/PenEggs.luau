@@ -146,7 +146,16 @@ return function(Ctx)
 		cd.Parent = anchor
 		cd.MouseClick:Connect(function(who)
 			local now = os.time()
-			if who ~= plr or not e.Ready or e.Ready <= now or os.clock() < (tapNext[plr] or 0) then
+			if who ~= plr or not e.Ready or os.clock() < (tapNext[plr] or 0) then
+				return
+			end
+			-- READY: one tap hatches it (owner: "tap to hatch")
+			if e.Ready <= now then
+				tapNext[plr] = os.clock() + 0.6
+				local ok, msg = API.open(plr, e.Id)
+				if not ok and msg then
+					notify(plr, msg, "warn")
+				end
 				return
 			end
 			tapNext[plr] = os.clock() + 0.15
@@ -366,8 +375,9 @@ return function(Ctx)
 				if v.Quick then
 					v.Quick.Enabled = false
 				end
-				if v.TapHint then
-					v.TapHint.Visible = false
+				if v.TapHint and v.TapHint.Text ~= "👆 Tap to hatch!" then
+					v.TapHint.Text = "👆 Tap to hatch!" -- (a ready egg hatches with one tap)
+					v.TapHint.Visible = true
 				end
 				if not v.Prompt.Enabled then
 					v.Prompt.Enabled = true

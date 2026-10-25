@@ -985,20 +985,23 @@ do
 	local holder, face = flatButton(
 		"Settings",
 		UDim2.fromOffset(50, 53),
-		Color3.fromRGB(74, 107, 216),
-		Color3.fromRGB(14, 18, 50),
+		Color3.fromRGB(128, 133, 146), -- (grey - owner: "shouldn't it be grey")
+		Color3.fromRGB(34, 36, 44),
 		parent,
 		3
 	)
-	new("ImageLabel", { -- (the painted gear)
-		Size = UDim2.new(1, -10, 1, -10),
-		Position = UDim2.fromOffset(5, 5),
-		BackgroundTransparency = 1,
-		Image = "rbxassetid://91340385858755",
-		ScaleType = Enum.ScaleType.Fit,
-		ZIndex = 3,
-		Parent = face,
-	})
+	new(
+		"ImageLabel",
+		{ -- (the BLOCK-BUILT gear, ink-outlined - owner: "the icon looks cheap"; tools/claude_design/potions/IconGear.js)
+			Size = UDim2.new(1, -6, 1, -6),
+			Position = UDim2.fromOffset(3, 3),
+			BackgroundTransparency = 1,
+			Image = "rbxassetid://120729028936695",
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 3,
+			Parent = face,
+		}
+	)
 	_ = holder
 	UIKit.press(face, holder, function()
 		main:SetAttribute("ToggleWindow", "Settings")

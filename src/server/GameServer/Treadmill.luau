@@ -687,7 +687,7 @@ return function(Ctx)
 		local ls = plr:FindFirstChild("leaderstats")
 		local sv = ls and ls:FindFirstChild("Speed")
 		if sv then
-			sv.Value = Config.Format(Ctx.effSpeed(plr))
+			sv.Value = Config.Format(Config.ShowSpeed(Ctx.effSpeed(plr), plr:GetAttribute("Rebirths")))
 		end
 		if steps[plr] % 6 == 0 then
 			Ctx.applyStats(plr)

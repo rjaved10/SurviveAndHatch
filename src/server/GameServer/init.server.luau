@@ -669,7 +669,7 @@ local function sync(plr)
 		plr:SetAttribute("Rebirths", d.Rebirths or 0)
 		local sp = ls:FindFirstChild("Speed")
 		if sp then
-			sp.Value = Format(effSpeed(plr) or d.Speed or 0)
+			sp.Value = Format(Config.ShowSpeed(effSpeed(plr) or d.Speed or 0, d.Rebirths)) -- (the speed you SEE)
 		end
 	end
 	local names = {}
@@ -1741,7 +1741,7 @@ RebirthFn.OnServerInvoke = function(plr)
 	end
 	local need = Config.RebirthNeed(d.Rebirths)
 	if (d.Speed or 0) < need then
-		return false, "You need " .. Format(need) .. " Speed to rebirth!"
+		return false, "You need " .. Format(Config.ShowSpeed(need, d.Rebirths)) .. " Speed to rebirth!"
 	end
 	if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then
 		return false, "Bring your egg home first!"
@@ -2029,7 +2029,13 @@ ClaimGiftFn.OnServerInvoke = function(plr)
 	end
 	d.FreeGiftClaimed = true
 	d.Speed = (d.Speed or 0) + Config.FreeGift.Speed
-	notify(plr, "🎁 +" .. Format(Config.FreeGift.Speed) .. " Speed! Thanks for the support! 💖", "legendary")
+	notify(
+		plr,
+		"🎁 +"
+			.. Format(Config.ShowSpeed(Config.FreeGift.Speed, plr:GetAttribute("Rebirths")))
+			.. " Speed! Thanks for the support! 💖",
+		"legendary"
+	)
 	sync(plr)
 	applyStats(plr)
 	saveData(plr)
@@ -2784,7 +2790,11 @@ local function processReceipt(info)
 		d.Speed = (d.Speed or 0) + amount
 		plr:SetAttribute("Speed", effSpeed(plr))
 		applyStats(plr)
-		notify(plr, "👟 +" .. Format(amount) .. " Speed! Thank you! 💖", "legendary")
+		notify(
+			plr,
+			"👟 +" .. Format(Config.ShowSpeed(amount, plr:GetAttribute("Rebirths"))) .. " Speed! Thank you! 💖",
+			"legendary"
+		)
 	else
 		local amount = ProductBase[key] and Config.CashPackAmount(key, potionIncomeOf(plr)) or 0 -- (grows with you)
 		d.Coins += amount

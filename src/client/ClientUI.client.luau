@@ -1798,7 +1798,7 @@ do
 		local ok = frac >= 1
 		holdFace.BackgroundColor3 = ok and PURPLE_LO or Color3.fromRGB(110, 115, 135)
 		holdBase.BackgroundColor3 = darken(holdFace.BackgroundColor3, 0.45)
-		holdText.Text = ok and "HOLD TO REBIRTH!" or "🔒 NEED " .. F(need) .. " SPEED"
+		holdText.Text = ok and "HOLD TO REBIRTH!" or "🔒 NEED " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 	end
 	task.spawn(function()
 		while true do
@@ -4331,7 +4331,7 @@ end)();
 			table.insert(rw, "$" .. F(reward.Cash))
 		end
 		if reward.Speed then
-			table.insert(rw, "+" .. F(reward.Speed) .. " Speed")
+			table.insert(rw, "+" .. F(Config.ShowSpeed(reward.Speed, player:GetAttribute("Rebirths"))) .. " Speed")
 		end
 		UIKit.text({
 			Size = UDim2.new(1, -16, 1, -8),
@@ -5442,7 +5442,9 @@ end)();
 			Bg = V5.bg_speed,
 			Icon = V5["speed_" .. i],
 			Tint = UIKit.TILE_BLUE,
-			Title = "<font color='#68FF46'>+" .. F(info.Speed) .. "</font> SPEED",
+			Title = "<font color='#68FF46'>+"
+				.. F(Config.ShowSpeed(info.Speed, player:GetAttribute("Rebirths")))
+				.. "</font> SPEED",
 			Price = info.Price,
 			LayoutOrder = i,
 			Parent = sGrid,

@@ -76,7 +76,11 @@ return function(Ctx)
 		if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) then
 			notify(
 				plr,
-				"🔒 You need 👟 " .. Config.Format(st.Speed) .. " Speed for the " .. (st.Name or st.Key) .. "!",
+				"🔒 You need 👟 "
+					.. Config.Format(Config.ShowSpeed(st.Speed, plr:GetAttribute("Rebirths")))
+					.. " Speed for the "
+					.. (st.Name or st.Key)
+					.. "!",
 				"hint"
 			)
 			return
@@ -295,7 +299,7 @@ return function(Ctx)
 									notify(
 										plr,
 										"🔒 You need 👟 "
-											.. Config.Format(st.Speed)
+											.. Config.Format(Config.ShowSpeed(st.Speed, plr:GetAttribute("Rebirths")))
 											.. " Speed to enter the "
 											.. (st.Name or st.Key)
 											.. "!",

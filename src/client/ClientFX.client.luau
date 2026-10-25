@@ -6151,13 +6151,15 @@ do
 		local mine = tonumber(player:GetAttribute("Speed")) or 0
 		local ok = mine >= need
 		chip.BackgroundColor3 = ok and OK_COL or NO_COL
-		label.Text = (ok and "✔ ⚡ " or "⚡ ") .. Config.Format(need)
+		label.Text = (ok and "✔ ⚡ " or "⚡ ")
+			.. Config.Format(Config.ShowSpeed(need, player:GetAttribute("Rebirths")))
 	end
 	local function paintAll()
 		for _, bb in ipairs(CollectionService:GetTagged("EggKGTag")) do
 			paint(bb)
 		end
 	end
+	player:GetAttributeChangedSignal("Rebirths"):Connect(paintAll)
 	CollectionService:GetInstanceAddedSignal("EggKGTag"):Connect(function(bb)
 		task.defer(paint, bb)
 	end)

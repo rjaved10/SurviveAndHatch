@@ -458,7 +458,16 @@ return function(Ctx)
 			return true
 		end
 		local g = Config.EggSizes[sizeKey]
-		notify(plr, g.Icon .. " You need " .. Config.Format(need) .. " Speed to lift the " .. g.Name .. " Egg!", "warn")
+		notify(
+			plr,
+			g.Icon
+				.. " You need "
+				.. Config.Format(Config.ShowSpeed(need, plr:GetAttribute("Rebirths")))
+				.. " Speed to lift the "
+				.. g.Name
+				.. " Egg!",
+			"warn"
+		)
 		return false
 	end
 

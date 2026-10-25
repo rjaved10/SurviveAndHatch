@@ -139,7 +139,7 @@ return function(Ctx)
 		end
 		if reward.Speed then
 			d.Speed = (d.Speed or 0) + reward.Speed
-			table.insert(bits, "+" .. Format(reward.Speed) .. " 👟")
+			table.insert(bits, "+" .. Format(Config.ShowSpeed(reward.Speed, d.Rebirths)) .. " 👟")
 		end
 		Ctx.sync(plr)
 		Ctx.applyStats(plr)

@@ -2545,6 +2545,18 @@ end)();
 			ZIndex = 3,
 			Parent = card,
 		})
+		-- the boost it gives, in a green pill under the name (owner: "trails give trail boost")
+		if (t.Speed or 0) > 0 then
+			label({
+				Size = UDim2.new(1, -40, 0, 26),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 48),
+				Text = "👟 +" .. math.floor(t.Speed * 100 + 0.5) .. "% SPEED",
+				TextColor3 = Color3.fromRGB(110, 255, 90),
+				ZIndex = 4,
+				Parent = card,
+			})
+		end
 		local art = new("Frame", {
 			Size = UDim2.new(1, 0, 0, 176),
 			Position = UDim2.fromOffset(0, 46),

@@ -2525,7 +2525,7 @@ Config.Trails = {
 	{
 		Key = "Sparkle",
 		Name = "Sparkle",
-		Cost = 110000, -- $ (trails cost cash, no diamonds)
+		Cost = 500, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.05,
 		C1 = Color3.fromRGB(255, 255, 255),
 		C2 = Color3.fromRGB(180, 220, 255),
@@ -2533,7 +2533,7 @@ Config.Trails = {
 	{
 		Key = "Fire",
 		Name = "Fire",
-		Cost = 4.8e6, -- $ (trails cost cash, no diamonds)
+		Cost = 5000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.08,
 		C1 = Color3.fromRGB(255, 220, 60),
 		C2 = Color3.fromRGB(255, 60, 20),
@@ -2542,7 +2542,7 @@ Config.Trails = {
 		Key = "Hot",
 		Name = "Hot Streak",
 		Streak = 5,
-		Cost = 3.8e7, -- $ (trails cost cash, no diamonds)
+		Cost = 50000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.1,
 		C1 = Color3.fromRGB(255, 170, 40),
 		C2 = Color3.fromRGB(255, 40, 40),
@@ -2550,7 +2550,7 @@ Config.Trails = {
 	{
 		Key = "Ice",
 		Name = "Ice",
-		Cost = 7.5e7, -- $ (trails cost cash, no diamonds)
+		Cost = 250000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.11,
 		C1 = Color3.fromRGB(200, 245, 255),
 		C2 = Color3.fromRGB(60, 150, 255),
@@ -2558,7 +2558,7 @@ Config.Trails = {
 	{
 		Key = "Toxic",
 		Name = "Toxic",
-		Cost = 3.8e8, -- $ (trails cost cash, no diamonds)
+		Cost = 1000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.15,
 		C1 = Color3.fromRGB(190, 255, 80),
 		C2 = Color3.fromRGB(40, 160, 40),
@@ -2567,7 +2567,7 @@ Config.Trails = {
 		Key = "Inferno",
 		Name = "Inferno",
 		Streak = 10,
-		Cost = 1e9, -- $ (trails cost cash, no diamonds)
+		Cost = 5000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.18,
 		C1 = Color3.fromRGB(255, 90, 0),
 		C2 = Color3.fromRGB(80, 0, 0),
@@ -2575,7 +2575,7 @@ Config.Trails = {
 	{
 		Key = "Rainbow",
 		Name = "Rainbow",
-		Cost = 3e9, -- $ (trails cost cash, no diamonds)
+		Cost = 25000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.2,
 		C1 = Color3.fromRGB(255, 80, 80),
 		C2 = Color3.fromRGB(80, 120, 255),
@@ -2584,7 +2584,7 @@ Config.Trails = {
 	{
 		Key = "Galaxy",
 		Name = "Galaxy",
-		Cost = 2e10, -- $ (trails cost cash, no diamonds)
+		Cost = 100000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.3,
 		C1 = Color3.fromRGB(200, 120, 255),
 		C2 = Color3.fromRGB(20, 10, 60),
@@ -2593,7 +2593,7 @@ Config.Trails = {
 		Key = "Legend",
 		Name = "Legend",
 		Streak = 25,
-		Cost = 1e11, -- $ (trails cost cash, no diamonds)
+		Cost = 500000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.35,
 		C1 = Color3.fromRGB(255, 240, 150),
 		C2 = Color3.fromRGB(255, 160, 0),
@@ -3674,7 +3674,7 @@ do
 			egg.Price *= M -- (cash; also the egg's sell price)
 		end
 	end
-	for _, list in ipairs({ Config.Trails, Config.Weapons }) do
+	for _, list in ipairs({ Config.Weapons }) do -- (trails: their real prices, not scaled - owner "trails are insanly overpriced")
 		for _, it in pairs(list) do
 			if type(it) == "table" and type(it.Cost) == "number" then
 				it.Cost *= M

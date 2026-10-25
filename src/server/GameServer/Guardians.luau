@@ -1748,6 +1748,7 @@ return function(Ctx)
 	-- disaster pool: every thief gets their own disaster
 	-- ---------------------------------------------------------------
 	local Pools, dTemplateFor = {}, {}
+	local quietSummon = {} -- [plr] = true: this summon plays without the camera cut + freeze (seen it before)
 	local function getDisaster(st)
 		local pool = Pools[st.Key]
 		for _, d in ipairs(pool) do
@@ -1932,7 +1933,7 @@ return function(Ctx)
 			-- (two shots: the guardian until its disaster comes out, then the disaster climbing out of the ground)
 			FxEvent:FireClient(
 				plr,
-				"Spotted",
+				quietSummon[plr] and "SpottedQuiet" or "Spotted", -- (seen it before: no camera cut - ClientFX ignores it)
 				g.Root,
 				g.Height + 3,
 				{ Cut = (wake + CUT_AT) / SPEED, Release = (wake + RELEASE_AT) / SPEED, Emerge = EMERGE_TIME },
@@ -2181,24 +2182,26 @@ return function(Ctx)
 		-- THE CUTSCENE ONCE PER STAGE (owner: "im hearing the cutscene gets annoyign" -> "first time per stage only"):
 		-- you watch the guardian wake + summon the first time you steal in each stage this session; after that its
 		-- disaster just bursts out behind you (no camera cut, no freeze)
+		-- (owner, after trying it: "it should still do it like the cut scene animations but u are yourself ... like no
+		-- zooms": the guardian still wakes + summons in the world as always - only YOUR camera isn't taken and you
+		-- aren't frozen)
 		seenCutscene[plr] = seenCutscene[plr] or {}
-		if seenCutscene[plr][stage.Key] then
-			FxEvent:FireClient(plr, "Sound", "Announce")
-			releaseFor(g, plr)
-			return handle
-		end
+		quietSummon[plr] = seenCutscene[plr][stage.Key] or nil
 		seenCutscene[plr][stage.Key] = true
 		FxEvent:FireClient(plr, "Sound", "Announce")
 		if Hazards and Hazards.hold then
 			Hazards.hold(stage, true) -- (no disaster sounds or strikes until the disaster guardian is out)
 		end
-		freeze(plr, true)
+		local quiet = quietSummon[plr]
+		if not quiet then
+			freeze(plr, true)
+		end
 		local now = os.clock()
 		if g.State == "Summon" then
 			if (g.ReleaseTime or 0) - now > JOIN_WINDOW then
 				-- still early in the dance: this summon brings your disaster too
 				g.Pending[plr] = true
-				FxEvent:FireClient(plr, "Spotted", g.Root, g.Height + 3, {
+				FxEvent:FireClient(plr, quiet and "SpottedQuiet" or "Spotted", g.Root, g.Height + 3, {
 					Cut = g.ReleaseTime - now - EMPTY_BEAT / SPEED,
 					Release = g.ReleaseTime - now,
 					Emerge = EMERGE_TIME,
@@ -2208,7 +2211,7 @@ return function(Ctx)
 				table.insert(g.Queue, plr)
 				FxEvent:FireClient(
 					plr,
-					"Spotted",
+					quiet and "SpottedQuiet" or "Spotted",
 					g.Root,
 					g.Height + 3,
 					math.max(0.6, g.SummonEnd - now) + RELEASE_AT / SPEED + 0.35

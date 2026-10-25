@@ -294,7 +294,8 @@ test("treadmill levels: always better + pricier, old saves keep their speed per 
 		{ 1, 5, 25, 120, 500, 1800, 6000, 20000, 70000, 220000, 650000, 1600000, 3500000, 7000000, 12000000 }
 	for i, step in ipairs(oldSteps) do
 		local nl = Config.TreadLevels[Config.TreadLevelFromOld[i]]
-		ok(nl and nl.Step == step, "old level " .. i .. " keeps +" .. step .. " per step")
+		-- (never LESS than before; the 2026-10-24 mid-game boost gives some old levels more)
+		ok(nl and nl.Step >= step, "old level " .. i .. " keeps at least +" .. step .. " per step")
 	end
 end)
 

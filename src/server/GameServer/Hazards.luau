@@ -1730,7 +1730,10 @@ return function(Ctx)
 	-- side to the other. Get out of the band (forward or back) before it comes through!
 	function H.Tsunami(stage, target)
 		local pos = target or randomPoint(stage)
-		local depth = 22
+		-- (owner 2026-10-24: "the tsunami strikes are un escapable" - the band was 22 deep with a 0.9 s warning, centred
+		-- on where you were heading: ~12 studs to run in under a second. Now 14 deep, 1.4 s, and it only catches you
+		-- INSIDE the band)
+		local depth = 14
 		local band = part({
 			Name = "Warning",
 			Size = Vector3.new(HW * 2, 0.2, depth),
@@ -1741,7 +1744,7 @@ return function(Ctx)
 		})
 		stageSound(stage, "WaveCrash")
 		launchOrb(stage, Vector3.new(0, 1, pos.Z), 0.9, Color3.fromRGB(110, 230, 255), 2.6, Enum.Material.Neon) -- (the Living Tsunami flings it)
-		task.wait(0.9) -- (owner: "the kraken tsunami ... needs to activate quicker" - was 1.4)
+		task.wait(1.4) -- (was 0.9: unescapable)
 		band:Destroy()
 		local dir = rng:NextNumber() < 0.5 and -1 or 1
 		-- THE WAVE: a curling wall of water (a body + a curl folding over the top + a foamy crest) with the
@@ -1872,13 +1875,14 @@ return function(Ctx)
 				end
 			end
 			workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+			local only = ownerNow() -- (a chase's wave only hits its own runner)
 			for _, plr in ipairs(Players:GetPlayers()) do
-				local r = rootOf(plr)
+				local r = (only == nil or plr == only) and rootOf(plr)
 				if
 					r
 					and r.Position.Z < Config.SafeZoneZ
-					and math.abs(r.Position.Z - pos.Z) < depth / 2 + 1
-					and math.abs(r.Position.X - x) < 6
+					and math.abs(r.Position.Z - pos.Z) < depth / 2 - 0.5
+					and math.abs(r.Position.X - x) < 5
 				then
 					hitPlayer(plr, Vector3.new(x - dir * 6, 0, r.Position.Z), "Tsunami", stage)
 				end

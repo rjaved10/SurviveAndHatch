@@ -1698,171 +1698,149 @@ DataEvent.OnClientEvent:Connect(function(d)
 end); -- (";": the next statement starts with "(")
 
 -- =====================================================================
--- Active potions (bottom left, just right of your speed + cash): a small icon each; hover it (or tap
--- it on a phone) for what it does + how long is left, e.g. "💵 Cash Potion: 2x cash · 14:06 left"
+-- ACTIVE POTIONS (owner: "potions are blocked and im not liking how it looks there" - little icons squeezed in by
+-- the cash counter): a ROW per potion you're on, bottom-right, stacked just above the Night / forecast rows and in
+-- their style (a see-through dark band fading in from the left): the potion's photo, its name + what it does, the
+-- time left, and a bar in its colour draining as it runs out.
 -- =====================================================================
 (function()
+	local ROW_W, ROW_H = 330, 50
 	local box = new("Frame", {
 		Name = "Potions",
-		Size = UDim2.fromOffset(240, 44),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 260, 1, -14),
+		Size = UDim2.fromOffset(ROW_W, 4 * (ROW_H + 6)),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, 0, 1, -84),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
 		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
+			FillDirection = Enum.FillDirection.Vertical,
 			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
 			Padding = UDim.new(0, 6),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	-- (on narrower screens the icons would touch the hotbar: then they sit just above the hotbar's height)
-	-- (this loop only works out the lift; the placing loop below is the ONE that moves the box - two loops both
-	-- setting Position made the icons jump back and forth by the cash counter)
-	local liftY = 0
-	task.spawn(function()
-		while box.Parent do
-			local bar = gui:FindFirstChild("Hotbar")
-			local right, barLeft = nil, math.huge
-			for _, c in ipairs(box:GetChildren()) do
-				if c:IsA("GuiObject") and c.Visible then
-					right = math.max(right or 0, c.AbsolutePosition.X + c.AbsoluteSize.X)
-				end
-			end
-			for _, c in ipairs(bar and bar:GetChildren() or {}) do
-				if c:IsA("GuiObject") and c.Visible then
-					barLeft = math.min(barLeft, c.AbsolutePosition.X)
-				end
-			end
-			local lift = 0
-			if right and bar and right + 6 > barLeft then
-				lift = bar.AbsoluteSize.Y / math.max(uiScale.Scale, 0.01) + 10
-			end
-			liftY = lift
-			task.wait(0.5)
-		end
-	end)
-	-- the tooltip (one, shared): above whichever icon you're on
-	local tip = label({
-		Name = "PotionTip",
-		Size = UDim2.fromOffset(0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
-		AnchorPoint = Vector2.new(0, 1),
-		BackgroundColor3 = PANEL,
-		BackgroundTransparency = 0.1,
-		Text = "",
-		TextScaled = false,
-		TextSize = 18,
-		Visible = false,
-		ZIndex = 10,
-		Parent = gui,
-	}, { round(), new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }) })
-	local tipKey, tipUntil = nil, 0
-	local chips = {}
-	local function tipText(key)
-		local pt = Config.Potions[key]
-		local left = math.max(0, (data and data.Potions and data.Potions[key] or 0) - os.time())
-		return pt.Icon
-			.. " "
-			.. pt.Name
-			.. ": "
-			.. pt.Desc
-			.. " · "
-			.. string.format("%d:%02d", left // 60, left % 60)
-			.. " left"
-	end
-	local function showTip(key, secs)
-		tipKey, tipUntil = key, secs and (os.clock() + secs) or math.huge
-	end
+	local rows = {}
 	for i, key in ipairs(Config.PotionOrder) do
 		local pt = Config.Potions[key]
-		local f = new("TextButton", {
-			Size = UDim2.fromOffset(40, 40),
-			BackgroundColor3 = PANEL,
-			AutoButtonColor = false,
-			Text = "",
+		local row = new("Frame", {
+			Name = key,
+			Size = UDim2.fromOffset(ROW_W, ROW_H),
+			BackgroundColor3 = Color3.fromRGB(20, 22, 50),
+			BorderSizePixel = 0,
 			LayoutOrder = i,
 			Visible = false,
 			Parent = box,
-		}, { round(), stroke(pt.Color, 2.5) })
-		-- the potion's own painted bottle (FLUX), its emoji until an image exists
+		}, {
+			new("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.3, 0.4),
+					NumberSequenceKeypoint.new(1, 0.3),
+				}),
+			}),
+		})
+		-- the potion's photo (the block-built bottle), its emoji until there is one
 		if pt.Art then
 			new("ImageLabel", {
-				Size = UDim2.fromOffset(38, 38),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.48),
+				Size = UDim2.fromOffset(ROW_H + 6, ROW_H + 6),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 70, 0.5, -2),
 				BackgroundTransparency = 1,
 				Image = pt.Art,
 				ScaleType = Enum.ScaleType.Fit,
-				Parent = f,
+				ZIndex = 2,
+				Parent = row,
 			})
 		else
 			label({
-				Size = UDim2.fromOffset(28, 28),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(40, 40),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 76, 0.5, 0),
 				Text = pt.Icon,
 				NoStroke = true,
-				Parent = f,
+				Parent = row,
 			})
 		end
-		-- what it does, on the icon: "x2" / "+30%" / "BIG"
-		if pt.Badge then
-			label({
-				Size = UDim2.fromOffset(40, 16),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 1, -10),
-				Text = pt.Badge,
-				TextColor3 = Color3.fromRGB(255, 230, 80),
-				ZIndex = 3,
-				Parent = f,
-			})
-		end
-		f.MouseEnter:Connect(function()
-			showTip(key)
-		end)
-		f.MouseLeave:Connect(function()
-			if tipKey == key then
-				tipKey = nil
-			end
-		end)
-		f.Activated:Connect(function() -- (phones: tap to see it for a few seconds)
-			showTip(key, 3)
-		end)
-		chips[key] = f
+		local name = label({
+			Size = UDim2.new(1, -210, 0, 24),
+			Position = UDim2.fromOffset(134, 4),
+			Text = pt.Name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = pt.Color:Lerp(Color3.new(1, 1, 1), 0.45),
+			Parent = row,
+		}, { new("UIStroke", { Thickness = 2.5 }) })
+		label({
+			Size = UDim2.new(1, -210, 0, 16),
+			Position = UDim2.fromOffset(134, 27),
+			Text = pt.Desc,
+			Font = BODY,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Color3.fromRGB(225, 228, 240),
+			Parent = row,
+		}, { new("UIStroke", { Thickness = 1.5 }) })
+		local time = label({
+			Size = UDim2.fromOffset(70, 30),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, -2),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = row,
+		}, { new("UIStroke", { Thickness = 2.5 }) })
+		-- the time bar: drains in the potion's colour
+		local track = new("Frame", {
+			Size = UDim2.new(1, -144, 0, 4),
+			Position = UDim2.new(0, 134, 1, -6),
+			BackgroundColor3 = Color3.fromRGB(10, 10, 24),
+			BackgroundTransparency = 0.3,
+			BorderSizePixel = 0,
+			Parent = row,
+		}, { round() })
+		local fill = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = pt.Color,
+			BorderSizePixel = 0,
+			Parent = track,
+		}, { round() })
+		rows[key] = { Row = row, Time = time, Fill = fill, Name = name, Total = (pt.Minutes or 10) * 60 }
 	end
 	task.spawn(function()
-		while true do
+		while box.Parent do
 			local now = os.time()
-			for key, f in pairs(chips) do
-				local ends = data and data.Potions and data.Potions[key] or 0
-				f.Visible = ends - now > 0
-			end
-			-- next to the HUD's speed + cash block (HUD4 > Canvas > Stats), a little to its right
-			local hud = player.PlayerGui:FindFirstChild("HUD4")
-			local st = hud and hud:FindFirstChild("Stats", true)
-			local sc = math.max(uiScale.Scale, 0.01)
-			if st and st:IsA("GuiObject") and st.Visible then
-				local x = (st.AbsolutePosition.X + st.AbsoluteSize.X - gui.AbsolutePosition.X) / sc + 10
-				local bottom = (st.AbsolutePosition.Y + st.AbsoluteSize.Y - gui.AbsolutePosition.Y) / sc
-				local want = UDim2.fromOffset(math.floor(x + 0.5), math.floor(bottom - 4 - liftY + 0.5))
-				if box.Position ~= want then
-					box.Position = want
+			for key, r in pairs(rows) do
+				local left = (data and data.Potions and data.Potions[key] or 0) - now
+				r.Row.Visible = left > 0
+				if left > 0 then
+					r.Time.Text = string.format("%d:%02d", left // 60, left % 60)
+					r.Fill.Size = UDim2.fromScale(math.clamp(left / r.Total, 0, 1), 1)
+					-- (the last 30 s: the time flashes red)
+					r.Time.TextColor3 = (left <= 30 and now % 2 == 0) and Color3.fromRGB(255, 90, 90)
+						or Color3.new(1, 1, 1)
 				end
 			end
-			local f = tipKey and chips[tipKey]
-			if f and f.Visible and os.clock() < tipUntil then
-				tip.Text = tipText(tipKey)
-				tip.Position = UDim2.fromOffset(
-					(f.AbsolutePosition.X - gui.AbsolutePosition.X) / sc,
-					(f.AbsolutePosition.Y - gui.AbsolutePosition.Y) / sc - 6
-				)
-				tip.Visible = true
-			else
-				tip.Visible = false
+			-- just above the bottom-right rows (Night / forecast / raid timers, HUD4 > Canvas)
+			local sc = math.max(uiScale.Scale, 0.01)
+			local H = gui.AbsoluteSize.Y
+			local bottom = H - 84 * sc
+			local hud = player.PlayerGui:FindFirstChild("HUD4")
+			local canvas = hud and hud:FindFirstChild("Canvas")
+			if canvas and hud.Enabled and canvas.Visible then
+				for _, n in ipairs({ "NightTimer", "Forecast", "RaidTimer" }) do
+					local row = canvas:FindFirstChild(n)
+					if row and row:IsA("GuiObject") and row.Visible then
+						local y = row.AbsolutePosition.Y - gui.AbsolutePosition.Y
+						if y > H * 0.5 then
+							bottom = math.min(bottom, y - 6 * sc)
+						end
+					end
+				end
 			end
-			task.wait(0.1)
+			local want = UDim2.new(1, 0, 0, math.floor(bottom / sc + 0.5))
+			if box.Position ~= want then
+				box.Position = want
+			end
+			task.wait(0.25)
 		end
 	end)
 end)();

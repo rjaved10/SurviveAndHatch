@@ -176,7 +176,7 @@ local function defaultData()
 		BestStage = 0, -- (the deepest stage you brought an egg home from - the ⬇️ DEEPEST STAGE board)
 		SackExtra = 0, -- (Gear Shop sack upgrades bought: +1 egg slot each)
 		Reached = {}, -- (stages you've walked into this rebirth: their Run Portals are lit - RunPortals)
-		Bosses = {}, -- (boss gates beaten this rebirth: [stageKey] = true - BossFights)
+		Bosses = {}, -- (boss gates beaten, kept through rebirths: [stageKey] = true - BossFights)
 		BossKills = 0,
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		Settings = {}, -- (⚙️ Settings toggles: [key] = false when switched off - shown as the "Set_<key>" attribute)
@@ -1748,7 +1748,7 @@ RebirthFn.OnServerInvoke = function(plr)
 	end
 	d.Rebirths = (d.Rebirths or 0) + 1
 	d.Reached = {} -- (the Run Portals go dark again: reach the stages anew)
-	d.Bosses = {} -- (the boss gates lock again: beat them anew - BossFights)
+	-- (bosses are beaten FOR GOOD - owner 2026-10-24: "u only have to fight bosses once if u rebirth u dont have to fight them")
 	if Ctx.BossFights then
 		Ctx.BossFights.syncAttrs(plr)
 	end

@@ -3,7 +3,7 @@
 --  NOT the old raids). Config.Bosses / Config.BossFight; the look + animation is the client's (BossClient).
 --
 --  THE GATE: where the boss's Gate stage starts (its checkpoint line) stands a BOSS GATE. You can't walk past it
---  (or take a Run Portal past it) until you've beaten that boss this rebirth. Its prompt starts / joins a fight.
+--  (or take a Run Portal past it) until you've beaten that boss (once - it stays beaten through rebirths). Its prompt starts / joins a fight.
 --  THE FIGHT: everyone who joins is put in a closed round arena up in the sky over the stage. The server runs the
 --  boss: it picks an attack -> sends it to the clients (they play the wind-up + ground markers) -> after the wind-up
 --  it checks who got hit -> some attacks leave it STUNNED (bats + pets hit far harder). Phases at 66% / 33% HP.

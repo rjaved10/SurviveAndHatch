@@ -22,6 +22,44 @@ return function(Ctx)
 	folder.Parent = workspace
 	local HW = Config.PathHalfWidth
 
+	-- STRIKE OWNERS (owner: "it shows other peoples run so when ur in a run u confuse it for ur disaster strike"): a
+	-- chase's strikes belong to the runner they're for. Every thread a strike runs in knows its owner (the threads it
+	-- starts inherit it); the parts it makes are tagged "StrikeFor" = that runner's UserId - ClientFX hides other
+	-- runners' strikes - and hitNear only hits the owner. Strikes with no owner (a LIVE forecast) are everyone's.
+	local strikeOwner = setmetatable({}, { __mode = "k" }) -- [thread] = Player
+	local gtask = task
+	local function carry(f)
+		local o = strikeOwner[coroutine.running()]
+		if o == nil or type(f) ~= "function" then
+			return f
+		end
+		return function(...)
+			strikeOwner[coroutine.running()] = o
+			return f(...)
+		end
+	end
+	local task = setmetatable({
+		spawn = function(f, ...)
+			return gtask.spawn(carry(f), ...)
+		end,
+		defer = function(f, ...)
+			return gtask.defer(carry(f), ...)
+		end,
+		delay = function(t, f, ...)
+			return gtask.delay(t, carry(f), ...)
+		end,
+	}, { __index = gtask })
+	local function ownerNow()
+		return strikeOwner[coroutine.running()]
+	end
+	local function own(inst)
+		local o = ownerNow()
+		if o then
+			inst:SetAttribute("StrikeFor", o.UserId)
+		end
+		return inst
+	end
+
 	local function part(props)
 		local p = Instance.new("Part")
 		p.Anchored = true
@@ -37,6 +75,7 @@ return function(Ctx)
 		for k, v in pairs(props) do
 			p[k] = v
 		end
+		own(p)
 		p.Parent = props.Parent or folder
 		return p
 	end
@@ -55,6 +94,7 @@ return function(Ctx)
 		if size then
 			m.Size = m.Size * (size / math.max(m.Size.X, m.Size.Y, m.Size.Z))
 		end
+		own(m)
 		m.Parent = folder
 		return m
 	end
@@ -176,6 +216,18 @@ return function(Ctx)
 	local strikeThreads = {}
 	local caramelFn -- (set below, once H.Caramel exists)
 	local honeyFn -- (Meadow's honey puddle: the same, it lets go of you itself)
+	local function spawnStrikeFor(plr, fn, stage, ...)
+		local th = gtask.spawn(function(...)
+			strikeOwner[coroutine.running()] = plr
+			fn(...)
+		end, stage, ...)
+		if stage and fn ~= caramelFn and fn ~= honeyFn and coroutine.status(th) ~= "dead" then
+			local list = strikeThreads[stage.Key] or {}
+			strikeThreads[stage.Key] = list
+			table.insert(list, th)
+		end
+		return th
+	end
 	local function spawnStrike(fn, stage, ...)
 		local th = task.spawn(fn, stage, ...)
 		-- (Caramel slows players and puts their speed back at its end: it stops itself when its pool is cleaned up
@@ -196,8 +248,9 @@ return function(Ctx)
 		strikeThreads[stage.Key] = nil
 	end
 	local function hitNear(pos, radius, kind, stage)
+		local only = ownerNow()
 		for _, plr in ipairs(Players:GetPlayers()) do
-			local r = rootOf(plr)
+			local r = (only == nil or plr == only) and rootOf(plr)
 			if r and r.Position.Z < Config.SafeZoneZ then
 				local d = r.Position - pos
 				if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < radius + 6 then
@@ -382,6 +435,7 @@ return function(Ctx)
 			local mp = SHMeshes.get(group, name)
 			if mp then
 				mp:SetAttribute("Full", mp.Size * scale)
+				own(mp)
 				mp.Parent = folder
 				ps[name] = mp
 			end
@@ -440,6 +494,7 @@ return function(Ctx)
 				glow:SetAttribute("Off", FIREBALL_GLOW_OFF * FIREBALL_SCALE)
 				glow.Parent = m
 			end
+			own(m)
 			m.Parent = folder
 			lob(from, pos + Vector3.new(0, 2, 0), math.min(1.0, warn), m, nil, "face") -- (flames trailing behind it)
 		end
@@ -540,6 +595,7 @@ return function(Ctx)
 		for name in pairs(GEYSER) do
 			local mp = SHMeshes.get("Burst_Desert", name)
 			if mp then
+				own(mp)
 				mp.Parent = folder
 				pieces[name] = mp
 			end
@@ -647,6 +703,7 @@ return function(Ctx)
 		for name in pairs(ICICLE) do
 			local mp = SHMeshes.get("Strike_Frozen", name)
 			if mp then
+				own(mp)
 				mp.Parent = folder
 				pieces[name] = mp
 			end
@@ -984,6 +1041,7 @@ return function(Ctx)
 				end
 			end
 			if ps.Funnel and ps.Swirl then
+				own(m)
 				m.Parent = folder
 				local list = {}
 				for _, mp in pairs(ps) do
@@ -1004,6 +1062,7 @@ return function(Ctx)
 		local funnel = meshOf((stage and stage.Key == "Desert") and "TornadoSand" or "TornadoStorm", 34)
 		if funnel then
 			funnel.Parent = m
+			own(m)
 			m.Parent = folder
 			local h = funnel.Size.Y
 			local function placeIt(p, t)
@@ -1029,6 +1088,7 @@ return function(Ctx)
 				})
 			)
 		end
+		own(m)
 		m.Parent = folder
 		local function placeIt(p, t)
 			for k, ring in ipairs(rings) do
@@ -1933,6 +1993,7 @@ return function(Ctx)
 				mp.Size = Vector3.new(full.X, 0.05, full.Z)
 				local cf = CFrame.new(pos) * turn * CFrame.new(off * scale)
 				mp.CFrame = cf - Vector3.new(0, off.Y, 0)
+				own(mp)
 				mp.Parent = folder
 				TweenService:Create(mp, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 					Size = full,
@@ -2327,6 +2388,7 @@ return function(Ctx)
 			Transparency = 0.4,
 		}):Play()
 		local bee, main = strikeBee()
+		own(bee)
 		bee.Parent = folder
 		-- a golden streak behind it
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -3274,7 +3336,7 @@ return function(Ctx)
 									)
 								end
 							end
-							spawnStrike(H[kind], stage, Vector3.new(x, 0, z))
+							spawnStrikeFor(huntedPlr or nil, H[kind], stage, Vector3.new(x, 0, z))
 						else
 							-- (a forecast with nobody carrying: the whole stage, ~3x as busy as a chase, and half
 							-- the strikes land near someone who's out there so a LIVE disaster is actually felt)
@@ -3332,7 +3394,8 @@ return function(Ctx)
 									if t.Z <= home - STRIKE_CLEAR then
 										t = Vector3.new(math.clamp(t.X, -HW + 3, HW - 3), 0, t.Z)
 										-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
-										spawnStrike(
+										spawnStrikeFor(
+											plr,
 											H[cfg.Aim],
 											stage,
 											t,
@@ -3478,6 +3541,7 @@ return function(Ctx)
 			})
 		end
 		m.PrimaryPart = core
+		own(m)
 		m.Parent = folder
 		return m,
 			core,
@@ -3537,6 +3601,7 @@ return function(Ctx)
 			pe.Parent = glow
 		end
 		m.PrimaryPart = glow
+		own(m)
 		m.Parent = folder
 		return m,
 			glow,
@@ -3603,6 +3668,7 @@ return function(Ctx)
 					Transparency = 0.3,
 					Parent = m,
 				})
+				own(m)
 				m.Parent = folder
 				model, anchorPart, radius = m, core, 8.1
 				place = function(p, t)

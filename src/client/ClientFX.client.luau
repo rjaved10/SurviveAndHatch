@@ -6200,3 +6200,80 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
+
+-- OTHER RUNNERS' STRIKES (owner: "when ur in a run u can['t] see other people disaster strikes but when ur not in a run
+-- u can see it"): a chase's strike parts carry "StrikeFor" = the runner's UserId (GameServer Hazards). While YOU are on
+-- a run (carrying eggs), everyone else's strikes are hidden on your screen - effects, lights, sounds and all - so you
+-- never mistake them for yours (they can't hit you either). Off a run you see everything.
+task.spawn(function()
+	local hz = workspace:WaitForChild("Hazards", 60)
+	if not hz then
+		return
+	end
+	local me = player.UserId
+	local hidden = {} -- [instance] = true while hidden
+	local function setHidden(inst, hide)
+		if inst:IsA("BasePart") or inst:IsA("Decal") then
+			inst.LocalTransparencyModifier = hide and 1 or 0
+		elseif inst:IsA("ParticleEmitter") or inst:IsA("Beam") or inst:IsA("Trail") or inst:IsA("Light") then
+			if hide then
+				if inst.Enabled then
+					inst:SetAttribute("SH_WasOn", true)
+					inst.Enabled = false
+				end
+			elseif inst:GetAttribute("SH_WasOn") then
+				inst.Enabled = true
+				inst:SetAttribute("SH_WasOn", nil)
+			end
+		elseif inst:IsA("Sound") then
+			if hide then
+				inst:SetAttribute("SH_Vol", inst:GetAttribute("SH_Vol") or inst.Volume)
+				inst.Volume = 0
+			elseif inst:GetAttribute("SH_Vol") then
+				inst.Volume = inst:GetAttribute("SH_Vol")
+				inst:SetAttribute("SH_Vol", nil)
+			end
+		elseif inst:IsA("BillboardGui") or inst:IsA("SurfaceGui") then
+			inst.Enabled = not hide
+		end
+	end
+	local function ownerOf(inst)
+		local a = inst
+		while a and a ~= hz do
+			local o = a:GetAttribute("StrikeFor")
+			if o then
+				return o
+			end
+			a = a.Parent
+		end
+		return nil
+	end
+	local function inRun()
+		return (tonumber(player:GetAttribute("CarryCount")) or 0) > 0 or player:GetAttribute("Chased") == true
+	end
+	local function apply(inst)
+		local o = ownerOf(inst)
+		local hide = o ~= nil and o ~= me and inRun()
+		if hide ~= (hidden[inst] == true) then
+			hidden[inst] = hide or nil
+			setHidden(inst, hide)
+		end
+	end
+	hz.DescendantAdded:Connect(function(d)
+		task.defer(apply, d) -- (after the server's script has set it up)
+	end)
+	while true do
+		task.wait(0.25)
+		local run = inRun()
+		for _, d in ipairs(hz:GetDescendants()) do
+			if run or hidden[d] then
+				apply(d)
+			end
+		end
+		for d in pairs(hidden) do
+			if not d.Parent then
+				hidden[d] = nil
+			end
+		end
+	end
+end)

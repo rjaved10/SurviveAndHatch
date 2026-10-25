@@ -7415,8 +7415,10 @@ end
 		if selectedEgg and not valid[selectedEgg] then
 			selectedEgg = nil
 		end
+		-- (a slot pushed OFF the hotbar - past the 4 pets / 9 items - goes too, not only one whose item is gone: owner
+		-- "too many pets now the hotbar is bugging out" - leftover pet slots piled up with a stale "5" on them)
 		for k, s in pairs(slots) do
-			if countOf(k) <= 0 then
+			if countOf(k) <= 0 or not table.find(keys, k) then
 				s.Base:Destroy()
 				slots[k] = nil
 			end

@@ -27,14 +27,19 @@ return function(Ctx)
 	-- starts inherit it); the parts it makes are tagged "StrikeFor" = that runner's UserId - ClientFX hides other
 	-- runners' strikes - and hitNear only hits the owner. Strikes with no owner (a LIVE forecast) are everyone's.
 	local strikeOwner = setmetatable({}, { __mode = "k" }) -- [thread] = Player
+	-- [thread] = { T0 = when the strike was fired, Done }: shared by a strike's threads, so its FIRST impact (hitNear)
+	-- measures how long that kind REALLY takes to land - the aim uses that (see meetPoint)
+	local strikeInfo = setmetatable({}, { __mode = "k" })
 	local gtask = task
 	local function carry(f)
-		local o = strikeOwner[coroutine.running()]
+		local th = coroutine.running()
+		local o, info = strikeOwner[th], strikeInfo[th]
 		if o == nil or type(f) ~= "function" then
 			return f
 		end
 		return function(...)
 			strikeOwner[coroutine.running()] = o
+			strikeInfo[coroutine.running()] = info
 			return f(...)
 		end
 	end
@@ -217,8 +222,10 @@ return function(Ctx)
 	local caramelFn -- (set below, once H.Caramel exists)
 	local honeyFn -- (Meadow's honey puddle: the same, it lets go of you itself)
 	local function spawnStrikeFor(plr, fn, stage, ...)
+		local info = { T0 = os.clock() }
 		local th = gtask.spawn(function(...)
 			strikeOwner[coroutine.running()] = plr
+			strikeInfo[coroutine.running()] = info
 			fn(...)
 		end, stage, ...)
 		if stage and fn ~= caramelFn and fn ~= honeyFn and coroutine.status(th) ~= "dead" then
@@ -247,7 +254,17 @@ return function(Ctx)
 		end
 		strikeThreads[stage.Key] = nil
 	end
+	-- how long each kind REALLY takes from being fired to going off (a running average of the chase strikes' first
+	-- impacts: warning + the disaster's lunge + the flight + server lag) - owner: "alot of disaster strikes that re
+	-- delayed and not on time" -> they landed behind the runner, aimed with guessed times
+	local landTime = {} -- [kind] = seconds
 	local function hitNear(pos, radius, kind, stage)
+		local info = strikeInfo[coroutine.running()]
+		if info and not info.Done and kind then
+			info.Done = true
+			local took = math.clamp(os.clock() - info.T0, 0.2, 4)
+			landTime[kind] = landTime[kind] and (landTime[kind] * 0.7 + took * 0.3) or took
+		end
 		local only = ownerNow()
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local r = (only == nil or plr == only) and rootOf(plr)
@@ -3058,7 +3075,13 @@ return function(Ctx)
 	local function meetPoint(r, kind, stage, extra)
 		-- (+ LAUNCH_LEAD: strikes now fly OUT of the chasing disaster - its lunge + the flight land them ~0.55 s later
 		-- than the old drop from the sky; owner: "shooting their disaster strikes behind me so its not even keeping up")
-		local t = impactTime(kind, stage) + (extra or 0.1) + 0.6
+		local t = (landTime[kind] or (impactTime(kind, stage) + 0.6)) + (extra or 0.1)
+		-- (+ the runner's lag: the server sees where they were a ping ago, and they're already further on)
+		local plr = Players:GetPlayerFromCharacter(r.Parent)
+		local ok, ping = pcall(function()
+			return plr and plr:GetNetworkPing() or 0
+		end)
+		t += math.clamp((ok and ping or 0) + 0.05, 0.05, 0.45)
 		local v = r.AssemblyLinearVelocity
 		return Vector3.new(r.Position.X + v.X * t * 0.5, 0, r.Position.Z + homeSpeed(r) * t)
 	end

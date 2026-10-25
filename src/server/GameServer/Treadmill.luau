@@ -560,9 +560,10 @@ return function(Ctx)
 		local d = pen.Owner and Data[pen.Owner]
 		local lv = level(d)
 		local nx = Config.TreadLevels[lv + 1]
-		m.StepLabel.Text = "👟 +" .. Format(pen.Owner and API.perStep(pen.Owner) or 1) .. "/step"
+		local show = pen.Owner and Config.SpeedShowMult(pen.Owner:GetAttribute("Rebirths")) or 1
+		m.StepLabel.Text = "👟 +" .. Format((pen.Owner and API.perStep(pen.Owner) or 1) * show) .. "/step"
 		m.LevelL.Text = nx and ("Lv " .. lv .. "  →  Lv " .. (lv + 1)) or ("Lv " .. lv .. "  (MAX)")
-		local mult = pen.Owner and Ctx.speedMult(pen.Owner) or 1
+		local mult = (pen.Owner and Ctx.speedMult(pen.Owner) or 1) * show
 		m.StepL.Text = nx
 				and ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " → +" .. Format(nx.Step * mult) .. " speed per step")
 			or ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " speed per step")
@@ -594,7 +595,11 @@ return function(Ctx)
 		Ctx.sync(plr)
 		notify(
 			plr,
-			"👟 Treadmill LEVEL " .. d.TreadLevel .. "! Now +" .. Format(API.perStep(plr)) .. " speed per step!",
+			"👟 Treadmill LEVEL "
+				.. d.TreadLevel
+				.. "! Now +"
+				.. Format(API.perStep(plr) * Config.SpeedShowMult(d.Rebirths))
+				.. " speed per step!",
 			"legendary"
 		)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Upgrade")

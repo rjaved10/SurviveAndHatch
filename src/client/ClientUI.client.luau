@@ -808,7 +808,7 @@ local function placePlus()
 end
 speedValue:GetPropertyChangedSignal("TextBounds"):Connect(placePlus)
 local function setSpeed(v)
-	speedValue.Text = F(v or 0)
+	speedValue.Text = F(Config.ShowSpeed(v or 0, player:GetAttribute("Rebirths")))
 end
 player:GetAttributeChangedSignal("Speed"):Connect(function()
 	setSpeed(player:GetAttribute("Speed"))
@@ -1710,7 +1710,7 @@ do
 	local function startHold()
 		if not ready() then
 			local need = Config.RebirthNeed(data and data.Rebirths)
-			toast("You need " .. F(need) .. " Speed to rebirth!", "warn")
+			toast("You need " .. F(Config.ShowSpeed(need, data and data.Rebirths)) .. " Speed to rebirth!", "warn")
 			SoundFX.Play("Error")
 			-- a little "no" shake
 			local p0 = holdBase.Position
@@ -1794,7 +1794,7 @@ do
 		local frac = math.clamp(sp / need, 0, 1)
 		fill.Size = UDim2.fromScale(math.max(frac, 0.08), 1)
 		glow.Transparency = frac >= 1 and 0 or 0.4
-		barText.Text = "👟 " .. F(sp) .. " / " .. F(need) .. " SPEED"
+		barText.Text = "👟 " .. F(Config.ShowSpeed(sp, r)) .. " / " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 		local ok = frac >= 1
 		holdFace.BackgroundColor3 = ok and PURPLE_LO or Color3.fromRGB(110, 115, 135)
 		holdBase.BackgroundColor3 = darken(holdFace.BackgroundColor3, 0.45)
@@ -7051,7 +7051,9 @@ task.spawn(function()
 					stageBanner.Text = stage.Name
 					stageEmoji.Text = stage.Icon
 					local ok = (player:GetAttribute("Speed") or 0) >= (stage.Speed or 0)
-					stageSpeed.Text = "  👟 " .. F(stage.Speed or 0) .. (ok and " ✓" or " ✗")
+					stageSpeed.Text = "  👟 "
+						.. F(Config.ShowSpeed(stage.Speed or 0, player:GetAttribute("Rebirths")))
+						.. (ok and " ✓" or " ✗")
 					stageSpeed.TextColor3 = ok and Color3.fromRGB(140, 255, 120) or Color3.fromRGB(255, 110, 110)
 				else
 					stageBanner.Text = "Safe Zone"
@@ -10139,7 +10141,7 @@ end)();
 		})
 		local l = label({
 			Size = UDim2.fromScale(1, 1),
-			Text = "👟 +" .. F(gain),
+			Text = "👟 +" .. F(Config.ShowSpeed(gain, player:GetAttribute("Rebirths"))),
 			TextColor3 = Color3.fromRGB(110, 190, 255),
 			Parent = bb,
 		})
@@ -11543,7 +11545,11 @@ task.spawn(function()
 				OnClick = function()
 					if (player:GetAttribute("Speed") or 0) < (st.Speed or 0) then
 						toast(
-							"🔒 You need 👟 " .. F(st.Speed or 0) .. " Speed for the " .. (st.Name or key) .. "!",
+							"🔒 You need 👟 "
+								.. F(Config.ShowSpeed(st.Speed or 0, player:GetAttribute("Rebirths")))
+								.. " Speed for the "
+								.. (st.Name or key)
+								.. "!",
 							"warn"
 						)
 					elseif data and data.Reached and data.Reached[key] then
@@ -11579,7 +11585,7 @@ task.spawn(function()
 			local spd = label({
 				Size = UDim2.new(1, -10, 0, 18),
 				Position = UDim2.fromOffset(5, 123),
-				Text = "👟 " .. F(st.Speed or 0) .. " Speed",
+				Text = "👟 " .. F(Config.ShowSpeed(st.Speed or 0, player:GetAttribute("Rebirths"))) .. " Speed",
 				TextColor3 = Color3.fromRGB(255, 240, 180),
 				ZIndex = 4,
 				Parent = face,
@@ -11961,7 +11967,7 @@ task.spawn(function()
 				l.Font = Enum.Font.FredokaOne
 				l.TextScaled = true
 				l.TextColor3 = Color3.new(1, 1, 1)
-				l.Text = "🔒 Need 👟 " .. F(st.Speed) .. " Speed"
+				l.Text = "🔒 Need 👟 " .. F(Config.ShowSpeed(st.Speed, player:GetAttribute("Rebirths"))) .. " Speed"
 				local ls = Instance.new("UIStroke")
 				ls.Thickness = 6
 				ls.Parent = l
@@ -11984,10 +11990,10 @@ task.spawn(function()
 				g.Open = open
 				g.Wall.Color = Color3.fromRGB(255, 30, 30)
 				g.Wall.Transparency = open and 1 or 0.55 -- (owner: "if you have unlocked the speed gate it should dissapear")
+				local shown = F(Config.ShowSpeed(g.St.Speed, player:GetAttribute("Rebirths")))
 				for _, l in ipairs(g.Labels) do
 					l.Parent.Enabled = not open
-					l.Text = open and ("✓ 👟 " .. F(g.St.Speed) .. " Speed")
-						or ("🔒 Need 👟 " .. F(g.St.Speed) .. " Speed")
+					l.Text = open and ("✓ 👟 " .. shown .. " Speed") or ("🔒 Need 👟 " .. shown .. " Speed")
 					l.TextColor3 = open and Color3.fromRGB(200, 255, 200) or Color3.new(1, 1, 1)
 				end
 			end

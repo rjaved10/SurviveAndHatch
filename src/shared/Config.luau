@@ -3417,13 +3417,18 @@ Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (t
 -- REBIRTH: reach the Shadow stage's speed, then start over - you KEEP your pets, eggs, trails, passes,
 -- diamonds and index; your cash, speed, treadmill and pen levels reset. Every rebirth is a permanent boost.
 Config.Rebirth = {
-	Speed = 50e9, -- the speed you need (= the Shadow stage)
+	-- (2026-10-24, owner + friend: "make rebirth cheaper ... 100k" + "every rebirth the recommended speed should go up"
+	-- -> "keep players playing and make it harder at the end"): the FIRST rebirth at 100K (~15 min in, between Volcano
+	-- and Storm); every rebirth each stage's speed shows StageGrow x higher (see Config.ShowSpeed) and the next rebirth
+	-- needs Grow x more - Grow > StageGrow, so each rebirth goes about a stage deeper, Shadow by rebirth ~10.
+	Speed = 1e5, -- the speed you need for the first rebirth (was 50e9 = the Shadow stage)
+	StageGrow = 2, -- every rebirth, every stage's recommended speed (and so yours) shows x this
 	CashPer = 0.5, -- +50% pet cash per rebirth
 	SpeedPer = 0.25, -- +25% treadmill speed per rebirth
 	-- each rebirth needs Grow x the last one's Speed (owner, 2026-10-18: "after 1 rebirth is just hella easy" - x2 made
 	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
 	-- treadmill's top level and walls at rebirth 5)
-	Grow = 3,
+	Grow = 4, -- (in the game's own units: shown that's x8 a rebirth - StageGrow x 4)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
 		{ At = 1, Text = "Reborn trail" },
 		{ At = 3, Text = "Gold ♻️ name tag" },
@@ -3434,6 +3439,16 @@ Config.Rebirth = {
 -- the speed you need for your NEXT rebirth: 50B, then x Rebirth.Grow each time (150B, 450B, 1.3T...)
 function Config.RebirthNeed(r)
 	return Config.Rebirth.Speed * (Config.Rebirth.Grow or 2) ^ (tonumber(r) or 0)
+end
+-- THE SPEED YOU SEE: the game runs on one scale (stage speeds, gates, walk speed, chases never change), and every
+-- speed number on screen - yours, a stage's recommended speed, +per step, a rebirth's need - shows x StageGrow per
+-- rebirth. Your treadmill steps are worth 1 / StageGrow less per rebirth underneath (GameServer speedMult), so every
+-- rebirth really IS a bigger climb - it just keeps the code simple.
+function Config.SpeedShowMult(r)
+	return (Config.Rebirth.StageGrow or 1) ^ math.max(0, tonumber(r) or 0)
+end
+function Config.ShowSpeed(v, r)
+	return (tonumber(v) or 0) * Config.SpeedShowMult(r)
 end
 function Config.RebirthCashMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer

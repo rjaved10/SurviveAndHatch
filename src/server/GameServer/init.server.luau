@@ -312,7 +312,11 @@ local function speedMult(plr)
 	local d = Data[plr]
 	local tier = d and math.clamp(math.floor(tonumber(d.SpeedTier) or 0), 0, #Config.SpeedBoosts) or 0
 	local mult = tier > 0 and Config.SpeedBoosts[tier].Mult or 1
-	return mult * Config.RebirthSpeedMult(d and d.Rebirths) * (Config.SpeedGain or 1) -- (every rebirth: faster treadmill)
+	-- (every rebirth: +SpeedPer treadmill - but each rebirth's stages are StageGrow x harder: Config.ShowSpeed)
+	return mult
+		* Config.RebirthSpeedMult(d and d.Rebirths)
+		* (Config.SpeedGain or 1)
+		/ Config.SpeedShowMult(d and d.Rebirths)
 end
 
 local function potionOn(d, key)
@@ -745,7 +749,13 @@ local function sync(plr)
 	plr:SetAttribute("Speed", effSpeed(plr))
 	-- (the HUD's "(x2)" = your BOOSTS - Robux + rebirths - not the base Config.SpeedGain everyone gets; owner: "why
 	-- does it say x2 on the side")
-	plr:SetAttribute("SpeedMult", speedMult(plr) / (Config.SpeedGain or 1))
+	do -- (your BOOSTS: the Robux tier x the rebirth bonus - not the base SpeedGain or the rebirth difficulty)
+		local tier = math.clamp(math.floor(tonumber(d.SpeedTier) or 0), 0, #Config.SpeedBoosts)
+		plr:SetAttribute(
+			"SpeedMult",
+			(tier > 0 and Config.SpeedBoosts[tier].Mult or 1) * Config.RebirthSpeedMult(d.Rebirths)
+		)
+	end
 	plr:SetAttribute("FreeGiftClaimed", d.FreeGiftClaimed == true)
 	plr:SetAttribute("SpeedTier", math.floor(tonumber(d.SpeedTier) or 0))
 	plr:SetAttribute("Diamonds", math.floor(d.Diamonds or 0))

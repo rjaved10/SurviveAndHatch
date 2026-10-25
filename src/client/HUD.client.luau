@@ -673,7 +673,14 @@ do
 		if type(tut) == "number" and tut < 99 then
 			return -- (not during the tutorial: a new player getting caught learns to run, not to buy)
 		end
-		title.Text = "+" .. F(Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0)) .. " SPEED"
+		title.Text = "+"
+			.. F(
+				Config.ShowSpeed(
+					Config.SpeedPackAmount(PACK, player:GetAttribute("Speed") or 0),
+					player:GetAttribute("Rebirths")
+				)
+			)
+			.. " SPEED"
 		local base = 0
 		for _, info in ipairs(Config.SpeedPackInfo) do
 			if info.Key == PACK then
@@ -862,7 +869,7 @@ local function pop(t: TextLabel)
 	TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 local function updSpeed()
-	speedText.Text = F(player:GetAttribute("Speed") or 0)
+	speedText.Text = F(Config.ShowSpeed(player:GetAttribute("Speed") or 0, player:GetAttribute("Rebirths")))
 end
 -- the green "(x2)": pops in big when you buy a boost, then breathes gently so it catches the eye
 local multScale = new("UIScale", { Parent = multText })

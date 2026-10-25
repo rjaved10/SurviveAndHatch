@@ -294,19 +294,33 @@ return function(Ctx)
 		-- a gap of more than a minute = you were away (we tick every second while you're here)
 		if dt > 60 then
 			rate = Config.EggOfflineGrowth
-		else
-			-- NIGHT: eggs GROW (size / KG) NightGrowMult x faster (owner: "make the eggs grow 30x at night" ...
-			-- "like size")
-			local gs = game:GetService("ReplicatedStorage"):FindFirstChild("GameState")
-			if gs and gs:GetAttribute("Night") then
-				rate *= Config.NightGrowMult or 1
-			end
 		end
 		local before = e.Growth or 1
 		e.Growth = math.min(Config.MaxEggGrowth, before * 2 ^ (dt * rate / Config.EggDoubleTime))
 		return e.Growth > before
 	end
 	API.grow = grow
+	-- NIGHT: every egg in every pen - hatching or ready - grows x NightGrowMult KG the moment night falls (owner: "make
+	-- the eggs grow 30x at night ... like size" -> "my eggs did not grow???": the night is only seconds long, so a x30
+	-- RATE added ~x1.2, and hatching eggs didn't grow at all). The tick loop below redraws them bigger.
+	task.spawn(function()
+		local gs = game:GetService("ReplicatedStorage"):WaitForChild("GameState", 60)
+		if not gs then
+			return
+		end
+		gs:GetAttributeChangedSignal("Night"):Connect(function()
+			if not gs:GetAttribute("Night") then
+				return
+			end
+			for plr, d in pairs(Data) do
+				if typeof(plr) == "Instance" and plr.Parent and type(d) == "table" then
+					for _, e in ipairs(d.PenEggs or {}) do
+						e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (Config.NightGrowMult or 1))
+					end
+				end
+			end
+		end)
+	end)
 
 	-- QUICK HATCH bought (GameServer receipt): the egg you picked (or the one with the longest wait left)
 	-- is ready right now. No egg waiting? It's saved and your next egg hatches straight away.

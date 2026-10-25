@@ -110,8 +110,15 @@ return function(Ctx)
 		-- grown eggs are bigger (x5000 = ~5.5x size); a Secret egg keeps its full nest size
 		local base = (e.Size == "Secret" or Config.isGiantPetEgg(e.Size)) and 1 or 0.8
 		-- (sizes fixed at spawn: it looks as big as the size it rolled in its nest - Config.EggSizeLook)
-		local look = Config.EggsGrowInPen and math.min(grow, 5000) ^ 0.2 or Config.EggSizeLook(grow)
-		local egg = EggVisual.Build(e.Egg, e.Size, base * look, e.SecretMut)
+		local scale = base * (Config.EggsGrowInPen and math.min(grow, 5000) ^ 0.2 or Config.EggSizeLook(grow))
+		-- ...and an ordinary egg is drawn EXACTLY like it was in its nest (owner: "it looks way bigger than how it was
+		-- in the nest" - the pen had its own formula): its stage's base kg x its size factor
+		local st = Config.StageIndex and Config.StageIndex[e.Egg]
+		if not Config.EggsGrowInPen and st and e.Size ~= "Secret" and not Config.isGiantPetEgg(e.Size) then
+			local f = math.clamp(grow, 1, Config.EggKGMaxFactor)
+			scale = EggVisual.KGScale(e.Egg, e.Size, Config.EggKGBase(st.Index) * f, f)
+		end
+		local egg = EggVisual.Build(e.Egg, e.Size, scale, e.SecretMut)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()

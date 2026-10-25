@@ -4427,7 +4427,28 @@ end)();
 				end)
 			end
 			-- the pet, spinning - a dark silhouette until you find it (owner: "keep the sillouets of the pets")
-			do
+			local photo = PetIcons[def.Name]
+			if photo then
+				-- (owner: "pressing index button im lagging" - every card built + cloned a full 3D pet just to show its
+				-- photo: ~100 models per open, and again on every data sync. Now the photo straight in: a black
+				-- silhouette until you find it, tinted for a mutation you're looking at)
+				local tint = not has and Color3.fromRGB(14, 12, 22)
+					or variant == "Golden" and Color3.fromRGB(255, 220, 110)
+					or variant == "Void" and Color3.fromRGB(170, 120, 255)
+					or variant == "Rainbow" and Color3.fromRGB(255, 160, 230)
+					or WHITE
+				new("ImageLabel", {
+					Name = "PetPhoto",
+					Size = UDim2.new(1, -8, 0, 92),
+					Position = UDim2.fromOffset(4, 6),
+					BackgroundTransparency = 1,
+					Image = photo,
+					ImageColor3 = tint,
+					ScaleType = Enum.ScaleType.Fit,
+					ZIndex = 3,
+					Parent = c,
+				})
+			else
 				local vp, cam, m = viewport(has and skinned(def, variant) or WIN.silhouette(def), c, {
 					Size = UDim2.new(1, 0, 0, 96),
 					Position = UDim2.fromOffset(0, 4),
@@ -4547,8 +4568,32 @@ end)();
 	end
 	w.Refresh = refresh
 	refreshers.Index = refresh
+	-- (only when something the Index SHOWS changed: syncs come every few seconds - Auto Collect cash - and each one
+	-- rebuilt every card)
+	local lastSig
+	local function sig()
+		local parts = {}
+		for _, tbl in ipairs({ data and data.Index, data and data.IndexMut, data and data.IndexClaims }) do
+			local keys = {}
+			for k, v in pairs(tbl or {}) do
+				if v then
+					table.insert(keys, tostring(k))
+				end
+			end
+			table.sort(keys)
+			table.insert(parts, table.concat(keys, ","))
+		end
+		return table.concat(parts, "|") .. "|" .. tostring(player:GetAttribute("Rebirths"))
+	end
+	local baseRefresh = refresh
+	refresh = function()
+		lastSig = sig()
+		baseRefresh()
+	end
+	w.Refresh = refresh
+	refreshers.Index = refresh
 	table.insert(syncHooks, function()
-		if w.Frame.Visible then
+		if w.Frame.Visible and sig() ~= lastSig then
 			refresh()
 		end
 	end)

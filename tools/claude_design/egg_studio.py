@@ -62,6 +62,18 @@ for nm, p in pairs(mesh) do
 		p.Color = Color3.fromRGB(tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16))
 		p.TextureID = ""
 		p.CastShadow = false
+		if NRM.Body and TEX[nm] then -- (block-built: the glow keeps ALL its colours - rainbow, pink eyes - as an
+			-- EMISSIVE SurfaceAppearance; Neon paints one flat colour and ignores the texture)
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = Color3.new(1, 1, 1)
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = TEX[nm]
+			pcall(function()
+				sa.EmissiveMaskContent = Content.fromUri(TEX[nm])
+				sa.EmissiveStrength = 3
+			end)
+			sa.Parent = p
+		end
 	else
 		p.Name = (nm == "Body") and "Shell" or nm
 		p.Material = Enum.Material.SmoothPlastic

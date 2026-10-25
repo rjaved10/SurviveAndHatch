@@ -673,6 +673,7 @@ function STYLE.Shadow(e, t)
 end
 
 -- a sleeping guardian breathes slowly
+local SLEEP_SEEN = 160 -- (studs: a sleeping guardian further than this from every player stays still)
 local function sleepStyle(g, t)
 	local b = math.sin(t * 1.6)
 	local f = G_FLOAT[g.Key]
@@ -2289,6 +2290,14 @@ return function(Ctx)
 			local dt = task.wait()
 			local now = os.clock()
 			local resetting = workspace:GetAttribute("Resetting")
+			-- (where everyone is: a SLEEPING guardian only breathes while someone's near enough to see it)
+			local roots = {}
+			for _, p in ipairs(Players:GetPlayers()) do
+				local r = rootOf(p)
+				if r then
+					table.insert(roots, r.Position)
+				end
+			end
 			for key, g in pairs(G) do
 				-- (one guardian erroring mustn't stop every guardian and chase for the rest of the server)
 				local ok, err = pcall(function()
@@ -2472,7 +2481,20 @@ return function(Ctx)
 					end
 					-- the guardian: asleep, or awake at home glaring at the nearest of its disasters
 					if g.State == "Sleep" then
-						place(g, g.Home, nil, sleepStyle(g, now))
+						-- (owner, live server: "whenever i click something it takes a while to register" - all 12
+						-- sleeping guardians were re-posed EVERY frame: ~400 parts x 60/s = ~1.5 Mbps of CFrame
+						-- updates to every player, and clicks queued behind them. Now only near a player, 15x a second)
+						local seen = false
+						for _, pos in ipairs(roots) do
+							if (pos - g.Home).Magnitude < SLEEP_SEEN then
+								seen = true
+								break
+							end
+						end
+						if seen and now >= (g.NextSleepPose or 0) then
+							g.NextSleepPose = now + 1 / 15
+							place(g, g.Home, nil, sleepStyle(g, now))
+						end
 					elseif g.State == "Watch" then
 						local look = nearest and (nearest.Pos - g.Home) * Vector3.new(1, 0, 1) or Vector3.zero
 						local f = look.Magnitude > 0.5 and look.Unit or nil

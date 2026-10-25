@@ -2442,7 +2442,11 @@ end)
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	for _, g in ipairs(CollectionService:GetTagged("RarityShimmer")) do
-		g.Offset = Vector2.new(math.sin(t * 1.6) * 0.45, 0)
+		if g.Rotation == 90 then -- (a top/bottom split - Secret, Legendary: it slides up and down)
+			g.Offset = Vector2.new(0, math.sin(t * 1.6) * 0.25)
+		else
+			g.Offset = Vector2.new(math.sin(t * 1.6) * 0.45, 0)
+		end
 	end
 	-- OMEGA: a glitch burst every so often - the word jumps sideways and flickers for a few frames
 	local burst = (t % 1.7) < 0.12
@@ -3217,7 +3221,16 @@ task.spawn(function()
 				g.Color = ColorSequence.new(kps)
 				g.Rotation = #grad > 2 and 0 or 90
 			end
-			if def.Rarity == "Eternal" or def.Rarity == "Cosmic" or def.Rarity == "Omega" then
+			-- (owner, a reference game's pet tags: "the cosmic is like animated" / "same with inferno its animated" -
+			-- every rarity from Legendary up moves; Secret's white/grey split slides up and down)
+			if
+				def.Rarity == "Legendary"
+				or def.Rarity == "Mythic"
+				or def.Rarity == "Eternal"
+				or def.Rarity == "Cosmic"
+				or def.Rarity == "Omega"
+				or def.Rarity == "Secret"
+			then
 				g:SetAttribute("Shimmer", true)
 				CollectionService:AddTag(g, "RarityShimmer")
 			end
@@ -3357,7 +3370,9 @@ task.spawn(function()
 	local function setupOwn(ent, m, rootCF)
 		local body = m:FindFirstChild("Body")
 		ent.Own = {}
-		ent.OwnU = body and body.Size.Y / 8.184 or ent.Scale -- (1 design unit, as on the Claude Design page)
+		-- (1 design unit, as on the Claude Design page; a rebuilt model - the block Tri-Wyrm - says what its Body's height
+		-- is in the ORIGINAL design's units: OwnBodyH)
+		ent.OwnU = body and body.Size.Y / (m:GetAttribute("OwnBodyH") or 8.184) or ent.Scale
 		ent.OwnGlows = {}
 		local mn = math.huge
 		for _, b in ipairs(ent.Body) do

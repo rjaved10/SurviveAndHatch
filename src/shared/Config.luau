@@ -1869,7 +1869,13 @@ Config.RarityColors = {
 Config.RarityGradient = {
 	Epic = { Color3.fromRGB(255, 140, 255), Color3.fromRGB(200, 40, 210) },
 	Legendary = { Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20) },
-	Mythic = { Color3.fromRGB(255, 110, 110), Color3.fromRGB(200, 0, 30) },
+	-- (owner: "same with inferno its animated" - a fiery red -> orange -> yellow that sweeps across the word)
+	Mythic = {
+		Color3.fromRGB(200, 10, 20),
+		Color3.fromRGB(255, 120, 30),
+		Color3.fromRGB(255, 225, 90),
+		Color3.fromRGB(230, 40, 20),
+	},
 	Cosmic = { Color3.fromRGB(110, 140, 255), Color3.fromRGB(150, 60, 240), Color3.fromRGB(255, 90, 210) },
 	Secret = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150) },
 	Eternal = { Color3.fromRGB(90, 245, 230), Color3.fromRGB(255, 120, 230), Color3.fromRGB(165, 90, 255) },

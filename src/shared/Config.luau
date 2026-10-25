@@ -3429,6 +3429,8 @@ Config.Rebirth = {
 	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
 	-- treadmill's top level and walls at rebirth 5)
 	Grow = 4, -- (in the game's own units: shown that's x8 a rebirth - StageGrow x 4)
+	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
+	LateGrow = 2, -- (after that: shown x4 a rebirth)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
 		{ At = 1, Text = "Reborn trail" },
 		{ At = 3, Text = "Gold ♻️ name tag" },
@@ -3438,7 +3440,13 @@ Config.Rebirth = {
 }
 -- the speed you need for your NEXT rebirth: 50B, then x Rebirth.Grow each time (150B, 450B, 1.3T...)
 function Config.RebirthNeed(r)
-	return Config.Rebirth.Speed * (Config.Rebirth.Grow or 2) ^ (tonumber(r) or 0)
+	-- (x Grow a rebirth until the need reaches the last stage - about rebirth 11 - then x LateGrow: past Shadow there
+	-- are no new eggs, so income only grows by the rebirth bonus; x4 forever walled at rebirth ~15 - tools/rebirth_sim)
+	r = tonumber(r) or 0
+	local early = Config.Rebirth.EarlyRebirths or r
+	return Config.Rebirth.Speed
+		* (Config.Rebirth.Grow or 2) ^ math.min(r, early)
+		* (Config.Rebirth.LateGrow or Config.Rebirth.Grow or 2) ^ math.max(0, r - early)
 end
 -- THE SPEED YOU SEE: the game runs on one scale (stage speeds, gates, walk speed, chases never change), and every
 -- speed number on screen - yours, a stage's recommended speed, +per step, a rebirth's need - shows x StageGrow per
@@ -3492,6 +3500,20 @@ Config.TreadLevels = {
 	{ Step = 9600000000, Cost = 6.8e+11, Look = 18 }, -- (2026-10-24 respaced: was 100000000)
 	{ Step = 19200000000, Cost = 1.6e+12, Look = 19 }, -- (2026-10-24 respaced: was 200000000)
 	{ Step = 38400000000, Cost = 4.2e+12, Look = 20 }, -- (2026-10-24 respaced: was 400000000)
+	-- ENDGAME (owner: "are treadmills good or do we need to add more for endgame" - tools/rebirth_sim walled at
+	-- rebirth 13 on the old top level): x3 a step, x4 the price, for the later rebirths (the top machine's look)
+	{ Step = 1.152e+11, Cost = 1.7e+13, Look = 20 },
+	{ Step = 3.456e+11, Cost = 6.7e+13, Look = 20 },
+	{ Step = 1.037e+12, Cost = 2.7e+14, Look = 20 },
+	{ Step = 3.11e+12, Cost = 1.1e+15, Look = 20 },
+	{ Step = 9.331e+12, Cost = 4.3e+15, Look = 20 },
+	{ Step = 2.799e+13, Cost = 1.7e+16, Look = 20 },
+	{ Step = 8.398e+13, Cost = 6.9e+16, Look = 20 },
+	{ Step = 2.519e+14, Cost = 2.8e+17, Look = 20 },
+	{ Step = 7.558e+14, Cost = 1.1e+18, Look = 20 },
+	{ Step = 2.267e+15, Cost = 4.4e+18, Look = 20 },
+	{ Step = 6.802e+15, Cost = 1.8e+19, Look = 20 },
+	{ Step = 2.041e+16, Cost = 7e+19, Look = 20 },
 }
 -- saves from before the cheap early levels: old level -> the new level with the same speed per step
 Config.TreadLevelFromOld = { 1, 4, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }

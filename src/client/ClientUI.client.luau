@@ -10419,6 +10419,19 @@ end)();
 	local function scaleFor(btn)
 		local s = scales[btn]
 		if not s or not s.Parent then
+			-- (scale it from its MIDDLE: a UIScale grows a frame from its anchor, and the signs' buttons were anchored
+			-- at their top-left - they slid sideways when pressed. owner: "why is it like leaning to the right")
+			local ap = btn.AnchorPoint
+			if ap ~= Vector2.new(0.5, 0.5) then
+				local p, z = btn.Position, btn.Size
+				btn.Position = UDim2.new(
+					p.X.Scale + z.X.Scale * (0.5 - ap.X),
+					p.X.Offset + z.X.Offset * (0.5 - ap.X),
+					p.Y.Scale + z.Y.Scale * (0.5 - ap.Y),
+					p.Y.Offset + z.Y.Offset * (0.5 - ap.Y)
+				)
+				btn.AnchorPoint = Vector2.new(0.5, 0.5)
+			end
 			s = btn:FindFirstChild("Pulse") or Instance.new("UIScale")
 			s.Name = "Pulse"
 			s.Parent = btn

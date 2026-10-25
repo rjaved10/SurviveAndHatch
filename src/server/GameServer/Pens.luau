@@ -294,7 +294,10 @@ return function(Ctx)
 		local btn = Instance.new("Frame")
 		btn.Name = "BuyButton" -- pulses on the owner's screen when they can afford it; grows when pointed at (ClientUI)
 		btn.Size = UDim2.fromScale(0.76, 0.32)
-		btn.Position = UDim2.fromScale(0.12, 0.6)
+		-- (anchored at its MIDDLE: the press / hover / pulse scale it from its top-left corner otherwise, and it slid
+		-- sideways - owner: "why is it like leaning to the right when i click on it")
+		btn.AnchorPoint = Vector2.new(0.5, 0.5)
+		btn.Position = UDim2.fromScale(0.5, 0.76)
 		btn.BackgroundColor3 = nextLv and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(120, 120, 130)
 		do -- the white price panel (light top, soft grey bottom), a dark rim
 			local g = Instance.new("UIGradient")

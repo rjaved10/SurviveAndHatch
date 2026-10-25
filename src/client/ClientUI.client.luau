@@ -434,6 +434,20 @@ local function viewport(model, parent, props)
 	)
 	local cam = new("Camera", { FieldOfView = 30, Parent = vp })
 	vp.CurrentCamera = cam
+	-- a pet with a PHOTO (PetIcons, tagged "Icon" by WIN.pet / petViewport / the hotbar + pets panel): the photo fills
+	-- the frame instead of the live model (the model is kept, unparented, so callers can still move it about)
+	local icon = model:GetAttribute("Icon")
+	if icon then
+		new("ImageLabel", {
+			Name = "PetPhoto",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = icon,
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = vp,
+		})
+		return vp, cam, model
+	end
 	model.Parent = vp
 	-- (aimed at the model's real middle, not its origin: big / off-centre models - the Index mythics - got
 	-- cropped at the card edge)
@@ -444,8 +458,17 @@ local function viewport(model, parent, props)
 	return vp, cam, model
 end
 
+local PetIcons = require(ReplicatedStorage:WaitForChild("PetIcons"))
+-- tag a pet model with its photo (if it has one): viewport() then shows the photo
+local function withIcon(m, def)
+	local id = def and PetIcons[def.Name]
+	if id then
+		m:SetAttribute("Icon", id)
+	end
+	return m
+end
 local function petViewport(def, parent, props)
-	return viewport(PetModels.Build(def, 1), parent, props)
+	return viewport(withIcon(PetModels.Build(def, 1), def), parent, props)
 end
 
 -- =====================================================================
@@ -2826,6 +2849,7 @@ do
 	function WIN.petMut(def, mut)
 		local m = WIN.pet(def)
 		if mut and mut ~= "" and Config.MutationLooks ~= false then
+			m:SetAttribute("Icon", nil) -- (its mutation skin shows on the 3D model, not on the plain photo)
 			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
 			local key = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
 			local skin = skins
@@ -2842,7 +2866,7 @@ do
 		return m
 	end
 	function WIN.pet(def)
-		local m = PetModels.Build(def, 1)
+		local m = withIcon(PetModels.Build(def, 1), def)
 		-- (invisible helper boxes, e.g. the pen's HoverBox, would make the camera frame empty space)
 		for _, p in ipairs(m:GetDescendants()) do
 			if p:IsA("BasePart") and p.Transparency >= 1 and p ~= m.PrimaryPart then
@@ -7230,7 +7254,10 @@ end
 			size = "Small"
 			local p, def = petOf(k)
 			if def then
-				local m = PetModels.Build(def, 1)
+				local m = withIcon(PetModels.Build(def, 1), def)
+				if p and p.Mut and p.Mut ~= "" then
+					m:SetAttribute("Icon", nil) -- (a mutated pet: its skin shows on the 3D model)
+				end
 				local cf = m:GetBoundingBox()
 				m:PivotTo(m:GetPivot() - cf.Position)
 				local _, vcam =
@@ -9723,8 +9750,8 @@ local panelApi = {}
 				BackgroundTransparency = 0.86,
 				Parent = row,
 			}, { round() })
-			if i <= 24 then
-				local m = PetModels.Build(e.Def, 1)
+			if i <= 24 or PetIcons[e.Def.Name] then -- (photos are cheap: no 24-pet cap for them)
+				local m = withIcon(PetModels.Build(e.Def, 1), e.Def)
 				local cf = m:GetBoundingBox()
 				m:PivotTo(m:GetPivot() - cf.Position)
 				viewport(m, ring, { Size = UDim2.fromScale(1, 1) })

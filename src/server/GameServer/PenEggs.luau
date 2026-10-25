@@ -113,6 +113,17 @@ return function(Ctx)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()
+		-- a big (night-grown) egg is drawn moved IN from the fences so it stays inside its pen: grown over the front
+		-- fence it swallowed the Upgrade Pen sign and caught every click on it (owner: "it wont let me upgrade pen")
+		do
+			local hx = math.max(0, pen.Size / 2 - ext.X / 2 - 1)
+			local hz = math.max(0, (pen.Depth or pen.Size) / 2 - ext.Z / 2 - 1)
+			local x, z = math.clamp(e.X, -hx, hx), math.clamp(e.Z, -hz, hz)
+			if x ~= e.X or z ~= e.Z then
+				pos = pen.Center + Vector3.new(x, 0, z)
+				egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
+			end
+		end
 		local anchor = Instance.new("Part")
 		anchor.Name = "EggAnchor"
 		local wide = math.max(3, math.min(ext.X, ext.Z) * 0.8) -- (a big egg is a big tap target)

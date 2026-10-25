@@ -2693,6 +2693,143 @@ end)();
 		}),
 		pad(4, 6, 6, 14),
 	})
+	-- TOP TIER (owner's 2nd reference, mockup OK'd 2026-10-25): a rich multi-colour face with holo stripes, and a
+	-- coloured glow, a turning swirl ring and twinkling sparkles round the art, so they read as clearly more epic
+	local GLOW, SWIRL, SPARKLE =
+		"rbxassetid://137265256418639", "rbxassetid://114980870696449", "rbxassetid://131870061350917"
+	local function seq(...)
+		local k = {}
+		for i, c in ipairs({ ... }) do
+			table.insert(k, ColorSequenceKeypoint.new(c[1], c[2]))
+		end
+		return ColorSequence.new(k)
+	end
+	local TOP_LOOK = {
+		LavaSword = {
+			Grad = seq(
+				{ 0, Color3.fromRGB(255, 226, 176) },
+				{ 0.4, Color3.fromRGB(255, 154, 46) },
+				{ 0.7, Color3.fromRGB(232, 64, 30) },
+				{ 1, Color3.fromRGB(120, 24, 16) }
+			),
+			Glow = Color3.fromRGB(255, 150, 60),
+			Spark = Color3.fromRGB(255, 225, 130),
+		},
+		StormAxe = {
+			Grad = seq(
+				{ 0, Color3.fromRGB(255, 246, 196) },
+				{ 0.42, Color3.fromRGB(255, 210, 58) },
+				{ 0.62, Color3.fromRGB(255, 184, 31) },
+				{ 1, Color3.fromRGB(111, 207, 255) }
+			),
+			Glow = Color3.fromRGB(150, 225, 255),
+			Spark = Color3.fromRGB(205, 240, 255),
+		},
+		CosmicBlade = {
+			Grad = seq(
+				{ 0, Color3.fromRGB(255, 224, 246) },
+				{ 0.3, Color3.fromRGB(255, 134, 220) },
+				{ 0.62, Color3.fromRGB(167, 123, 255) },
+				{ 1, Color3.fromRGB(98, 240, 255) }
+			),
+			Glow = Color3.fromRGB(255, 170, 240),
+			Spark = Color3.fromRGB(255, 225, 250),
+		},
+		VoidScythe = {
+			Grad = seq(
+				{ 0, Color3.fromRGB(217, 184, 255) },
+				{ 0.34, Color3.fromRGB(154, 92, 240) },
+				{ 0.66, Color3.fromRGB(90, 34, 192) },
+				{ 1, Color3.fromRGB(36, 10, 80) }
+			),
+			Glow = Color3.fromRGB(200, 130, 255),
+			Spark = Color3.fromRGB(240, 222, 255),
+		},
+	}
+	local SPARK_AT = { { 0.2, 0.3, 30 }, { 0.84, 0.62, 26 }, { 0.8, 0.28, 18 }, { 0.22, 0.66, 18 } } -- (x, y, px)
+	local function addTopLook(card, look, order)
+		card:FindFirstChildOfClass("UIGradient").Color = look.Grad
+		card:FindFirstChildOfClass("UIGradient").Rotation = 100
+		-- holo stripes sliding across the face
+		local holo = new("Frame", {
+			Name = "Holo",
+			Size = UDim2.fromScale(2, 1),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.78,
+			BorderSizePixel = 0,
+			ZIndex = 1,
+			Parent = card,
+		}, {
+			new("UIGradient", {
+				Rotation = 25,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.18, 1),
+					NumberSequenceKeypoint.new(0.22, 0),
+					NumberSequenceKeypoint.new(0.27, 1),
+					NumberSequenceKeypoint.new(0.31, 0.3),
+					NumberSequenceKeypoint.new(0.33, 1),
+					NumberSequenceKeypoint.new(0.68, 1),
+					NumberSequenceKeypoint.new(0.72, 0),
+					NumberSequenceKeypoint.new(0.77, 1),
+					NumberSequenceKeypoint.new(0.81, 0.3),
+					NumberSequenceKeypoint.new(0.83, 1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}),
+		})
+		local glow = new("ImageLabel", {
+			Name = "Glow",
+			Size = UDim2.fromOffset(300, 300),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, 186),
+			BackgroundTransparency = 1,
+			Image = GLOW,
+			ImageColor3 = look.Glow,
+			ZIndex = 2,
+			Parent = card,
+		})
+		local swirl = new("ImageLabel", {
+			Name = "Swirl",
+			Size = UDim2.fromOffset(330, 330),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, 186),
+			BackgroundTransparency = 1,
+			Image = SWIRL,
+			ImageColor3 = look.Spark,
+			ImageTransparency = 0.15,
+			ZIndex = 2,
+			Parent = card,
+		})
+		local sparks = {}
+		for i, at in ipairs(SPARK_AT) do
+			table.insert(
+				sparks,
+				new("ImageLabel", {
+					Name = "Spark",
+					Size = UDim2.fromOffset(at[3], at[3]),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(at[1], 0, 0, at[2] * CARD_H),
+					BackgroundTransparency = 1,
+					Image = SPARKLE,
+					ImageColor3 = look.Spark,
+					ZIndex = 4,
+					Parent = card,
+				})
+			)
+		end
+		UIKit.loop(card, function(t)
+			local p = t + order
+			holo.Position = UDim2.fromScale(-1 + (p * 0.12) % 1, 0)
+			glow.ImageTransparency = 0.15 + 0.15 * math.sin(p * 2)
+			swirl.Rotation = (p * 25) % 360
+			for i, sp in ipairs(sparks) do
+				local u = 0.5 + 0.5 * math.sin(p * 3 + i * 1.7)
+				sp.ImageTransparency = 1 - u
+				sp.Rotation = u * 45
+			end
+		end)
+	end
 	-- one card: shadow + rarity-coloured face (gradient, studs, burst, gloss) + name + rarity + art + stat strip
 	local function makeCard(name, order, rc, rarityText, artImage)
 		local holder = new("Frame", {
@@ -2727,7 +2864,7 @@ end)();
 		local edge = stroke(UIKit.INK, 3)
 		edge.Parent = card
 		UIKit.studs(card, 0.88, 18)
-		local rays = UIKit.rays(card, UDim2.fromOffset(CARD_W / 2, 190), 1.15, WHITE, 1)
+		local rays = UIKit.rays(card, UDim2.fromOffset(CARD_W / 2, 186), 1.15, WHITE, 1)
 		rays.ImageTransparency = 0.3
 		new("Frame", { -- (lift: a thin highlight along the top)
 			Name = "Gloss",
@@ -2758,9 +2895,9 @@ end)();
 		})
 		local art = new("ImageLabel", {
 			Name = "Art",
-			Size = UDim2.fromOffset(238, 238),
+			Size = UDim2.fromOffset(232, 232),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(CARD_W / 2, 190),
+			Position = UDim2.fromOffset(CARD_W / 2, 186),
 			BackgroundTransparency = 1,
 			Image = artImage or "",
 			ScaleType = Enum.ScaleType.Fit,
@@ -2806,7 +2943,7 @@ end)();
 	local sackIcon = label({
 		Size = UDim2.fromOffset(130, 130),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(CARD_W / 2, 190),
+		Position = UDim2.fromOffset(CARD_W / 2, 186),
 		Text = "🎒",
 		NoStroke = true,
 		ZIndex = 3,
@@ -2851,7 +2988,7 @@ end)();
 		local vp, cam = viewport(mdl, sackCard, {
 			Size = UDim2.fromOffset(210, 210),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(CARD_W / 2, 190),
+			Position = UDim2.fromOffset(CARD_W / 2, 186),
 			ZIndex = 3,
 		})
 		-- (look at the back of the bag - the side everyone sees - from up and to the side)
@@ -2887,6 +3024,9 @@ end)();
 		local rarity = t.Rarity or "Common"
 		local rc = Config.RarityColors[rarity] or WHITE
 		local c = makeCard(t.Name, i, rc, rarity, (Config.WeaponCardArt and Config.WeaponCardArt[t.Key]) or t.Icon)
+		if TOP_LOOK[t.Key] then
+			addTopLook(c.Card, TOP_LOOK[t.Key], i)
+		end
 		c.Holder.Name = t.Key
 		c.Stat.Text = statText("x" .. tostring(t.Damage), "Damage")
 		local function useIt()
@@ -2915,7 +3055,7 @@ end)();
 		})
 		-- not owned: cash + Robux side by side
 		c.Cash = button3D({
-			Size = UDim2.new(0.58, -14, 0, BTN_H),
+			Size = UDim2.new(0.54, -14, 0, BTN_H),
 			Position = UDim2.new(0, 12, 1, BTN_Y),
 			Color = GREEN,
 			Text = "$" .. F(t.Cost or 0),
@@ -2925,8 +3065,8 @@ end)();
 			OnClick = useIt,
 		})
 		c.Robux = button3D({
-			Size = UDim2.new(0.42, -14, 0, BTN_H),
-			Position = UDim2.new(0.58, 2, 1, BTN_Y),
+			Size = UDim2.new(0.46, -14, 0, BTN_H),
+			Position = UDim2.new(0.54, 2, 1, BTN_Y),
 			Color = PURPLE,
 			Text = tostring(t.Robux or 0),
 			ZIndex = 6,

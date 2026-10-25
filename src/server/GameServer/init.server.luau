@@ -2778,6 +2778,18 @@ local function processReceipt(info)
 		if TreadApi and TreadApi.refreshFor then
 			TreadApi.refreshFor(plr)
 		end
+	elseif string.sub(key, 1, 7) == "Weapon_" then
+		-- a weapon from the Gear Shop's Robux button: yours + in your hand now (like cmds.GiveWeapon)
+		local w = Config.WeaponByKey[string.sub(key, 8)]
+		if w then
+			d.Weapons = type(d.Weapons) == "table" and d.Weapons or { Bat = true }
+			d.Weapons[w.Key] = true
+			d.Weapon = w.Key
+			if Ctx.Bat and Ctx.Bat.refresh then
+				pcall(Ctx.Bat.refresh, plr)
+			end
+			notify(plr, "⚔️ The " .. w.Name .. " is yours! Thank you! 💖", "legendary")
+		end
 	elseif key == "QuickHatch" then
 		if Ctx.PenEggs and Ctx.PenEggs.quickHatch then
 			Ctx.PenEggs.quickHatch(plr) -- (the egg you picked hatches now, or your next one will)

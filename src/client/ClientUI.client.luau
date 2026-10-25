@@ -2657,32 +2657,22 @@ end)();
 end)();
 
 -- =====================================================================
--- ITEM SHOP (the booth between the Fuse Machine and SELL): weapons, made like the TRAIL SHOP - big
--- cards side by side, each in its weapon's colours with light rays, the weapon turning slowly, its raid
--- Damage + Shield and a buy / equip button. Cards pop in one after another; hovering lifts a card.
+-- GEAR SHOP (the booth between the Fuse Machine and SELL; owner 2026-10-25 "gear shop like this" + a reference
+-- "Pickaxe Shop"): tall cards side by side, 3 on screen, scrolling sideways. Each card is its rarity's colour (light
+-- at the top) with a soft burst behind the art: the name, the rarity in its colour, a BIG tilted photo with a thick dark
+-- outline (Config.WeaponCardArt), a see-through "x6.5 Damage" strip, then a green CASH button + a purple ROBUX button
+-- (owned: one wide "Equip" / "Equipped"). The Backpack upgrade is the first card. Cards pop in one after another,
+-- hovering grows one, the art bobs and a shine sweeps across it.
 -- =====================================================================
 (function()
 	local WeaponFn = Remotes:WaitForChild("Weapon", 20)
 	local ORANGE = Color3.fromRGB(240, 110, 40)
-	local w = makeWindow("Weapon Shop", "⚔️", ORANGE, UDim2.fromOffset(880, 480))
+	local PURPLE = Color3.fromRGB(176, 64, 236) -- (the Robux button)
+	local GREY_BTN = Color3.fromRGB(110, 115, 135) -- (can't afford / maxed)
+	local CARD_W, CARD_H = 272, 404
+	local w = makeWindow("Weapon Shop", "⚔️", ORANGE, UDim2.fromOffset(900, 540))
 	if w.Title then
-		w.Title.Text = "GEAR SHOP" -- (weapons + sack upgrades - the window's key stays "Weapon Shop")
-	end
-	-- swords bobbing along the title bar
-	do
-		local head = w.Frame:FindFirstChild("HeadTop")
-		for i = 1, 3 do
-			local b = label({
-				Size = UDim2.fromOffset(34, 34),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5 + i * 0.1, 0, 0.5, 0),
-				Text = "⚔️",
-				NoStroke = true,
-				ZIndex = 6,
-				Parent = head,
-			})
-			UIKit.bob(b, 3, 12, i * 1.7)
-		end
+		w.Title.Text = "Gear Shop" -- (weapons + backpack upgrades - the window's key stays "Weapon Shop")
 	end
 	local scroll = new("ScrollingFrame", {
 		Size = UDim2.fromScale(1, 1),
@@ -2698,60 +2688,137 @@ end)();
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 14),
-			VerticalAlignment = Enum.VerticalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		pad(6, 8, 8, 14),
+		pad(4, 6, 6, 14),
 	})
-	-- 🎒 THE SACK card (first): +1 egg slot per upgrade (GameServer "BuySack")
+	-- one card: shadow + rarity-coloured face (gradient, studs, burst, gloss) + name + rarity + art + stat strip
+	local function makeCard(name, order, rc, rarityText, artImage)
+		local holder = new("Frame", {
+			Name = name,
+			Size = UDim2.fromOffset(CARD_W, CARD_H), -- (the shadow hangs 5 px below it)
+			BackgroundTransparency = 1,
+			LayoutOrder = order,
+			Parent = scroll,
+		})
+		local sc = new("UIScale", { Parent = holder })
+		-- (depth: a shadow 5 px down, the rarity colour darkened + a touch blue)
+		new("Frame", {
+			Name = "Shadow",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundColor3 = darken(rc, 0.6):Lerp(Color3.fromRGB(20, 30, 90), 0.25),
+			Parent = holder,
+		}, { corner(14) })
+		local card = new("Frame", {
+			Name = "Card",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			BackgroundColor3 = WHITE,
+			ClipsDescendants = true,
+			Parent = holder,
+		}, {
+			corner(14),
+			new("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new(lighten(rc, 0.72), lighten(rc, 0.12)),
+			}),
+		})
+		local edge = stroke(UIKit.INK, 3)
+		edge.Parent = card
+		UIKit.studs(card, 0.88, 18)
+		local rays = UIKit.rays(card, UDim2.fromOffset(CARD_W / 2, 190), 1.15, WHITE, 1)
+		rays.ImageTransparency = 0.3
+		new("Frame", { -- (lift: a thin highlight along the top)
+			Name = "Gloss",
+			Size = UDim2.new(1, -16, 0, 6),
+			Position = UDim2.fromOffset(8, 4),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = card,
+		}, { corner(3) })
+		label({
+			Name = "ItemName",
+			Size = UDim2.new(1, -16, 0, 38),
+			Position = UDim2.fromOffset(8, 10),
+			Text = name,
+			ZIndex = 5,
+			Parent = card,
+		})
+		local rar = label({
+			Name = "Rarity",
+			Size = UDim2.new(1, -40, 0, 24),
+			Position = UDim2.fromOffset(20, 48),
+			Text = rarityText,
+			TextColor3 = rc,
+			ZIndex = 5,
+			Parent = card,
+		})
+		local art = new("ImageLabel", {
+			Name = "Art",
+			Size = UDim2.fromOffset(238, 238),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, 190),
+			BackgroundTransparency = 1,
+			Image = artImage or "",
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 3,
+			Parent = card,
+		})
+		UIKit.bob(art, 4, 2, order)
+		UIKit.shine(card, 5, 4, order * 0.7)
+		local strip = new("Frame", {
+			Name = "Stat",
+			Size = UDim2.new(1, -24, 0, 44),
+			Position = UDim2.new(0, 12, 1, -124),
+			BackgroundColor3 = BLACK,
+			BackgroundTransparency = 0.5,
+			ZIndex = 5,
+			Parent = card,
+		}, { corner(6), stroke(UIKit.INK, 2) })
+		local stat = label({
+			Size = UDim2.new(1, -16, 1, -10),
+			Position = UDim2.fromOffset(8, 5),
+			RichText = true,
+			Text = "",
+			ZIndex = 6,
+			Parent = strip,
+		})
+		card.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.04 }):Play()
+		end)
+		card.MouseLeave:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
+		end)
+		return { Holder = holder, Card = card, Edge = edge, Scale = sc, Art = art, Rarity = rar, Stat = stat }
+	end
+	local function statText(num, word)
+		return '<font color="#36C8FF">' .. num .. "</font> " .. word
+	end
+	local BTN_Y, BTN_H = -70, 58
+	-- 🎒 THE BACKPACK card (first): +1 egg slot per upgrade (GameServer "BuySack")
 	local SackFn = Remotes:WaitForChild("BuySack", 20)
-	local sackCard = new("Frame", {
-		Name = "Sack",
-		Size = UDim2.fromOffset(244, 340),
-		BackgroundColor3 = WHITE,
-		LayoutOrder = 0,
-		ClipsDescendants = true,
-		Parent = scroll,
-	}, {
-		corner(14),
-		stroke(Color3.fromRGB(24, 20, 36), 3),
-		new("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(Color3.fromRGB(150, 110, 70), Color3.fromRGB(60, 38, 22)),
-		}),
-	})
-	local sackScale = new("UIScale", { Parent = sackCard })
-	UIKit.rays(sackCard, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
-	label({
-		Size = UDim2.new(1, -16, 0, 40),
-		Position = UDim2.fromOffset(8, 10),
-		Text = "Backpack",
-		ZIndex = 3,
-		Parent = sackCard,
-	})
+	local sack = makeCard("Backpack", 0, Color3.fromRGB(255, 165, 60), "Upgrade", nil)
+	local sackCard = sack.Card
+	local sackScale = sack.Scale
 	local sackIcon = label({
-		Size = UDim2.fromOffset(120, 120),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.fromOffset(130, 130),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromOffset(CARD_W / 2, 190),
 		Text = "🎒",
 		NoStroke = true,
 		ZIndex = 3,
 		Parent = sackCard,
 	})
 	UIKit.bob(sackIcon, 4, 2, 0)
-	local sackInfo = label({
-		Size = UDim2.new(1, -20, 0, 34),
-		Position = UDim2.new(0, 10, 1, -112),
-		Text = "",
-		ZIndex = 3,
-		Parent = sackCard,
-	})
 	local sackBtn = button3D({
-		Size = UDim2.new(1, -30, 0, 56),
-		Position = UDim2.new(0, 15, 1, -66),
+		Size = UDim2.new(1, -24, 0, BTN_H),
+		Position = UDim2.new(0, 12, 1, BTN_Y),
 		Color = GREEN,
 		Text = "",
-		ZIndex = 4,
+		ZIndex = 6,
 		NoTilt = true,
 		Parent = sackCard,
 		OnClick = function()
@@ -2782,9 +2849,9 @@ end)();
 		sackVPTier = tier
 		local mdl = src:Clone()
 		local vp, cam = viewport(mdl, sackCard, {
-			Size = UDim2.fromOffset(150, 150),
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 48),
+			Size = UDim2.fromOffset(210, 210),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, 190),
 			ZIndex = 3,
 		})
 		-- (look at the back of the bag - the side everyone sees - from up and to the side)
@@ -2792,6 +2859,7 @@ end)();
 		local r = math.max(ext.X, ext.Y, ext.Z)
 		cam.CFrame = CFrame.lookAt(bcf.Position + Vector3.new(r * 1.0, r * 0.45, r * 2.3), bcf.Position)
 		sackVP = vp
+		UIKit.bob(vp, 4, 2, 0)
 		sackIcon.Visible = false
 	end
 	local function refreshSack()
@@ -2799,171 +2867,121 @@ end)();
 		local nextU = Config.SackUpgrades[size - (Config.SackSize or 2) + 1]
 		task.spawn(showSackModel, math.min(size - (Config.SackSize or 2) + 2, #Config.SackUpgrades + 1))
 		if nextU then
-			sackInfo.Text = (nextU.Name or "Backpack") .. " · 🥚" .. nextU.Slots
+			sack.Rarity.Text = nextU.Name or "Upgrade"
+			sack.Stat.Text = statText(tostring(nextU.Slots), "Egg Slots")
 			sackBtn.SetText("$" .. F(nextU.Cost))
-			sackBtn.SetColor((data and (data.Coins or 0) >= nextU.Cost) and GREEN or Color3.fromRGB(110, 115, 135))
+			sackBtn.SetColor((data and (data.Coins or 0) >= nextU.Cost) and GREEN or GREY_BTN)
 		else
-			sackInfo.Text = (Config.SackUpgrades[#Config.SackUpgrades].Name or "Backpack") .. " · 🥚" .. size
+			sack.Rarity.Text = Config.SackUpgrades[#Config.SackUpgrades].Name or "Maxed"
+			sack.Stat.Text = statText(tostring(size), "Egg Slots")
 			sackBtn.SetText("MAXED")
-			sackBtn.SetColor(Color3.fromRGB(110, 115, 135))
+			sackBtn.SetColor(GREY_BTN)
 		end
 	end
 	player:GetAttributeChangedSignal("SackSize"):Connect(refreshSack)
-	local models = ReplicatedStorage:WaitForChild("WeaponModels", 30)
 	local function owns(t)
 		return t.Cost == 0 or (data and data.Weapons and data.Weapons[t.Key]) and true or false
 	end
 	local cards = {}
-	local spinners = {}
 	for i, t in ipairs(Config.Weapons) do
-		local card = new("Frame", {
-			Name = t.Key,
-			Size = UDim2.fromOffset(244, 340),
-			BackgroundColor3 = WHITE,
-			LayoutOrder = i,
-			ClipsDescendants = true,
-			Parent = scroll,
-		}, {
-			corner(14),
-			new("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new(lighten(t.C1, 0.15), darken(t.C2, 0.45)),
-			}),
-		})
-		local edge = stroke(Color3.fromRGB(24, 20, 36), 3)
-		edge.Parent = card
-		local sc = new("UIScale", { Parent = card })
-		UIKit.rays(card, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
-		-- a dark sheen at the bottom so the pill + button read on any colour
-		new("Frame", {
-			Size = UDim2.fromScale(1, 0.45),
-			Position = UDim2.fromScale(0, 0.55),
-			BackgroundColor3 = BLACK,
-			BorderSizePixel = 0,
-			ZIndex = 1,
-			Parent = card,
-		}, {
-			new("UIGradient", {
-				Rotation = 90,
-				Transparency = NumberSequence.new(1, 0.55),
-			}),
-		})
-		label({
-			Size = UDim2.new(1, -16, 0, 40),
-			Position = UDim2.fromOffset(8, 10),
-			Text = t.Name,
-			ZIndex = 3,
-			Parent = card,
-		})
-		local art = new("Frame", {
-			Size = UDim2.new(1, 0, 0, 176),
-			Position = UDim2.fromOffset(0, 46),
-			BackgroundTransparency = 1,
-			ZIndex = 2,
-			Parent = card,
-		})
-		local src = not t.Icon and models and models:WaitForChild(t.Key, 10)
-		if t.Icon then -- (its photo)
-			new("ImageLabel", {
-				Size = UDim2.fromScale(0.86, 0.96),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				BackgroundTransparency = 1,
-				Image = t.Icon,
-				ScaleType = Enum.ScaleType.Fit,
-				ZIndex = 2,
-				Parent = art,
-			})
-		elseif src then
-			-- the weapon, tilted like it's being shown off, turning slowly
-			local m = src:Clone()
-			local cf = m:GetBoundingBox()
-			m:PivotTo(CFrame.new(-cf.Position) * m:GetPivot())
-			local _, cam = viewport(m, art, { ZIndex = 2 })
-			local _, ext = m:GetBoundingBox()
-			local r = math.max(ext.X, ext.Y, ext.Z)
-			cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, -r * 1.75), Vector3.zero)
-			local base = m:GetPivot()
-			table.insert(spinners, { M = m, Base = base, Card = card, Phase = i })
+		local rarity = t.Rarity or "Common"
+		local rc = Config.RarityColors[rarity] or WHITE
+		local c = makeCard(t.Name, i, rc, rarity, (Config.WeaponCardArt and Config.WeaponCardArt[t.Key]) or t.Icon)
+		c.Holder.Name = t.Key
+		c.Stat.Text = statText("x" .. tostring(t.Damage), "Damage")
+		local function useIt()
+			if not WeaponFn or not data or data.Weapon == t.Key then
+				return
+			end
+			local had = owns(t)
+			local ok, msg = WeaponFn:InvokeServer(t.Key)
+			if ok then
+				SoundFX.Play(had and "Click" or "Purchase")
+			end
+			if msg then
+				toast(msg, ok and "good" or "warn")
+			end
 		end
-		UIKit.bob(art, 4, 2, i)
-		local pill = new("Frame", {
-			Visible = false, -- (owner 2026-10-18: "remove these for now" - the damage / shield stats)
-			Size = UDim2.new(1, -30, 0, 40),
-			Position = UDim2.new(0, 15, 1, -112),
-			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
-			BackgroundTransparency = 0.1,
-			ZIndex = 3,
-			Parent = card,
-		}, { corner(8), stroke(BLACK, 2) })
-		label({
-			Size = UDim2.new(1, -12, 1, -8),
-			Position = UDim2.fromOffset(6, 4),
-			RichText = true,
-			Text = '<font color="#FF8A5B">⚔️ x'
-				.. tostring(t.Damage)
-				.. '</font>   <font color="#6BD8FF">🛡️ '
-				.. math.floor((t.Shield or 0) * 100 + 0.5)
-				.. "%</font>",
-			ZIndex = 4,
-			Parent = pill,
-		})
-		local b = button3D({
-			Size = UDim2.new(1, -30, 0, 56),
-			Position = UDim2.new(0, 15, 1, -66),
+		-- owned: one wide Equip / Equipped
+		c.Wide = button3D({
+			Size = UDim2.new(1, -24, 0, BTN_H),
+			Position = UDim2.new(0, 12, 1, BTN_Y),
 			Color = GREEN,
-			Text = "",
-			ZIndex = 4,
+			Text = "Equip",
+			ZIndex = 6,
 			NoTilt = true,
-			Parent = card,
+			Parent = c.Card,
+			OnClick = useIt,
+		})
+		-- not owned: cash + Robux side by side
+		c.Cash = button3D({
+			Size = UDim2.new(0.58, -14, 0, BTN_H),
+			Position = UDim2.new(0, 12, 1, BTN_Y),
+			Color = GREEN,
+			Text = "$" .. F(t.Cost or 0),
+			ZIndex = 6,
+			NoTilt = true,
+			Parent = c.Card,
+			OnClick = useIt,
+		})
+		c.Robux = button3D({
+			Size = UDim2.new(0.42, -14, 0, BTN_H),
+			Position = UDim2.new(0.58, 2, 1, BTN_Y),
+			Color = PURPLE,
+			Text = tostring(t.Robux or 0),
+			ZIndex = 6,
+			NoTilt = true,
+			Parent = c.Card,
 			OnClick = function()
-				if not WeaponFn or not data or data.Weapon == t.Key then
+				if owns(t) then
 					return
 				end
-				local had = owns(t)
-				local ok, msg = WeaponFn:InvokeServer(t.Key)
-				if ok then
-					SoundFX.Play(had and "Click" or "Purchase")
+				local id = Config.Products["Weapon_" .. t.Key] or 0
+				if id == 0 then
+					toast("Robux " .. t.Name .. " is coming soon!", "info")
+					return
 				end
-				if msg then
-					toast(msg, ok and "good" or "warn")
-				end
+				MarketplaceService:PromptProductPurchase(player, id)
 			end,
 		})
-		card.MouseEnter:Connect(function()
-			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.04 }):Play()
-		end)
-		card.MouseLeave:Connect(function()
-			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
-		end)
-		cards[t.Key] = { Card = card, Edge = edge, Btn = b, Def = t, Scale = sc }
+		-- (the Robux icon on the left of its number)
+		local rIcon = new("Frame", {
+			Size = UDim2.new(0, 30, 0, 30),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 6, 0.5, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 7,
+			Parent = c.Robux.Face,
+		})
+		UIKit.robuxArt(rIcon)
+		for _, d in ipairs(rIcon:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 7
+			end
+		end
+		c.Robux.Label.Size = UDim2.new(1, -44, 1, -10)
+		c.Robux.Label.Position = UDim2.fromOffset(38, 5)
+		c.Def = t
+		cards[t.Key] = c
 	end
-	-- the weapons turn slowly while the shop is open
-	RunService.RenderStepped:Connect(function()
-		if not w.Frame.Visible then
-			return
-		end
-		local tt = os.clock()
-		for _, sp in ipairs(spinners) do
-			sp.M:PivotTo(CFrame.Angles(0, tt * 0.8 + sp.Phase, 0) * CFrame.Angles(0, 0, math.rad(-25)) * sp.Base)
-		end
-	end)
 	local function refresh()
 		refreshSack()
 		for key, c in pairs(cards) do
 			local t = c.Def
 			local equipped = data and (data.Weapon or "Bat") == key
-			c.Edge.Color = equipped and WHITE or Color3.fromRGB(24, 20, 36)
-			c.Edge.Thickness = equipped and 4 or 3
+			local owned = owns(t)
+			c.Edge.Color = equipped and WHITE or UIKit.INK
+			c.Wide.Base.Visible = owned
+			c.Cash.Base.Visible = not owned
+			c.Robux.Base.Visible = not owned and (t.Robux or 0) > 0
 			if equipped then
-				c.Btn.SetText("EQUIPPED")
-				c.Btn.SetColor(GREEN)
-			elseif owns(t) then
-				c.Btn.SetText("Equip")
-				c.Btn.SetColor(BLUE)
+				c.Wide.SetText("Equipped")
+				c.Wide.SetColor(GREEN)
+			elseif owned then
+				c.Wide.SetText("Equip")
+				c.Wide.SetColor(GREEN)
 			else
-				c.Btn.SetText("$" .. F(t.Cost or 0))
-				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))
+				c.Cash.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or GREY_BTN)
 			end
 		end
 	end

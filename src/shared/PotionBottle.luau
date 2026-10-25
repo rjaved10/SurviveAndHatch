@@ -24,9 +24,61 @@ local function part(shape: Enum.PartType, size: Vector3, color: Color3, material
 	return p
 end
 
+-- the BLOCK-BUILT bottle (owner: "remake potions too with the new model system"): the baked model from
+-- tools/claude_design/potions (installed in Studio as ReplicatedStorage.V17Assets.Potions3D.Pet_Potion<Key>), sized
+-- to the old flask (2 studs tall, its base 0.5 under the hand) and welded to an invisible Handle. nil = not installed.
+local function blockBottle(key: string, color: Color3): Model?
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("V17Assets")
+	local folder = assets and assets:FindFirstChild("Potions3D")
+	local tmpl = folder and folder:FindFirstChild("Pet_Potion" .. key)
+	if not tmpl or not tmpl:IsA("Model") then
+		return nil
+	end
+	local m = Instance.new("Model")
+	m.Name = "Bottle"
+	local handle = part(Enum.PartType.Block, Vector3.new(0.5, 0.5, 0.5), color, Enum.Material.SmoothPlastic, m)
+	handle.Name = "Handle"
+	handle.Transparency = 1
+	m.PrimaryPart = handle
+	local c = tmpl:Clone()
+	local _, ext0 = c:GetBoundingBox()
+	if ext0.Y > 0 then
+		c:ScaleTo(c:GetScale() * (2 / ext0.Y))
+	end
+	local cf, ext = c:GetBoundingBox()
+	-- (its middle over the hand, the base 0.5 below it)
+	c:PivotTo(CFrame.new(handle.Position + Vector3.new(0, -0.5 + ext.Y / 2, 0) - cf.Position) * c:GetPivot())
+	for _, p in ipairs(c:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			p.Massless = true
+			p.CastShadow = false
+			p.Parent = m
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = handle
+			w.Part1 = p
+			w.Parent = p
+			if p.Name:sub(1, 4) == "Glow" then -- (a soft glow in the potion's colour, off the liquid)
+				local light = Instance.new("PointLight")
+				light.Color = color
+				light.Range = 5
+				light.Brightness = 0.8
+				light.Parent = p
+			end
+		end
+	end
+	c:Destroy()
+	return m
+end
+
 function PotionBottle.Build(key: string): Model
 	local def = Config.Potions[key]
 	local color = def and def.Color or Color3.fromRGB(200, 120, 255)
+	local block = blockBottle(key, color)
+	if block then
+		return block
+	end
 	local m = Instance.new("Model")
 	m.Name = "Bottle"
 	local handle = part(Enum.PartType.Block, Vector3.new(0.5, 0.5, 0.5), color, Enum.Material.SmoothPlastic, m)

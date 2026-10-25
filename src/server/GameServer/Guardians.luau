@@ -2211,19 +2211,31 @@ return function(Ctx)
 	-- the chasing disaster in this stage nearest to where a strike is going does its launch move, and the strike
 	-- flies out of it - returns the spot it comes from (its front, 60% up), or nil (none out: strikes come from the sky)
 	function API.launcher(stage, target)
-		local best, bd
+		-- (owner: "disaster animation glitches out once multiple players steal eggs from same place" - more thieves =
+		-- more strikes, and each one RESTARTED the nearest disaster's 0.45 s throw mid-throw, so it snapped back and
+		-- forth. Now a disaster mid-throw is skipped for a free one, and if all are busy the strike just flies out
+		-- of the nearest without restarting its throw.)
+		local now = os.clock()
+		local best, bd, free, fd
 		for _, d in ipairs(Pools[stage.Key] or {}) do
 			if d.State == "Chase" and d.Root and d.Root.Parent then
 				local dist = target and (d.Root.Position - target).Magnitude or 0
 				if not best or dist < bd then
 					best, bd = d, dist
 				end
+				local busy = d.CastAt and now - d.CastAt < 0.45
+				if not busy and (not free or dist < fd) then
+					free, fd = d, dist
+				end
 			end
 		end
 		if not best then
 			return nil
 		end
-		best.CastAt = os.clock()
+		if free then
+			best = free
+			best.CastAt = now
+		end
 		local h = (best.Height or 12) * 0.6
 		local fwd = best.Face or Vector3.zAxis
 		return best.Root.Position + Vector3.new(0, h, 0) + Vector3.new(fwd.X, 0, fwd.Z) * 3

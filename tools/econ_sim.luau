@@ -30,7 +30,7 @@ local costs = {} -- [stage] = what things cost on arrival
 local TRIPS = 0.4 -- (the share of your time spent running to stages for eggs; the rest is the treadmill)
 
 for _, a in ipairs(process.args) do
-	local k, v = string.match(a, "^(%w+)=([%d%.e%+]+)$")
+	local k, v = string.match(a, "^(%w+)=([%d%.e%+@]+)$")
 	if k == "cost" then -- cost=K: every treadmill / pen / +1 slot price x K (try a price scale before writing it)
 		local kk = tonumber(v)
 		for _, lv in ipairs(Config.TreadLevels) do
@@ -42,6 +42,19 @@ for _, a in ipairs(process.args) do
 		local slot = Config.ExtraSlotCost
 		Config.ExtraSlotCost = function(n)
 			return slot(n) * kk
+		end
+	end
+	if k == "tcost" then -- tcost=K: only the treadmill prices x K
+		for _, lv in ipairs(Config.TreadLevels) do
+			lv.Cost *= tonumber(v)
+		end
+	end
+	if k == "late" then -- late=K@L: every treadmill level from L on gives K x its Step (try a late-game speed-up)
+		local kk, from = string.match(a, "^late=([%d%.]+)@(%d+)$")
+		for i, lv in ipairs(Config.TreadLevels) do
+			if i >= tonumber(from) then
+				lv.Step *= tonumber(kk)
+			end
 		end
 	end
 	local egg = k and Config.Eggs[k]
@@ -124,7 +137,17 @@ local function run(label)
 				table.insert(bits, string.format("%s %.0fm", k, Config.PotionCost(k, income, speed) / perMin))
 			end
 			table.insert(bits, string.format("slot %.0fm", Config.ExtraSlotCost(slots) / perMin))
-			costs[st.Key] = string.format("income %s/s | %s", F(math.floor(income)), table.concat(bits, " "))
+			local nx = Config.TreadLevels[tread + 1]
+			costs[st.Key] = string.format(
+				"tread Lv%d (+%s/step, next %s = %.0f min) pen Lv%d | income %s/s",
+				tread,
+				F(Config.TreadLevels[tread].Step * (Config.SpeedGain or 1)),
+				nx and F(nx.Cost) or "-",
+				nx and nx.Cost / perMin or 0,
+				pen,
+				F(math.floor(income))
+			)
+			_ = bits
 		end
 		if stageIdx == #Config.Stages then
 			break
@@ -153,7 +176,7 @@ local function run(label)
 			tripTime += trip
 			tripEgg = st.Egg or st.Key
 		else
-			speed += TAPS * EFFORT * Config.TreadLevels[tread].Step * DT
+			speed += TAPS * EFFORT * Config.TreadLevels[tread].Step * (Config.SpeedGain or 1) * DT
 		end
 		cash += income * DT
 		-- buy the cheapest upgrade you can afford

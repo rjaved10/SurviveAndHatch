@@ -2244,7 +2244,7 @@ Config.Potions = {
 		HugeChance = 0.1, -- ...or this chance of a HUGE one, x4
 		Minutes = 15,
 		Cost = 106000,
-		IncomeMinutes = 3, -- (was 8: owner "these prices need to be fair")
+		IncomeMinutes = 0.6, -- (was 8, then 3: owner "potions are still wayy to expesive")
 		Color = Color3.fromRGB(255, 150, 60),
 	},
 	Cash = {
@@ -2255,7 +2255,7 @@ Config.Potions = {
 		Desc = "2x cash from everything",
 		Minutes = 15,
 		Cost = 133000,
-		IncomeMinutes = 4, -- (was 10: 4 min of income for 15 min of 2x cash = a clear profit)
+		IncomeMinutes = 1, -- (was 10, then 4)
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Hatch = {
@@ -2267,7 +2267,7 @@ Config.Potions = {
 		Desc = "Pen eggs hatch 2x faster",
 		Minutes = 10,
 		Cost = 66000,
-		IncomeMinutes = 2, -- (was 5)
+		IncomeMinutes = 0.4, -- (was 5, then 2)
 		Color = Color3.fromRGB(255, 110, 200),
 	},
 	Speed = {
@@ -2278,7 +2278,7 @@ Config.Potions = {
 		Desc = "+30% run speed",
 		Minutes = 10,
 		Cost = 40000,
-		IncomeMinutes = 1, -- (was 3)
+		IncomeMinutes = 0.25, -- (was 3, then 1)
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }
@@ -3444,36 +3444,39 @@ end
 
 -- Look = which machine it looks like (TreadmillLooks). The first levels are small + cheap on purpose:
 -- a new player gets an upgrade about every minute (it used to be +1 -> +5 for $2,500: ~7 minutes)
+-- (2026-10-24 balance pass, owner "speed should be eanred faster" + "~5 hours" to the first rebirth: steps
+-- respaced from Lv9 up so each level fits the stage gap it is used for, every price x0.15 - tools/econ_sim: Shadow
+-- in ~4.7 h of play, Meadow -> Storm still ~15 min)
 Config.TreadLevels = {
 	-- (every level its own machine - owner: "some of the treadmill levels dont have designs like 1-5". Looks 21-26
 	-- are the early-level machines: Barn, Garden, Arcade, Candy, Army, Chrome - tools/setpieces/Treadmill.py)
 	{ Step = 1, Cost = 0, Look = 1 }, -- Starter (wood)
-	{ Step = 2, Cost = 207, Look = 21 }, -- Barn
-	{ Step = 3, Cost = 1200, Look = 22 }, -- Garden
-	{ Step = 5, Cost = 6300, Look = 2 }, -- Sport
-	{ Step = 8, Cost = 26000, Look = 23 }, -- Arcade
-	{ Step = 12, Cost = 94000, Look = 24 }, -- Candy
-	{ Step = 30, Cost = 330000, Look = 3 }, -- Turbo (was 18 - owner: "10k to 40k is a big jump it takes a while")
-	{ Step = 60, Cost = 920000, Look = 25 }, -- Army (was 25)
-	{ Step = 150, Cost = 5.9e6, Look = 26 }, -- Chrome (was 50)
-	{ Step = 300, Cost = 3.8e7, Look = 4 }, -- (was 120)
-	{ Step = 1200, Cost = 1.8e8, Look = 5 }, -- (was 500, then 700 - owner: "the 40k to 170k takes a while too")
-	{ Step = 3000, Cost = 5e8, Look = 6 }, -- (was 1800)
-	{ Step = 9000, Cost = 1.4e9, Look = 7 }, -- (was 6000)
-	{ Step = 20000, Cost = 3.5e9, Look = 8 },
-	{ Step = 70000, Cost = 1.4e10, Look = 9 },
-	{ Step = 220000, Cost = 2.8e10, Look = 10 },
-	{ Step = 650000, Cost = 5e10, Look = 11 },
-	{ Step = 1600000, Cost = 8e10, Look = 12 },
-	{ Step = 3500000, Cost = 1.2e11, Look = 13 },
-	{ Step = 7000000, Cost = 1.9e11, Look = 14 },
-	{ Step = 12000000, Cost = 2.8e11, Look = 15 },
+	{ Step = 2, Cost = 31, Look = 21 }, -- Barn
+	{ Step = 3, Cost = 180, Look = 22 }, -- Garden
+	{ Step = 5, Cost = 940, Look = 2 }, -- Sport
+	{ Step = 8, Cost = 3900, Look = 23 }, -- Arcade
+	{ Step = 12, Cost = 14000, Look = 24 }, -- Candy
+	{ Step = 30, Cost = 50000, Look = 3 }, -- Turbo (was 18 - owner: "10k to 40k is a big jump it takes a while")
+	{ Step = 60, Cost = 140000, Look = 25 }, -- Army (was 25)
+	{ Step = 300, Cost = 880000, Look = 26 }, -- (2026-10-24 respaced: was 150)
+	{ Step = 1000, Cost = 5700000, Look = 4 }, -- (2026-10-24 respaced: was 300)
+	{ Step = 6000, Cost = 27000000, Look = 5 }, -- (2026-10-24 respaced: was 1200)
+	{ Step = 25000, Cost = 75000000, Look = 6 }, -- (2026-10-24 respaced: was 3000)
+	{ Step = 150000, Cost = 210000000, Look = 7 }, -- (2026-10-24 respaced: was 9000)
+	{ Step = 4000000, Cost = 520000000, Look = 8 }, -- (2026-10-24 respaced: was 20000)
+	{ Step = 15000000, Cost = 2100000000, Look = 9 }, -- (2026-10-24 respaced: was 70000)
+	{ Step = 40000000, Cost = 4200000000, Look = 10 }, -- (2026-10-24 respaced: was 220000)
+	{ Step = 80000000, Cost = 7500000000, Look = 11 }, -- (2026-10-24 respaced: was 650000)
+	{ Step = 150000000, Cost = 1.2e+10, Look = 12 }, -- (2026-10-24 respaced: was 1600000)
+	{ Step = 300000000, Cost = 1.8e+10, Look = 13 }, -- (2026-10-24 respaced: was 3500000)
+	{ Step = 600000000, Cost = 2.8e+10, Look = 14 }, -- (2026-10-24 respaced: was 7000000)
+	{ Step = 1200000000, Cost = 4.2e+10, Look = 15 }, -- (2026-10-24 respaced: was 12000000)
 	-- late game: the last stages (Wasteland 5B, Shadow 50B) are a real climb, not a 20-minute sprint
-	{ Step = 25000000, Cost = 6.8e11, Look = 16 },
-	{ Step = 50000000, Cost = 1.8e12, Look = 17 },
-	{ Step = 100000000, Cost = 4.5e12, Look = 18 },
-	{ Step = 200000000, Cost = 1.1e13, Look = 19 },
-	{ Step = 400000000, Cost = 2.8e13, Look = 20 },
+	{ Step = 2400000000, Cost = 1e+11, Look = 16 }, -- (2026-10-24 respaced: was 25000000)
+	{ Step = 4800000000, Cost = 2.7e+11, Look = 17 }, -- (2026-10-24 respaced: was 50000000)
+	{ Step = 9600000000, Cost = 6.8e+11, Look = 18 }, -- (2026-10-24 respaced: was 100000000)
+	{ Step = 19200000000, Cost = 1.6e+12, Look = 19 }, -- (2026-10-24 respaced: was 200000000)
+	{ Step = 38400000000, Cost = 4.2e+12, Look = 20 }, -- (2026-10-24 respaced: was 400000000)
 }
 -- saves from before the cheap early levels: old level -> the new level with the same speed per step
 Config.TreadLevelFromOld = { 1, 4, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 }

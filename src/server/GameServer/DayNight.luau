@@ -81,13 +81,9 @@ return function(Ctx)
 	local function resetNow()
 		workspace:SetAttribute("Resetting", true)
 		GameState:SetAttribute("Night", true)
-		if (Config.NightSpeedMult or 1) > 1 then -- (night = x30 treadmill speed: tell everyone to get on it)
+		if (Config.NightHatchMult or 1) > 1 then -- (night = pen eggs hatch x30: tell everyone)
 			for _, plr in ipairs(Players:GetPlayers()) do
-				Ctx.notify(
-					plr,
-					"🌙 NIGHT! " .. Config.NightSpeedMult .. "x SPEED on your treadmill - go go go!",
-					"legendary"
-				)
+				Ctx.notify(plr, "🌙 NIGHT! Your pen eggs hatch " .. Config.NightHatchMult .. "x faster!", "legendary")
 			end
 		end
 		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)

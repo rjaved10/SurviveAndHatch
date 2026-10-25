@@ -1504,7 +1504,7 @@ do
 	label({
 		Size = UDim2.new(1, -20, 0, 16),
 		Position = UDim2.fromOffset(10, 474),
-		Text = "Keeps pets, eggs, trails & passes  ·  Resets cash, speed, treadmill & pen",
+		Text = "Keeps pets, eggs, treadmill, trails & passes  ·  Resets cash, speed & pen",
 		TextColor3 = Color3.fromRGB(156, 147, 181),
 		NoStroke = true,
 		Parent = B,

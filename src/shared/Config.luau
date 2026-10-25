@@ -3417,7 +3417,7 @@ end
 Config.SpeedGain = 2
 Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (tutorial step)
 -- REBIRTH: reach the Shadow stage's speed, then start over - you KEEP your pets, eggs, trails, passes,
--- diamonds and index; your cash, speed, treadmill and pen levels reset. Every rebirth is a permanent boost.
+-- diamonds, index and treadmill; your cash, speed and pen levels reset. Every rebirth is a permanent boost.
 Config.Rebirth = {
 	-- (2026-10-24, owner + friend: "make rebirth cheaper ... 100k" + "every rebirth the recommended speed should go up"
 	-- -> "keep players playing and make it harder at the end"): the FIRST rebirth at 100K (~15 min in, between Volcano

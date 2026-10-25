@@ -1754,7 +1754,7 @@ RebirthFn.OnServerInvoke = function(plr)
 	end
 	d.Coins = 0
 	d.Speed = 0
-	d.TreadLevel = 1
+	-- (your TREADMILL stays - owner + friend: "rebirth keep the same treadmil")
 	d.PenLevel = 1
 	d.PenBank = 0
 	sync(plr)

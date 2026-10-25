@@ -158,7 +158,7 @@ local function run()
 				)
 			)
 			r += 1
-			speed, cash, tread, pen = 0, 0, 1, 1
+			speed, cash, pen = 0, 0, 1 -- (the treadmill stays)
 			cycleStart = t
 			recompute()
 			continue

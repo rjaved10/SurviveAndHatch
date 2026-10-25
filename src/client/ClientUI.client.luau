@@ -4375,6 +4375,9 @@ end)();
 		Cosmic = "rbxassetid://100751392621179",
 		Jungle = "rbxassetid://94182952166314",
 		Abyss = "rbxassetid://97474320321434",
+		Candy = "rbxassetid://113716681311018",
+		Crystal = "rbxassetid://139988594820631",
+		Wasteland = "rbxassetid://89767186462429",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
 	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(960, 580))
@@ -10081,77 +10084,62 @@ local panelApi = {}
 	-- (owner: "pet gui and egg gui cleanup make it look 1000000x better" - Figma "Panel - My Pets / Growing Eggs"):
 	-- a dark glossy body, a coloured title bar with its art in a round badge, a row under it for the count and the
 	-- main button, then the list
-	local PANEL_DARK_TOP, PANEL_DARK_BOTTOM = Color3.fromRGB(43, 33, 64), Color3.fromRGB(26, 20, 40)
-	local function makePanel(name, headerText, headerColor, art, badgeColor)
+	-- (owner: "this ui needs to better look at how the other ui's look same with the eggs"): the window look - grey
+	-- studded body, a studded coloured title bar with glass streaks, a red X, the list on a dark inset panel - and its
+	-- button's own 3D model in the corner (the egg / the pet, like the HUD buttons)
+	local show
+	local function makePanel(name, headerText, headerColor, model)
 		local f = new("Frame", {
 			Name = name,
 			Size = UDim2.new(0, PANEL_W, 0, PANEL_H),
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(UDim.new(1, 20), panelBottom),
-			BackgroundColor3 = WHITE,
+			BackgroundColor3 = UIKit.BODY,
 			Visible = false,
 			Parent = gui,
-		}, { corner(18), stroke(INK, 4), grad(PANEL_DARK_TOP, PANEL_DARK_BOTTOM, 90) })
-		local head = new(
-			"Frame",
-			{ Size = UDim2.new(1, 0, 0, 60), BackgroundColor3 = headerColor, ZIndex = 2, Parent = f },
-			{ corner(18), stroke(INK, 4), grad(lighten(headerColor, 0.3), headerColor, 90) }
-		)
-		new("Frame", { -- (square bottom corners: the bar sits flat on the body)
-			Size = UDim2.new(1, 0, 0, 18),
-			Position = UDim2.new(0, 0, 1, -18),
-			BackgroundColor3 = headerColor,
+		}, { UIKit.corner(UIKit.RADIUS + 2), UIKit.border(UIKit.INK, 4) })
+		UIKit.studs(f, 0.9, 22)
+		local BAR = 58
+		local head =
+			new("Frame", { Name = "HeadTop", Size = UDim2.new(1, 0, 0, BAR), BackgroundTransparency = 1, Parent = f })
+		local _, title = UIKit.titleBar(head, headerText, headerColor, BAR)
+		title.Position = UDim2.new(0, 66, 0.5, 0)
+		new("Frame", {
+			Name = "BarEdge",
+			Size = UDim2.new(1, 0, 0, 4),
+			Position = UDim2.fromOffset(0, BAR),
+			BackgroundColor3 = UIKit.INK,
 			BorderSizePixel = 0,
-			ZIndex = 2,
-			Parent = head,
+			Parent = f,
 		})
-		new("Frame", { -- gloss
-			Size = UDim2.new(1, -20, 0, 10),
-			Position = UDim2.fromOffset(10, 6),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.7,
-			ZIndex = 3,
-			Parent = head,
-		}, { corner(5) })
-		local badge = new("Frame", {
-			Size = UDim2.fromOffset(46, 46),
-			Position = UDim2.fromOffset(10, 7),
-			BackgroundColor3 = WHITE,
-			ZIndex = 3,
-			Parent = head,
-		}, {
-			round(),
-			stroke(INK, 3),
-			grad(lighten(badgeColor or headerColor, 0.25), badgeColor or headerColor, 90),
-		})
-		if art then
-			-- (the SAME art as its button on the right edge - owner: "put the same icon")
-			local props = {
-				Size = UDim2.fromScale(0.78, 0.78),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
+		local ok, m = pcall(model)
+		if ok and m then
+			local cf, ext = m:GetBoundingBox()
+			m:PivotTo(m:GetPivot() - cf.Position)
+			local vp, cam = viewport(m, head, {
+				Name = "Model",
+				Size = UDim2.fromOffset(62, 62),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 4, 0.5, 0),
 				ZIndex = 4,
-				Parent = badge,
-			}
-			if HUDArt.CELLS[art] or HUDArt.SINGLE[art] then
-				HUDArt.new(art, props)
-			else
-				icon(art, props)
-			end
+			})
+			_ = vp
+			cam.CFrame = CFrame.lookAt(
+				Vector3.new(0.3, 0.4, -1).Unit * (ext.Magnitude / 2) / math.tan(math.rad(15)) * 0.9,
+				Vector3.zero
+			)
 		end
-		local title = label({
-			Size = UDim2.new(1, -80, 0, 40),
-			Position = UDim2.fromOffset(64, 10),
-			Text = headerText,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 4,
-			Parent = head,
-		}, { new("UIStroke", { Thickness = 3, Color = INK }) })
+		local closeB = UIKit.closeButton(head, 44, function()
+			if show then
+				show(name)
+			end
+		end)
+		closeB.Holder.Position = UDim2.new(1, -8, 0.5, 0)
 		-- the row under the title: a count chip on the left, the panel's main button on the right
 		local sub = new("Frame", {
 			Name = "SubRow",
 			Size = UDim2.new(1, -20, 0, 36),
-			Position = UDim2.fromOffset(10, 68),
+			Position = UDim2.fromOffset(10, BAR + 12),
 			BackgroundTransparency = 1,
 			Parent = f,
 		})
@@ -10162,28 +10150,31 @@ local panelApi = {}
 			Text = "",
 			TextSize = 16,
 			TextScaled = false,
-			BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+			BackgroundColor3 = UIKit.INSET,
 			BackgroundTransparency = 0,
 			TextColor3 = Color3.fromRGB(125, 255, 122),
 			Parent = sub,
 		}, {
-			corner(15),
-			stroke(INK, 3),
+			UIKit.corner(),
+			UIKit.border(UIKit.INK, 3),
 			new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }),
 		})
 		local list = new("ScrollingFrame", {
-			Size = UDim2.new(1, -16, 1, -116),
-			Position = UDim2.fromOffset(8, 110),
-			BackgroundTransparency = 1,
+			Size = UDim2.new(1, -16, 1, -(BAR + 60)),
+			Position = UDim2.fromOffset(8, BAR + 54),
+			BackgroundColor3 = UIKit.INSET,
+			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollBarThickness = 8,
-			ScrollBarImageColor3 = Color3.fromRGB(150, 130, 200),
+			ScrollBarImageColor3 = Color3.fromRGB(150, 155, 170),
 			Parent = f,
 		}, {
 			new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
-			pad(4, 4, 10, 4),
+			pad(8, 8, 12, 8),
+			UIKit.corner(),
+			UIKit.border(UIKit.INK, 2),
 		})
 		local p = {
 			Frame = f,
@@ -10197,7 +10188,7 @@ local panelApi = {}
 		panels[name] = p
 		return p
 	end
-	local function show(name)
+	show = function(name)
 		for n, p in pairs(panels) do
 			local on = (n == name) and openPanel ~= name
 			if on then
@@ -10316,8 +10307,9 @@ local panelApi = {}
 	end)
 
 	-- ---------- GROWING EGGS ----------
-	local grow =
-		makePanel("Growing", "Growing Eggs", Color3.fromRGB(240, 130, 50), "hud_eggs", Color3.fromRGB(232, 30, 30))
+	local grow = makePanel("Growing", "Growing Eggs", Color3.fromRGB(240, 130, 50), function()
+		return eggPreview("Meadow")
+	end)
 	-- "Place All": puts every egg waiting in your egg bag onto the pen floor so it starts growing
 	-- (only shows when there IS something waiting; the count says how many)
 	local placeBtn = button3D({
@@ -10346,7 +10338,7 @@ local panelApi = {}
 		TextSize = 18,
 		TextScaled = false,
 		TextWrapped = true,
-		TextColor3 = Color3.fromRGB(216, 200, 255),
+		TextColor3 = Color3.fromRGB(220, 224, 234),
 		Font = BODY,
 		NoStroke = true,
 		Visible = false,
@@ -10371,9 +10363,9 @@ local panelApi = {}
 					BackgroundColor3 = WHITE,
 					Parent = grow.List,
 				}, { corner(14) })
-				local rowStroke = stroke(Color3.fromRGB(74, 61, 99), 3)
+				local rowStroke = stroke(INK, 3)
 				rowStroke.Parent = row
-				local rowGrad = grad(Color3.fromRGB(58, 47, 82), Color3.fromRGB(34, 26, 51), 90)
+				local rowGrad = grad(Color3.fromRGB(82, 84, 92), Color3.fromRGB(52, 54, 60), 90)
 				rowGrad.Parent = row
 				local burst = new("Frame", {
 					Size = UDim2.fromOffset(76, 76),
@@ -10406,7 +10398,7 @@ local panelApi = {}
 					Position = UDim2.fromOffset(94, 31),
 					Text = "",
 					Font = BODY,
-					TextColor3 = Color3.fromRGB(201, 168, 255),
+					TextColor3 = Color3.fromRGB(200, 205, 218),
 					TextXAlignment = Enum.TextXAlignment.Left,
 					NoStroke = true,
 					Parent = row,
@@ -10414,7 +10406,7 @@ local panelApi = {}
 				local bar = new("Frame", {
 					Size = UDim2.new(1, -104, 0, 28),
 					Position = UDim2.fromOffset(94, 56),
-					BackgroundColor3 = Color3.fromRGB(14, 10, 22),
+					BackgroundColor3 = Color3.fromRGB(26, 27, 32),
 					Parent = row,
 				}, { corner(14), stroke(INK, 3) })
 				local fill = new("Frame", {
@@ -10484,9 +10476,9 @@ local panelApi = {}
 				r.Bar.Size = UDim2.new(1, -104, 0, 28)
 				r.Fill.Size = UDim2.fromScale(math.clamp(1 - left / r.Total, 0.04, 1), 1)
 				r.FillGrad.Color = ColorSequence.new(Color3.fromRGB(255, 227, 106), Color3.fromRGB(255, 157, 28))
-				r.Stroke.Color = Color3.fromRGB(74, 61, 99)
+				r.Stroke.Color = INK
 				r.Stroke.Thickness = 3
-				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(58, 47, 82), Color3.fromRGB(34, 26, 51))
+				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(82, 84, 92), Color3.fromRGB(52, 54, 60))
 				r.Grad.Enabled = false
 				r.Burst.BackgroundTransparency = 0.88
 			end
@@ -10537,7 +10529,9 @@ local panelApi = {}
 	end)
 
 	-- ---------- PETS ----------
-	local pets = makePanel("Pets", "My Pets", Color3.fromRGB(60, 150, 235), "hud_pets", Color3.fromRGB(246, 140, 40))
+	local pets = makePanel("Pets", "My Pets", Color3.fromRGB(60, 150, 235), function()
+		return WIN.pet(Config.Eggs.Meadow.Pets[1])
+	end)
 	-- the pets as a 2-wide grid of cards (the panel's list layout is for rows)
 	pets.List:FindFirstChildOfClass("UIListLayout"):Destroy()
 	new("UIGridLayout", {
@@ -10551,13 +10545,13 @@ local panelApi = {}
 	local petsEmpty = label({
 		Size = UDim2.new(1, -40, 0, 60),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 130),
+		Position = UDim2.new(0.5, 0, 0, 150),
 		Text = "No pets yet!\nHatch eggs in your pen.",
 		TextSize = 20,
 		TextScaled = false,
 		TextWrapped = true,
 		Font = BODY,
-		TextColor3 = Color3.fromRGB(216, 200, 255),
+		TextColor3 = Color3.fromRGB(220, 224, 234),
 		NoStroke = true,
 		Visible = false,
 		Parent = pets.Frame,
@@ -10643,7 +10637,7 @@ local panelApi = {}
 			}, {
 				corner(14),
 				stroke(e.On and Color3.fromRGB(125, 255, 122) or rc, e.On and 4 or 3),
-				grad(rc:Lerp(Color3.new(0, 0, 0), 0.15), Color3.fromRGB(28, 20, 41), 90),
+				grad(rc:Lerp(Color3.new(0, 0, 0), 0.15), Color3.fromRGB(40, 42, 48), 90),
 			})
 			new("Frame", { -- gloss
 				Size = UDim2.new(1, -16, 0, 8),

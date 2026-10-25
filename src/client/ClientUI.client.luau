@@ -4188,20 +4188,35 @@ end)();
 end)();
 
 -- =====================================================================
--- PET INDEX v5 - in the game's own Shop style (owner: "Grow a Garden / Steal a Brainrot" look): one long scroll,
--- a gold "-- MEADOW EGG --" header per egg with its progress + reward, then the egg's pets as the Shop's rarity
--- tiles (light rays turning in the rarity colour, the 3D pet, % in the corner); side tabs on the right = versions
+-- PET INDEX v6 - laid out like the reference pet game's Index (owner: "can u give me an index fully like this"):
+-- purple title bar, dark olive body. LEFT: a scroll of egg sections (the stage's painted art, its pets as 4-wide
+-- rarity tiles, a found bar) and a big blue "Claim!(n)" that claims every finished egg. RIGHT: the picked pet's
+-- card (photo, name, rarity, $/s) and its egg's Rewards box + Claim. Normal / Limited buttons outside on the right.
+-- Pet PHOTOS only (PetIcons) - a dark silhouette of the photo until found; no 3D model per tile (that lagged)
 -- =====================================================================
 (function()
 	local ClaimFn = Remotes:WaitForChild("ClaimIndex", 20)
-	local w = makeWindow("Index", "📖", Color3.fromRGB(40, 190, 240), UDim2.fromOffset(960, 580))
+	local CollectionService = game:GetService("CollectionService")
+	local PURPLE = Color3.fromRGB(196, 66, 238)
+	local OLIVE = Color3.fromRGB(36, 42, 22)
+	local PANEL = Color3.fromRGB(26, 30, 15)
+	local CLAIM_BLUE = Color3.fromRGB(20, 150, 245)
+	local GREY_BTN = Color3.fromRGB(150, 152, 160)
+	-- painted stage scenes (tools/flux_index_art.py -> UI/index_art, uploaded with tools/roblox_upload.py)
+	local ART = {
+		Meadow = "rbxassetid://73642733490284",
+		Desert = "rbxassetid://82120066081757",
+		Frozen = "rbxassetid://80170566361153",
+	}
+	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
+	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(960, 580))
+	w.Frame.BackgroundColor3 = OLIVE
 	do
-		local t = WIN.titleLabel(w)
-		if t then
-			t.Text = "Pet Index"
+		local inset = w.Frame:FindFirstChild("Inset")
+		if inset then
+			inset.BackgroundColor3 = PANEL
 		end
 	end
-	local variant = "Normal"
 	local function hasPet(name, v)
 		if not data then
 			return false
@@ -4210,26 +4225,6 @@ end)();
 			return data.Index and data.Index[name]
 		end
 		return data.IndexMut and data.IndexMut[name .. "|" .. v] or false
-	end
-	local function skinned(def, v)
-		local m = WIN.pet(def)
-		if v ~= "Normal" and Config.MutationLooks ~= false then
-			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
-			local skin = skins and skins:GetAttribute("Pet_" .. string.gsub(def.Name, " ", "") .. "_" .. v)
-			for _, mp in ipairs(m:GetDescendants()) do
-				if mp:IsA("MeshPart") and skin then
-					mp.TextureID = skin
-				elseif mp:IsA("BasePart") and not skin then
-					mp.Color = mp.Color:Lerp(
-						v == "Golden" and GOLD
-							or v == "Void" and Color3.fromRGB(40, 12, 70)
-							or Color3.fromRGB(255, 120, 220),
-						0.6
-					)
-				end
-			end
-		end
-		return m
 	end
 	local function countFound(key, v)
 		local egg = Config.Eggs[key]
@@ -4242,158 +4237,431 @@ end)();
 		end
 		return f, t
 	end
+	local function claimable(key, d)
+		d = d or data
+		local f, t = countFound(key, "Normal")
+		return Config.IndexRewards[key] ~= nil and t > 0 and f == t and not (d and d.IndexClaims and d.IndexClaims[key])
+	end
+	local function claimKeys()
+		local list = {}
+		for _, k in ipairs(Config.EggOrder) do
+			if claimable(k) then
+				table.insert(list, k)
+			end
+		end
+		return list
+	end
 	table.insert(syncHooks, function(d)
 		local n = 0
 		for key in pairs(Config.IndexRewards) do
-			local f, t = countFound(key, "Normal")
-			if t > 0 and f == t and not (d.IndexClaims and d.IndexClaims[key]) then
+			if claimable(key, d) then
 				n += 1
 			end
 		end
 		gui:SetAttribute("BadgeIndex", n)
 	end)
+	local function seq(colors)
+		if #colors == 1 then
+			return ColorSequence.new(colors[1])
+		end
+		local kp = {}
+		for i, c in ipairs(colors) do
+			table.insert(kp, ColorSequenceKeypoint.new((i - 1) / (#colors - 1), c))
+		end
+		return ColorSequence.new(kp)
+	end
+	local function rarityColors(r)
+		local g = Config.RarityGradient and Config.RarityGradient[r]
+		return g and #g >= 2 and g or nil
+	end
+	-- the moving rarity words / tiles (owner: "wheres the animated icon thing for each"): the same rule as the pets'
+	-- name tags - Legendary and up shimmer (ClientFX moves every "RarityShimmer" gradient), Omega glitches
+	local SHIMMER = { Legendary = true, Mythic = true, Eternal = true, Cosmic = true, Omega = true, Secret = true }
+	local function rarityGrad(r, parent, rot)
+		local g = rarityColors(r)
+		if not g then
+			return nil
+		end
+		local ug = new("UIGradient")
+		if r == "Secret" and #g >= 3 then -- (a hard split: the top half white, the bottom grey)
+			ug.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, g[1]),
+				ColorSequenceKeypoint.new(0.52, g[2]),
+				ColorSequenceKeypoint.new(0.53, g[3]),
+				ColorSequenceKeypoint.new(1, g[3]),
+			})
+			ug.Rotation = 90
+		else
+			ug.Color = seq(g)
+			ug.Rotation = rot or (#g > 2 and 0 or 90)
+		end
+		if SHIMMER[r] then
+			CollectionService:AddTag(ug, "RarityShimmer")
+		end
+		ug.Parent = parent
+		return ug
+	end
+	local function diamonds(parent, color, transparency, z)
+		return new("ImageLabel", {
+			Name = "Diamonds",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = DIAMOND,
+			ImageColor3 = color,
+			ImageTransparency = transparency,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(44, 44),
+			ZIndex = z or 1,
+			Parent = parent,
+		}, { UIKit.corner() })
+	end
 
+	-- ---------------------------------------------------------------- layout (body = 928 x 486)
+	local LEFT_W, RIGHT_W = 604, 310
+	local CLAIM_H = 60
+	local leftPanel = new("Frame", {
+		Name = "IndexLeft",
+		Size = UDim2.new(0, LEFT_W, 1, -(CLAIM_H + 12)),
+		BackgroundColor3 = PANEL,
+		Parent = w.Body,
+	}, { UIKit.corner(), UIKit.border(UIKit.INK, 3) })
 	local scroller = new("ScrollingFrame", {
 		Name = "IndexScroll",
-		Size = UDim2.fromScale(1, 1),
+		Size = UDim2.new(1, -8, 1, -12),
+		Position = UDim2.fromOffset(6, 6),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollBarThickness = 10,
-		ScrollBarImageColor3 = Color3.fromRGB(120, 130, 190),
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = Color3.fromRGB(150, 160, 110),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
-		Parent = w.Body,
+		Parent = leftPanel,
 	}, {
-		new("UIListLayout", {
-			Padding = UDim.new(0, 10),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		}),
-		pad(4, 4, 14, 16),
+		new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		pad(4, 4, 12, 6),
+	})
+	local right = new("Frame", {
+		Name = "IndexRight",
+		Size = UDim2.new(0, RIGHT_W, 1, 0),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
 	})
 
-	-- side tabs (owner: "on the side just put normal and limited - limited is thunderstorm and secret"); the
-	-- Golden / Void / Rainbow versions show as coloured dots under each pet instead
+	-- the picked pet's card: white diamond card, its photo in a dark frame, name / rarity / income
+	local CARD_H = 296
+	local card = new("Frame", {
+		Name = "PetCard",
+		Size = UDim2.new(1, 0, 0, CARD_H),
+		BackgroundColor3 = Color3.fromRGB(236, 236, 240),
+		Parent = right,
+	}, { UIKit.corner(), UIKit.border(UIKit.INK, 3), UIKit.grad(WHITE, Color3.fromRGB(205, 205, 212)) })
+	diamonds(card, Color3.fromRGB(150, 150, 160), 0.55, 1)
+	local photoBox = new("Frame", {
+		Name = "PhotoBox",
+		Size = UDim2.fromOffset(214, 142),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 16),
+		BackgroundColor3 = Color3.fromRGB(46, 46, 52),
+		ZIndex = 2,
+		Parent = card,
+	}, { UIKit.corner(), UIKit.border(UIKit.INK, 3) })
+	local cardName = UIKit.text({
+		Name = "PetName",
+		Size = UDim2.new(1, -24, 0, 38),
+		Position = UDim2.fromOffset(12, 166),
+		Text = "",
+		TextColor3 = Color3.fromRGB(34, 34, 40),
+		ZIndex = 3,
+		Parent = card,
+	})
+	cardName:FindFirstChildOfClass("UIStroke").Color = WHITE
+	local cardRarity = UIKit.text({
+		Name = "Rarity",
+		Size = UDim2.new(1, -24, 0, 36),
+		Position = UDim2.fromOffset(12, 204),
+		Text = "",
+		ZIndex = 3,
+		Parent = card,
+	})
+	local cardIncome = UIKit.text({
+		Name = "Income",
+		Size = UDim2.new(1, -24, 0, 36),
+		Position = UDim2.fromOffset(12, 242),
+		Text = "",
+		TextColor3 = Color3.fromRGB(110, 255, 70),
+		ZIndex = 3,
+		Parent = card,
+	})
+	-- the Golden / Rainbow / Void versions you've had: little dots in the card's top-right corner
+	local cardDots = new("Frame", {
+		Name = "Versions",
+		Size = UDim2.fromOffset(18, 70),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -8, 0, 18),
+		BackgroundTransparency = 1,
+		ZIndex = 3,
+		Parent = card,
+	}, {
+		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+
+	-- the Rewards box for the picked pet's egg
+	local rewards = new("Frame", {
+		Name = "Rewards",
+		Size = UDim2.new(1, 0, 1, -(CARD_H + 12)),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.fromRGB(34, 74, 18),
+		Parent = right,
+	}, {
+		UIKit.corner(),
+		UIKit.border(UIKit.INK, 3),
+		UIKit.grad(Color3.fromRGB(44, 92, 24), Color3.fromRGB(26, 58, 14)),
+	})
+	UIKit.studs(rewards, 0.9, 20)
+	UIKit.text({
+		Size = UDim2.fromOffset(120, 22),
+		Position = UDim2.fromOffset(12, 6),
+		Text = "Rewards:",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 2,
+		Parent = rewards,
+	})
+	local rewardRow = new("Frame", {
+		Size = UDim2.new(1, -20, 0, 78),
+		Position = UDim2.fromOffset(10, 30),
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = rewards,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 14),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	local rewardClaim -- (rebuilt when its colour changes)
+
+	-- ---------------------------------------------------------------- the big "Claim!(n)" + its book
+	local bigClaim
+	local function claimAll()
+		local keys = claimKeys()
+		if not ClaimFn or #keys == 0 then
+			toast("Find every pet in an egg to claim its reward!", "warn")
+			return
+		end
+		task.spawn(function()
+			local got = 0
+			local lastMsg
+			for _, k in ipairs(keys) do
+				local ok, msg = ClaimFn:InvokeServer(k)
+				if ok then
+					got += 1
+				end
+				lastMsg = msg or lastMsg
+			end
+			if got > 0 then
+				SoundFX.Play("Reward")
+				toast(got > 1 and ("Claimed " .. got .. " Index rewards!") or (lastMsg or "Claimed!"), "legendary")
+			elseif lastMsg then
+				toast(lastMsg, "warn")
+			end
+		end)
+	end
+	bigClaim = UIKit.button({
+		Name = "ClaimAll",
+		Size = UDim2.new(0, LEFT_W - 40, 0, CLAIM_H - 6),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 40, 1, -4),
+		Color = CLAIM_BLUE,
+		Text = "Claim!",
+		Parent = w.Body,
+		OnClick = claimAll,
+	})
+	diamonds(bigClaim.Face, WHITE, 0.82, bigClaim.Face.ZIndex)
+	bigClaim.Label.Size = UDim2.new(1, -120, 0.66, 0)
+	bigClaim.Label.ZIndex = bigClaim.Face.ZIndex + 1
+	local book = UIKit.art("hud_index", {
+		Name = "Book",
+		Size = UDim2.fromOffset(84, 84),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 38, 1, -CLAIM_H / 2 - 4),
+		Rotation = -10,
+		ZIndex = 6,
+		Parent = w.Body,
+	})
+	UIKit.breathe(book, 0.04, 2)
+
+	-- ---------------------------------------------------------------- Normal / Limited, outside on the right
 	local group = "Normal"
 	local refresh
-	w.AddTab("Normal", "idx_normal", "Normal", 1, function()
-		group = "Normal"
-		scroller.CanvasPosition = Vector2.zero
-		refresh()
-	end)
-	w.AddTab("Limited", "idx_limited", "Limited", 2, function()
-		group = "Limited"
-		scroller.CanvasPosition = Vector2.zero
-		refresh()
-	end)
-	w.SelectTab("Normal")
-	local DOTS = {
-		{ "Normal", WHITE },
-		{ "Golden", Color3.fromRGB(255, 205, 50) },
-		{ "Void", Color3.fromRGB(150, 70, 235) },
-		{ "Rainbow", nil },
-	}
-
-	local spinners = {}
+	-- (the window + its tabs are centred together: windowFit leaves 140 px for tabs, these are 150)
+	w.Side.Size = UDim2.fromOffset(150, 160)
+	w.Side.Position = UDim2.new(1, 10, 0, 74)
+	w.Frame.AnchorPoint = Vector2.new(0.5 + 40 / 960, 0.5)
+	-- each tab shows a real 3D egg (owner: "make them actual models of the eggs"): Meadow's egg for Normal, the
+	-- Thunderstorm egg for Limited, turning slowly while the Index is open
+	local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
+	local tabEggs = {}
+	local tabBtns = {}
+	local function selectGroup(g)
+		for k, b in pairs(tabBtns) do
+			local s = b.Face:FindFirstChildOfClass("UIStroke")
+			if s then
+				s.Color = k == g and WHITE or UIKit.INK
+			end
+		end
+	end
+	for i, t in ipairs({
+		{ "Normal", Color3.fromRGB(40, 175, 245), "Meadow" },
+		{ "Limited", Color3.fromRGB(255, 186, 26), "Thunderstorm" },
+	}) do
+		tabBtns[t[1]] = UIKit.button({
+			Name = t[1],
+			Size = UDim2.fromOffset(140, 58),
+			Color = t[2],
+			Text = t[1],
+			LayoutOrder = i,
+			Studs = true,
+			Parent = w.Side,
+			OnClick = function()
+				if group ~= t[1] then
+					group = t[1]
+					scroller.CanvasPosition = Vector2.zero
+					refresh()
+				end
+			end,
+		})
+		local b = tabBtns[t[1]]
+		b.Label.Size = UDim2.new(1, -52, 0.6, 0)
+		b.Label.AnchorPoint = Vector2.new(0, 0.5)
+		b.Label.Position = UDim2.new(0, 48, 0.5, 0)
+		local ok, egg = pcall(EggVisual.Build, t[3], "Small")
+		if ok and egg then
+			local cf = egg:GetBoundingBox()
+			egg:PivotTo(egg:GetPivot() - cf.Position)
+			local vp, cam = viewport(egg, b.Face, {
+				Name = "Egg",
+				Size = UDim2.fromOffset(66, 66),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, 22, 0.5, -2),
+				ZIndex = b.Face.ZIndex + 1,
+			})
+			local _, ext = egg:GetBoundingBox()
+			local r = math.max(ext.X, ext.Y, ext.Z)
+			cam.CFrame = CFrame.lookAt(Vector3.new(0, r * 0.3, -r * 3.4), Vector3.zero)
+			table.insert(tabEggs, { M = egg, Base = egg:GetPivot(), VP = vp, Phase = i * 1.7 })
+		end
+	end
 	RunService.RenderStepped:Connect(function()
 		if not w.Frame.Visible then
 			return
 		end
 		local t = os.clock()
-		-- (owner: "index lags when scrolling") only the cards on screen spin; the rest are hidden, so ~100
-		-- 3D views aren't redrawn every frame
-		local top = scroller.AbsolutePosition.Y
-		local bottom = top + scroller.AbsoluteSize.Y
-		for _, sp in ipairs(spinners) do
-			local vp = sp.VP
-			local y = vp.AbsolutePosition.Y
-			local on = vp.Parent ~= nil and y + vp.AbsoluteSize.Y > top and y < bottom
-			if vp.Visible ~= on then
-				vp.Visible = on
-			end
-			if not on then
-				continue
-			end
-			local a = t * 0.6 + sp.Phase
-			local o = sp.Offset
-			sp.Cam.CFrame = CFrame.lookAt(
-				sp.Center
-					+ Vector3.new(o.X * math.cos(a) - o.Z * math.sin(a), o.Y, o.X * math.sin(a) + o.Z * math.cos(a)),
-				sp.Center
-			)
+		for _, e in ipairs(tabEggs) do
+			e.M:PivotTo(CFrame.Angles(0, math.sin(t * 1.2 + e.Phase) * 0.6, math.sin(t * 2 + e.Phase) * 0.08) * e.Base)
 		end
 	end)
 
-	local function eggSection(key, order)
-		local egg = Config.Eggs[key]
-		if not egg then
-			return
+	-- ---------------------------------------------------------------- picking a pet
+	local selKey, selDef
+	local tileStrokes = {} -- [def.Name] = the tile's border (white = picked)
+	local function versionDots(def)
+		for _, c in ipairs(cardDots:GetChildren()) do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
 		end
-		local stage = Config.StageIndex[key]
-		local sec = new("Frame", {
-			Name = key,
-			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			LayoutOrder = order,
-			Parent = scroller,
-		}, {
-			new("UIListLayout", {
-				Padding = UDim.new(0, 6),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			}),
-		})
-		UIKit.sectionHeader(sec, (stage and stage.Name or egg.DisplayName:gsub(" Egg", "")) .. " Egg", GOLD, 1)
-		-- progress line: found / total, the reward, claim
-		local f, t = countFound(key, variant)
-		local fN, tN = countFound(key, "Normal")
-		local line = new("Frame", {
-			Size = UDim2.new(1, -20, 0, 40),
-			BackgroundTransparency = 1,
-			LayoutOrder = 2,
-			Parent = sec,
-		})
-		local barBack = new("Frame", {
-			Size = UDim2.new(1, -190, 0, 30),
-			Position = UDim2.fromOffset(0, 5),
-			BackgroundColor3 = Color3.fromRGB(30, 30, 40),
-			Parent = line,
-		}, { UIKit.corner(15), UIKit.border(UIKit.INK, 3) })
-		new("Frame", {
-			Size = UDim2.fromScale(math.max(0.06, t > 0 and f / t or 0), 1),
-			BackgroundColor3 = WHITE,
-			Parent = barBack,
-		}, { UIKit.corner(15), grad(Color3.fromRGB(150, 255, 110), Color3.fromRGB(60, 200, 60), 90) })
+		for k, v in ipairs(Config.MutationOrder) do
+			local got = hasPet(def.Name, v)
+			local m = Config.Mutations[v]
+			local d = new("Frame", {
+				Size = UDim2.fromOffset(18, 18),
+				BackgroundColor3 = got and m.Color or Color3.fromRGB(120, 122, 132),
+				BackgroundTransparency = got and 0 or 0.4,
+				LayoutOrder = k,
+				ZIndex = 3,
+				Parent = cardDots,
+			}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(UIKit.INK, 2) })
+			if got and v == "Rainbow" then
+				new("UIGradient", {
+					Color = seq({
+						Color3.fromRGB(255, 80, 80),
+						Color3.fromRGB(255, 220, 60),
+						Color3.fromRGB(80, 220, 120),
+						Color3.fromRGB(90, 140, 255),
+					}),
+					Parent = d,
+				})
+			end
+		end
+	end
+	local function showRewards(key)
+		for _, c in ipairs(rewardRow:GetChildren()) do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
 		local reward = Config.IndexRewards[key] or {}
-		local rw = {}
-		if reward.Cash then
-			table.insert(rw, "$" .. F(reward.Cash))
+		local function rtile(art, amount, order)
+			local t = new("Frame", {
+				Size = UDim2.fromOffset(84, 76),
+				BackgroundColor3 = Color3.fromRGB(56, 58, 62),
+				LayoutOrder = order,
+				ZIndex = 2,
+				Parent = rewardRow,
+			}, {
+				UIKit.corner(),
+				UIKit.border(UIKit.INK, 3),
+				UIKit.grad(Color3.fromRGB(78, 80, 86), Color3.fromRGB(44, 46, 50)),
+			})
+			UIKit.art(art, {
+				Size = UDim2.fromOffset(60, 52),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 2),
+				ZIndex = 3,
+				Parent = t,
+			})
+			UIKit.text({
+				Size = UDim2.new(1, -6, 0, 22),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -2),
+				Text = amount,
+				ZIndex = 4,
+				Parent = t,
+			})
 		end
 		if reward.Speed then
-			table.insert(rw, "+" .. F(Config.ShowSpeed(reward.Speed, player:GetAttribute("Rebirths"))) .. " Speed")
+			rtile("hud_speed", "+" .. F(Config.ShowSpeed(reward.Speed, player:GetAttribute("Rebirths"))), 1)
 		end
-		UIKit.text({
-			Size = UDim2.new(1, -16, 1, -8),
-			Position = UDim2.fromOffset(8, 4),
-			Text = f .. " / " .. t .. " found" .. (#rw > 0 and ("   🎁 " .. table.concat(rw, " · ")) or ""),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = 3,
-			Parent = barBack,
-		})
-		local claimed = data.IndexClaims and data.IndexClaims[key]
-		local done = tN > 0 and fN == tN
-		local claim = button3D({
-			Size = UDim2.fromOffset(176, 40),
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 0),
-			Color = (done and not claimed) and GREEN or Color3.fromRGB(110, 115, 135),
-			Text = claimed and "Claimed ✓" or done and "🎁 CLAIM!" or ("🔒 " .. (tN - fN) .. " more"),
-			NoTilt = true,
-			Parent = line,
+		if reward.Cash then
+			rtile("hud_cash", "$" .. F(reward.Cash), 2)
+		end
+		if rewardClaim then
+			rewardClaim.Holder:Destroy()
+		end
+		local claimed = data and data.IndexClaims and data.IndexClaims[key]
+		local can = claimable(key)
+		rewardClaim = UIKit.button({
+			Name = "Claim",
+			Size = UDim2.new(1, -40, 0, 50),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -12),
+			Color = can and UIKit.GREEN or GREY_BTN,
+			Text = claimed and "Claimed!" or "Claim!",
+			ZIndex = 2,
+			Parent = rewards,
 			OnClick = function()
-				if not ClaimFn or not done or claimed then
+				if not ClaimFn then
+					return
+				end
+				if not claimable(key) then
+					local f, t = countFound(key, "Normal")
+					toast(claimed and "Already claimed!" or ("Find " .. (t - f) .. " more pets in this egg!"), "warn")
 					return
 				end
 				local ok, msg = ClaimFn:InvokeServer(key)
@@ -4405,153 +4673,282 @@ end)();
 				end
 			end,
 		})
-		new("UITextSizeConstraint", { MaxTextSize = 18, Parent = claim.Label })
-		-- the tiles (the Shop's rarity tiles)
-		local row = new("Frame", {
-			Size = UDim2.new(1, -20, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
+		diamonds(rewardClaim.Face, WHITE, 0.85, 2)
+	end
+	local function pick(key, def)
+		if selDef and tileStrokes[selDef.Name] then
+			tileStrokes[selDef.Name].Color = UIKit.INK
+		end
+		selKey, selDef = key, def
+		if tileStrokes[def.Name] then
+			tileStrokes[def.Name].Color = WHITE
+		end
+		local has = hasPet(def.Name, "Normal")
+		for _, c in ipairs(photoBox:GetChildren()) do
+			if c:IsA("ImageLabel") or c:IsA("ViewportFrame") then
+				c:Destroy()
+			end
+		end
+		local photo = PetIcons[def.Name]
+		if photo then
+			new("ImageLabel", {
+				Name = "PetPhoto",
+				Size = UDim2.new(1, -12, 1, -12),
+				Position = UDim2.fromOffset(6, 6),
+				BackgroundTransparency = 1,
+				Image = photo,
+				ImageColor3 = has and WHITE or Color3.fromRGB(14, 12, 22),
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 3,
+				Parent = photoBox,
+			})
+		else
+			viewport(has and WIN.pet(def) or WIN.silhouette(def), photoBox, { ZIndex = 3 })
+		end
+		cardName.Text = has and def.Name or "???"
+		cardRarity.Text = def.Rarity
+		local rc = Config.RarityColors[def.Rarity] or WHITE
+		local rg = rarityColors(def.Rarity)
+		cardRarity.TextColor3 = rg and WHITE or rc
+		local old = cardRarity:FindFirstChildOfClass("UIGradient")
+		if old then
+			old:Destroy()
+		end
+		rarityGrad(def.Rarity, cardRarity)
+		if def.Rarity == "Omega" then
+			cardRarity:SetAttribute("Home", cardRarity.Position)
+			CollectionService:AddTag(cardRarity, "RarityGlitch")
+		else
+			CollectionService:RemoveTag(cardRarity, "RarityGlitch")
+			cardRarity.Position = UDim2.fromOffset(12, 204)
+			cardRarity.TextTransparency = 0
+		end
+		cardIncome.Text = has and ("$" .. F(Config.PetIncome(def, 1)) .. "/s") or "???"
+		versionDots(def)
+		showRewards(key)
+	end
+
+	-- ---------------------------------------------------------------- one egg section
+	local GRID_W = LEFT_W - 8 - 16 - 10 - 146 -- (panel - scroll inset - padding - scrollbar - art column)
+	local CELL = math.floor((GRID_W - 3 * 8) / 4)
+	local function eggSection(key, order)
+		local egg = Config.Eggs[key]
+		if not egg then
+			return
+		end
+		local stage = Config.StageIndex[key]
+		local pets = egg.Pets or {}
+		local rows = math.max(1, math.ceil(#pets / 4))
+		local gridH = rows * CELL + (rows - 1) * 8
+		local h = math.max(300, gridH + 10 + 58)
+		local sec = new("Frame", {
+			Name = key,
+			Size = UDim2.new(1, 0, 0, h),
 			BackgroundTransparency = 1,
-			LayoutOrder = 3,
+			LayoutOrder = order,
+			Parent = scroller,
+		})
+		-- the stage's painted scene (a gradient in the egg's colour until its art is uploaded)
+		local art = new("ImageLabel", {
+			Name = "Art",
+			Size = UDim2.new(0, 136, 1, 0),
+			BackgroundColor3 = egg.Color or Color3.fromRGB(60, 120, 60),
+			Image = ART[key] or "",
+			ScaleType = Enum.ScaleType.Crop,
+			Parent = sec,
+		}, { UIKit.corner(), UIKit.border(UIKit.INK, 3) })
+		if not ART[key] then
+			new("UIGradient", {
+				Color = ColorSequence.new(WHITE, Color3.fromRGB(70, 70, 80)),
+				Rotation = 90,
+				Parent = art,
+			})
+		end
+		-- on the scene: that stage's guardian (owner: "put like the gaurdian photos and like their stage"); the
+		-- limited eggs have no guardian, so their own egg stands there
+		local guard = Config.GuardianIcons and Config.GuardianIcons[key]
+		if guard then
+			new("ImageLabel", {
+				Name = "Guardian",
+				Size = UDim2.new(1, 16, 0, 170),
+				AnchorPoint = Vector2.new(0.5, 1),
+				Position = UDim2.new(0.5, 0, 1, -6),
+				BackgroundTransparency = 1,
+				Image = guard,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 2,
+				Parent = art,
+			})
+		else
+			local ok, m = pcall(EggVisual.Build, key, "Small")
+			if ok and m then
+				local cf = m:GetBoundingBox()
+				m:PivotTo(m:GetPivot() - cf.Position)
+				local _, cam = viewport(m, art, {
+					Name = "Egg",
+					Size = UDim2.new(1, 0, 0, 150),
+					AnchorPoint = Vector2.new(0.5, 1),
+					Position = UDim2.new(0.5, 0, 1, -10),
+					ZIndex = 2,
+				})
+				local _, ext = m:GetBoundingBox()
+				local r = math.max(ext.X, ext.Y, ext.Z)
+				cam.CFrame = CFrame.lookAt(Vector3.new(0, r * 0.3, -r * 3), Vector3.zero)
+			end
+		end
+		UIKit.text({
+			Name = "EggName",
+			Size = UDim2.new(1, -10, 0, 26),
+			Position = UDim2.fromOffset(5, 8),
+			Text = stage and stage.Name or (egg.DisplayName or key):gsub(" Egg", ""),
+			ZIndex = 2,
+			Parent = art,
+		})
+		-- the pets: rarity-coloured tiles, 4 to a row
+		local grid = new("Frame", {
+			Name = "Grid",
+			Size = UDim2.fromOffset(GRID_W, gridH),
+			Position = UDim2.fromOffset(146, 0),
+			BackgroundTransparency = 1,
 			Parent = sec,
 		}, {
 			new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(98, 144),
+				CellSize = UDim2.fromOffset(CELL, CELL),
 				CellPadding = UDim2.fromOffset(8, 8),
-				HorizontalAlignment = Enum.HorizontalAlignment.Center,
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 		})
-		for i, def in ipairs(egg.Pets) do
-			local has = hasPet(def.Name, variant)
+		for i, def in ipairs(pets) do
+			local has = hasPet(def.Name, "Normal")
 			local rc = Config.RarityColors[def.Rarity] or WHITE
-			local c = new("Frame", {
+			local rg = rarityColors(def.Rarity)
+			local holder = new("Frame", { Name = def.Name, BackgroundTransparency = 1, LayoutOrder = i, Parent = grid })
+			local tile = new("TextButton", {
+				Name = "Tile",
+				Size = UDim2.fromScale(1, 1),
 				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.15,
-				ClipsDescendants = true,
-				LayoutOrder = i,
-				Parent = row,
-			}, { UIKit.corner(6), UIKit.border(has and rc or Color3.fromRGB(70, 72, 90), 3) })
-			new("UIGradient", {
-				Color = has and ColorSequence.new(rc:Lerp(Color3.new(0, 0, 0), 0.3), Color3.fromRGB(14, 10, 26))
-					or ColorSequence.new(Color3.fromRGB(56, 58, 74), Color3.fromRGB(22, 22, 32)),
-				Rotation = 90,
-				Parent = c,
-			})
-			if has then
-				local pr = UIKit.rays(c, UDim2.fromScale(0.5, 0.42), 1.4, rc:Lerp(WHITE, 0.4), 2)
-				pr.ImageTransparency = 0.45
-				UIKit.loop(c, function(tt)
-					pr.Rotation = (tt * 15 + i * 40) % 360
-				end)
+				AutoButtonColor = false,
+				Text = "",
+				Parent = holder,
+			}, { UIKit.corner() })
+			local stroke = UIKit.border(UIKit.INK, 3)
+			stroke.Parent = tile
+			tileStrokes[def.Name] = stroke
+			-- face: the rarity colour, lighter at the top (the gradient rarities - Epic, Mythic... - their sweep)
+			local cols = rg and table.clone(rg) or { rc:Lerp(WHITE, 0.15), rc:Lerp(Color3.new(0, 0, 0), 0.25) }
+			if not has then -- (not found yet: the same colour, dimmed)
+				for k, c in ipairs(cols) do
+					cols[k] = c:Lerp(Color3.fromRGB(20, 20, 26), 0.3)
+				end
 			end
-			-- the pet, spinning - a dark silhouette until you find it (owner: "keep the sillouets of the pets")
+			local tg = new("UIGradient", { Color = seq(cols), Rotation = rg and 35 or 90, Parent = tile })
+			if has and rg and SHIMMER[def.Rarity] then -- (found Legendary+ tiles shimmer like their name)
+				CollectionService:AddTag(tg, "RarityShimmer")
+			end
+			UIKit.studs(tile, 0.88, 16)
 			local photo = PetIcons[def.Name]
 			if photo then
-				-- (owner: "pressing index button im lagging" - every card built + cloned a full 3D pet just to show its
-				-- photo: ~100 models per open, and again on every data sync. Now the photo straight in: a black
-				-- silhouette until you find it, tinted for a mutation you're looking at)
-				local tint = not has and Color3.fromRGB(14, 12, 22)
-					or variant == "Golden" and Color3.fromRGB(255, 220, 110)
-					or variant == "Void" and Color3.fromRGB(170, 120, 255)
-					or variant == "Rainbow" and Color3.fromRGB(255, 160, 230)
-					or WHITE
 				new("ImageLabel", {
 					Name = "PetPhoto",
-					Size = UDim2.new(1, -8, 0, 92),
-					Position = UDim2.fromOffset(4, 6),
+					Size = UDim2.new(1, -10, 1, -18),
+					Position = UDim2.fromOffset(5, 14),
 					BackgroundTransparency = 1,
 					Image = photo,
-					ImageColor3 = tint,
+					-- (not found: a dark shape of the photo, in a deep shade of the rarity colour)
+					ImageColor3 = has and WHITE or rc:Lerp(Color3.fromRGB(10, 10, 16), 0.72),
+					ImageTransparency = has and 0 or 0.15,
 					ScaleType = Enum.ScaleType.Fit,
-					ZIndex = 3,
-					Parent = c,
+					ZIndex = 2,
+					Parent = tile,
 				})
 			else
-				local vp, cam, m = viewport(has and skinned(def, variant) or WIN.silhouette(def), c, {
-					Size = UDim2.new(1, 0, 0, 96),
-					Position = UDim2.fromOffset(0, 4),
-					ZIndex = 3,
-				})
-				local cf, ext = m:GetBoundingBox()
-				local r = math.max(ext.X, ext.Y, ext.Z)
-				table.insert(spinners, {
-					VP = vp,
-					Cam = cam,
-					Center = cf.Position,
-					Offset = Vector3.new(-r * 0.75, r * 0.35, -r * 1.95),
-					Phase = i * 0.7,
+				viewport(has and WIN.pet(def) or WIN.silhouette(def), tile, {
+					Size = UDim2.new(1, -10, 1, -18),
+					Position = UDim2.fromOffset(5, 14),
+					ZIndex = 2,
 				})
 			end
 			UIKit.text({
-				Size = UDim2.new(1, -8, 0, 18),
-				Position = UDim2.new(0, 4, 1, -56),
+				Name = "PetName",
+				Size = UDim2.new(1, -8, 0, 20),
+				Position = UDim2.fromOffset(4, 4),
 				Text = has and def.Name or "???",
-				ZIndex = 4,
-				Parent = c,
+				ZIndex = 3,
+				Parent = tile,
 			})
-			-- its rarity, in the rarity's colour (owner: "where the rarity on the index")
-			UIKit.text({
-				Size = UDim2.new(1, -8, 0, 14),
-				Position = UDim2.new(0, 4, 1, -38),
-				Text = string.upper(def.Rarity),
-				TextColor3 = rc,
-				ZIndex = 4,
-				Parent = c,
-			})
-			-- the 4 versions as dots: coloured if you've had it, dark with an X if never
+			-- a gold / pink / purple dot for each mutated version you've had
 			local dots = new("Frame", {
-				Size = UDim2.new(1, 0, 0, 16),
-				Position = UDim2.new(0, 0, 1, -20),
+				Size = UDim2.new(1, -8, 0, 12),
+				Position = UDim2.new(0, 4, 1, -16),
 				BackgroundTransparency = 1,
-				ZIndex = 4,
-				Parent = c,
+				ZIndex = 3,
+				Parent = tile,
 			}, {
 				new("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal,
-					Padding = UDim.new(0, 5),
-					HorizontalAlignment = Enum.HorizontalAlignment.Center,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
+					HorizontalAlignment = Enum.HorizontalAlignment.Right,
+					Padding = UDim.new(0, 3),
 				}),
 			})
-			for k, dv in ipairs(DOTS) do
-				local got = hasPet(def.Name, dv[1])
-				local d = new("Frame", {
-					Size = UDim2.fromOffset(16, 16),
-					BackgroundColor3 = got and (dv[2] or WHITE) or Color3.fromRGB(70, 72, 92),
-					LayoutOrder = k,
-					ZIndex = 4,
-					Parent = dots,
-				}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(UIKit.INK, 1.5) })
-				if got and not dv[2] then
-					new("UIGradient", {
-						Color = ColorSequence.new({
-							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
-							ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
-							ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 120)),
-							ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 140, 255)),
-						}),
-						Parent = d,
-					})
-				end
-				if not got then
-					UIKit.text({
-						Size = UDim2.fromScale(1, 1),
-						Text = "X", -- (the ✕ symbol isn't in the font: it drew as an empty box)
-						TextColor3 = (dv[2] or Color3.fromRGB(255, 120, 200)),
-						ZIndex = 5,
-						Parent = d,
-					})
+			for _, v in ipairs(Config.MutationOrder) do
+				if hasPet(def.Name, v) then
+					new("Frame", {
+						Size = UDim2.fromOffset(12, 12),
+						BackgroundColor3 = Config.Mutations[v].Color,
+						ZIndex = 3,
+						Parent = dots,
+					}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(UIKit.INK, 1.5) })
 				end
 			end
-			UIKit.text({
-				Size = UDim2.new(1, -10, 0, 18),
-				Position = UDim2.fromOffset(5, 4),
-				Text = (def.Chance or 0) .. "%",
-				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = has and WHITE or rc,
-				ZIndex = 4,
-				Parent = c,
-			})
+			UIKit.press(tile, holder, function()
+				pick(key, def)
+			end)
+			UIKit.touchHit(holder, tile, function()
+				pick(key, def)
+			end, true)
+		end
+		-- found bar: green fill, "2/8", the reward gift at its right end
+		local f, t = countFound(key, "Normal")
+		local bar = new("Frame", {
+			Name = "Found",
+			Size = UDim2.fromOffset(GRID_W, 54),
+			Position = UDim2.new(0, 146, 1, -56),
+			BackgroundColor3 = Color3.fromRGB(64, 66, 60),
+			Parent = sec,
+		}, {
+			UIKit.corner(),
+			UIKit.border(UIKit.INK, 3),
+			UIKit.grad(Color3.fromRGB(74, 76, 70), Color3.fromRGB(50, 52, 46)),
+		})
+		if f > 0 then
+			new("Frame", {
+				Name = "Fill",
+				Size = UDim2.fromScale(t > 0 and f / t or 0, 1),
+				BackgroundColor3 = WHITE,
+				Parent = bar,
+			}, { UIKit.corner(), UIKit.grad(Color3.fromRGB(200, 255, 40), Color3.fromRGB(40, 210, 40), 0) })
+		end
+		UIKit.text({
+			Size = UDim2.new(1, -90, 0, 38),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Text = f .. "/" .. t,
+			ZIndex = 3,
+			Parent = bar,
+		})
+		local claimed = data.IndexClaims and data.IndexClaims[key]
+		local gift = UIKit.art("gift", {
+			Size = UDim2.fromOffset(62, 62),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -30, 0.5, -6),
+			Rotation = 12,
+			ZIndex = 4,
+			Parent = bar,
+		})
+		if claimed then -- (claimed: the gift goes grey)
+			gift.ImageColor3 = Color3.fromRGB(110, 110, 118)
+		elseif claimable(key) then
+			UIKit.bob(gift, 3, 8, order)
 		end
 	end
 
@@ -4559,30 +4956,36 @@ end)();
 		if not data then
 			return
 		end
-		w.SelectTab(group)
+		selectGroup(group)
 		local y = scroller.CanvasPosition
 		for _, c in ipairs(scroller:GetChildren()) do
 			if c:IsA("GuiObject") then
 				c:Destroy()
 			end
 		end
-		table.clear(spinners)
-		local o = 0
-		for _, k in ipairs(group == "Limited" and (Config.LimitedEggOrder or {}) or Config.StageEggOrder) do
-			o += 1
+		table.clear(tileStrokes)
+		local keys = group == "Limited" and (Config.LimitedEggOrder or {}) or Config.StageEggOrder
+		for o, k in ipairs(keys) do
 			eggSection(k, o)
 		end
 		scroller.CanvasPosition = y
-		local all, got = 0, 0
-		for _, k in ipairs(Config.EggOrder) do
-			local ff, tt = countFound(k, "Normal")
-			all += tt
-			got += ff
+		-- keep the picked pet if it's on this page, else the first pet of the first egg
+		local onPage = false
+		for _, k in ipairs(keys) do
+			if k == selKey then
+				onPage = true
+			end
 		end
-		local tl = WIN.titleLabel(w)
-		if tl then
-			tl.Text = "Pet Index  🏆 " .. got .. "/" .. all
+		if not (onPage and selDef) then
+			local k = keys[1]
+			local egg = k and Config.Eggs[k]
+			selKey, selDef = k, egg and egg.Pets and egg.Pets[1]
 		end
+		if selKey and selDef then
+			pick(selKey, selDef)
+		end
+		local n = #claimKeys()
+		bigClaim.Label.Text = n > 0 and ("Claim!(" .. n .. ")") or "Claim!"
 	end
 	w.Refresh = refresh
 	refreshers.Index = refresh

@@ -355,7 +355,8 @@ return function(Ctx)
 			local best, bd = nil, REACH
 			for _, other in ipairs(Players:GetPlayers()) do
 				local r = other ~= plr and rootOf(other)
-				if r and inStage(r) and (immuneUntil[other] or 0) < now and Ctx.Carry.isCarrying(other) then
+				-- (owner: "make it so u can smack anyone anywhere besides safe zone" - not only egg carriers)
+				if r and inStage(r) and (immuneUntil[other] or 0) < now then
 					local off = (r.Position - me.Position) * Vector3.new(1, 0, 1)
 					local d = off.Magnitude
 					local hum = other.Character:FindFirstChildOfClass("Humanoid")
@@ -391,8 +392,11 @@ return function(Ctx)
 			return
 		end
 		local best = target(me, t) or early
-		if best and not Ctx.Carry.isCarrying(best) then
-			best = nil -- (they got home / dropped it in the meantime)
+		if best then
+			local br = rootOf(best)
+			if not br or not inStage(br) then
+				best = nil -- (they made it into the safe zone in the meantime)
+			end
 		end
 		if not best then
 			-- a miss: say why if someone was right there (once in a while, not every swing)
@@ -402,8 +406,7 @@ return function(Ctx)
 					missHint[plr] = os.clock() + 6
 					Ctx.notify(
 						plr,
-						not Ctx.Carry.isCarrying(other) and "Only players carrying an egg can be hit!"
-							or (immuneUntil[other] or 0) >= t and "They were just hit - give it a second!"
+						(immuneUntil[other] or 0) >= t and "They were just hit - give it a second!"
 							or "Out in the stages only!",
 						"hint"
 					)
@@ -414,9 +417,15 @@ return function(Ctx)
 		end
 		local vr = rootOf(best)
 		immuneUntil[best] = t + IMMUNE
-		local ok, got = Ctx.Carry.batSteal(plr, best)
-		if not ok then
-			return
+		-- carrying an egg: it's knocked loose; anyone else just gets smacked away
+		local carrying = Ctx.Carry.isCarrying(best)
+		local got = 0
+		if carrying then
+			local ok
+			ok, got = Ctx.Carry.batSteal(plr, best)
+			if not ok then
+				return
+			end
 		end
 		playSet(w.HitSfx, vr)
 		-- knocked over, away from the hitter
@@ -426,9 +435,16 @@ return function(Ctx)
 		Ctx.FxEvent:FireClient(best, "Ragdoll", away * 18 + Vector3.new(0, 16, 0), 1.6, true) -- (~5-6 studs: ClientFX keeps it there)
 		Ctx.notify(
 			best,
-			"💥 " .. plr.DisplayName .. " hit you with a " .. weaponOf(plr).Name .. " - your egg fell! Grab it back!",
+			"💥 "
+				.. plr.DisplayName
+				.. " hit you with a "
+				.. weaponOf(plr).Name
+				.. (carrying and " - your egg fell! Grab it back!" or "!"),
 			"warn"
 		)
+		if not carrying then
+			Ctx.notify(plr, "🏏 BONK! You smacked " .. best.DisplayName .. "!", "good")
+		end
 		if got > 0 then
 			Ctx.notify(plr, "🏏 BONK! " .. best.DisplayName .. " dropped their egg - GRAB IT!", "good")
 		end

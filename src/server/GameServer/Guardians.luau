@@ -2145,6 +2145,10 @@ return function(Ctx)
 	API.Disasters = Pools
 
 	-- someone took an egg from this stage: wake up and summon!
+	local seenCutscene = {} -- [plr] = { [stageKey] = true }: stages whose summon cutscene you've already watched
+	Players.PlayerRemoving:Connect(function(plr)
+		seenCutscene[plr] = nil
+	end)
 	function API.wake(stage, plr)
 		local g = G[stage.Key]
 		local handle = {}
@@ -2174,6 +2178,16 @@ return function(Ctx)
 			releaseFor(g, plr)
 			return handle
 		end
+		-- THE CUTSCENE ONCE PER STAGE (owner: "im hearing the cutscene gets annoyign" -> "first time per stage only"):
+		-- you watch the guardian wake + summon the first time you steal in each stage this session; after that its
+		-- disaster just bursts out behind you (no camera cut, no freeze)
+		seenCutscene[plr] = seenCutscene[plr] or {}
+		if seenCutscene[plr][stage.Key] then
+			FxEvent:FireClient(plr, "Sound", "Announce")
+			releaseFor(g, plr)
+			return handle
+		end
+		seenCutscene[plr][stage.Key] = true
 		FxEvent:FireClient(plr, "Sound", "Announce")
 		if Hazards and Hazards.hold then
 			Hazards.hold(stage, true) -- (no disaster sounds or strikes until the disaster guardian is out)

@@ -2305,11 +2305,13 @@ function Config.PotionCost(key, incomePerSec, speed)
 	if not pt then
 		return 0
 	end
-	local st = Config.PotionStage(speed)
 	-- (Meadow: a brand-new player with $0 saw $1.2M-$4M potions - owner: "why are potions in the millions when
 	-- i have 0 dollars and 20 speed". In the Meadow the floor is 2% of that: ~$24K-$80K)
-	local bySpeed = (pt.Cost or 0) * Config.PotionStageMult ^ (st - 1) * (st == 1 and Config.PotionMeadowMult or 1)
-	local c = math.max(bySpeed, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
+	-- (2026-10-24, owner: "prices are STILL INSANE i have 1.3 million" - the Speed part multiplied x2.6 a stage and
+	-- set the price on its own: $8.2M at 38K Speed whatever you earned. Now it's ONLY the small new-player floor;
+	-- the price is IncomeMinutes of your pets' income.)
+	local floorPrice = (pt.Cost or 0) * Config.PotionMeadowMult
+	local c = math.max(floorPrice, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
 	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
 	return math.ceil(c / mag) * mag
 end

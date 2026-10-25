@@ -115,7 +115,8 @@ return function(Ctx)
 		local _, ext = egg:GetBoundingBox()
 		local anchor = Instance.new("Part")
 		anchor.Name = "EggAnchor"
-		anchor.Size = Vector3.new(3, ext.Y, 3)
+		local wide = math.max(3, math.min(ext.X, ext.Z) * 0.8) -- (a big egg is a big tap target)
+		anchor.Size = Vector3.new(wide, ext.Y, wide)
 		anchor.Transparency = 1
 		-- (CanQuery on: the mouse has to "see" it for the tap-to-speed-up ClickDetector)
 		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, true, false
@@ -200,10 +201,17 @@ return function(Ctx)
 		pp.ActionText = "Hatch!"
 		pp.ObjectText = eggDef and eggDef.DisplayName or "Egg"
 		pp.HoldDuration = 0.3
-		pp.MaxActivationDistance = 9
+		-- the prompts hang at CHEST height (not the egg's middle): a giant egg's middle is way up - you had to jump to
+		-- reach it (owner: "large eggs u have to jump to get"); they reach out past its side too
+		local promptAt = Instance.new("Attachment")
+		promptAt.Name = "PromptPoint"
+		promptAt.Position = Vector3.new(0, -ext.Y / 2 + math.min(2.5, ext.Y / 2), 0)
+		promptAt.Parent = anchor
+		local reach = 9 + math.max(0, math.max(ext.X, ext.Z) / 2 - 1.5)
+		pp.MaxActivationDistance = reach
 		pp.RequiresLineOfSight = false
 		pp.Enabled = false
-		pp.Parent = anchor
+		pp.Parent = promptAt
 		pp.Triggered:Connect(function(who)
 			if who == plr then
 				local ok, msg = API.open(plr, e.Id)
@@ -218,12 +226,12 @@ return function(Ctx)
 		qp.ActionText = "Hatch Now (" .. Config.QuickHatchPrice .. " R$)"
 		qp.ObjectText = eggDef and eggDef.DisplayName or "Egg"
 		qp.HoldDuration = 0.3
-		qp.MaxActivationDistance = 9
+		qp.MaxActivationDistance = reach
 		qp.RequiresLineOfSight = false
 		-- (BESIDE the egg: on it, taps hit the prompt instead of the egg; above, it hid the name + timer)
 		qp.UIOffset = Vector2.new(160, 0)
 		qp.Enabled = os.time() < (e.Ready or 0)
-		qp.Parent = anchor
+		qp.Parent = promptAt
 		qp.Triggered:Connect(function(who)
 			if who ~= plr or os.time() >= (e.Ready or 0) then
 				return

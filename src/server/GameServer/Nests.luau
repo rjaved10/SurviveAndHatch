@@ -104,10 +104,10 @@ return function(Ctx)
 	local INK = Color3.fromRGB(20, 21, 28)
 	local FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Heavy)
 	local TIERS = { -- (weight meter fill: up to this share of the x1..x5 range)
-		{ 0.17, "LIGHT", Color3.fromRGB(150, 255, 120) },
-		{ 0.5, "HEAVY", Color3.fromRGB(255, 222, 46) },
-		{ 0.8, "HUGE", Color3.fromRGB(255, 140, 30) },
-		{ 1.01, "MASSIVE", Color3.fromRGB(255, 60, 90) },
+		-- (= Config.EggSizeTiers: Normal x1-1.4, Big x2-3, Huge x4-5)
+		{ 0.11, "NORMAL", Color3.fromRGB(150, 255, 120) },
+		{ 0.5, "⬆️ BIG", Color3.fromRGB(255, 180, 40) },
+		{ 1.01, "🔥 HUGE", Color3.fromRGB(255, 60, 90) },
 	}
 	local function corner(parent, r)
 		local c = Instance.new("UICorner")
@@ -308,7 +308,7 @@ return function(Ctx)
 		local m = EggVisual.Build(
 			nest.EggKey,
 			nest.SizeKey,
-			EggVisual.KGScale(nest.EggKey, nest.SizeKey, nest.EggKG), -- (its kg = its size; the nest grows to hug it)
+			EggVisual.KGScale(nest.EggKey, nest.SizeKey, nest.EggKG, nest.EggF), -- (its size; the nest grows to hug it)
 			nest.EggKey == "Secret" and nest.SecretMut or nil
 		)
 		local bcf, bext = m:GetBoundingBox()
@@ -696,7 +696,7 @@ return function(Ctx)
 			local flyer = EggVisual.Build(
 				nest.EggKey,
 				nest.SizeKey,
-				EggVisual.KGScale(nest.EggKey, nest.SizeKey, nest.EggKG),
+				EggVisual.KGScale(nest.EggKey, nest.SizeKey, nest.EggKG, nest.EggF),
 				nest.EggKey == "Secret" and nest.SecretMut or nil
 			)
 			flyer:PivotTo(CFrame.new(fromPos))

@@ -194,21 +194,25 @@ test(
 	end
 )
 
-test("egg weight: rolled per nest, mostly light, x1-x5 pet KG, mild carry slowdown", function()
+test("egg weight: rolled per nest - Normal 85% / Big 12% / Huge 3%, x1-x5 pet KG, mild carry slowdown", function()
 	math.randomseed(7)
 	local n, light, heavy = 20000, 0, 0
 	for _ = 1, n do
 		local kg, f = Config.RollEggKG(1, math.random())
 		ok(f >= 1 and f <= Config.EggKGMaxFactor, "factor in x1..x5")
 		ok(math.abs(kg - Config.EggKGBase(1) * f) < 0.06, "kg = stage base x factor")
-		if f < 1.7 then
+		ok(f <= 1.4 or (f >= 2 and f <= 3) or f >= 4, "factor inside a tier (" .. f .. ")")
+		if f <= 1.4 then
 			light += 1
-		elseif f > 4 then
+		elseif f >= 4 then
 			heavy += 1
 		end
 	end
-	ok(light / n > 0.45 and light / n < 0.56, "about half the eggs are light (" .. light / n .. ")")
-	ok(heavy / n > 0.07 and heavy / n < 0.13, "about 1 in 10 is heavy (" .. heavy / n .. ")")
+	ok(light / n > 0.83 and light / n < 0.87, "~85% Normal (" .. light / n .. ")")
+	ok(heavy / n > 0.02 and heavy / n < 0.04, "~3% Huge (" .. heavy / n .. ")")
+	eq(Config.EggSizeTier(1.2), "Normal", "tier names")
+	eq(Config.EggSizeTier(2.5), "Big", "tier names")
+	eq(Config.EggSizeTier(4.5), "Huge", "tier names")
 	ok(Config.EggCarrySlow(1) == 1, "the lightest egg doesn't slow you")
 	ok(math.abs(Config.EggCarrySlow(Config.EggKGMaxFactor) - 0.85) < 1e-9, "the heaviest = 15% slower")
 	for i, st in Config.Stages do

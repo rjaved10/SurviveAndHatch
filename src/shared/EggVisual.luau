@@ -439,7 +439,9 @@ end
 -- the scaleMul that makes this egg Config.EggHeightForKG(kg) tall (x its size tier): every egg type's model has
 -- its own height, so it's measured once per type
 local nativeH = {}
-function EggVisual.KGScale(eggKey, sizeKey, kg)
+-- f (optional): the egg's size factor - it LOOKS that much bigger (Config.EggSizeLook); lookPow < 1 = only part of
+-- that (in your arms, so a huge egg doesn't hide you)
+function EggVisual.KGScale(eggKey, sizeKey, kg, f, lookPow)
 	if not kg then
 		return 1
 	end
@@ -453,7 +455,9 @@ function EggVisual.KGScale(eggKey, sizeKey, kg)
 		nativeH[key] = h
 	end
 	local tier = (Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small).Scale
-	return Config.EggHeightForKG(kg) * tier / h
+	-- (the height-for-kg uses the stage's BASE weight: the size factor is shown by EggSizeLook instead)
+	local base = f and kg / math.max(1, f) or kg
+	return Config.EggHeightForKG(base) * tier / h * (f and Config.EggSizeLook(f) ^ (lookPow or 1) or 1)
 end
 
 -- unanchored + welded to one root part (for carrying in your arms)

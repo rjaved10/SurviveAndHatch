@@ -109,7 +109,9 @@ return function(Ctx)
 		local grow = e.Growth or 1
 		-- grown eggs are bigger (x5000 = ~5.5x size); a Secret egg keeps its full nest size
 		local base = (e.Size == "Secret" or Config.isGiantPetEgg(e.Size)) and 1 or 0.8
-		local egg = EggVisual.Build(e.Egg, e.Size, base * math.min(grow, 5000) ^ 0.2, e.SecretMut)
+		-- (sizes fixed at spawn: it looks as big as the size it rolled in its nest - Config.EggSizeLook)
+		local look = Config.EggsGrowInPen and math.min(grow, 5000) ^ 0.2 or Config.EggSizeLook(grow)
+		local egg = EggVisual.Build(e.Egg, e.Size, base * look, e.SecretMut)
 		egg:PivotTo(CFrame.new(pos + Vector3.new(0, 0.3, 0)))
 		egg.Parent = m
 		local _, ext = egg:GetBoundingBox()
@@ -462,6 +464,8 @@ return function(Ctx)
 				d.EggKG[key] = nil
 			end
 		end
+		-- a bigger egg takes longer to hatch (x size ^ EggHatchPow - like Steal an Egg's giant eggs)
+		local hatchFor = math.floor(growTime(plr, eggKey, sizeKey) * kgF ^ (Config.EggHatchPow or 0) + 0.5)
 		local e = {
 			Id = d.NextEggId,
 			Egg = eggKey,
@@ -469,10 +473,10 @@ return function(Ctx)
 			SecretMut = meta and meta.Mut or nil,
 			SecretPower = meta and meta.Power or nil,
 			Ready = (plr:GetAttribute("InstantEggs") or (d.QuickHatchCredit or 0) > 0) and os.time() -- (admin toggle / a saved Hatch Now)
-				or (os.time() + growTime(plr, eggKey, sizeKey)),
+				or (os.time() + hatchFor),
 			GrownAt = os.time(),
 			Growth = kgF > 1 and kgF or nil,
-			Total = growTime(plr, eggKey, sizeKey), -- (taps can take up to EggTapMax of this off)
+			Total = hatchFor, -- (taps can take up to EggTapMax of this off)
 			X = spot.X,
 			Z = spot.Z,
 		}

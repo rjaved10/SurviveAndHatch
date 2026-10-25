@@ -3074,9 +3074,40 @@ Config.NestRespawn = 60 -- seconds until a taken nest grows a new egg (the night
 function Config.EggKGBase(stageIndex: number): number
 	return math.floor(2 * 1.55 ^ ((stageIndex or 1) - 1) * 10 + 0.5) / 10
 end
+-- EGG SIZES ROLLED AT SPAWN (owner 2026-10-25, like Steal an Egg: "sizes fixed at spawn" + the size-roll prompt):
+-- each nest egg rolls a tier, then a size factor inside it. The factor is its weight (x pet KG -> income), how big
+-- it looks (EggSizeLook), how slow it is to carry, the Speed it needs and how long it takes to hatch (EggHatchPow).
+Config.EggSizeTiers = {
+	{ Name = "Normal", Chance = 0.85, Min = 1, Max = 1.4 },
+	{ Name = "Big", Chance = 0.12, Min = 2, Max = 3 },
+	{ Name = "Huge", Chance = 0.03, Min = 4, Max = 5 },
+}
+Config.EggSizeLookPow = 0.7 -- how much bigger it LOOKS: x5 = ~3.1x as tall (towers over you), x2.5 = ~1.9x
+Config.EggHatchPow = 1.5 -- hatch time x factor ^ this: Big ~3-5x longer, Huge ~8-11x
+function Config.EggSizeLook(f: number?): number
+	return math.clamp(f or 1, 1, Config.EggKGMaxFactor) ^ Config.EggSizeLookPow
+end
+function Config.EggSizeTier(f: number?): string
+	local tier = Config.EggSizeTiers[1].Name
+	for _, t in ipairs(Config.EggSizeTiers) do
+		if (f or 1) >= t.Min then
+			tier = t.Name
+		end
+	end
+	return tier
+end
 -- one egg's weight: returns its kg and its pet-KG factor (u = a random 0..1)
 function Config.RollEggKG(stageIndex: number, u: number): (number, number)
-	local f = 1 + (Config.EggKGMaxFactor - 1) * math.clamp(u, 0, 1) ^ Config.EggKGSkew
+	u = math.clamp(u, 0, 0.999999)
+	local acc, f = 0, 1
+	for _, t in ipairs(Config.EggSizeTiers) do
+		if u < acc + t.Chance or t == Config.EggSizeTiers[#Config.EggSizeTiers] then
+			local v = math.clamp((u - acc) / t.Chance, 0, 1)
+			f = t.Min + (t.Max - t.Min) * v
+			break
+		end
+		acc += t.Chance
+	end
 	f = math.floor(f * 100 + 0.5) / 100
 	return math.floor(Config.EggKGBase(stageIndex) * f * 10 + 0.5) / 10, f
 end

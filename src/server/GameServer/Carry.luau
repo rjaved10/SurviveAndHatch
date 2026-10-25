@@ -82,7 +82,7 @@ return function(Ctx)
 					e.SizeKey,
 					0.62
 						* (onBack and 0.7 or 1)
-						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG)
+						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF, 0.5)
 						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
 				)
@@ -315,8 +315,12 @@ return function(Ctx)
 			-- (never right at the safe line, where someone could grab it from safety and be home at once)
 			local at = Vector3.new(pos.X, pos.Y, math.min(pos.Z, Config.SafeZoneZ - 12))
 			local spot = groundAt(at + Vector3.new((i - 1) * 3.5, 0, 0))
-			local m =
-				EggVisual.Build(e.EggKey, e.SizeKey, 0.9 * EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG), e.SecretMut)
+			local m = EggVisual.Build(
+				e.EggKey,
+				e.SizeKey,
+				0.9 * EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF),
+				e.SecretMut
+			)
 			m.Name = "DroppedEgg"
 			m:PivotTo(CFrame.new(spot) * CFrame.Angles(0, math.random() * 6, 0.35))
 			local anchor = Instance.new("Part")
@@ -1130,7 +1134,9 @@ return function(Ctx)
 		local st = Config.StageIndex[eggKey]
 		local stIdx = st and st.Index or Config.PotionStage(d and d.Speed or 0) -- (a Secret egg: your stage)
 		local kg = Config.EggKGBase(stIdx) * f
-		local mul = 0.62 * EggVisual.KGScale(eggKey, sizeKey, kg) * ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
+		local mul = 0.62
+			* EggVisual.KGScale(eggKey, sizeKey, kg, f, 0.5)
+			* ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
 		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, mul, mutKey)
 		if not ok or not m or not eroot then
 			return

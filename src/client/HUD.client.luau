@@ -177,7 +177,7 @@ end
 root:GetPropertyChangedSignal("Size"):Connect(placeMenu)
 placeMenu()
 -- 3D MODEL ICONS (owner: "replace these icons too" / "all these too", after "make them actual models of the eggs" on
--- the Index tabs): each menu button shows a small real model, swaying gently, instead of a flat picture. Eggs and
+-- the Index tabs): each menu button shows a small real model, standing still (owner: "keep it still"), instead of a flat picture. Eggs and
 -- pets are the game's own models; the cash stack, book and gear are built here from studded-look blocks.
 local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
 local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
@@ -197,13 +197,16 @@ local function blockModel(parts)
 end
 local MODEL_ICONS_SHOP
 local MODEL_ICONS = {
-	hud_shop = function() -- a stack of cash with gold bands
+	hud_shop = function() -- a stack of cash: dark-edged bills, gold bands, a white "$" plate on top (reads on green)
 		local parts = {}
 		for i = 0, 2 do
-			local cf = CFrame.new(i * 0.12 - 0.12, i * 0.42, 0) * CFrame.Angles(0, math.rad(i * 9 - 9), 0)
-			table.insert(parts, { Vector3.new(2.2, 0.4, 1.1), cf, Color3.fromRGB(70, 200, 70) })
-			table.insert(parts, { Vector3.new(0.34, 0.44, 1.16), cf, Color3.fromRGB(255, 205, 50) })
+			local cf = CFrame.new(i * 0.1 - 0.1, i * 0.36, 0) * CFrame.Angles(0, math.rad(i * 8 - 8), 0)
+			table.insert(parts, { Vector3.new(2.3, 0.34, 1.25), cf, Color3.fromRGB(20, 90, 30) })
+			table.insert(parts, { Vector3.new(2.1, 0.36, 1.05), cf, Color3.fromRGB(130, 235, 110) })
+			table.insert(parts, { Vector3.new(0.36, 0.4, 1.3), cf, Color3.fromRGB(255, 205, 40) })
 		end
+		table.insert(parts, { Vector3.new(0.7, 0.06, 0.7), CFrame.new(0.55, 0.92, 0), Color3.fromRGB(250, 250, 240) })
+		table.insert(parts, { Vector3.new(0.12, 0.08, 0.5), CFrame.new(0.55, 0.96, 0), Color3.fromRGB(20, 90, 30) })
 		return blockModel(parts)
 	end,
 	hud_index = function() -- a fat open-ish book: purple covers, white pages, gold spine
@@ -273,7 +276,6 @@ local MODEL_ICONS = {
 	end,
 }
 MODEL_ICONS_SHOP = MODEL_ICONS.hud_shop
-local spinIcons = {}
 local function modelIcon(face: GuiObject, key: string, props: { [string]: any }): ViewportFrame?
 	local build = MODEL_ICONS[key]
 	local ok, m = pcall(function()
@@ -301,15 +303,8 @@ local function modelIcon(face: GuiObject, key: string, props: { [string]: any })
 	vp.CurrentCamera = cam
 	local r = math.max(ext.X, ext.Y, ext.Z)
 	cam.CFrame = CFrame.lookAt(Vector3.new(r * 0.5, r * 0.55, -r * 2.6), Vector3.zero)
-	table.insert(spinIcons, { M = m, Base = m:GetPivot(), Phase = #spinIcons * 1.3 })
 	return vp
 end
-RunService.RenderStepped:Connect(function()
-	local t = os.clock()
-	for _, e in ipairs(spinIcons) do
-		e.M:PivotTo(CFrame.Angles(0, math.sin(t * 1.1 + e.Phase) * 0.5, 0) * e.Base)
-	end
-end)
 local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
 	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
 	if

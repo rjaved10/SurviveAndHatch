@@ -3083,7 +3083,7 @@ Config.EggSizeTiers = {
 	{ Name = "Huge", Chance = 0.03, Min = 4, Max = 5 },
 }
 Config.EggSizeLookPow = 0.7 -- how much bigger it LOOKS: x5 = ~3.1x as tall (towers over you), x2.5 = ~1.9x
-Config.EggHatchPow = 1.5 -- hatch time x factor ^ this: Big ~3-5x longer, Huge ~8-11x
+Config.EggHatchPow = 0.5 -- hatch time x factor ^ this: Big ~1.4-1.7x longer, Huge ~2-2.2x (was 1.5 = Big 3-5x, Huge 8-11x: a Big Frozen egg took 45 min - owner "45 mins holy")
 function Config.EggSizeLook(f: number?): number
 	return math.clamp(f or 1, 1, Config.EggKGMaxFactor) ^ Config.EggSizeLookPow
 end

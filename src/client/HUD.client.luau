@@ -328,9 +328,9 @@ local function pill(order: number, art: string, label: string, color: Color3, ed
 	if PHOTO_ICONS[art] then -- (a block-built design photo: tools/claude_design/hud_icons)
 		new("ImageLabel", {
 			Name = "PhotoIcon",
-			Size = UDim2.fromOffset(52, 52),
+			Size = UDim2.fromOffset(40, 40), -- (inside the button's edge - owner: "its lowkey going into the button")
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, -2, 0.5, -2),
+			Position = UDim2.new(0, 4, 0.5, 0),
 			BackgroundTransparency = 1,
 			Image = PHOTO_ICONS[art],
 			ScaleType = Enum.ScaleType.Fit,

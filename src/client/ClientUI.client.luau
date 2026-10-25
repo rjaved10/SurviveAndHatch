@@ -11881,10 +11881,23 @@ task.spawn(function()
 		end
 	end)
 	RunService.RenderStepped:Connect(function(dt)
-		-- (owner: "in pen remove the bar line and put it back": only out on the run - hidden in the hub / your pen,
-		-- where it sat on top of the hub banners)
+		-- (owner: "show it everywhere but the pen": hidden only while you're standing inside a pen)
 		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		holder.Visible = me ~= nil and me.Position.Z < Config.SafeZoneZ
+		local inPen = false
+		local pens = me and workspace:FindFirstChild("Hub") and workspace.Hub:FindFirstChild("Pens")
+		for _, pen in ipairs(pens and pens:GetChildren() or {}) do
+			local c = pen:GetAttribute("Center")
+			local sx = pen:GetAttribute("WorldSizeX") or pen:GetAttribute("Size")
+			local sz = pen:GetAttribute("WorldSizeZ") or pen:GetAttribute("SizeZ") or sx
+			if c and sx then
+				local rel = me.Position - c
+				if math.abs(rel.X) < sx / 2 + 2 and math.abs(rel.Z) < sz / 2 + 2 then
+					inPen = true
+					break
+				end
+			end
+		end
+		holder.Visible = me ~= nil and not inPen
 		if not holder.Visible then
 			return
 		end

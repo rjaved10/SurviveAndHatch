@@ -3455,9 +3455,9 @@ Config.TreadLevels = {
 	{ Step = 60, Cost = 920000, Look = 25 }, -- Army (was 25)
 	{ Step = 150, Cost = 5.9e6, Look = 26 }, -- Chrome (was 50)
 	{ Step = 300, Cost = 3.8e7, Look = 4 }, -- (was 120)
-	{ Step = 700, Cost = 1.8e8, Look = 5 }, -- (was 500)
-	{ Step = 1800, Cost = 5e8, Look = 6 },
-	{ Step = 6000, Cost = 1.4e9, Look = 7 },
+	{ Step = 1200, Cost = 1.8e8, Look = 5 }, -- (was 500, then 700 - owner: "the 40k to 170k takes a while too")
+	{ Step = 3000, Cost = 5e8, Look = 6 }, -- (was 1800)
+	{ Step = 9000, Cost = 1.4e9, Look = 7 }, -- (was 6000)
 	{ Step = 20000, Cost = 3.5e9, Look = 8 },
 	{ Step = 70000, Cost = 1.4e10, Look = 9 },
 	{ Step = 220000, Cost = 2.8e10, Look = 10 },

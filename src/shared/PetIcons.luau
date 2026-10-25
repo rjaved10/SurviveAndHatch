@@ -95,6 +95,7 @@ return {
 	["Storm Wolf"] = "rbxassetid://130292224066104",
 	["Sun Hawk"] = "rbxassetid://102507353856706",
 	["Sunny Fox"] = "rbxassetid://96427969334958",
+	["Tempest Tri-Wyrm"] = "rbxassetid://72610058913215",
 	["Temple Tiger"] = "rbxassetid://124461616738508",
 	["Tesla Mantis"] = "rbxassetid://124308151614876",
 	["The Omega"] = "rbxassetid://84802641866700",

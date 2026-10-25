@@ -2043,12 +2043,14 @@ return function(Ctx)
 		ice:Destroy()
 	end
 
-	-- GUMBALL (Candy): a lane lights up, then a giant shiny gumball rolls down it toward the hub
+	-- GUMBALL (Candy): a lane lights up, then a giant shiny gumball rolls down it AT you - from the hub side, into the
+	-- stage (owner: "gum gobbler disaster strike is also shooting backwards?" - it rolled from 70 studs behind you
+	-- toward the hub at chase speed, so a runner heading home just left it behind). Sidestep out of the lane!
 	function H.Gumball(stage, target)
 		local x = target and math.clamp(target.X + rng:NextNumber(-4, 4), -HW + 6, HW - 6)
 			or rng:NextNumber(-HW + 8, HW - 8)
-		local startZ = target and math.max(stage.Z1 + 5, target.Z - 70) or (stage.Z1 + 5)
-		local endZ = math.min(target and target.Z + 60 or stage.Z0, Config.SafeZoneZ) - 2
+		local startZ = math.min(target and target.Z + 55 or stage.Z0, Config.SafeZoneZ - 20)
+		local endZ = math.max(target and target.Z - 60 or stage.Z1 + 5, stage.Z1 + 5)
 		local lane = part({
 			Name = "Warning",
 			Size = Vector3.new(12, 0.2, math.abs(endZ - startZ)), -- (as wide as the gumball hits)
@@ -2101,10 +2103,10 @@ return function(Ctx)
 			)
 		end
 		local speed, z, ang = stage.ChaseSpeed + 10, startZ, 0
-		while z < endZ do
+		while z > endZ do
 			local dt = task.wait()
-			z += speed * dt
-			ang -= speed * dt / r
+			z -= speed * dt
+			ang += speed * dt / r
 			ball.CFrame = CFrame.new(x, r, z) * CFrame.Angles(ang, 0, 0)
 			for i, st in ipairs(stripes) do
 				st.CFrame = ball.CFrame * CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.Angles(0, 0, 0)
@@ -3010,7 +3012,7 @@ return function(Ctx)
 		Tornado = 1.6,
 		AcidRain = 1.1,
 		Tsunami = 1.0,
-		Gumball = 0,
+		Gumball = 1.3, -- (aimed at where you'll be when it starts rolling: it comes at you from in front)
 		CrystalSpikes = 1.1,
 		AcidGeyser = 1.15,
 		ShadowHands = 1.0,
@@ -3036,7 +3038,8 @@ return function(Ctx)
 			RadZone = 1.3,
 			ShadowHands = 1.0,
 			DarkOrb = 0.9,
-			Tsunami = 0.9,
+			Tsunami = 1.4,
+			Gumball = 1.3,
 		}
 		return T[kind] or LEAD[kind] or 1.1
 	end

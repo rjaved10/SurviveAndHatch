@@ -3620,7 +3620,7 @@ Config.SecretMinStage = 3 -- never in the Meadow / Desert (it made brand-new pla
 -- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
 -- SecretPetDelay seconds into the day, in a free nest of one of SecretPetStages - announced to the whole server
 Config.SecretPetEggChance = 0.83 -- (most days a GIANT pet egg spawns - a day is 5 min: Cosmic ~10 min, Secret Pet ~20 min, Eternal ~1 h; was 1/3)
-Config.SecretPetDelay = { 30, 240 }
+Config.SecretPetDelay = { 2.5, 2.5 } -- (owner 2026-10-24: right as the border drops - everyone races for it; was 30-240 s in)
 Config.SecretPetStages = { "Crystal", "Wasteland", "Shadow" }
 -- which giant egg it is (owner: rarer = less often): weights
 Config.GiantPetEggs = { { "CosmicPet", 60 }, { "SecretPet", 30 }, { "EternalPet", 10 } }

@@ -15,7 +15,8 @@ ShopArt.CELLS = {
 -- the Shop's FEATURED card: each weekly egg's own painted scene (FLUX, UI/shop_featured_raw), keyed by
 -- Config.Featured.Egg; an egg with no entry falls back to the sheet's storm banner
 ShopArt.Featured = {
-	Thunderstorm = { Banner = "rbxassetid://82329961255628" },
+	-- (Egg = the egg's block-built photo: Models/Eggs_v2/<Key>/icon.png from icon_render.py, like the pet photos)
+	Thunderstorm = { Banner = "rbxassetid://82329961255628", Egg = "rbxassetid://134973630197810" },
 }
 -- the ornate gold corner piece on the featured frame (FLUX, keyed: drawn as the TOP-RIGHT corner; turned 90 degrees
 -- for each of the other three)

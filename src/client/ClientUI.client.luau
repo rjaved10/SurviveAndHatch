@@ -5437,10 +5437,27 @@ end)();
 	end)
 	-- (the REAL egg model, the one that sits in the nests - owner: "put the actual egg model not the fake egg"),
 	-- turning slowly; the painted sheet egg only if the model can't be built
+	-- (its block-built PHOTO when it has one - the same render pipeline as the pet photos, matches the Claude Design
+	-- mockup - else the live model)
 	local eggArt
 	local EggVisualS = require(ReplicatedStorage:WaitForChild("EggVisual"))
-	local okEgg, eggModel = pcall(EggVisualS.Build, fe.Egg, "Small")
-	if okEgg and eggModel then
+	local okEgg, eggModel = false, nil
+	if not art.Egg then
+		okEgg, eggModel = pcall(EggVisualS.Build, fe.Egg, "Small")
+	end
+	if art.Egg then
+		eggArt = new("ImageLabel", {
+			Name = "Egg",
+			Size = UDim2.fromOffset(250, 250),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(124, 164),
+			BackgroundTransparency = 1,
+			Image = art.Egg,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 3,
+			Parent = card,
+		})
+	elseif okEgg and eggModel then
 		local bcf = eggModel:GetBoundingBox()
 		eggModel:PivotTo(eggModel:GetPivot() - bcf.Position)
 		local cam

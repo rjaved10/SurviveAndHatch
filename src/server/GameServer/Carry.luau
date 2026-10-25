@@ -82,7 +82,7 @@ return function(Ctx)
 					e.SizeKey,
 					0.62
 						* (onBack and 0.7 or 1)
-						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF, 0.5)
+						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF)
 						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
 				)
@@ -1135,7 +1135,7 @@ return function(Ctx)
 		local stIdx = st and st.Index or Config.PotionStage(d and d.Speed or 0) -- (a Secret egg: your stage)
 		local kg = Config.EggKGBase(stIdx) * f
 		local mul = 0.62
-			* EggVisual.KGScale(eggKey, sizeKey, kg, f, 0.5)
+			* EggVisual.KGScale(eggKey, sizeKey, kg, f)
 			* ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
 		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, mul, mutKey)
 		if not ok or not m or not eroot then

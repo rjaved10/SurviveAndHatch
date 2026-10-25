@@ -2066,18 +2066,48 @@ end
 -- "You earn $X/Day offline! 💤" across the top while you stand in your own pen
 -- (owner: just text, nothing else; the sum is GameServer.Pens' OfflinePerDay - the same as the login payout)
 do
-	local label = text({
+	-- (three plain labels in a row, not one RichText label: the outline round the green <font> part smeared into a
+	-- dark-green blur - owner "the text is weird and not clear")
+	local label = new("Frame", {
 		Name = "OfflineEarn",
-		Size = UDim2.fromOffset(1000, 56),
+		Size = UDim2.fromOffset(0, 56),
+		AutomaticSize = Enum.AutomaticSize.X,
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 14),
-		Text = "",
-		TextSize = 46,
-		RichText = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
+		BackgroundTransparency = 1,
 		Visible = false,
 		Parent = root,
-	}, Font.fromEnum(Enum.Font.FredokaOne), 4.6) -- (owner's reference: chunky round white text, the cash in green)
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 0),
+		}),
+	})
+	local function part(order, color)
+		local t = text({
+			Size = UDim2.fromOffset(0, 56),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = "",
+			TextSize = 46,
+			TextColor3 = color,
+			LayoutOrder = order,
+			Parent = label,
+		}, Font.fromEnum(Enum.Font.FredokaOne), 4) -- (owner's reference: chunky round white text, the cash in green)
+		local st = t:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.LineJoinMode = Enum.LineJoinMode.Round
+		end
+		return t
+	end
+	local pre = part(1, UIKit.WHITE)
+	local cash = part(2, Color3.fromRGB(60, 255, 42))
+	local post = part(3, UIKit.WHITE)
+	pre.Text = "You earn"
+	new("UIPadding", { PaddingRight = UDim.new(0, 12), Parent = pre }) -- (the space before the cash)
+	post.Text = "/Day offline! 😈"
 	local function myPen(): Model?
 		local hub = workspace:FindFirstChild("Hub")
 		local pens = hub and hub:FindFirstChild("Pens")
@@ -2106,7 +2136,7 @@ do
 				end
 			end
 			if show then
-				label.Text = 'You earn <font color="#3CFF2A">$' .. F(perDay) .. "</font>/Day offline! 😈"
+				cash.Text = "$" .. F(perDay)
 			end
 			label.Visible = show
 			task.wait(0.25)

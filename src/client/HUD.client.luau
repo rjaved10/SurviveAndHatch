@@ -385,10 +385,9 @@ do
 		return livePrice[id] or b.Price
 	end
 	local function upd()
+		-- (only the boosts you BOUGHT - SpeedTier: guessing from the total multiplier hid the x2 offer whenever rebirths /
+		-- the base SpeedGain made it 2 or more - owner: "keep the x2 speed why is it gone now")
 		local tier = tonumber(player:GetAttribute("SpeedTier")) or 0
-		if tier < 1 and (player:GetAttribute("SpeedMult") or 1) >= 2 then
-			tier = 1 -- the old 2x pass counts as x2
-		end
 		nextBoost = Config.SpeedBoosts[tier + 1]
 		if nextBoost then
 			title.Text = "x" .. nextBoost.Mult .. " Speed"

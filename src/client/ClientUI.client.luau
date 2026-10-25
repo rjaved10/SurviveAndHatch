@@ -4378,6 +4378,9 @@ end)();
 		Candy = "rbxassetid://113716681311018",
 		Crystal = "rbxassetid://139988594820631",
 		Wasteland = "rbxassetid://89767186462429",
+		Shadow = "rbxassetid://102975245082321",
+		Thunderstorm = "rbxassetid://83263336075210",
+		Secret = "rbxassetid://88643902633742",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
 	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(960, 580))

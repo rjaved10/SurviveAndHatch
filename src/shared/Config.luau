@@ -2897,7 +2897,11 @@ Config.FreeGift = {
 	GroupId = 759224582, -- Brickbound Interactive (Claim checks the player joined it)
 }
 Config.SlowModeWalk = 30
-Config.MaxWalkSpeed = 210 -- the last stage recommends 50B speed (walk ~201): the cap sits above it
+-- (owner 2026-10-25: "turn up the run cause ik its capped off every speed feels the same at the top" - at 210 every
+-- Speed past Shadow's 50B, and every run boost on top - VIP, potions, perks - did nothing. Now you keep getting faster
+-- up to 320; the DISASTERS still top out at the old 210 (ChaseMaxWalk), so the stages need no more speed than before)
+Config.MaxWalkSpeed = 320
+Config.ChaseMaxWalk = 210 -- the last stage recommends 50B speed (walk ~201): the chase cap sits above it
 function Config.WalkSpeedFor(speed)
 	speed = math.max(0, tonumber(speed) or 0)
 	return math.min(Config.MaxWalkSpeed, Config.BaseWalkSpeed + 6 * math.log(1 + speed / 25, 2))
@@ -2985,12 +2989,12 @@ function Config.CatchPoint(stage, speed)
 end
 function Config.ChaseWalk(stage, carry)
 	carry = carry or 1
-	return math.min(Config.WalkSpeedFor(stage.Speed) * Config.ChasePace, Config.MaxWalkSpeed * carry / 1.03)
+	return math.min(Config.WalkSpeedFor(stage.Speed) * Config.ChasePace, Config.ChaseMaxWalk * carry / 1.03)
 end
 -- the Speed stat you need to outrun this stage's disaster with an egg of this size
 function Config.SpeedNeeded(stage, sizeKey)
 	local carry = (Config.EggSizes[sizeKey] or Config.EggSizes.Small).Carry
-	local w = math.min(Config.ChaseWalk(stage, carry) * 1.03 / carry, Config.MaxWalkSpeed)
+	local w = math.min(Config.ChaseWalk(stage, carry) * 1.03 / carry, Config.ChaseMaxWalk)
 	if sizeKey == "Small" or carry >= 1 then
 		return stage.Speed
 	end

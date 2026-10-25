@@ -118,10 +118,11 @@ test("stages run in order down -Z from the safe line", function()
 	eq(Config.StageAt(-30).Key, "Meadow", "just past the line is Meadow")
 end)
 
-test("run speed is capped at MaxWalkSpeed (210)", function()
-	eq(Config.MaxWalkSpeed, 210, "MaxWalkSpeed")
+test("run speed is capped at MaxWalkSpeed (320); disasters at ChaseMaxWalk (210)", function()
+	eq(Config.MaxWalkSpeed, 320, "MaxWalkSpeed")
+	eq(Config.ChaseMaxWalk, 210, "ChaseMaxWalk")
 	eq(Config.WalkSpeedFor(0), Config.BaseWalkSpeed, "speed 0 walks at base")
-	eq(Config.WalkSpeedFor(1e15), 210, "huge speed is capped")
+	eq(Config.WalkSpeedFor(1e30), 320, "huge speed is capped")
 	local last = 0
 	for _, s in { 0, 20, 150, 700, 2500, 9000, 30000 } do
 		local w = Config.WalkSpeedFor(s)

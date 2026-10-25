@@ -52,7 +52,115 @@ return function(Ctx)
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
 		p.Anchored = false
 	end
+	-- THE BLOCK-BUILT WEAPONS (owner: "also need new weapon models" -> "make them 1000x cooler"): the baked models from
+	-- tools/claude_design/weapons, installed in Studio as ReplicatedStorage.V17Assets.Weapons3D.Pet_Weapon<Key> (MeshParts
+	-- + SurfaceAppearance - a script can't make those, so they're templates). Sized to the weapon's Config height,
+	-- upright with the bottom at y = 0 (the hand at y = Grip) - the same weapon space as the old single mesh.
+	local function addTrailAndFx(w, tool, handle, toHandle, top)
+		local a0 = Instance.new("Attachment")
+		a0.Name = "TrailTop"
+		a0.Position = (toHandle * CFrame.new(0, top - 0.3, 0)).Position
+		a0.Parent = handle
+		local a1 = Instance.new("Attachment")
+		a1.Name = "TrailLow"
+		a1.Position = (toHandle * CFrame.new(0, math.max(w.Grip + 1, top - 2.2), 0)).Position
+		a1.Parent = handle
+		local tr = Instance.new("Trail")
+		tr.Name = "SwingTrail"
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.Color = ColorSequence.new(w.C1, w.C2)
+		tr.Transparency = NumberSequence.new(0.25, 1)
+		tr.Lifetime = 0.2
+		tr.LightEmission = 0.6
+		tr.FaceCamera = true
+		tr.Enabled = false
+		tr.Parent = handle
+		local fx = w.Fx and FX[w.Fx]
+		if fx then
+			local a = Instance.new("Attachment")
+			a.Name = "FxPoint"
+			a.Position = (toHandle * CFrame.new(0, w.FxY or (top * 0.8), 0)).Position
+			a.Parent = handle
+			local pe = Instance.new("ParticleEmitter")
+			pe.Color = ColorSequence.new(fx[1])
+			pe.Texture = fx[2]
+			pe.LightEmission = w.Fx == "Void" and 0.6 or 1
+			pe.Rate = w.Fx == "Void" and 24 or 14
+			pe.Lifetime = NumberRange.new(0.4, 0.8)
+			pe.Speed = NumberRange.new(0.5, 2)
+			pe.SpreadAngle = Vector2.new(180, 180)
+			pe.Size = NumberSequence.new(fx[3], 0)
+			pe.Transparency = NumberSequence.new(0.2, 1)
+			pe.Parent = a
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = fx[1], w.Fx == "Void" and 14 or 8, w.Fx == "Void" and 3 or 1.2
+			light.Parent = a
+		end
+	end
+	local function buildBlock(w, tmpl)
+		local src = tmpl:Clone()
+		local _, ext0 = src:GetBoundingBox()
+		if ext0.Y > 0 then
+			src:ScaleTo(src:GetScale() * (w.Size.Y / ext0.Y))
+		end
+		local cf, ext = src:GetBoundingBox()
+		-- weapon space: upright, the bottom at y = 0, centred on the shaft
+		src:PivotTo(CFrame.new(Vector3.new(0, ext.Y / 2, 0) - cf.Position) * src:GetPivot())
+		local parts = {}
+		for _, p in ipairs(src:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency < 1 then
+				table.insert(parts, p)
+			end
+		end
+		-- the display copy (the shop's 3D view): anchored, in weapon space
+		local dm = Instance.new("Model")
+		dm.Name = w.Key
+		for _, p in ipairs(parts) do
+			local q = p:Clone()
+			q.Anchored = true
+			q.CanCollide, q.CanQuery, q.CanTouch = false, false, false
+			q.Parent = dm
+		end
+		dm.Parent = display
+		-- the tool
+		local tool = Instance.new("Tool")
+		tool.Name = "Bat" -- (every weapon is "Bat" to the scripts: the hotbar slot, Q, the swing)
+		tool.ToolTip = w.Name
+		tool.CanBeDropped = false
+		tool:SetAttribute("WeaponKey", w.Key)
+		tool.GripPos = Vector3.new(0, 0, -1.5)
+		tool.GripForward = Vector3.new(-1, 0, 0)
+		tool.GripRight = Vector3.new(0, 1, 0)
+		tool.GripUp = Vector3.new(0, 0, 1)
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Size = Vector3.new(0.5, 0.5, 4.8)
+		handle.Transparency = 1
+		noPhys(handle)
+		handle.Parent = tool
+		local toHandle = CFrame.new(0, 0, -1.5) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.new(0, -w.Grip, 0)
+		for _, p in ipairs(parts) do
+			local q = p:Clone()
+			noPhys(q)
+			q.CastShadow = false
+			q.CFrame = toHandle * p.CFrame
+			q.Name = (q.Name:sub(1, 4) == "Glow" and "Glow" or "") .. "WeaponMesh"
+			q.Parent = tool
+			local wc = Instance.new("WeldConstraint")
+			wc.Part0, wc.Part1 = handle, q
+			wc.Parent = q
+		end
+		src:Destroy()
+		addTrailAndFx(w, tool, handle, toHandle, ext.Y)
+		return tool
+	end
 	local function build(w)
+		local assets = ReplicatedStorage:FindFirstChild("V17Assets")
+		local w3d = assets and assets:FindFirstChild("Weapons3D")
+		local tmpl = w3d and w3d:FindFirstChild("Pet_Weapon" .. w.Key)
+		if tmpl and tmpl:IsA("Model") then
+			return buildBlock(w, tmpl)
+		end
 		local okMesh, mesh
 		for try = 1, 4 do -- (asset downloads can fail now and then: try again)
 			okMesh, mesh = pcall(function()

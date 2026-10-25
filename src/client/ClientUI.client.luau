@@ -2390,32 +2390,23 @@ end)();
 	refresh()
 end)();
 -- =====================================================================
--- TRAIL SHOP (opened at the Trail Boutique counter): big cards side by side (scroll sideways), each in
--- its trail's colours with light rays, a blocky runner dragging the trail, the speed it gives and a
--- buy / equip button. Cards pop in one after another; hovering lifts a card.
+-- TRAILS SHOP (opened at the Trail Boutique counter; owner 2026-10-25 "trails too" + "with robux prices" + a reference
+-- "Trails Shop"): a light-blue title bar, tall cards side by side (3 on screen, scrolling sideways). Each card is in its
+-- trail's colours with a soft burst behind the art: the name, the rarity in its colour, a big photo of a blocky runner
+-- with the trail as a flowing cape (Config.Trails[].Image, tools/claude_design/trails), a see-through "+5% Speed" strip,
+-- then a grey CASH button + a purple ROBUX button (owned: one wide green "Equip" / "Unequip"). Cards pop in one after
+-- another, hovering grows one, the art bobs and a shine sweeps across it.
 -- =====================================================================
 (function()
 	local TrailFn = Remotes:WaitForChild("Trail", 20)
-	local TPURPLE = Color3.fromRGB(150, 80, 235)
-	local w = makeWindow("Trail Boutique", "✨", TPURPLE, UDim2.fromOffset(880, 480))
+	local SKY = Color3.fromRGB(70, 190, 245) -- (the title bar: light blue like the reference)
+	local PURPLE_R = Color3.fromRGB(176, 64, 236) -- (the Robux button)
+	local GREY_BTN = Color3.fromRGB(150, 155, 170) -- (the cash button)
+	local CARD_W, CARD_H = 272, 404
+	local ART_Y = 186
+	local w = makeWindow("Trail Boutique", "✨", SKY, UDim2.fromOffset(900, 540))
 	if w.Title then
-		w.Title.Text = "TRAIL SHOP"
-	end
-	-- lightning bolts bobbing along the title bar
-	do
-		local head = w.Frame:FindFirstChild("HeadTop")
-		for i = 1, 3 do
-			local b = label({
-				Size = UDim2.fromOffset(34, 34),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.new(0.5 + i * 0.1, 0, 0.5, 0),
-				Text = "⚡",
-				NoStroke = true,
-				ZIndex = 6,
-				Parent = head,
-			})
-			UIKit.bob(b, 3, 12, i * 1.7)
-		end
+		w.Title.Text = "Trails Shop"
 	end
 	local scroll = new("ScrollingFrame", {
 		Size = UDim2.fromScale(1, 1),
@@ -2431,184 +2422,139 @@ end)();
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
 			Padding = UDim.new(0, 14),
-			VerticalAlignment = Enum.VerticalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Top,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		pad(6, 8, 8, 14),
+		pad(4, 6, 6, 14),
 	})
-	-- a blocky runner leaning into a sprint, its trail sweeping out behind it
-	local function runner(c1, c2, rainbow)
-		local m = Instance.new("Model")
-		local function part(size, cf, col, neon)
-			local p = Instance.new("Part")
-			p.Anchored = true
-			p.Size = size
-			p.CFrame = cf
-			p.Color = col
-			p.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
-			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-			p.Parent = m
-			return p
-		end
-		local body = c1:Lerp(WHITE, 0.1)
-		local limb = c1:Lerp(c2, 0.35)
-		local root = CFrame.new(0, 3.4, 0) * CFrame.Angles(math.rad(-18), 0, 0)
-		part(Vector3.new(2, 2, 1), root, body)
-		part(Vector3.new(1.25, 1.25, 1.25), root * CFrame.new(0, 1.7, 0), body)
-		part(
-			Vector3.new(1, 2, 1),
-			root * CFrame.new(-1.5, 0.7, 0) * CFrame.Angles(math.rad(55), 0, 0) * CFrame.new(0, -0.9, 0),
-			limb
-		)
-		part(
-			Vector3.new(1, 2, 1),
-			root * CFrame.new(1.5, 0.7, 0) * CFrame.Angles(math.rad(-55), 0, 0) * CFrame.new(0, -0.9, 0),
-			limb
-		)
-		part(
-			Vector3.new(1, 2, 1),
-			root * CFrame.new(-0.5, -1.1, 0) * CFrame.Angles(math.rad(-50), 0, 0) * CFrame.new(0, -0.9, 0),
-			limb
-		)
-		part(
-			Vector3.new(1, 2, 1),
-			root * CFrame.new(0.5, -1.1, 0) * CFrame.Angles(math.rad(40), 0, 0) * CFrame.new(0, -0.9, 0),
-			limb
-		)
-		for k = 1, 16 do
-			local t = k / 16
-			local col = rainbow and Color3.fromHSV((t * 0.85) % 1, 0.75, 1) or c1:Lerp(c2, t)
-			local p = part(
-				Vector3.new(0.5, 1.9 - t * 0.9, 0.75),
-				CFrame.new(0, 3.2 + math.sin(t * 3.4) * 1.0 - t * 0.6, 0.9 + t * 7),
-				col,
-				true
-			)
-			p.Transparency = t * 0.45
-		end
-		return m
-	end
 	local function owns(t)
 		if not data then
 			return false
 		end
-		if t.Rebirth then
-			return (data.Rebirths or 0) >= t.Rebirth
+		if t.Rebirth and (data.Rebirths or 0) >= t.Rebirth then
+			return true
 		end
 		return (t.Streak and (data.BestStreak or 0) >= t.Streak)
 			or (data.Trails and data.Trails[t.Key]) and true
 			or false
 	end
-	local cards = {}
-	for i, t in ipairs(Config.Trails) do
-		local card = new("Frame", {
-			Name = t.Key,
-			Size = UDim2.fromOffset(244, 340),
-			BackgroundColor3 = WHITE,
-			LayoutOrder = i,
-			ClipsDescendants = true,
-			Parent = scroll,
-		}, {
-			corner(14),
-			new("UIGradient", {
-				Rotation = 90,
-				Color = t.Rainbow and ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 120, 120)),
-					ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 220, 90)),
-					ColorSequenceKeypoint.new(0.65, Color3.fromRGB(100, 220, 255)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 60, 200)),
-				}) or ColorSequence.new(lighten(t.C1, 0.15), darken(t.C2, 0.45)),
-			}),
-		})
-		local edge = stroke(Color3.fromRGB(24, 20, 36), 3)
-		edge.Parent = card
-		local sc = new("UIScale", { Parent = card })
-		UIKit.rays(card, UDim2.fromScale(0.5, 0.42), 1.5, WHITE, 1)
-		-- a dark sheen at the bottom so the pill + button read on any colour
-		new("Frame", {
-			Size = UDim2.fromScale(1, 0.45),
-			Position = UDim2.fromScale(0, 0.55),
-			BackgroundColor3 = BLACK,
-			BorderSizePixel = 0,
-			ZIndex = 1,
-			Parent = card,
-		}, {
-			new("UIGradient", {
-				Rotation = 90,
-				Transparency = NumberSequence.new(1, 0.55),
-			}),
-		})
-		label({
-			Size = UDim2.new(1, -16, 0, 40),
-			Position = UDim2.fromOffset(8, 10),
-			Text = t.Name .. " Trail",
-			ZIndex = 3,
-			Parent = card,
-		})
-		-- the boost it gives, in a green pill under the name (owner: "trails give trail boost")
-		if (t.Speed or 0) > 0 then
-			label({
-				Size = UDim2.new(1, -40, 0, 26),
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 48),
-				Text = "👟 +" .. math.floor(t.Speed * 100 + 0.5) .. "% SPEED",
-				TextColor3 = Color3.fromRGB(110, 255, 90),
-				ZIndex = 4,
-				Parent = card,
+	-- the card's face: the trail's own colours, light at the top (Rainbow / Legend: a rainbow)
+	local function faceColours(t)
+		if t.Rainbow then
+			return ColorSequence.new({
+				ColorSequenceKeypoint.new(0, lighten(t.C1, 0.55)),
+				ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 220, 110)),
+				ColorSequenceKeypoint.new(0.7, Color3.fromRGB(110, 210, 255)),
+				ColorSequenceKeypoint.new(1, darken(t.C2, 0.2)),
 			})
 		end
-		local art = new("Frame", {
-			Size = UDim2.new(1, 0, 0, 176),
-			Position = UDim2.fromOffset(0, 46),
+		return ColorSequence.new(lighten(t.C1, 0.45), darken(t.C2, 0.1))
+	end
+	local priceCache = {}
+	local function livePrice(id)
+		if priceCache[id] == nil then
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfo(id, Enum.InfoType.Product)
+			end)
+			priceCache[id] = ok and info and info.PriceInRobux or false
+		end
+		return priceCache[id]
+	end
+	local function speedText(t)
+		return '<font color="#7CFF4A">+' .. math.floor((t.Speed or 0) * 100 + 0.5) .. "%</font> Speed"
+	end
+	local BTN_Y, BTN_H = -70, 58
+	local cards = {}
+	for i, t in ipairs(Config.Trails) do
+		local rarity = t.Rarity or "Common"
+		local rc = Config.RarityColors[rarity] or WHITE
+		local main = t.C1:Lerp(t.C2, 0.5)
+		local holder = new("Frame", {
+			Name = t.Key,
+			Size = UDim2.fromOffset(CARD_W, CARD_H), -- (the shadow hangs 5 px below it)
 			BackgroundTransparency = 1,
+			LayoutOrder = i,
+			Parent = scroll,
+		})
+		local sc = new("UIScale", { Parent = holder })
+		new("Frame", { -- (depth: a shadow 5 px down, the trail colour darkened + a touch blue)
+			Name = "Shadow",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundColor3 = darken(main, 0.6):Lerp(Color3.fromRGB(20, 30, 90), 0.25),
+			Parent = holder,
+		}, { corner(14) })
+		local card = new("Frame", {
+			Name = "Card",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			BackgroundColor3 = WHITE,
+			ClipsDescendants = true,
+			Parent = holder,
+		}, {
+			corner(14),
+			new("UIGradient", { Rotation = 90, Color = faceColours(t) }),
+		})
+		local edge = stroke(UIKit.INK, 3)
+		edge.Parent = card
+		UIKit.studs(card, 0.88, 18)
+		local rays = UIKit.rays(card, UDim2.fromOffset(CARD_W / 2, ART_Y), 1.15, WHITE, 1)
+		rays.ImageTransparency = 0.3
+		new("Frame", { -- (lift: a thin highlight along the top)
+			Name = "Gloss",
+			Size = UDim2.new(1, -16, 0, 6),
+			Position = UDim2.fromOffset(8, 4),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
 			ZIndex = 2,
 			Parent = card,
+		}, { corner(3) })
+		label({
+			Name = "ItemName",
+			Size = UDim2.new(1, -16, 0, 38),
+			Position = UDim2.fromOffset(8, 10),
+			Text = t.Name .. " Trail",
+			ZIndex = 5,
+			Parent = card,
 		})
-		local _, cam, m = viewport(runner(t.C1, t.C2, t.Rainbow), art, { ZIndex = 2 })
-		do
-			local cf, ext = m:GetBoundingBox()
-			local r = math.max(ext.X, ext.Y, ext.Z)
-			cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(-r * 1.55, r * 0.2, -r * 0.75), cf.Position)
-		end
-		UIKit.bob(art, 4, 2, i)
-		local pill = new("Frame", {
-			Visible = false, -- (owner 2026-10-18: "remove these for now" - the damage / shield stats)
-			Size = UDim2.new(1, -30, 0, 40),
-			Position = UDim2.new(0, 15, 1, -112),
-			BackgroundColor3 = Color3.fromRGB(18, 20, 36),
-			BackgroundTransparency = 0.1,
+		label({
+			Name = "Rarity",
+			Size = UDim2.new(1, -40, 0, 24),
+			Position = UDim2.fromOffset(20, 48),
+			Text = rarity,
+			TextColor3 = rc,
+			ZIndex = 5,
+			Parent = card,
+		})
+		local art = new("ImageLabel", {
+			Name = "Art",
+			Size = UDim2.fromOffset(290, 290), -- (big, like the reference: it reaches over the speed strip)
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, ART_Y + 6),
+			BackgroundTransparency = 1,
+			Image = t.Image or "",
+			ScaleType = Enum.ScaleType.Fit,
 			ZIndex = 3,
 			Parent = card,
-		}, { corner(8), stroke(BLACK, 2) })
-		label({
-			Size = UDim2.new(1, -12, 1, -8),
-			Position = UDim2.fromOffset(6, 4),
-			RichText = true,
-			Text = '<font color="#7CFF6B">+' .. math.floor((t.Speed or 0) * 100 + 0.5) .. "%</font> Run Speed",
-			ZIndex = 4,
-			Parent = pill,
 		})
-		local b = button3D({
-			Size = UDim2.new(1, -30, 0, 56),
-			Position = UDim2.new(0, 15, 1, -66),
-			Color = GREEN,
-			Text = "",
-			ZIndex = 4,
-			NoTilt = true,
+		UIKit.bob(art, 4, 2, i)
+		UIKit.shine(card, 5, 4, i * 0.7)
+		local strip = new("Frame", {
+			Name = "Stat",
+			Size = UDim2.new(1, -24, 0, 44),
+			Position = UDim2.new(0, 12, 1, -124),
+			BackgroundColor3 = BLACK,
+			BackgroundTransparency = 0.5,
+			ZIndex = 5,
 			Parent = card,
-			OnClick = function()
-				if not TrailFn or not data then
-					return
-				end
-				local equipped = data.Trail == t.Key
-				local ok, msg = TrailFn:InvokeServer(equipped and "" or t.Key, true)
-				if ok then
-					SoundFX.Play(owns(t) and "Click" or "Purchase")
-				end
-				if msg then
-					toast(msg, ok and "good" or "warn")
-				end
-			end,
+		}, { corner(6), stroke(UIKit.INK, 2) })
+		label({
+			Size = UDim2.new(1, -16, 1, -10),
+			Position = UDim2.fromOffset(8, 5),
+			RichText = true,
+			Text = speedText(t),
+			ZIndex = 6,
+			Parent = strip,
 		})
 		card.MouseEnter:Connect(function()
 			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = 1.04 }):Play()
@@ -2616,26 +2562,103 @@ end)();
 		card.MouseLeave:Connect(function()
 			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = 1 }):Play()
 		end)
-		cards[t.Key] = { Card = card, Edge = edge, Btn = b, Def = t, Scale = sc }
+		local c = { Holder = holder, Card = card, Edge = edge, Scale = sc, Def = t }
+		local function useIt()
+			if not TrailFn or not data then
+				return
+			end
+			local had = owns(t)
+			local equipped = data.Trail == t.Key
+			local ok, msg = TrailFn:InvokeServer(equipped and "" or t.Key, true)
+			if ok then
+				SoundFX.Play(had and "Click" or "Purchase")
+			end
+			if msg then
+				toast(msg, ok and "good" or "warn")
+			end
+		end
+		-- owned: one wide Equip / Unequip
+		c.Wide = button3D({
+			Size = UDim2.new(1, -24, 0, BTN_H),
+			Position = UDim2.new(0, 12, 1, BTN_Y),
+			Color = GREEN,
+			Text = "Equip",
+			ZIndex = 6,
+			NoTilt = true,
+			Parent = card,
+			OnClick = useIt,
+		})
+		-- not owned: cash (or "Rebirth N" for the rebirth trails) + Robux side by side
+		c.Cash = button3D({
+			Size = UDim2.new(0.54, -14, 0, BTN_H),
+			Position = UDim2.new(0, 12, 1, BTN_Y),
+			Color = GREY_BTN,
+			Text = t.Rebirth and ("♻️ Rebirth " .. t.Rebirth) or ("$" .. F(t.Cost or 0)),
+			ZIndex = 6,
+			NoTilt = true,
+			Parent = card,
+			OnClick = useIt,
+		})
+		local productId = Config.Products["Trail_" .. t.Key] or 0
+		c.Robux = button3D({
+			Size = UDim2.new(0.46, -14, 0, BTN_H),
+			Position = UDim2.new(0.54, 2, 1, BTN_Y),
+			Color = PURPLE_R,
+			Text = tostring(t.Robux or 0),
+			ZIndex = 6,
+			NoTilt = true,
+			Parent = card,
+			OnClick = function()
+				if owns(t) then
+					return
+				end
+				if productId == 0 then
+					toast("Robux " .. t.Name .. " Trail is coming soon!", "info")
+					return
+				end
+				MarketplaceService:PromptProductPurchase(player, productId)
+			end,
+		})
+		-- (the Robux icon on the left of its number)
+		local rIcon = new("Frame", {
+			Size = UDim2.new(0, 30, 0, 30),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 6, 0.5, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 7,
+			Parent = c.Robux.Face,
+		})
+		UIKit.robuxArt(rIcon)
+		for _, d in ipairs(rIcon:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.ZIndex = 7
+			end
+		end
+		c.Robux.Label.Size = UDim2.new(1, -44, 1, -10)
+		c.Robux.Label.Position = UDim2.fromOffset(38, 5)
+		if productId ~= 0 then
+			task.spawn(function() -- the real Robux price from Roblox (managed pricing can change it)
+				local p = livePrice(productId)
+				if p then
+					c.Robux.SetText(tostring(p))
+				end
+			end)
+		end
+		cards[t.Key] = c
 	end
 	local function refresh()
 		for key, c in pairs(cards) do
 			local t = c.Def
 			local equipped = data and data.Trail == key
-			c.Edge.Color = equipped and WHITE or Color3.fromRGB(24, 20, 36)
-			c.Edge.Thickness = equipped and 4 or 3
+			local owned = owns(t)
+			c.Edge.Color = equipped and WHITE or UIKit.INK
+			c.Wide.Base.Visible = owned
+			c.Cash.Base.Visible = not owned
+			c.Robux.Base.Visible = not owned and (t.Robux or 0) > 0
 			if equipped then
-				c.Btn.SetText("EQUIPPED")
-				c.Btn.SetColor(GREEN)
-			elseif owns(t) then
-				c.Btn.SetText("Equip")
-				c.Btn.SetColor(BLUE)
-			elseif t.Rebirth then -- (rebirth trails: only by rebirthing)
-				c.Btn.SetText("♻️ Rebirth " .. t.Rebirth)
-				c.Btn.SetColor(PURPLE)
-			else -- (streak trails too: a best streak unlocks them free, otherwise they cost cash like the rest)
-				c.Btn.SetText("$" .. F(t.Cost or 0))
-				c.Btn.SetColor((data and (data.Coins or 0) >= (t.Cost or 0)) and GREEN or Color3.fromRGB(110, 115, 135))
+				c.Wide.SetText("Unequip")
+			elseif owned then
+				c.Wide.SetText("Equip")
 			end
 		end
 	end

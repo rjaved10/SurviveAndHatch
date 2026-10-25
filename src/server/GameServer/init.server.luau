@@ -1591,8 +1591,8 @@ for _, t in ipairs(Config.Trails) do
 	trailById[t.Key] = t
 end
 local function trailUnlocked(d, t)
-	if t.Rebirth then -- (rebirth trails: only by rebirthing, never for sale)
-		return (d.Rebirths or 0) >= t.Rebirth
+	if t.Rebirth and (d.Rebirths or 0) >= t.Rebirth then -- (rebirth trails: by rebirthing - or bought with Robux below)
+		return true
 	end
 	-- old streak trails stay unlocked for players who earned them; everyone can buy them with cash
 	if t.Streak and (d.BestStreak or 0) >= t.Streak then
@@ -2789,6 +2789,15 @@ local function processReceipt(info)
 				pcall(Ctx.Bat.refresh, plr)
 			end
 			notify(plr, "⚔️ The " .. w.Name .. " is yours! Thank you! 💖", "legendary")
+		end
+	elseif string.sub(key, 1, 6) == "Trail_" then
+		-- a trail from the Trails Shop's Robux button: yours for good + equipped now
+		local t = trailById[string.sub(key, 7)]
+		if t then
+			d.Trails[t.Key] = true
+			d.Trail = t.Key
+			applyTrail(plr)
+			notify(plr, "✨ The " .. t.Name .. " Trail is yours! Thank you! 💖", "legendary")
 		end
 	elseif key == "QuickHatch" then
 		if Ctx.PenEggs and Ctx.PenEggs.quickHatch then

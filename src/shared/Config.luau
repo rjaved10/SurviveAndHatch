@@ -55,6 +55,27 @@ Config.Products = {
 	Weapon_StormAxe = 0, -- "Weapon: Storm Axe", 999 R$
 	Weapon_CosmicBlade = 0, -- "Weapon: Cosmic Blade", 1999 R$
 	Weapon_VoidScythe = 0, -- "Weapon: Void Scythe", 3499 R$
+	-- trails bought with Robux (Trails Shop: the purple button; grants the trail + equips it). 0 = "coming soon"
+	Trail_Sparkle = 3722297020,
+	Trail_Fire = 3722297022,
+	Trail_Hot = 3722297027,
+	Trail_Ice = 3722297033,
+	Trail_Toxic = 3722297036,
+	Trail_Inferno = 3722297037,
+	Trail_Rainbow = 3722297040,
+	Trail_Galaxy = 3722297046,
+	Trail_Legend = 3722297050,
+	Trail_Reborn = 3722297052,
+	Trail_Phoenix = 3722297058,
+	Trail_Bubble = 3722299872,
+	Trail_Candy = 3722299881,
+	Trail_Lightning = 3722299888,
+	Trail_Moonlight = 3722299891,
+	Trail_Laser = 3722299900,
+	Trail_Spooky = 3722299909,
+	Trail_Money = 3722299914,
+	Trail_Diamond = 3722299916,
+	Trail_Void = 3722299922,
 	-- (the weekly Featured egg bundles + gifts have their ids in Config.Featured.Bundles)
 }
 
@@ -2576,9 +2597,13 @@ end
 
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
+	-- Robux = the price of the Trail_<Key> product; Rarity = the word under the name on its card; Image = its card photo
 	-- listed in order of strength; each priced for the stage you'd buy it at (~30-60 min of that stage's income)
 	{
 		Key = "Sparkle",
+		Robux = 19, -- R$ (Products.Trail_Sparkle: set the SAME price on the product)
+		Rarity = "Common",
+		Image = "rbxassetid://135109925763333", -- card photo (tools/claude_design/trails)
 		Name = "Sparkle",
 		Cost = 500, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.05,
@@ -2586,7 +2611,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(180, 220, 255),
 	},
 	{
+		Key = "Bubble",
+		Robux = 25, -- R$ (Products.Trail_Bubble: set the SAME price on the product)
+		Rarity = "Uncommon",
+		Image = "rbxassetid://140126892710975", -- card photo (tools/claude_design/trails)
+		Name = "Bubble",
+		Cost = 2000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.06,
+		C1 = Color3.fromRGB(200, 244, 255),
+		C2 = Color3.fromRGB(90, 180, 255),
+	},
+	{
 		Key = "Fire",
+		Robux = 29, -- R$ (Products.Trail_Fire: set the SAME price on the product)
+		Rarity = "Uncommon",
+		Image = "rbxassetid://139883890743745", -- card photo (tools/claude_design/trails)
 		Name = "Fire",
 		Cost = 5000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.08,
@@ -2594,7 +2633,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(255, 60, 20),
 	},
 	{
+		Key = "Candy",
+		Robux = 39, -- R$ (Products.Trail_Candy: set the SAME price on the product)
+		Rarity = "Uncommon",
+		Image = "rbxassetid://102028474064145", -- card photo (tools/claude_design/trails)
+		Name = "Candy",
+		Cost = 20000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.09,
+		C1 = Color3.fromRGB(255, 120, 190),
+		C2 = Color3.fromRGB(255, 255, 255),
+	},
+	{
 		Key = "Hot",
+		Robux = 49, -- R$ (Products.Trail_Hot: set the SAME price on the product)
+		Rarity = "Uncommon",
+		Image = "rbxassetid://134163782647700", -- card photo (tools/claude_design/trails)
 		Name = "Hot Streak",
 		Streak = 5,
 		Cost = 50000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
@@ -2603,7 +2656,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(255, 40, 40),
 	},
 	{
+		Key = "Lightning",
+		Robux = 59, -- R$ (Products.Trail_Lightning: set the SAME price on the product)
+		Rarity = "Rare",
+		Image = "rbxassetid://72787987756968", -- card photo (tools/claude_design/trails)
+		Name = "Lightning",
+		Cost = 120000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.105,
+		C1 = Color3.fromRGB(255, 240, 140),
+		C2 = Color3.fromRGB(60, 100, 255),
+	},
+	{
 		Key = "Ice",
+		Robux = 79, -- R$ (Products.Trail_Ice: set the SAME price on the product)
+		Rarity = "Rare",
+		Image = "rbxassetid://92954331927601", -- card photo (tools/claude_design/trails)
 		Name = "Ice",
 		Cost = 250000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.11,
@@ -2611,7 +2678,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(60, 150, 255),
 	},
 	{
+		Key = "Moonlight",
+		Robux = 99, -- R$ (Products.Trail_Moonlight: set the SAME price on the product)
+		Rarity = "Rare",
+		Image = "rbxassetid://109625394676254", -- card photo (tools/claude_design/trails)
+		Name = "Moonlight",
+		Cost = 500000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.13,
+		C1 = Color3.fromRGB(200, 220, 255),
+		C2 = Color3.fromRGB(40, 60, 150),
+	},
+	{
 		Key = "Toxic",
+		Robux = 129, -- R$ (Products.Trail_Toxic: set the SAME price on the product)
+		Rarity = "Rare",
+		Image = "rbxassetid://89750620916577", -- card photo (tools/claude_design/trails)
 		Name = "Toxic",
 		Cost = 1000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.15,
@@ -2619,7 +2700,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(40, 160, 40),
 	},
 	{
+		Key = "Laser",
+		Robux = 149, -- R$ (Products.Trail_Laser: set the SAME price on the product)
+		Rarity = "Epic",
+		Image = "rbxassetid://97760615491378", -- card photo (tools/claude_design/trails)
+		Name = "Laser",
+		Cost = 2500000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.165,
+		C1 = Color3.fromRGB(255, 100, 100),
+		C2 = Color3.fromRGB(200, 0, 20),
+	},
+	{
 		Key = "Inferno",
+		Robux = 199, -- R$ (Products.Trail_Inferno: set the SAME price on the product)
+		Rarity = "Epic",
+		Image = "rbxassetid://124804228623624", -- card photo (tools/claude_design/trails)
 		Name = "Inferno",
 		Streak = 10,
 		Cost = 5000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
@@ -2628,7 +2723,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(80, 0, 0),
 	},
 	{
+		Key = "Spooky",
+		Robux = 249, -- R$ (Products.Trail_Spooky: set the SAME price on the product)
+		Rarity = "Epic",
+		Image = "rbxassetid://99634058636763", -- card photo (tools/claude_design/trails)
+		Name = "Spooky",
+		Cost = 12000000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.19,
+		C1 = Color3.fromRGB(180, 90, 255),
+		C2 = Color3.fromRGB(140, 255, 80),
+	},
+	{
 		Key = "Rainbow",
+		Robux = 299, -- R$ (Products.Trail_Rainbow: set the SAME price on the product)
+		Rarity = "Legendary",
+		Image = "rbxassetid://100356304778556", -- card photo (tools/claude_design/trails)
 		Name = "Rainbow",
 		Cost = 25000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.2,
@@ -2637,7 +2746,21 @@ Config.Trails = {
 		Rainbow = true,
 	},
 	{
+		Key = "Money",
+		Robux = 349, -- R$ (Products.Trail_Money: set the SAME price on the product)
+		Rarity = "Legendary",
+		Image = "rbxassetid://136244288759538", -- card photo (tools/claude_design/trails)
+		Name = "Money",
+		Cost = 50000000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.25,
+		C1 = Color3.fromRGB(140, 240, 100),
+		C2 = Color3.fromRGB(255, 210, 50),
+	},
+	{
 		Key = "Galaxy",
+		Robux = 449, -- R$ (Products.Trail_Galaxy: set the SAME price on the product)
+		Rarity = "Legendary",
+		Image = "rbxassetid://139025468399577", -- card photo (tools/claude_design/trails)
 		Name = "Galaxy",
 		Cost = 100000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
 		Speed = 0.3,
@@ -2645,7 +2768,21 @@ Config.Trails = {
 		C2 = Color3.fromRGB(20, 10, 60),
 	},
 	{
+		Key = "Diamond",
+		Robux = 549, -- R$ (Products.Trail_Diamond: set the SAME price on the product)
+		Rarity = "Mythic",
+		Image = "rbxassetid://126293188546074", -- card photo (tools/claude_design/trails)
+		Name = "Diamond",
+		Cost = 250000000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.32,
+		C1 = Color3.fromRGB(255, 255, 255),
+		C2 = Color3.fromRGB(80, 170, 240),
+	},
+	{
 		Key = "Legend",
+		Robux = 699, -- R$ (Products.Trail_Legend: set the SAME price on the product)
+		Rarity = "Mythic",
+		Image = "rbxassetid://108277606779134", -- card photo (tools/claude_design/trails)
 		Name = "Legend",
 		Streak = 25,
 		Cost = 500000000, -- $ (owner 2026-10-24: "trails are insanly overpriced ... starting from 500" - the real price, not x MoneyScale)
@@ -2655,7 +2792,21 @@ Config.Trails = {
 		Rainbow = true,
 	},
 	{
+		Key = "Void",
+		Robux = 899, -- R$ (Products.Trail_Void: set the SAME price on the product)
+		Rarity = "Cosmic",
+		Image = "rbxassetid://91852528594202", -- card photo (tools/claude_design/trails)
+		Name = "Void",
+		Cost = 1000000000, -- $ (owner 2026-10-25 "i think we need more trails" - the real price, not x MoneyScale)
+		Speed = 0.45,
+		C1 = Color3.fromRGB(130, 40, 220),
+		C2 = Color3.fromRGB(10, 5, 20),
+	},
+	{
 		Key = "Reborn",
+		Robux = 999, -- R$ (Products.Trail_Reborn: set the SAME price on the product)
+		Rarity = "Cosmic",
+		Image = "rbxassetid://127937048618329", -- card photo (tools/claude_design/trails)
 		Name = "Reborn",
 		Rebirth = 1, -- unlocked by your first rebirth (not for sale)
 		Cost = 0,
@@ -2665,6 +2816,9 @@ Config.Trails = {
 	},
 	{
 		Key = "Phoenix",
+		Robux = 1299, -- R$ (Products.Trail_Phoenix: set the SAME price on the product)
+		Rarity = "Cosmic",
+		Image = "rbxassetid://99744281604627", -- card photo (tools/claude_design/trails)
 		Name = "Phoenix",
 		Rebirth = 5, -- unlocked by 5 rebirths
 		Cost = 0,

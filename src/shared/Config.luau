@@ -2648,6 +2648,23 @@ Config.SafeZoneZ = -22 -- the red SAFE ZONE line (hub side is safe)
 -- the hub's Grand Portal unlocks once you REACH this stage (owner: "that should be unlockable like after stages start
 -- getting long" -> Volcano, ~800 studs); then it goes to every stage you've reached (GameServer RunPortals)
 Config.PortalUnlock = "Volcano"
+-- each stage's guardian PHOTO (its baked block model rendered by tools/claude_design/icon_render.py): the Portal menu
+-- cards (owner: "its still not loading the guardians in" - the card copied the live rig, which far stages hadn't
+-- streamed in yet)
+Config.GuardianIcons = {
+	Meadow = "rbxassetid://75260872811490",
+	Desert = "rbxassetid://135782762651448",
+	Frozen = "rbxassetid://77943965314895",
+	Volcano = "rbxassetid://75537294311919",
+	Storm = "rbxassetid://78094502708289",
+	Cosmic = "rbxassetid://138270228928533",
+	Jungle = "rbxassetid://93396986810005",
+	Abyss = "rbxassetid://116236015488075",
+	Candy = "rbxassetid://99895661012369",
+	Crystal = "rbxassetid://97760702373025",
+	Wasteland = "rbxassetid://117735491809622",
+	Shadow = "rbxassetid://94173708313968",
+}
 Config.Stages = {
 	{
 		Key = "Meadow",

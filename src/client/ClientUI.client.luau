@@ -11615,6 +11615,49 @@ task.spawn(function()
 		if c.Filled then
 			return
 		end
+		-- THE PHOTO (Config.GuardianIcons): always there - the live rig's pieces stream in late (or not at all) for far
+		-- stages, which left the card empty. The 3D eggs still stand in front of it.
+		local photo = Config.GuardianIcons and Config.GuardianIcons[c.St.Key]
+		if photo then
+			c.Filled = true
+			-- (BEHIND the 3D view, same box: the view's eggs draw over it - inside the view it covered them)
+			new("ImageLabel", {
+				Name = "GuardianPhoto",
+				Size = c.View.Size,
+				AnchorPoint = c.View.AnchorPoint,
+				Position = c.View.Position,
+				BackgroundTransparency = 1,
+				Image = photo,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = c.View.ZIndex,
+				Parent = c.View.Parent,
+			})
+			c.View.ZIndex += 1
+			local world = Instance.new("WorldModel")
+			world.Parent = c.View
+			local eggKey = c.St.Egg
+			local h = 10
+			if eggKey then
+				for k, sd in ipairs({ -1, 1 }) do
+					local ok, egg = pcall(function()
+						return EggVisual.Build(eggKey, k == 1 and "Medium" or "Small", 1)
+					end)
+					if ok and egg then
+						local _, es = egg:GetBoundingBox()
+						egg:ScaleTo(egg:GetScale() * (h * (k == 1 and 0.3 or 0.24)) / math.max(es.Y, 0.1))
+						local _, es2 = egg:GetBoundingBox()
+						egg:PivotTo(CFrame.new(sd * h * 0.62, es2.Y / 2, h * 0.3) * CFrame.Angles(0, sd * 0.4, 0))
+						egg.Parent = world
+					end
+				end
+			end
+			local cam = Instance.new("Camera")
+			cam.FieldOfView = 40
+			cam.CFrame = CFrame.lookAt(Vector3.new(0, h * 0.5, h * 2.2), Vector3.new(0, h * 0.5, 0))
+			cam.Parent = c.View
+			c.View.CurrentCamera = cam
+			return
+		end
 		local ng = workspace:FindFirstChild("NestGuardians")
 		local rig = ng and ng:FindFirstChild("NestGuardian_" .. c.St.Key)
 		if not rig then

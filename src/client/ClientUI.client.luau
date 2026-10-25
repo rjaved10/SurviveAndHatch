@@ -9754,7 +9754,7 @@ local panelApi = {}
 				growRows[e.Id] = r
 			end
 			r.Row.LayoutOrder = i
-			r.GrowL.Text = "📈 x" .. string.format("%.1f", e.Growth or 1) .. " KG"
+			r.GrowL.Text = Config.EggsGrowInPen and ("📈 x" .. string.format("%.1f", e.Growth or 1) .. " KG") or ""
 			local left = math.ceil(e.Ready - now)
 			if left <= 0 then
 				r.Timer.Text = "READY!"

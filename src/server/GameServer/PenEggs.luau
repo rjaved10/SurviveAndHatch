@@ -197,6 +197,7 @@ return function(Ctx)
 			UDim2.fromScale(0, 0.58),
 			Color3.fromRGB(190, 160, 255)
 		)
+		growL.Visible = Config.EggsGrowInPen == true -- (sizes are fixed at spawn: nothing to show)
 		-- so kids KNOW they can tap it: shown while it's hatching and taps still help
 		tapHint = label(
 			bb,
@@ -289,6 +290,12 @@ return function(Ctx)
 	-- an egg's KG multiplier keeps climbing while it waits (doubling every EggDoubleTime, faster in a
 	-- live forecast of its stage). e.GrownAt = when we last added growth (works across leaving/rejoining)
 	local function grow(e, now)
+		-- SIZES ARE FIXED AT SPAWN (owner 2026-10-25, like Steal an Egg: "yes sizes fixed at spawn") - an egg's size
+		-- rolls when it appears in its nest and it never grows in your pen. (Eggs that grew before keep their Growth.)
+		if Config.EggsGrowInPen ~= true then
+			e.GrownAt = now
+			return false
+		end
 		local last = e.GrownAt or now
 		e.GrownAt = now
 		-- eggs only grow once they're READY: hatching time isn't growing time (a 4-hour Shadow egg used to

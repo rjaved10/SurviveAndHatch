@@ -3231,6 +3231,7 @@ Config.HatchTime = {
 -- EGGS GROW once they're READY to hatch and you leave them in your pen (not while hatching): their KG
 -- doubles every EggDoubleTime seconds of real time (offline too), and grows EggForecastBoost x faster
 -- while that egg's stage has a live Disaster Forecast. The longer you wait, the bigger the pet.
+Config.EggsGrowInPen = false -- (sizes fixed at spawn, like Steal an Egg - true = the old growing in the pen)
 Config.EggDoubleTime = 60 * 60
 Config.EggForecastBoost = 5
 Config.EggOfflineGrowth = 0.5 -- while you're away eggs grow at half speed (playing beats idling)

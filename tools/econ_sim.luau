@@ -25,7 +25,7 @@ local F = Config.Format
 
 local TAPS = 3.5 -- steps a second while on the treadmill (the server allows ~3.8)
 local EFFORT = 0.5 -- (half the time you're actually tapping: walking, looking around, menus)
-local DT = 5
+local DT = 1
 local costs = {} -- [stage] = what things cost on arrival
 local TRIPS = 0.4 -- (the share of your time spent running to stages for eggs; the rest is the treadmill)
 
@@ -217,10 +217,10 @@ local function run(label)
 		if a then
 			print(
 				string.format(
-					"  %-10s %6.1f h  (+%.1f h)   %s",
+					"  %-10s %6.1f min  (+%.1f min)   %s",
 					st.Key,
-					a / 3600,
-					(a - prev) / 3600,
+					a / 60,
+					(a - prev) / 60,
 					costs[st.Key] or ""
 				)
 			)

@@ -3475,16 +3475,16 @@ end
 Config.TreadLevels = {
 	-- (every level its own machine - owner: "some of the treadmill levels dont have designs like 1-5". Looks 21-26
 	-- are the early-level machines: Barn, Garden, Arcade, Candy, Army, Chrome - tools/setpieces/Treadmill.py)
-	{ Step = 1, Cost = 0, Look = 1 }, -- Starter (wood)
-	{ Step = 2, Cost = 31, Look = 21 }, -- Barn
-	{ Step = 3, Cost = 180, Look = 22 }, -- Garden
-	{ Step = 5, Cost = 940, Look = 2 }, -- Sport
-	{ Step = 8, Cost = 3900, Look = 23 }, -- Arcade
-	{ Step = 12, Cost = 14000, Look = 24 }, -- Candy
-	{ Step = 30, Cost = 50000, Look = 3 }, -- Turbo (was 18 - owner: "10k to 40k is a big jump it takes a while")
-	{ Step = 60, Cost = 140000, Look = 25 }, -- Army (was 25)
-	{ Step = 300, Cost = 880000, Look = 26 }, -- (2026-10-24 respaced: was 150)
-	{ Step = 1000, Cost = 5700000, Look = 4 }, -- (2026-10-24 respaced: was 300)
+	{ Step = 4, Cost = 0, Look = 1 }, -- Starter (wood)
+	{ Step = 8, Cost = 31, Look = 21 }, -- Barn
+	{ Step = 14, Cost = 180, Look = 22 }, -- Garden
+	{ Step = 22, Cost = 940, Look = 2 }, -- Sport
+	{ Step = 35, Cost = 3900, Look = 23 }, -- Arcade
+	{ Step = 50, Cost = 14000, Look = 24 }, -- Candy
+	{ Step = 80, Cost = 50000, Look = 3 }, -- Turbo (was 18 - owner: "10k to 40k is a big jump it takes a while")
+	{ Step = 300, Cost = 140000, Look = 25 }, -- Army (was 25)
+	{ Step = 700, Cost = 880000, Look = 26 }, -- (2026-10-24 respaced: was 150)
+	{ Step = 1500, Cost = 5700000, Look = 4 }, -- (2026-10-24 respaced: was 300)
 	{ Step = 6000, Cost = 27000000, Look = 5 }, -- (2026-10-24 respaced: was 1200)
 	{ Step = 25000, Cost = 75000000, Look = 6 }, -- (2026-10-24 respaced: was 3000)
 	{ Step = 150000, Cost = 210000000, Look = 7 }, -- (2026-10-24 respaced: was 9000)

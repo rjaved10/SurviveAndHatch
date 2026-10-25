@@ -81,11 +81,11 @@ return function(Ctx)
 	local function resetNow()
 		workspace:SetAttribute("Resetting", true)
 		GameState:SetAttribute("Night", true)
-		if (Config.NightGrowMult or 1) > 1 then -- (night = pen eggs GROW x30: tell everyone)
+		if (Config.NightGrowMult or 1) > 1 then -- (night = pen eggs HATCH x30: tell everyone)
 			for _, plr in ipairs(Players:GetPlayers()) do
 				Ctx.notify(
 					plr,
-					"🌙 NIGHT! Your pen eggs grow " .. Config.NightGrowMult .. "x bigger, faster!",
+					"🌙 NIGHT! Your pen eggs hatch " .. Config.NightGrowMult .. "x faster - stay in the server!",
 					"legendary"
 				)
 			end

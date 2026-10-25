@@ -311,33 +311,9 @@ return function(Ctx)
 		return e.Growth > before
 	end
 	API.grow = grow
-	-- NIGHT: every egg in every pen - hatching or ready - grows x NightGrowMult KG the moment night falls (owner: "make
-	-- the eggs grow 30x at night ... like size" -> "my eggs did not grow???": the night is only seconds long, so a x30
-	-- RATE added ~x1.2, and hatching eggs didn't grow at all). The tick loop below redraws them bigger.
-	task.spawn(function()
-		local gs = game:GetService("ReplicatedStorage"):WaitForChild("GameState", 60)
-		if not gs then
-			return
-		end
-		gs:GetAttributeChangedSignal("Night"):Connect(function()
-			if not gs:GetAttribute("Night") then
-				return
-			end
-			for plr, d in pairs(Data) do
-				if typeof(plr) == "Instance" and plr.Parent and type(d) == "table" then
-					-- each night ADDS another x30 (owner: "night 1 30 night 2 another 30"): x30, x60, x90... - it used
-					-- to MULTIPLY (x30, x900, the x5000 cap by night 3: "that is a big jump in cash")
-					local add = Config.NightGrowMult or 1
-					for _, e in ipairs(d.PenEggs or {}) do
-						local n = tonumber(e.Nights) or (e.NightGrown and 1 or 0)
-						local from, to = n > 0 and add * n or 1, add * (n + 1)
-						e.Nights, e.NightGrown = n + 1, nil
-						e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * to / from)
-					end
-				end
-			end
-		end)
-	end)
+	-- NIGHT = HATCH x30 (owner, like Steal an Egg: "30x growth speed yes stay in the server"): while it's night, the
+	-- eggs of everyone IN the server count down NightGrowMult x faster (API.tick). It used to make them x30 BIGGER,
+	-- which stacked into a huge cash jump.
 
 	-- QUICK HATCH bought (GameServer receipt): the egg you picked (or the one with the longest wait left)
 	-- is ready right now. No egg waiting? It's saved and your next egg hatches straight away.
@@ -380,7 +356,9 @@ return function(Ctx)
 		local dt = math.min(now - (lastTick[plr] or now), 5) -- (a long gap = you weren't here)
 		lastTick[plr] = now
 		local quick = d and type(d.Potions) == "table" and (d.Potions.Hatch or 0) > now
-		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1)
+		local gs = game:GetService("ReplicatedStorage"):FindFirstChild("GameState")
+		local night = gs and gs:GetAttribute("Night") == true
+		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1) * (night and (Config.NightGrowMult or 1) or 1)
 		if dt > 0 and rate > 1 then
 			for _, e in ipairs(d.PenEggs or {}) do
 				if e.Ready and e.Ready > now then

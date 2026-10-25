@@ -3641,7 +3641,7 @@ end
 -- Server-wide day/night: every night all players go home and every nest refills
 Config.DayLength = 5 * 60 -- seconds of day
 Config.ResetLength = 10 -- the "RESETTING EGGS..." wall stays up this long
-Config.NightGrowMult = 30 -- (owner 2026-10-24: "make the eggs grow 30x at night ... like size" - each night ADDS this much: x30, x60, x90...)
+Config.NightGrowMult = 30 -- (night: pen eggs HATCH this x faster for everyone in the server - like Steal an Egg)
 
 -- secret egg event (also startable from the admin panel)
 

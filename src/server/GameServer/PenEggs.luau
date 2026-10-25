@@ -325,13 +325,14 @@ return function(Ctx)
 			end
 			for plr, d in pairs(Data) do
 				if typeof(plr) == "Instance" and plr.Parent and type(d) == "table" then
-					-- ONCE per egg (owner: "that is a big jump in cash" - nights come every 5 min and it stacked:
-					-- x30, x900, then the x5000 cap in 3 nights, so every pet ended up ~30x the income)
+					-- each night ADDS another x30 (owner: "night 1 30 night 2 another 30"): x30, x60, x90... - it used
+					-- to MULTIPLY (x30, x900, the x5000 cap by night 3: "that is a big jump in cash")
+					local add = Config.NightGrowMult or 1
 					for _, e in ipairs(d.PenEggs or {}) do
-						if not e.NightGrown then
-							e.NightGrown = true
-							e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * (Config.NightGrowMult or 1))
-						end
+						local n = tonumber(e.Nights) or (e.NightGrown and 1 or 0)
+						local from, to = n > 0 and add * n or 1, add * (n + 1)
+						e.Nights, e.NightGrown = n + 1, nil
+						e.Growth = math.min(Config.MaxEggGrowth, (e.Growth or 1) * to / from)
 					end
 				end
 			end

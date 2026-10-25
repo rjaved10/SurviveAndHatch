@@ -12,6 +12,23 @@ ShopArt.CELLS = {
 	bolt = { 4, 772, 248, 248 },
 }
 
+-- the Shop's FEATURED card: each weekly egg's own painted scene (FLUX, UI/shop_featured_raw), keyed by
+-- Config.Featured.Egg; an egg with no entry falls back to the sheet's storm banner
+ShopArt.Featured = {
+	Thunderstorm = { Banner = "rbxassetid://82329961255628" },
+}
+-- the ornate gold corner piece on the featured frame (FLUX, keyed: drawn as the TOP-RIGHT corner; turned 90 degrees
+-- for each of the other three)
+ShopArt.GOLD_CORNER = "rbxassetid://82131939375660" :: string?
+
+-- the Shop's side-tab icons: block-built Claude Design models rendered like the pet photos
+-- (tools/claude_design/shop_tabs; owner: "these icons need to be made with claude design too")
+ShopArt.TABS = {
+	Featured = "rbxassetid://112466108192706",
+	Speed = "rbxassetid://80862310419377",
+	Money = "rbxassetid://97693805242523",
+}
+
 function ShopArt.apply(img: ImageLabel, name: string)
 	local c = ShopArt.CELLS[name]
 	assert(c, "no shop art named " .. name)

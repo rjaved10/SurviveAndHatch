@@ -980,9 +980,18 @@ local multText = text({
 	Visible = false,
 	Parent = speedRow,
 }, NUMBER_FONT, 3)
-if not modelIcon(stats, "hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40) }) then
-	HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
-end
+-- the cash icon: the block-built Claude Design cash stack (the Shop's Money tab photo; owner: "put this in the
+-- bottom right for cash this looks better" - the cash counter, bottom-left)
+new("ImageLabel", {
+	Name = "CashIcon",
+	Size = UDim2.fromOffset(80, 80),
+	Position = UDim2.fromOffset(-13, 33),
+	BackgroundTransparency = 1,
+	Image = ShopArt.TABS.Money,
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 3,
+	Parent = stats,
+})
 -- "$1.2M (x2)": your cash, then your cash BOOSTS (VIP, Cash Potion, friends, events - GameServer > Pens CashBoost)
 local cashRow = new("Frame", {
 	Size = UDim2.fromOffset(320, 48),

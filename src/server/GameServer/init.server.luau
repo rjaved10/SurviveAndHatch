@@ -177,6 +177,7 @@ local function defaultData()
 		SackExtra = 0, -- (Gear Shop sack upgrades bought: +1 egg slot each)
 		Reached = {}, -- (stages you've walked into this rebirth: their Run Portals are lit - RunPortals)
 		Bosses = {}, -- (boss gates beaten, kept through rebirths: [stageKey] = true - BossFights)
+		SeenCut = {}, -- (stages whose guardian summon cutscene you've watched: [stageKey] = true, kept forever - Guardians)
 		BossKills = 0,
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
 		Settings = {}, -- (⚙️ Settings toggles: [key] = false when switched off - shown as the "Set_<key>" attribute)

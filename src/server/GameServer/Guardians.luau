@@ -2185,6 +2185,13 @@ return function(Ctx)
 		-- (owner, after trying it: "it should still do it like the cut scene animations but u are yourself ... like no
 		-- zooms": the guardian still wakes + summons in the world as always - only YOUR camera isn't taken and you
 		-- aren't frozen)
+		-- (SAVED in your data - owner: "whenever u rebirth it shows u the animation again": a session-only list forgot
+		-- it every time you rejoined. Rebirths don't clear it.)
+		local pd = Ctx.Data and Ctx.Data[plr]
+		if pd then
+			pd.SeenCut = type(pd.SeenCut) == "table" and pd.SeenCut or {}
+			seenCutscene[plr] = pd.SeenCut
+		end
 		seenCutscene[plr] = seenCutscene[plr] or {}
 		quietSummon[plr] = seenCutscene[plr][stage.Key] or nil
 		seenCutscene[plr][stage.Key] = true

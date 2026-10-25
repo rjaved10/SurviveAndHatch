@@ -3042,6 +3042,9 @@ return function(Ctx)
 		-- (2026-10-24: checkpoints are GONE - eggs only bank at home - so it chases you all the way to the safe line,
 		-- through the shallower stages too; owner: "the disaster strikes only are being shot at their own stage")
 		local home = Config.SafeZoneZ
+		-- strikes keep this far out from the safe line (owner: "theres a shadow hand in the ground????? at hub" - since
+		-- the chase runs all the way home, the last strikes landed on the doorstep, which looks like the hub)
+		local STRIKE_CLEAR = 20
 		if storming[stage.Key] then
 			return
 		end
@@ -3222,7 +3225,7 @@ return function(Ctx)
 							end
 							nextAmb = now + cfg.Gap * 0.7 / mult / hot * rng:NextNumber(0.7, 1.3)
 							local f = waves[rng:NextInteger(1, #waves)]
-							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, home - 6)
+							local z = math.clamp(f.Z + rng:NextNumber(-24, 6), stage.Z1 + 6, home - STRIKE_CLEAR)
 							local huntedPlr = #hunted > 0 and hunted[rng:NextInteger(1, #hunted)]
 							local who = huntedPlr and rootOf(huntedPlr)
 							-- (even for a runner who has outgrown the stage - they used to stay back with the disaster;
@@ -3242,11 +3245,11 @@ return function(Ctx)
 									+ rng:NextNumber(-6, 10)
 								-- (past the safe line = you'll be home: it falls back at the disaster instead of being
 								-- squeezed onto the doorstep, where they piled up)
-								local nearHome = want > home - 6
+								local nearHome = want > home - STRIKE_CLEAR
 								if nearHome then
 									want = f.Z + rng:NextNumber(-24, 6)
 								end
-								z = math.clamp(want, stage.Z1 + 6, home - 6)
+								z = math.clamp(want, stage.Z1 + 6, home - STRIKE_CLEAR)
 								-- ...but beside your running lane, not in it: these come every ~0.2 s with no aim, and
 								-- landing ON you they caught a 3M runner in the 3M Jungle. (The AIMED strikes - one a
 								-- second or so - are the ones that come at you, warned.)
@@ -3271,7 +3274,11 @@ return function(Ctx)
 								local near = Vector3.new(
 									math.clamp(who.Position.X + rng:NextNumber(-30, 30), -HW + 6, HW - 6),
 									0,
-									math.clamp(who.Position.Z + rng:NextNumber(-40, 10), stage.Z1 + 6, home - 6)
+									math.clamp(
+										who.Position.Z + rng:NextNumber(-40, 10),
+										stage.Z1 + 6,
+										home - STRIKE_CLEAR
+									)
 								)
 								spawnStrike(H[kind], stage, near)
 							else
@@ -3311,7 +3318,7 @@ return function(Ctx)
 										or meetPoint(r, cfg.Aim, stage)
 									-- (you'll be home by the time it lands: no strike squeezed onto the doorstep instead -
 									-- they piled up there and caught sign-speed runners at 90-97% of the way home)
-									if t.Z <= home - 4 then
+									if t.Z <= home - STRIKE_CLEAR then
 										t = Vector3.new(math.clamp(t.X, -HW + 3, HW - 3), 0, t.Z)
 										-- (aimed tornadoes HUNT you - owner: "why isn't the tornados following me")
 										spawnStrike(

@@ -220,7 +220,7 @@ local MODEL_ICONS = {
 		})
 	end,
 	hud_rebirth = function()
-		return EggVisual.Build("Meadow", "Small", 1, "Rainbow")
+		return EggVisual.Build("Cosmic", "Small") -- (a mutation look doesn't show this small; the Cosmic egg stands out)
 	end,
 	hud_eggs = function()
 		return EggVisual.Build("Meadow", "Small")
@@ -234,15 +234,19 @@ local MODEL_ICONS = {
 		end
 		return m
 	end,
-	hud_speed = function() -- a blue running shoe with a white sole and a little white wing
+	hud_speed = function() -- a chunky blue sneaker seen side-on: thick white sole, white laces, a white wing at the heel
 		local blue, white = Color3.fromRGB(40, 140, 255), Color3.fromRGB(245, 245, 250)
 		return blockModel({
-			{ Vector3.new(2.3, 0.28, 1.0), CFrame.new(0.1, -0.4, 0), white },
-			{ Vector3.new(1.3, 0.8, 0.96), CFrame.new(-0.4, 0.12, 0), blue },
-			{ Vector3.new(0.95, 0.46, 0.96), CFrame.new(0.72, -0.06, 0), blue },
-			{ Vector3.new(0.3, 0.5, 1.0), CFrame.new(0.2, 0.1, 0), Color3.fromRGB(255, 70, 70) },
-			{ Vector3.new(1.0, 0.14, 0.5), CFrame.new(-0.6, 0.5, -0.55) * CFrame.Angles(0, 0, math.rad(20)), white },
-			{ Vector3.new(0.7, 0.14, 0.45), CFrame.new(-0.75, 0.34, -0.55) * CFrame.Angles(0, 0, math.rad(12)), white },
+			{ Vector3.new(2.4, 0.36, 1.0), CFrame.new(0.05, -0.5, 0), white }, -- sole
+			{ Vector3.new(1.2, 0.9, 0.96), CFrame.new(-0.55, 0.12, 0), blue }, -- heel / ankle
+			{ Vector3.new(1.1, 0.55, 0.96), CFrame.new(0.55, -0.06, 0), blue }, -- toe box
+			{ Vector3.new(0.5, 0.36, 0.96), CFrame.new(1.0, -0.14, 0), blue }, -- toe tip
+			{ Vector3.new(0.18, 0.06, 0.7), CFrame.new(0.1, 0.24, 0), white }, -- laces
+			{ Vector3.new(0.18, 0.06, 0.7), CFrame.new(0.4, 0.2, 0), white },
+			{ Vector3.new(0.9, 0.18, 0.06), CFrame.new(0.05, -0.1, -0.5), Color3.fromRGB(255, 70, 70) }, -- side stripe
+			{ Vector3.new(0.75, 0.22, 0.06), CFrame.new(-0.95, 0.5, -0.5) * CFrame.Angles(0, 0, math.rad(25)), white }, -- wing
+			{ Vector3.new(0.6, 0.18, 0.06), CFrame.new(-1.0, 0.28, -0.5) * CFrame.Angles(0, 0, math.rad(12)), white },
+			{ Vector3.new(0.45, 0.14, 0.06), CFrame.new(-1.0, 0.08, -0.5), white },
 		})
 	end,
 	hud_cash = function()
@@ -276,6 +280,13 @@ local MODEL_ICONS = {
 	end,
 }
 MODEL_ICONS_SHOP = MODEL_ICONS.hud_shop
+local ICON_VIEW = {
+	hud_shop = Vector3.new(0.3, 1.1, -0.8),
+	hud_cash = Vector3.new(0.3, 1.1, -0.8),
+	hud_index = Vector3.new(0.45, 1.2, -0.7),
+	hud_speed = Vector3.new(0.08, 0.22, -1),
+	gear = Vector3.new(0.15, 0.2, -1),
+}
 local function modelIcon(face: GuiObject, key: string, props: { [string]: any }): ViewportFrame?
 	local build = MODEL_ICONS[key]
 	local ok, m = pcall(function()
@@ -301,8 +312,10 @@ local function modelIcon(face: GuiObject, key: string, props: { [string]: any })
 	m.Parent = vp
 	local cam = new("Camera", { FieldOfView = 30, Parent = vp })
 	vp.CurrentCamera = cam
-	local r = math.max(ext.X, ext.Y, ext.Z)
-	cam.CFrame = CFrame.lookAt(Vector3.new(r * 0.5, r * 0.55, -r * 2.6), Vector3.zero)
+	-- framed to fill the button: the camera backs off just enough for the model's bounding sphere, from the side
+	-- that shows it best (flat things like cash and the book from above, the shoe from the side)
+	local dir = (ICON_VIEW[key] or Vector3.new(0.35, 0.45, -1)).Unit
+	cam.CFrame = CFrame.lookAt(dir * (ext.Magnitude / 2) / math.tan(math.rad(15)) * 0.92, Vector3.zero)
 	return vp
 end
 local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())

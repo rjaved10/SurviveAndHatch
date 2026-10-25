@@ -1091,6 +1091,138 @@ gui:GetAttributeChangedSignal("ToggleWindow"):Connect(function()
 	end
 end)
 -- ---------------------------------------------------------------
+-- SETTINGS window (HUD: the ⚙️ button; owner: "this setting button menu needs a redisng" -> mockup approved): a row
+-- per setting - icon, name, what it does, and an OFF / ON pill (green = on). Graphics is the old Low / High (SetGfx);
+-- the rest are saved with your data (SetSetting -> the "Set_<key>" attribute, nil/true = on).
+-- ---------------------------------------------------------------
+do
+	local SettingEvent = Remotes:WaitForChild("SetSetting", 20)
+	local w = makeWindow("Settings", "⚙️", Color3.fromRGB(74, 107, 216), UDim2.fromOffset(560, 540))
+	local list = new("Frame", {
+		Size = UDim2.new(1, -24, 1, -16),
+		Position = UDim2.fromOffset(12, 8),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local ROWS = {
+		{ "Gfx", "🖼️", "Graphics", "Low makes weak phones smooth", "Low", "High" },
+		{ "Music", "🎵", "Music", "Background music", "Off", "On" },
+		{ "Sfx", "🔊", "Sound effects", "Hits, steps, eggs", "Off", "On" },
+		{ "PetTags", "🏷️", "Pet labels", "Rarity + cash over pets", "Off", "On" },
+		{ "Shake", "📳", "Camera shake", "Shake on big hits", "Off", "On" },
+		{ "OtherPets", "🐾", "Other players' pets", "Hide them for more FPS", "Hide", "Show" },
+	}
+	local function isOn(key)
+		if key == "Gfx" then
+			return player:GetAttribute("LowGraphics") ~= true
+		end
+		return player:GetAttribute("Set_" .. key) ~= false
+	end
+	local function set(key, on)
+		if key == "Gfx" then
+			player:SetAttribute("LowGraphics", not on)
+			local ev = Remotes:FindFirstChild("SetGfx")
+			if ev then
+				ev:FireServer(on and "High" or "Low")
+			end
+		else
+			player:SetAttribute("Set_" .. key, on) -- (at once here; the server saves it)
+			if SettingEvent then
+				SettingEvent:FireServer(key, on)
+			end
+		end
+		SoundFX.Play("Click")
+	end
+	local draws = {}
+	for i, r in ipairs(ROWS) do
+		local key = r[1]
+		local row = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 70),
+			BackgroundColor3 = Color3.fromRGB(47, 44, 60),
+			LayoutOrder = i,
+			Parent = list,
+		}, { UIKit.corner(12), UIKit.border(UIKit.INK, 3) })
+		label({
+			Size = UDim2.fromOffset(44, 44),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 12, 0.5, 0),
+			Text = r[2],
+			NoStroke = true,
+			Parent = row,
+		})
+		label({
+			Size = UDim2.new(1, -270, 0, 30),
+			Position = UDim2.fromOffset(66, 9),
+			Text = r[3],
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = row,
+		})
+		label({
+			Size = UDim2.new(1, -270, 0, 20),
+			Position = UDim2.fromOffset(66, 40),
+			Text = r[4],
+			Font = BODY,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = Color3.fromRGB(184, 180, 204),
+			NoStroke = true,
+			Parent = row,
+		})
+		-- the OFF / ON pill
+		local pill = new("Frame", {
+			Size = UDim2.fromOffset(190, 46),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			BackgroundColor3 = Color3.fromRGB(28, 26, 38),
+			Parent = row,
+		}, { UIKit.corner(10), UIKit.border(UIKit.INK, 3) })
+		local halves = {}
+		for j = 1, 2 do
+			local b = new("TextButton", {
+				Size = UDim2.new(0.5, 0, 1, 0),
+				Position = UDim2.fromScale((j - 1) * 0.5, 0),
+				BackgroundColor3 = Color3.fromRGB(28, 26, 38),
+				AutoButtonColor = false,
+				Text = "",
+				Parent = pill,
+			}, { UIKit.corner(8) })
+			local t = label({ Size = UDim2.fromScale(1, 1), Text = r[4 + j], Parent = b })
+			b.Activated:Connect(function()
+				if isOn(key) ~= (j == 2) then
+					set(key, j == 2)
+					draws[key]()
+				end
+			end)
+			halves[j] = { B = b, T = t }
+		end
+		draws[key] = function()
+			local on = isOn(key)
+			for j, h in ipairs(halves) do
+				local lit = (j == 2) == on
+				h.B.BackgroundColor3 = lit and (j == 2 and Color3.fromRGB(63, 191, 90) or Color3.fromRGB(224, 86, 62))
+					or Color3.fromRGB(28, 26, 38)
+				h.T.TextColor3 = lit and Color3.new(1, 1, 1) or Color3.fromRGB(141, 137, 163)
+			end
+		end
+		draws[key]()
+		local attr = key == "Gfx" and "LowGraphics" or ("Set_" .. key)
+		player:GetAttributeChangedSignal(attr):Connect(draws[key])
+	end
+	-- MUSIC + SOUND EFFECTS: their sound groups (SoundFX) go silent when switched off
+	local SoundService = game:GetService("SoundService")
+	local function applySound()
+		for key, grp in pairs({ Music = "Music", Sfx = "SFX" }) do
+			local g = SoundService:FindFirstChild(grp)
+			if g and g:IsA("SoundGroup") then
+				g.Volume = isOn(key) and 1 or 0
+			end
+		end
+	end
+	player:GetAttributeChangedSignal("Set_Music"):Connect(applySound)
+	player:GetAttributeChangedSignal("Set_Sfx"):Connect(applySound)
+	task.delay(2, applySound) -- (once SoundFX has made its groups)
+	applySound()
+end
+-- ---------------------------------------------------------------
 -- REBIRTH window (HUD: the purple Rebirth pill under Index)
 -- ---------------------------------------------------------------
 do

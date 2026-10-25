@@ -116,6 +116,9 @@ end
 -- camera shake (added on top of the camera each frame)
 local shakeUntil, shakePow = 0, 0
 local function shake(pow, dur)
+	if player:GetAttribute("Set_Shake") == false then
+		return -- (⚙️ Settings > Camera shake: off)
+	end
 	shakePow = math.max(pow, os.clock() < shakeUntil and shakePow or 0)
 	shakeUntil = math.max(shakeUntil, os.clock() + dur)
 end

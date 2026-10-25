@@ -121,6 +121,7 @@ local NotifyEvent = remote("RemoteEvent", "Notify")
 local HatchedEvent = remote("RemoteEvent", "Hatched")
 local FxEvent = remote("RemoteEvent", "Fx")
 local SyncEvent = remote("RemoteEvent", "RequestSync")
+local SettingEvent = remote("RemoteEvent", "SetSetting") -- (⚙️ Settings: Music / Sfx / PetTags / Shake / OtherPets)
 local GfxEvent = remote("RemoteEvent", "SetGfx") -- ("Low" / "High": saved, so the loading screen asks only once)
 local EquipFn = remote("RemoteFunction", "EquipPet")
 local EquipBestFn = remote("RemoteFunction", "EquipBest")
@@ -178,6 +179,7 @@ local function defaultData()
 		Bosses = {}, -- (boss gates beaten this rebirth: [stageKey] = true - BossFights)
 		BossKills = 0,
 		Gfx = "", -- ("Low" / "High": picked on the loading screen or in ⚙️ Settings - asked only once)
+		Settings = {}, -- (⚙️ Settings toggles: [key] = false when switched off - shown as the "Set_<key>" attribute)
 		QuickHatchCredit = 0, -- (a paid Hatch Now with no egg on the floor: kept for your next egg - it used to be
 		-- dropped on rejoin, because reconcile only keeps fields that are in these defaults)
 		Coins = 0,
@@ -1282,6 +1284,15 @@ end
 
 -- (quests are removed - owner: "remove quests from the game". Saved quest data is left as it is.)
 
+local SETTING_KEYS = { Music = true, Sfx = true, PetTags = true, Shake = true, OtherPets = true }
+SettingEvent.OnServerEvent:Connect(function(plr, key, on)
+	local d = Data[plr]
+	if d and SETTING_KEYS[key] and type(on) == "boolean" then
+		d.Settings = d.Settings or {}
+		d.Settings[key] = (not on) and false or nil -- (only "off" is stored: on is the default)
+		plr:SetAttribute("Set_" .. key, on)
+	end
+end)
 GfxEvent.OnServerEvent:Connect(function(plr, v)
 	local d = Data[plr]
 	if d and (v == "Low" or v == "High") then
@@ -2893,6 +2904,10 @@ local function onPlayerAdded(plr)
 		plr:SetAttribute("GfxPref", (g == "Low" or g == "High") and g or nil)
 		plr:SetAttribute("SackSize", (Config.SackSize or 2) + (Data[plr] and Data[plr].SackExtra or 0))
 		plr:SetAttribute("GfxChecked", true)
+		for key in pairs(SETTING_KEYS) do
+			local st = Data[plr] and Data[plr].Settings
+			plr:SetAttribute("Set_" .. key, not (type(st) == "table" and st[key] == false))
+		end
 	end
 	-- offline earnings: your pets kept working (at half speed) while you were away
 	do

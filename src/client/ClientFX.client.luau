@@ -3051,6 +3051,8 @@ task.spawn(function()
 		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 0.4, 0)
 		bb.MaxDistance = 75
 		bb.LightInfluence = 0
+		bb.Name = "PetTag" -- (⚙️ Settings > Pet labels switches these)
+		bb.Enabled = player:GetAttribute("Set_PetTags") ~= false
 		bb.Adornee = model.PrimaryPart
 		local function line(text, y, h, color, strokeColor, thick)
 			local l = Instance.new("TextLabel")
@@ -3583,6 +3585,7 @@ task.spawn(function()
 				-- KG + rarity decide the size: big pets tower over the pen
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
+				m:SetAttribute("PenName", pen.Name) -- (⚙️ Settings > Other players' pets: hides the ones not in your pen)
 				if lite then
 					for _, d in ipairs(m:GetDescendants()) do
 						if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") then
@@ -6161,3 +6164,39 @@ do
 	player:GetAttributeChangedSignal("Speed"):Connect(paintAll)
 	task.spawn(paintAll)
 end
+
+-- ⚙️ SETTINGS (ClientUI Settings window): PET LABELS on / off, and OTHER PLAYERS' PETS shown / hidden (a hidden pet
+-- is see-through for you only - LocalTransparencyModifier - with its tag, effects and lights off)
+task.spawn(function()
+	local hiddenSet = {}
+	while true do
+		local tagsOn = player:GetAttribute("Set_PetTags") ~= false
+		local showOthers = player:GetAttribute("Set_OtherPets") ~= false
+		local mine = "Pen" .. tostring(player:GetAttribute("Pen"))
+		local f = workspace:FindFirstChild("PenPets")
+		for _, m in ipairs(f and f:GetChildren() or {}) do
+			local hide = not showOthers and m:GetAttribute("PenName") ~= nil and m:GetAttribute("PenName") ~= mine
+			if hide ~= (hiddenSet[m] == true) then
+				hiddenSet[m] = hide or nil
+				for _, d in ipairs(m:GetDescendants()) do
+					if d:IsA("BasePart") then
+						d.LocalTransparencyModifier = hide and 1 or 0
+					elseif d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") then
+						d.Enabled = not hide
+					end
+				end
+			end
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("BillboardGui") and d.Name == "PetTag" then
+					d.Enabled = tagsOn and not hide
+				end
+			end
+		end
+		for m in pairs(hiddenSet) do
+			if not m.Parent then
+				hiddenSet[m] = nil
+			end
+		end
+		task.wait(0.5)
+	end
+end)

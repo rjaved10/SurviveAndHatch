@@ -11772,6 +11772,11 @@ task.spawn(function()
 			c.B.SetColor(open and c.Color or LOCKED)
 			c.View.ImageColor3 = open and Color3.new(1, 1, 1) or Color3.fromRGB(105, 105, 125)
 			c.Lock.Visible = not open
+			if c.Speed then -- (your rebirths raise it: redrawn every time the menu refreshes)
+				c.Speed.Text = "👟 "
+					.. F(Config.ShowSpeed(c.St.Speed or 0, player:GetAttribute("Rebirths")))
+					.. " Speed"
+			end
 		end
 	end
 	PortalEvent.OnClientEvent:Connect(function(kind)
@@ -12001,8 +12006,12 @@ task.spawn(function()
 			local open = pass or speed >= g.St.Speed
 			-- (solid only from the OUTSIDE: someone already in the stage can always run back out)
 			g.Wall.CanCollide = not open and (r == nil or r.Position.Z > g.St.Z0 - 1)
-			if open ~= g.Open then
+			-- (redrawn when you rebirth too: its sign kept the old number - owner "I HAVE 218K SPEED AND IT SAYS I
+			-- NEED 170K" - after 1 rebirth it really needs 340K)
+			local rb = player:GetAttribute("Rebirths") or 0
+			if open ~= g.Open or rb ~= g.Rb then
 				g.Open = open
+				g.Rb = rb
 				g.Wall.Color = Color3.fromRGB(255, 30, 30)
 				g.Wall.Transparency = open and 1 or 0.55 -- (owner: "if you have unlocked the speed gate it should dissapear")
 				local shown = F(Config.ShowSpeed(g.St.Speed, player:GetAttribute("Rebirths")))

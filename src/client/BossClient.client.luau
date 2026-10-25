@@ -2720,6 +2720,36 @@ local function refreshDoors()
 			d.Model:Destroy()
 			doors[key] = buildDoor(g)
 		end
+		-- (owner: "this platform should not show cause i beat the boss": the summoning circle + its dais / runes /
+		-- fire / countdown vanish for you once you've beaten that boss - back again after a rebirth)
+		do
+			local beat = player:GetAttribute("Boss_" .. tostring(key)) == true
+			local circle = g:FindFirstChild("Circle")
+			local dd0 = doors[key]
+			if circle and dd0 and dd0.Model and dd0.HidCircle ~= beat then
+				dd0.HidCircle = beat
+				local function hide(inst)
+					if inst:IsA("BasePart") then
+						inst.LocalTransparencyModifier = beat and 1 or 0
+					elseif inst:IsA("ParticleEmitter") or inst:IsA("Light") or inst:IsA("Beam") then
+						inst.Enabled = not beat
+					elseif inst:IsA("BillboardGui") or inst:IsA("SurfaceGui") then
+						inst.Enabled = not beat
+					end
+				end
+				hide(circle)
+				for _, x in ipairs(circle:GetDescendants()) do
+					hide(x)
+				end
+				local c = circle.Position
+				for _, x in ipairs(dd0.Model:GetDescendants()) do
+					local part = x:IsA("BasePart") and x or x:FindFirstAncestorWhichIsA("BasePart")
+					if part and ((part.Position - c) * Vector3.new(1, 0, 1)).Magnitude < 16 then
+						hide(x)
+					end
+				end
+			end
+		end
 		-- (admin "Pass Borders" - owner: "add a way for me to bypass these borders": the sealed door lets you through)
 		local dd = doors[key]
 		if dd and dd.Model then

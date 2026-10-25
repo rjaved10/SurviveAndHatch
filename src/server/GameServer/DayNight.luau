@@ -81,9 +81,13 @@ return function(Ctx)
 	local function resetNow()
 		workspace:SetAttribute("Resetting", true)
 		GameState:SetAttribute("Night", true)
-		if (Config.NightHatchMult or 1) > 1 then -- (night = pen eggs hatch x30: tell everyone)
+		if (Config.NightGrowMult or 1) > 1 then -- (night = pen eggs GROW x30: tell everyone)
 			for _, plr in ipairs(Players:GetPlayers()) do
-				Ctx.notify(plr, "🌙 NIGHT! Your pen eggs hatch " .. Config.NightHatchMult .. "x faster!", "legendary")
+				Ctx.notify(
+					plr,
+					"🌙 NIGHT! Your pen eggs grow " .. Config.NightGrowMult .. "x bigger, faster!",
+					"legendary"
+				)
 			end
 		end
 		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)

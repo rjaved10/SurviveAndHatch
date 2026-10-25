@@ -286,6 +286,13 @@ return function(Ctx)
 		-- a gap of more than a minute = you were away (we tick every second while you're here)
 		if dt > 60 then
 			rate = Config.EggOfflineGrowth
+		else
+			-- NIGHT: eggs GROW (size / KG) NightGrowMult x faster (owner: "make the eggs grow 30x at night" ...
+			-- "like size")
+			local gs = game:GetService("ReplicatedStorage"):FindFirstChild("GameState")
+			if gs and gs:GetAttribute("Night") then
+				rate *= Config.NightGrowMult or 1
+			end
 		end
 		local before = e.Growth or 1
 		e.Growth = math.min(Config.MaxEggGrowth, before * 2 ^ (dt * rate / Config.EggDoubleTime))
@@ -335,11 +342,6 @@ return function(Ctx)
 		lastTick[plr] = now
 		local quick = d and type(d.Potions) == "table" and (d.Potions.Hatch or 0) > now
 		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1)
-		-- NIGHT: eggs hatch NightHatchMult x faster (owner: "make the eggs grow 30x at night")
-		local gs = game:GetService("ReplicatedStorage"):FindFirstChild("GameState")
-		if gs and gs:GetAttribute("Night") then
-			rate *= Config.NightHatchMult or 1
-		end
 		if dt > 0 and rate > 1 then
 			for _, e in ipairs(d.PenEggs or {}) do
 				if e.Ready and e.Ready > now then

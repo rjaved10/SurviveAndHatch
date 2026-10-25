@@ -1083,8 +1083,8 @@ task.spawn(function()
 		local ends = GameState:GetAttribute("Night") and GameState:GetAttribute("ResetEnds")
 			or GameState:GetAttribute("DayEnds")
 		-- (NIGHT: the 30x treadmill speed is on - shout it, owner "add 30x speed at night")
-		if GameState:GetAttribute("Night") and (Config.NightHatchMult or 1) > 1 then
-			nightText.Text = Config.NightHatchMult .. "x HATCH! " .. fmt((ends or now) - now)
+		if GameState:GetAttribute("Night") and (Config.NightGrowMult or 1) > 1 then
+			nightText.Text = Config.NightGrowMult .. "x GROW! " .. fmt((ends or now) - now)
 		else
 			nightText.Text = "in " .. fmt((ends or now) - now)
 		end

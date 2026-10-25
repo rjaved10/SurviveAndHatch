@@ -14,11 +14,14 @@ folder = sys.argv[4] if len(sys.argv) > 4 else "Eggs3D"
 prefix = sys.argv[5] if len(sys.argv) > 5 else "Egg_"
 info = json.load(open(os.path.join(d, "pet.json"), encoding="utf-8"))
 ids = {}
-for line in open(os.path.join(d, "upload.txt"), encoding="utf-8"):
+# (BLOCK-BUILT eggs - eggs_v2 + sa_bake: sa_upload.txt has the colour + stud NORMAL maps -> a SurfaceAppearance per part)
+SA = os.path.exists(os.path.join(d, "sa_upload.txt"))
+for line in open(os.path.join(d, "sa_upload.txt" if SA else "upload.txt"), encoding="utf-8"):
     f = line.strip().split("\t")
     if len(f) == 3:
         ids[f[0]] = f[2]
 tex = {k[4:-4]: v for k, v in ids.items() if k.startswith("tex_")}
+nrm = {k[4:-4]: v for k, v in ids.items() if k.startswith("nrm_")}
 bmin, bmax = info["bodyMin"], info["bodyMax"]
 
 
@@ -38,6 +41,7 @@ local src = IS:LoadAsset(%s)
 local mesh = {}
 for _, d in ipairs(src:GetDescendants()) do if d:IsA("MeshPart") then mesh[d.Name] = d end end
 local TEX = {%s}
+local NRM = {%s}
 local GLOW = {%s}
 local body = mesh.Body
 local dMin, dMax = %s, %s
@@ -62,7 +66,16 @@ for nm, p in pairs(mesh) do
 		p.Name = (nm == "Body") and "Shell" or nm
 		p.Material = Enum.Material.SmoothPlastic
 		p.Color = Color3.new(1, 1, 1)
-		p.TextureID = TEX[nm] or ""
+		if NRM[nm] then -- (block-built: colour + stud normal map + matte, like the pets)
+			p.TextureID = ""
+			local sa = Instance.new("SurfaceAppearance")
+			sa.ColorMap = TEX[nm] or ""
+			sa.NormalMap = NRM[nm]
+			sa.RoughnessMap = "rbxassetid://83260921139178"
+			sa.Parent = p
+		else
+			p.TextureID = TEX[nm] or ""
+		end
 	end
 	p.Parent = m
 end
@@ -90,6 +103,7 @@ local _, s2 = m:GetBoundingBox()
 return m.Name .. " size " .. tostring(s2)''' % (
     folder, folder, ids["pet.fbx"],
     ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in tex.items()),
+    ", ".join('["%s"] = "rbxassetid://%s"' % (k, v) for k, v in nrm.items()),
     ", ".join('["%s"] = "%s"' % (k, v) for k, v in info["glow"].items()),
     lv(bmin), lv(bmax), prefix, key, height, bmax[1] - bmin[1],
     json.dumps(info.get("fx", []), separators=(",", ":"))))

@@ -293,10 +293,13 @@ local function reconcile(saved)
 end
 
 -- a new pet's weight: random for its rarity, x the egg size
+-- a hatched pet's KG BEFORE its egg's size: the middle of its rarity's range, +-10% (owner 2026-10-25: "theres also
+-- another weight system overlapping that" - it used to roll anywhere in the range, up to 6x, ON TOP of the egg's own
+-- size roll, so a Normal egg could hatch a giant. Now the EGG's size decides: x1 Normal .. x5 Huge - kgMult)
 local function rollKG(rarity, sizeKey)
 	local r = Config.RarityKG[rarity] or Config.RarityKG.Common
 	local size = Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small
-	local kg = Random.new():NextNumber(r[1], r[2]) * size.KG
+	local kg = (r[1] + r[2]) / 2 * Random.new():NextNumber(0.9, 1.1) * size.KG
 	return math.floor(kg * 10) / 10
 end
 

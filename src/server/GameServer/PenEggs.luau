@@ -655,6 +655,9 @@ return function(Ctx)
 	-- NIGHT: every egg on your pen floor gets a growth spurt automatically (the bonus fades a little
 	-- every night it has grown), on top of the steady growth while it waits
 	function API.nightGrowth()
+		if Config.EggsGrowInPen ~= true then -- (sizes are fixed at spawn: no overnight spurt either)
+			return
+		end
 		for _, plr in ipairs(Players:GetPlayers()) do
 			local d = Data[plr]
 			if d and #d.PenEggs > 0 then

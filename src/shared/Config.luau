@@ -3390,13 +3390,23 @@ end
 function Config.PetIncomeKG(def, level, mut, kg, power)
 	return math.max(
 		1,
-		math.floor(Config.PetIncome(def, level, mut) * Config.KGMult(kg, def.Rarity) * (tonumber(power) or 1) + 0.5)
+		math.floor(
+			Config.PetIncome(def, level, mut)
+					* Config.KGMult(kg, def.Rarity)
+					* (tonumber(power) and tonumber(power) * Config.SecretPowerScale or 1)
+				+ 0.5
+		)
 	)
 end
 -- SECRET EGGS: every one spawns with a guaranteed mutation, and its pet is as strong as the stage it
 -- spawned in (its pet earns ~1.5x the best pet of that stage's egg, before its mutation + weight bonus).
 -- (it used to be "never below x1" - x1 is an endgame-strength pet, so a Meadow/Frozen secret egg gave a new
 -- player a pet worth 100-800x everything else they had)
+-- (2026-10-24, owner: "i somehow got a glitch cat from desert and now im speeding through the game": SecretPower was
+-- worked out for a 3500-boost secret pet, but the pet boosts were later scaled ~28x - the Glitch Cat is 98000 - so
+-- every stage's secret pet earned ~28x its due: a Desert Glitch Cat ~8x the Golden Sphinx (before its mutation)
+-- instead of 1.5x. This puts the power back on the Glitch Cat's scale; it works on saved pets too (their Power stays)
+Config.SecretPowerScale = 3500 / 98000
 Config.SecretMuts = { { "Golden", 55 }, { "Rainbow", 33 }, { "Void", 12 } }
 function Config.SecretPower(stage)
 	local egg = stage and Config.Eggs[stage.Egg or stage.Key]

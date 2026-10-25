@@ -80,8 +80,8 @@ return function(Ctx)
 				local m, eroot = EggVisual.BuildWelded(
 					e.EggKey,
 					e.SizeKey,
-					0.62
-						* (onBack and 0.7 or 1)
+					-- (the egg in your arms = its full nest size - owner: "keep it 100"; the backpack ones stay small)
+					(onBack and 0.62 * 0.7 or 1)
 						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF)
 						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
@@ -1134,7 +1134,7 @@ return function(Ctx)
 		local st = Config.StageIndex[eggKey]
 		local stIdx = st and st.Index or Config.PotionStage(d and d.Speed or 0) -- (a Secret egg: your stage)
 		local kg = Config.EggKGBase(stIdx) * f
-		local mul = 0.62
+		local mul = 1 -- (full nest size, like the carried one)
 			* EggVisual.KGScale(eggKey, sizeKey, kg, f)
 			* ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
 		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, mul, mutKey)

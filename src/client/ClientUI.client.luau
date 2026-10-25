@@ -1097,7 +1097,7 @@ end)
 -- ---------------------------------------------------------------
 do
 	local SettingEvent = Remotes:WaitForChild("SetSetting", 20)
-	local w = makeWindow("Settings", "⚙️", Color3.fromRGB(74, 107, 216), UDim2.fromOffset(560, 540))
+	local w = makeWindow("Settings", "⚙️", Color3.fromRGB(74, 107, 216), UDim2.fromOffset(580, 620)) -- (tall enough for all 6 rows - the last one was cut off)
 	local list = new("Frame", {
 		Size = UDim2.new(1, -24, 1, -16),
 		Position = UDim2.fromOffset(12, 8),
@@ -1105,7 +1105,7 @@ do
 		Parent = w.Body,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
 	local ROWS = {
-		{ "Gfx", "🖼️", "Graphics", "Low makes weak phones smooth", "Low", "High" },
+		{ "Gfx", "🖼️", "Graphics", "Low = smoother on weak phones", "Low", "High" },
 		{ "Music", "🎵", "Music", "Background music", "Off", "On" },
 		{ "Sfx", "🔊", "Sound effects", "Hits, steps, eggs", "Off", "On" },
 		{ "PetTags", "🏷️", "Pet labels", "Rarity + cash over pets", "Off", "On" },
@@ -1137,7 +1137,7 @@ do
 	for i, r in ipairs(ROWS) do
 		local key = r[1]
 		local row = new("Frame", {
-			Size = UDim2.new(1, 0, 0, 70),
+			Size = UDim2.new(1, 0, 0, 66),
 			BackgroundColor3 = Color3.fromRGB(47, 44, 60),
 			LayoutOrder = i,
 			Parent = list,
@@ -1151,15 +1151,15 @@ do
 			Parent = row,
 		})
 		label({
-			Size = UDim2.new(1, -270, 0, 30),
-			Position = UDim2.fromOffset(66, 9),
+			Size = UDim2.new(1, -276, 0, 28),
+			Position = UDim2.fromOffset(66, 8),
 			Text = r[3],
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = row,
 		})
 		label({
-			Size = UDim2.new(1, -270, 0, 20),
-			Position = UDim2.fromOffset(66, 40),
+			Size = UDim2.new(1, -276, 0, 18),
+			Position = UDim2.fromOffset(66, 38),
 			Text = r[4],
 			Font = BODY,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1185,7 +1185,14 @@ do
 				Text = "",
 				Parent = pill,
 			}, { UIKit.corner(8) })
-			local t = label({ Size = UDim2.fromScale(1, 1), Text = r[4 + j], Parent = b })
+			-- (a capped size + margin: scaled to the full half it touched the pill's edges)
+			local t = label({
+				Size = UDim2.new(1, -16, 1, -14),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Text = r[4 + j],
+				Parent = b,
+			}, { new("UITextSizeConstraint", { MaxTextSize = 22 }) })
 			b.Activated:Connect(function()
 				if isOn(key) ~= (j == 2) then
 					set(key, j == 2)

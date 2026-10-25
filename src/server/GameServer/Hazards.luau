@@ -234,9 +234,13 @@ return function(Ctx)
 		lastSound[key] = now
 		-- players out in this stage, PLUS whoever its chase is after - wherever they've run to (owner: "i stop
 		-- hearing the frozen disaster after i pass it, i should still hear it"), until they're home
+		-- (owner: "im hearing other peoples runs disaster strikes": only YOUR chase's strikes reach you - everyone in the
+		-- stage hears them only while it's a LIVE forecast disaster, which is everyone's)
 		local to = {}
-		for _, plr in ipairs(API.playersInStage(stage, 60)) do
-			to[plr] = true
+		if workspace:GetAttribute("Forecast") == stage.Key or name == "Alert" then
+			for _, plr in ipairs(API.playersInStage(stage, 60)) do
+				to[plr] = true
+			end
 		end
 		for plr, f in pairs(frontOf or {}) do
 			if f.Stage == stage.Key then

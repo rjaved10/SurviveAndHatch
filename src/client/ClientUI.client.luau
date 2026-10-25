@@ -1866,7 +1866,7 @@ end); -- (";": the next statement starts with "(")
 -- time left, and a bar in its colour draining as it runs out.
 -- =====================================================================
 (function()
-	local ROW_W, ROW_H = 330, 50
+	local ROW_W, ROW_H = 360, 50
 	local box = new("Frame", {
 		Name = "Potions",
 		Size = UDim2.fromOffset(ROW_W, 4 * (ROW_H + 6)),
@@ -1925,8 +1925,9 @@ end); -- (";": the next statement starts with "(")
 				Parent = row,
 			})
 		end
+		-- (the name + hint stop well short of the timer - owner: "its overlapping")
 		local name = label({
-			Size = UDim2.new(1, -210, 0, 24),
+			Size = UDim2.new(1, -228, 0, 24),
 			Position = UDim2.fromOffset(134, 4),
 			Text = pt.Name,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1934,7 +1935,7 @@ end); -- (";": the next statement starts with "(")
 			Parent = row,
 		}, { new("UIStroke", { Thickness = 2.5 }) })
 		label({
-			Size = UDim2.new(1, -210, 0, 16),
+			Size = UDim2.new(1, -228, 0, 16),
 			Position = UDim2.fromOffset(134, 27),
 			Text = pt.Desc,
 			Font = BODY,
@@ -1943,7 +1944,7 @@ end); -- (";": the next statement starts with "(")
 			Parent = row,
 		}, { new("UIStroke", { Thickness = 1.5 }) })
 		local time = label({
-			Size = UDim2.fromOffset(70, 30),
+			Size = UDim2.fromOffset(78, 30),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -10, 0.5, -2),
 			Text = "",

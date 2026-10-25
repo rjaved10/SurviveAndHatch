@@ -2731,9 +2731,13 @@ local function refreshDoors()
 				local function hide(inst)
 					if inst:IsA("BasePart") then
 						inst.LocalTransparencyModifier = beat and 1 or 0
-					elseif inst:IsA("ParticleEmitter") or inst:IsA("Light") or inst:IsA("Beam") then
-						inst.Enabled = not beat
-					elseif inst:IsA("BillboardGui") or inst:IsA("SurfaceGui") then
+					elseif
+						inst:IsA("ParticleEmitter")
+						or inst:IsA("Light")
+						or inst:IsA("Beam")
+						or inst:IsA("BillboardGui")
+						or inst:IsA("SurfaceGui")
+					then
 						inst.Enabled = not beat
 					end
 				end

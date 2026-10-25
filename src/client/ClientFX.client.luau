@@ -5806,62 +5806,22 @@ do
 	}
 	local C = Color3.fromRGB
 	-- keyframes along the day (p: 0 = morning, 1 = the night timer runs out)
-	local KEYS = {
-		{
-			p = 0,
-			Clock = 6.6,
-			Bright = 2.2,
-			Top = C(255, 200, 150),
-			Out = C(175, 160, 170),
-			Atm = { 0.3, 0.1, 1.0, 0.3, C(255, 205, 170), C(240, 150, 120) },
-			Tint = C(255, 238, 225),
-		},
-		{
-			p = 0.08,
-			Clock = 8.5,
-			Bright = 3,
-			Top = C(255, 245, 230),
-			Out = C(165, 165, 172),
-			Atm = { 0.28, 0, 0.6, 0, C(205, 220, 240), C(110, 150, 200) },
-			Tint = C(255, 255, 255),
-		},
-		{
-			p = 0.68,
-			Clock = 15.8,
-			Bright = 3,
-			Top = C(255, 245, 230),
-			Out = C(165, 165, 172),
-			Atm = { 0.28, 0, 0.6, 0, C(205, 220, 240), C(110, 150, 200) },
-			Tint = C(255, 255, 255),
-		},
-		{ -- golden hour
-			p = 0.8,
-			Clock = 16.5,
-			Bright = 2.9,
-			Top = C(255, 196, 110),
-			Out = C(190, 160, 135),
-			Atm = { 0.3, 0.1, 1.0, 0.35, C(255, 205, 140), C(235, 130, 70) },
-			Tint = C(255, 236, 205),
-		},
-		{ -- sunset: orange into pink
-			p = 0.92,
-			Clock = 17.15,
-			Bright = 2.6,
-			Top = C(255, 150, 110),
-			Out = C(195, 140, 150),
-			Atm = { 0.32, 0.15, 1.2, 0.4, C(255, 165, 135), C(215, 90, 130) }, -- (owner: "light is wayyy too strong": was haze 2.6 + glare 3 = a pink white-out)
-			Tint = C(255, 228, 225),
-		},
-		{ -- dusk: purple
-			p = 1,
-			Clock = 17.75,
-			Bright = 2,
-			Top = C(190, 110, 200),
-			Out = C(120, 95, 150),
-			Atm = { 0.36, 0.2, 1.3, 0.3, C(170, 120, 200), C(90, 50, 140) },
-			Tint = C(225, 205, 245),
-		},
+	-- (owner 2026-10-25, a reference game: "theres smthn about this game i think its the lighing and clouds" -> "Bright
+	-- all day": the whole day is a bright cartoon MIDDAY - Roblox's blue sky, puffy white clouds, no haze, soft
+	-- shadows. Only the night reset goes dark. Was morning -> golden hour -> sunset -> dusk, in a misty photo sky.)
+	local MIDDAY = {
+		Clock = 14,
+		Bright = 2.4,
+		Top = C(255, 250, 240),
+		Out = C(150, 155, 175),
+		Atm = { 0.22, 0, 0, 0, C(190, 215, 255), C(150, 185, 235) },
+		Tint = C(255, 255, 255),
 	}
+	local KEYS = {
+		table.clone(MIDDAY),
+		table.clone(MIDDAY),
+	}
+	KEYS[1].p, KEYS[2].p = 0, 1
 	local NIGHT = {
 		Clock = 20.6,
 		Bright = 1,
@@ -5899,10 +5859,10 @@ do
 	-- the stage looks sit on top of whatever the sky is doing
 	local STAGE = {
 		-- meadow: a warm, clear spring morning
-		Meadow = {
-			Atm = { 0.3, 0.25, 1.2, 0.3, C(220, 240, 255), C(255, 230, 170) },
-			Tint = C(255, 250, 235),
-			Sat = 0.12,
+		Meadow = { -- (the bright midday look, a touch warmer)
+			Atm = { 0.22, 0, 0.1, 0, C(195, 220, 255), C(160, 195, 240) },
+			Tint = C(255, 252, 245),
+			Sat = 0.04,
 		},
 		-- desert: hot, bleached heat haze
 		Desert = {
@@ -6005,7 +5965,7 @@ do
 		for k in pairs(STAGE) do
 			stageMix[k] = math.clamp((stageMix[k] or 0) + (k == key and dt or -dt) / 1.5, 0, 1)
 		end
-		local atmV, tint, sat, expo = look.Atm, look.Tint, 0, 0
+		local atmV, tint, sat, expo = look.Atm, look.Tint, 0.1 * (1 - nightMix), 0 -- (+10% colour by day)
 		for k, s in pairs(STAGE) do
 			local m = stageMix[k]
 			if m > 0 then

@@ -72,7 +72,7 @@ for k, v in pairs(DEFAULT_ATMOS) do
 end
 atmosphere.Parent = Lighting
 local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
-bloom.Intensity, bloom.Size, bloom.Threshold = 0.6, 28, 1.6
+bloom.Intensity, bloom.Size, bloom.Threshold = 0.3, 24, 2
 bloom.Parent = Lighting
 local rays = Lighting:FindFirstChildOfClass("SunRaysEffect") or Instance.new("SunRaysEffect")
 rays.Intensity, rays.Spread = 0.08, 0.6
@@ -80,20 +80,13 @@ rays.Parent = Lighting
 local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
 cc.Saturation, cc.Contrast, cc.Brightness = 0.12, 0.06, 0.02
 cc.Parent = Lighting
--- (owner: "make the sky look more realistic") a photo-real clear skybox instead of Roblox's cartoon default;
--- the real 3D clouds (ClientFX) drift over it and the day/night colours tint it (Creator Store "Realistic Clear
--- Sky", textures only - no scripts)
-local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-sky.SkyboxBk = "rbxassetid://9544505500"
-sky.SkyboxDn = "rbxassetid://9544547905"
-sky.SkyboxFt = "rbxassetid://9544504852"
-sky.SkyboxLf = "rbxassetid://9544547694"
-sky.SkyboxRt = "rbxassetid://9544547542"
-sky.SkyboxUp = "rbxassetid://9544547398"
-sky.SunTextureId = "rbxassetid://5392574622"
-sky.MoonTextureId = "rbxassetid://62326944"
-sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 9, 8, 3000
-sky.Parent = Lighting
+-- (owner 2026-10-25: "Bright all day" like a reference game) Roblox's own cartoon blue sky - no Sky object - with
+-- the real 3D clouds (ClientFX) over it. (Was a photo-real "Realistic Clear Sky" skybox: misty and pale.)
+for _, old in ipairs(Lighting:GetChildren()) do
+	if old:IsA("Sky") then
+		old:Destroy()
+	end
+end
 
 local function mood(atmos, light, time)
 	local info = TweenInfo.new(time or 3, Enum.EasingStyle.Sine)

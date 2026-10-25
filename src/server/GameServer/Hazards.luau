@@ -843,7 +843,7 @@ return function(Ctx)
 					part({
 						Name = "Bolt",
 						Size = Vector3.new(thick, thick, len + thick * 0.5),
-						Color = Color3.fromRGB(255, 255, 235),
+						Color = Color3.fromRGB(255, 236, 150), -- (owner: "thunder strikes are too bright" - was near-white)
 						Material = Enum.Material.Neon,
 						CFrame = cf,
 					})
@@ -853,9 +853,9 @@ return function(Ctx)
 					part({
 						Name = "BoltGlow",
 						Size = Vector3.new(thick * 2.6, thick * 2.6, len + thick),
-						Color = Color3.fromRGB(255, 225, 60),
+						Color = Color3.fromRGB(255, 200, 50),
 						Material = Enum.Material.Neon,
-						Transparency = 0.55,
+						Transparency = 0.8,
 						CFrame = cf,
 					})
 				)
@@ -879,14 +879,14 @@ return function(Ctx)
 		end
 		local flash = part({
 			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(10, 10, 10),
-			Color = Color3.fromRGB(255, 255, 200),
+			Size = Vector3.new(7, 7, 7),
+			Color = Color3.fromRGB(255, 230, 150),
 			Material = Enum.Material.Neon,
-			Transparency = 0.3,
+			Transparency = 0.7,
 			CFrame = CFrame.new(pos),
 		})
 		local light = Instance.new("PointLight")
-		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 240, 160), 8, 40
+		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 225, 140), 2.5, 24
 		light.Parent = flash
 		-- scorch mark left on the ground for a moment
 		local scorch = part({

@@ -4349,6 +4349,7 @@ end)();
 		Frozen = "rbxassetid://80170566361153",
 		Volcano = "rbxassetid://124871031254456",
 		Storm = "rbxassetid://77845416766236",
+		Cosmic = "rbxassetid://100751392621179",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
 	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(960, 580))

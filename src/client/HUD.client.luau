@@ -176,15 +176,157 @@ local function placeMenu()
 end
 root:GetPropertyChangedSignal("Size"):Connect(placeMenu)
 placeMenu()
-local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
-	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
-	HUDArt.new(art, {
-		Size = UDim2.fromOffset(32, 32),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 8, 0.5, 0),
+-- 3D MODEL ICONS (owner: "replace these icons too" / "all these too", after "make them actual models of the eggs" on
+-- the Index tabs): each menu button shows a small real model, swaying gently, instead of a flat picture. Eggs and
+-- pets are the game's own models; the cash stack, book and gear are built here from studded-look blocks.
+local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
+local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
+local function blockModel(parts)
+	local m = Instance.new("Model")
+	for _, p in ipairs(parts) do
+		local b = Instance.new("Part")
+		b.Anchored, b.CanCollide, b.CastShadow = true, false, false
+		b.Material = p.Mat or Enum.Material.SmoothPlastic
+		b.Size, b.CFrame, b.Color = p[1], p[2], p[3]
+		if p.Shape then
+			b.Shape = p.Shape
+		end
+		b.Parent = m
+	end
+	return m
+end
+local MODEL_ICONS_SHOP
+local MODEL_ICONS = {
+	hud_shop = function() -- a stack of cash with gold bands
+		local parts = {}
+		for i = 0, 2 do
+			local cf = CFrame.new(i * 0.12 - 0.12, i * 0.42, 0) * CFrame.Angles(0, math.rad(i * 9 - 9), 0)
+			table.insert(parts, { Vector3.new(2.2, 0.4, 1.1), cf, Color3.fromRGB(70, 200, 70) })
+			table.insert(parts, { Vector3.new(0.34, 0.44, 1.16), cf, Color3.fromRGB(255, 205, 50) })
+		end
+		return blockModel(parts)
+	end,
+	hud_index = function() -- a fat open-ish book: purple covers, white pages, gold spine
+		local purple = Color3.fromRGB(200, 70, 235)
+		return blockModel({
+			{ Vector3.new(1.7, 0.18, 2.2), CFrame.new(0, -0.38, 0), purple },
+			{ Vector3.new(1.6, 0.58, 2.06), CFrame.new(0.04, 0, 0), Color3.fromRGB(250, 248, 236) },
+			{ Vector3.new(1.7, 0.18, 2.2), CFrame.new(0, 0.38, 0), purple },
+			{ Vector3.new(0.22, 0.94, 2.22), CFrame.new(-0.84, 0, 0), Color3.fromRGB(255, 205, 50) },
+			{ Vector3.new(0.7, 0.04, 0.7), CFrame.new(0.1, 0.48, 0), Color3.fromRGB(255, 205, 50) },
+		})
+	end,
+	hud_rebirth = function()
+		return EggVisual.Build("Meadow", "Small", 1, "Rainbow")
+	end,
+	hud_eggs = function()
+		return EggVisual.Build("Meadow", "Small")
+	end,
+	hud_pets = function()
+		local m = PetModels.Build(Config.Eggs.Meadow.Pets[1], 1)
+		for _, p in ipairs(m:GetDescendants()) do -- (invisible helper boxes would frame empty space)
+			if p:IsA("BasePart") and p.Transparency >= 1 and p ~= m.PrimaryPart then
+				p:Destroy()
+			end
+		end
+		return m
+	end,
+	hud_speed = function() -- a blue running shoe with a white sole and a little white wing
+		local blue, white = Color3.fromRGB(40, 140, 255), Color3.fromRGB(245, 245, 250)
+		return blockModel({
+			{ Vector3.new(2.3, 0.28, 1.0), CFrame.new(0.1, -0.4, 0), white },
+			{ Vector3.new(1.3, 0.8, 0.96), CFrame.new(-0.4, 0.12, 0), blue },
+			{ Vector3.new(0.95, 0.46, 0.96), CFrame.new(0.72, -0.06, 0), blue },
+			{ Vector3.new(0.3, 0.5, 1.0), CFrame.new(0.2, 0.1, 0), Color3.fromRGB(255, 70, 70) },
+			{ Vector3.new(1.0, 0.14, 0.5), CFrame.new(-0.6, 0.5, -0.55) * CFrame.Angles(0, 0, math.rad(20)), white },
+			{ Vector3.new(0.7, 0.14, 0.45), CFrame.new(-0.75, 0.34, -0.55) * CFrame.Angles(0, 0, math.rad(12)), white },
+		})
+	end,
+	hud_cash = function()
+		return MODEL_ICONS_SHOP()
+	end,
+	gear = function() -- a silver cog: 8 teeth round a disc, dark hub
+		local steel = Color3.fromRGB(200, 205, 215)
+		local parts = {
+			{
+				Vector3.new(0.5, 1.9, 1.9),
+				CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(0, 0, 0),
+				steel,
+				Shape = Enum.PartType.Cylinder,
+			},
+			{
+				Vector3.new(0.56, 0.8, 0.8),
+				CFrame.Angles(0, math.rad(90), 0),
+				Color3.fromRGB(60, 64, 76),
+				Shape = Enum.PartType.Cylinder,
+			},
+		}
+		for i = 0, 7 do
+			local a = math.rad(i * 45)
+			table.insert(parts, {
+				Vector3.new(0.5, 0.5, 0.5),
+				CFrame.new(math.cos(a) * 1.05, math.sin(a) * 1.05, 0) * CFrame.Angles(0, 0, a),
+				steel,
+			})
+		end
+		return blockModel(parts)
+	end,
+}
+MODEL_ICONS_SHOP = MODEL_ICONS.hud_shop
+local spinIcons = {}
+local function modelIcon(face: GuiObject, key: string, props: { [string]: any }): ViewportFrame?
+	local build = MODEL_ICONS[key]
+	local ok, m = pcall(function()
+		return build and build()
+	end)
+	if not ok or not m then
+		return nil
+	end
+	local vp = new("ViewportFrame", {
+		Name = "ModelIcon",
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(200, 200, 210),
+		LightColor = UIKit.WHITE,
+		LightDirection = Vector3.new(0.6, -1.2, 1),
 		ZIndex = 3,
 		Parent = face,
 	})
+	for k, v in pairs(props) do
+		(vp :: any)[k] = v
+	end
+	local cf, ext = m:GetBoundingBox()
+	m:PivotTo(m:GetPivot() - cf.Position)
+	m.Parent = vp
+	local cam = new("Camera", { FieldOfView = 30, Parent = vp })
+	vp.CurrentCamera = cam
+	local r = math.max(ext.X, ext.Y, ext.Z)
+	cam.CFrame = CFrame.lookAt(Vector3.new(r * 0.5, r * 0.55, -r * 2.6), Vector3.zero)
+	table.insert(spinIcons, { M = m, Base = m:GetPivot(), Phase = #spinIcons * 1.3 })
+	return vp
+end
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for _, e in ipairs(spinIcons) do
+		e.M:PivotTo(CFrame.Angles(0, math.sin(t * 1.1 + e.Phase) * 0.5, 0) * e.Base)
+	end
+end)
+local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
+	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
+	if
+		not modelIcon(face, art, {
+			Size = UDim2.fromOffset(46, 46),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 2, 0.5, 0),
+		})
+	then
+		HUDArt.new(art, {
+			Size = UDim2.fromOffset(32, 32),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 8, 0.5, 0),
+			ZIndex = 3,
+			Parent = face,
+		})
+	end
 	local t = text({
 		Size = UDim2.new(1, -50, 1, -8),
 		Position = UDim2.fromOffset(46, 4),
@@ -773,7 +915,9 @@ local stats = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = root,
 })
-HUDArt.new("hud_speed", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-2, -12), Parent = stats })
+if not modelIcon(stats, "hud_speed", { Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(-4, -14) }) then
+	HUDArt.new("hud_speed", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-2, -12), Parent = stats })
+end
 local plus = new("TextButton", {
 	Name = "SpeedPlus",
 	Size = UDim2.fromOffset(20, 20),
@@ -828,7 +972,9 @@ local multText = text({
 	Visible = false,
 	Parent = speedRow,
 }, NUMBER_FONT, 3)
-HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
+if not modelIcon(stats, "hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40) }) then
+	HUDArt.new("hud_cash", { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(-6, 40), Parent = stats })
+end
 -- "$1.2M (x2)": your cash, then your cash BOOSTS (VIP, Cash Potion, friends, events - GameServer > Pens CashBoost)
 local cashRow = new("Frame", {
 	Size = UDim2.fromOffset(320, 48),
@@ -963,7 +1109,12 @@ local right = new("Frame", {
 }, { new("UIListLayout", { Padding = UDim.new(0, 17), SortOrder = Enum.SortOrder.LayoutOrder }) })
 local function square(order: number, art: string, color: Color3, edge: Color3, panel: string)
 	local holder, face = flatButton(panel, UDim2.fromOffset(50, 53), color, edge, right, order)
-	HUDArt.new(art, { Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), ZIndex = 3, Parent = face })
+	if not modelIcon(face, art, { Size = UDim2.new(1, 0, 1, 0) }) then
+		HUDArt.new(
+			art,
+			{ Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6), ZIndex = 3, Parent = face }
+		)
+	end
 	UIKit.press(face, holder, function()
 		main:SetAttribute("OpenPanel", panel)
 	end)
@@ -996,18 +1147,20 @@ do
 		parent,
 		3
 	)
-	new(
-		"ImageLabel",
-		{ -- (the BLOCK-BUILT gear, ink-outlined - owner: "the icon looks cheap"; tools/claude_design/potions/IconGear.js)
-			Size = UDim2.new(1, -6, 1, -6),
-			Position = UDim2.fromOffset(3, 3),
-			BackgroundTransparency = 1,
-			Image = "rbxassetid://120729028936695",
-			ScaleType = Enum.ScaleType.Fit,
-			ZIndex = 3,
-			Parent = face,
-		}
-	)
+	if not modelIcon(face, "gear", { Size = UDim2.new(1, 0, 1, 0) }) then
+		new(
+			"ImageLabel",
+			{ -- (the BLOCK-BUILT gear, ink-outlined - owner: "the icon looks cheap"; tools/claude_design/potions/IconGear.js)
+				Size = UDim2.new(1, -6, 1, -6),
+				Position = UDim2.fromOffset(3, 3),
+				BackgroundTransparency = 1,
+				Image = "rbxassetid://120729028936695",
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 3,
+				Parent = face,
+			}
+		)
+	end
 	_ = holder
 	UIKit.press(face, holder, function()
 		main:SetAttribute("ToggleWindow", "Settings")

@@ -3431,11 +3431,11 @@ Config.TreadLevels = {
 	{ Step = 5, Cost = 6300, Look = 2 }, -- Sport
 	{ Step = 8, Cost = 26000, Look = 23 }, -- Arcade
 	{ Step = 12, Cost = 94000, Look = 24 }, -- Candy
-	{ Step = 18, Cost = 330000, Look = 3 }, -- Turbo
-	{ Step = 25, Cost = 920000, Look = 25 }, -- Army
-	{ Step = 50, Cost = 5.9e6, Look = 26 }, -- Chrome
-	{ Step = 120, Cost = 3.8e7, Look = 4 },
-	{ Step = 500, Cost = 1.8e8, Look = 5 },
+	{ Step = 30, Cost = 330000, Look = 3 }, -- Turbo (was 18 - owner: "10k to 40k is a big jump it takes a while")
+	{ Step = 60, Cost = 920000, Look = 25 }, -- Army (was 25)
+	{ Step = 150, Cost = 5.9e6, Look = 26 }, -- Chrome (was 50)
+	{ Step = 300, Cost = 3.8e7, Look = 4 }, -- (was 120)
+	{ Step = 700, Cost = 1.8e8, Look = 5 }, -- (was 500)
 	{ Step = 1800, Cost = 5e8, Look = 6 },
 	{ Step = 6000, Cost = 1.4e9, Look = 7 },
 	{ Step = 20000, Cost = 3.5e9, Look = 8 },

@@ -312,7 +312,7 @@ local function speedMult(plr)
 	local d = Data[plr]
 	local tier = d and math.clamp(math.floor(tonumber(d.SpeedTier) or 0), 0, #Config.SpeedBoosts) or 0
 	local mult = tier > 0 and Config.SpeedBoosts[tier].Mult or 1
-	return mult * Config.RebirthSpeedMult(d and d.Rebirths) -- (every rebirth: faster treadmill)
+	return mult * Config.RebirthSpeedMult(d and d.Rebirths) * (Config.SpeedGain or 1) -- (every rebirth: faster treadmill)
 end
 
 local function potionOn(d, key)

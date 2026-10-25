@@ -3411,6 +3411,8 @@ end
 
 -- TREADMILL: every step on your treadmill adds Step to your 👟 Speed.
 -- Upgrade with cash (Cost).
+-- every treadmill step gives this many times its level's Step (owner 2026-10-24: "speed should be eanred faster")
+Config.SpeedGain = 2
 Config.TreadUnlockCost = 100 -- a brand-new player buys their treadmill first (tutorial step)
 -- REBIRTH: reach the Shadow stage's speed, then start over - you KEEP your pets, eggs, trails, passes,
 -- diamonds and index; your cash, speed, treadmill and pen levels reset. Every rebirth is a permanent boost.

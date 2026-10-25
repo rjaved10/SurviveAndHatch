@@ -317,6 +317,7 @@ local function speedMult(plr)
 		* Config.RebirthSpeedMult(d and d.Rebirths)
 		* (Config.SpeedGain or 1)
 		/ Config.SpeedShowMult(d and d.Rebirths)
+		* (GameState:GetAttribute("Night") and (Config.NightSpeedMult or 1) or 1) -- (NIGHT: x30 speed)
 end
 
 local function potionOn(d, key)

@@ -81,6 +81,15 @@ return function(Ctx)
 	local function resetNow()
 		workspace:SetAttribute("Resetting", true)
 		GameState:SetAttribute("Night", true)
+		if (Config.NightSpeedMult or 1) > 1 then -- (night = x30 treadmill speed: tell everyone to get on it)
+			for _, plr in ipairs(Players:GetPlayers()) do
+				Ctx.notify(
+					plr,
+					"🌙 NIGHT! " .. Config.NightSpeedMult .. "x SPEED on your treadmill - go go go!",
+					"legendary"
+				)
+			end
+		end
 		GameState:SetAttribute("ResetEnds", os.time() + Config.ResetLength)
 		-- 1. eggs still being carried go back to their nests (only eggs brought home count)
 		if Ctx.Carry then

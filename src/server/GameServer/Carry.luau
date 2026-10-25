@@ -674,6 +674,11 @@ return function(Ctx)
 		return c or nil
 	end
 	task.spawn(function() -- (the meshes take a moment: built in the background)
+		-- (owner 2026-10-25: "remove these" - the two green banner pillars at the safe line were all that was left of
+		-- the checkpoints; nothing is built now. Config.ShowCheckpointPillars = true brings them back)
+		if not Config.ShowCheckpointPillars then
+			return
+		end
 		-- (all the meshes load at once - ~1 s each one after another was half a minute)
 		local left = 0
 		for stKey, spec in pairs(CheckpointModels) do

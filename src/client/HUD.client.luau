@@ -287,6 +287,11 @@ local ICON_VIEW = {
 	hud_speed = Vector3.new(0.08, 0.22, -1),
 	gear = Vector3.new(0.15, 0.2, -1),
 }
+-- some buttons use a rendered photo of a block-built design instead (owner: "this is supposed to be a shopping cart
+-- with money in it" - tools/claude_design/hud_icons/Shop.js)
+local PHOTO_ICONS = {
+	hud_shop = "rbxassetid://119864310602447",
+}
 local function modelIcon(face: GuiObject, key: string, props: { [string]: any }): ViewportFrame?
 	local build = MODEL_ICONS[key]
 	local ok, m = pcall(function()
@@ -320,7 +325,19 @@ local function modelIcon(face: GuiObject, key: string, props: { [string]: any })
 end
 local function pill(order: number, art: string, label: string, color: Color3, edge: Color3, onClick: () -> ())
 	local holder, face = flatButton(label, UDim2.fromOffset(126, 42), color, edge, menu, order)
-	if
+	if PHOTO_ICONS[art] then -- (a block-built design photo: tools/claude_design/hud_icons)
+		new("ImageLabel", {
+			Name = "PhotoIcon",
+			Size = UDim2.fromOffset(52, 52),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, -2, 0.5, -2),
+			BackgroundTransparency = 1,
+			Image = PHOTO_ICONS[art],
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 3,
+			Parent = face,
+		})
+	elseif
 		not modelIcon(face, art, {
 			Size = UDim2.fromOffset(46, 46),
 			AnchorPoint = Vector2.new(0, 0.5),
@@ -923,9 +940,18 @@ local stats = new("Frame", {
 	BackgroundTransparency = 1,
 	Parent = root,
 })
-if not modelIcon(stats, "hud_speed", { Size = UDim2.fromOffset(62, 62), Position = UDim2.fromOffset(-4, -14) }) then
-	HUDArt.new("hud_speed", { Size = UDim2.fromOffset(58, 58), Position = UDim2.fromOffset(-2, -12), Parent = stats })
-end
+-- the speed icon: a block-built sneaker photo (tools/claude_design/hud_icons/Speed.js; owner: "i need a redesign
+-- of the shoe it looks bad"), the same look as the cash stack under it
+new("ImageLabel", {
+	Name = "SpeedIcon",
+	Size = UDim2.fromOffset(72, 72),
+	Position = UDim2.fromOffset(-8, -22),
+	BackgroundTransparency = 1,
+	Image = "rbxassetid://74673976919823",
+	ScaleType = Enum.ScaleType.Fit,
+	ZIndex = 3,
+	Parent = stats,
+})
 local plus = new("TextButton", {
 	Name = "SpeedPlus",
 	Size = UDim2.fromOffset(20, 20),
@@ -984,8 +1010,10 @@ local multText = text({
 -- bottom right for cash this looks better" - the cash counter, bottom-left)
 new("ImageLabel", {
 	Name = "CashIcon",
-	Size = UDim2.fromOffset(80, 80),
-	Position = UDim2.fromOffset(-13, 33),
+	-- (80 at y 33 hung off the bottom of the screen - owner: "moving off the screen"; then "move the cash down its too
+	-- up": it sat on the shoe. Its picture has a clear margin, so the bottom edge can reach the screen's edge)
+	Size = UDim2.fromOffset(66, 66),
+	Position = UDim2.fromOffset(-4, 36),
 	BackgroundTransparency = 1,
 	Image = ShopArt.TABS.Money,
 	ScaleType = Enum.ScaleType.Fit,

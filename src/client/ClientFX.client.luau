@@ -5708,6 +5708,11 @@ do
 		if key ~= current then
 			for k, e in pairs(WEATHER) do
 				e.Enabled = k == key
+				if k ~= key then
+					-- (the old stage's particles go NOW: they ride along with you for 6-9 s, and a fast runner
+					-- carried the Meadow pollen "all the way to frozen" - owner)
+					e:Clear()
+				end
 			end
 			current = key
 		end

@@ -634,6 +634,16 @@ return function(Ctx)
 	end
 
 	-- someone takes the egg: returns {EggKey, SizeKey, Nest} or nil
+	-- the nests of a stage (Carry: "have you left the nest area?")
+	function API.inStage(stage)
+		local list = {}
+		for _, nest in ipairs(Nests) do
+			if nest.Stage == stage then
+				table.insert(list, nest)
+			end
+		end
+		return list
+	end
 	function API.take(nest, plr)
 		if nest.Taken or not nest.EggKey or nest.RaidHidden then
 			return nil

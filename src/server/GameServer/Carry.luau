@@ -534,10 +534,11 @@ return function(Ctx)
 				c.Chaser = Ctx.Guardians.wake(c.Stage, plr)
 			end
 		elseif not c.WakeAt then
-			c.WakeAt = os.clock() + Config.GrabWindowFor(c.Stage)
+			local win = Config.GrabWindowFor(c.Stage, capacity(plr)) -- (more time for a bigger bag)
+			c.WakeAt = os.clock() + win
 			local r0 = rootOf(plr)
-			c.GrabPos = r0 and r0.Position -- (run off from here and it wakes at once - see the carry loop)
-			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + Config.GrabWindowFor(c.Stage)) -- (the HUD's ⏳)
+			c.GrabPos = r0 and r0.Position
+			plr:SetAttribute("WakeAt", workspace:GetServerTimeNow() + win) -- (the HUD's ⏳)
 		end
 	end
 
@@ -862,7 +863,23 @@ return function(Ctx)
 						-- (the grab window is for grabbing MORE eggs at the nests: run off with them - 30 studs from where
 						-- you took the first - and it wakes right away. Owner: "why aren't the disaster guardians chasing"
 						-- - the short stages were banked before the 5 s window ran out)
-						local ranOff = c.GrabPos and ((root.Position - c.GrabPos) * Vector3.new(1, 0, 1)).Magnitude > 30
+						-- (2026-10-24: "ran off" = more than 20 studs from EVERY nest of the stage, not 30 from your first
+						-- egg - the nests are 30-136 studs apart, so walking to the 3rd one woke it: owner "the time is too
+						-- short u cant even grab 4 eggs". And a FULL bag wakes it at once - nothing left to grab.)
+						local ranOff = false
+						if c.WakeAt and not c.Chaser and c.Stage then
+							ranOff = #c.Eggs >= capacity(plr)
+							if not ranOff then
+								local near = false
+								for _, nest in ipairs(Nests.inStage and Nests.inStage(c.Stage) or {}) do
+									if ((root.Position - nest.Center) * Vector3.new(1, 0, 1)).Magnitude < 20 then
+										near = true
+										break
+									end
+								end
+								ranOff = not near
+							end
+						end
 						if not c.Chaser and c.WakeAt and (os.clock() >= c.WakeAt or ranOff) and c.Stage then
 							c.Chaser = Ctx.Guardians.wake(c.Stage, plr) -- (the grab window is over: here it comes)
 							plr:SetAttribute("WakeAt", nil)

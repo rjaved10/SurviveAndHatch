@@ -161,11 +161,14 @@ Config.SackUpgrades = {
 Config.GrabWindow = 5 -- (was 8: owner "a bit too generous")
 -- each stage gets HARSHER on its own (owner: "how can i change it up" -> "easy and straight foward no extra steps"): the
 -- grab window shrinks the deeper you go - Meadow 6 s .. Shadow 2 s
-function Config.GrabWindowFor(stage)
+-- ...plus GrabPerEgg for every extra egg your bag holds (owner: "the time is too short u cant even grab 4 eggs" - a
+-- flat 2-6 s didn't leave time to fill a bigger bag): a 4-egg bag gets ~11.5 s in the Meadow, ~9.5 s in Shadow
+Config.GrabPerEgg = 2.5
+function Config.GrabWindowFor(stage, slots)
 	local n = #(Config.Stages or {})
 	local i = stage and stage.Index or 1
 	local k = n > 1 and (i - 1) / (n - 1) or 0
-	return 6 - 4 * math.clamp(k, 0, 1)
+	return 4 - 2 * math.clamp(k, 0, 1) + Config.GrabPerEgg * math.max(0, (slots or 1) - 1)
 end
 -- HEAT: each egg after the first = +15% disaster (more strikes, aimed ones sooner, and they hunt fast runners too)
 Config.HeatPerEgg = 0.15

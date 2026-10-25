@@ -5808,8 +5808,67 @@ end)();
 	annText.AutomaticSize = Enum.AutomaticSize.XY
 	new("UISizeConstraint", { MaxSize = Vector2.new(900, 400), Parent = annText })
 	local annScale = new("UIScale", { Parent = ann })
+	-- GAME EVENTS (secret eggs, giant pet eggs ...) use the STAGE BAND look instead - a see-through dark strip that
+	-- fades out at both ends, big round white-to-grey lettering (owner: "those annoucements should look like this keep
+	-- that only for admin annoucements"). The "Name: message" line + blue tick above is for admin announcements only.
+	local evt = new("Frame", {
+		Name = "EventBand",
+		Size = UDim2.new(1, 0, 0, 100),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 205), -- (under the stage band at 110)
+		BackgroundColor3 = Color3.fromRGB(16, 24, 38),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 20,
+		Parent = gui,
+	}, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.12, 0.25),
+				NumberSequenceKeypoint.new(0.88, 0.25),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}),
+	})
+	local EVT_FONT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Regular)
+	local function evtLabel(size, y, h)
+		local l = new("TextLabel", {
+			Size = UDim2.new(0.86, 0, 0, h),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, y),
+			BackgroundTransparency = 1,
+			FontFace = EVT_FONT,
+			TextScaled = true,
+			TextColor3 = Color3.new(1, 1, 1),
+			Text = "",
+			ZIndex = 21,
+			Parent = evt,
+		}, {
+			new("UITextSizeConstraint", { MaxTextSize = size }),
+			new("UIStroke", { Color = Color3.fromRGB(38, 38, 44), Thickness = math.max(2, size * 0.08) }),
+			new("UIGradient", {
+				Color = ColorSequence.new(Color3.fromRGB(235, 235, 240), Color3.fromRGB(150, 150, 160)),
+				Rotation = 90,
+			}),
+		})
+		l.FontFace = EVT_FONT -- (after creation: the label helper's default italic face would win otherwise)
+		return l
+	end
+	local evtTitle = evtLabel(46, 6, 52)
+	local evtSub = evtLabel(26, 62, 30)
+	local evtScale = new("UIScale", { Parent = evt })
+	local function evtFade(t)
+		evt.BackgroundTransparency = 0.45 + 0.55 * t
+		for _, l in ipairs({ evtTitle, evtSub }) do
+			l.TextTransparency = t
+			l:FindFirstChildOfClass("UIStroke").Transparency = t
+		end
+	end
 	local annToken = 0
 	local function annFade(t)
+		evtFade(t)
 		for _, l in ipairs({ annFrom, annText }) do
 			l.TextTransparency = t
 			l:FindFirstChildOfClass("UIStroke").Transparency = t
@@ -5852,13 +5911,25 @@ end)();
 		showAnn = function(text, from, isAdmin)
 			annToken += 1
 			local my = annToken
-			annFrom.Text = tostring(from or "Survive & Hatch")
-			tickHolder.Visible = isAdmin == true -- the blue tick is only for admin announcements
-			annText.Text = ": " .. tostring(text)
+			local admin = isAdmin == true
+			if admin then
+				annFrom.Text = tostring(from or "Survive & Hatch")
+				tickHolder.Visible = true -- the blue tick is only for admin announcements
+				annText.Text = ": " .. tostring(text)
+			else
+				-- the headline up to the first "!", the rest smaller underneath
+				local str = tostring(text)
+				local cut = string.find(str, "!", 1, true)
+				evtTitle.Text = cut and string.sub(str, 1, cut) or str
+				evtSub.Text = cut and (string.gsub(string.sub(str, cut + 1), "^%s+", "")) or ""
+				evtSub.Visible = evtSub.Text ~= ""
+			end
 			annFade(0)
-			ann.Visible = true
-			annScale.Scale = 0.6
-			TweenService:Create(annScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			ann.Visible = admin
+			evt.Visible = not admin
+			local sc = admin and annScale or evtScale
+			sc.Scale = 0.6
+			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 			SoundFX.Play("Notify")
 			local shownAt = os.clock()
 			task.spawn(function()
@@ -5879,6 +5950,7 @@ end)();
 				end
 				if my == annToken then
 					ann.Visible = false
+					evt.Visible = false
 				end
 				task.wait(0.25)
 				nextAnn()
@@ -5887,8 +5959,12 @@ end)();
 	end
 
 	player:GetAttributeChangedSignal("Match"):Connect(function()
-		if player:GetAttribute("Match") and string.find(string.upper(annText.Text), "SECRET EGG") then
+		if
+			player:GetAttribute("Match")
+			and string.find(string.upper(annText.Text .. " " .. evtTitle.Text), "SECRET EGG")
+		then
 			ann.Visible = false
+			evt.Visible = false
 		end
 	end)
 

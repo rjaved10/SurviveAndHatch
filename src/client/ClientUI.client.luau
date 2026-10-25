@@ -6938,6 +6938,21 @@ task.spawn(function()
 			table.insert(signs, { Need = s:GetAttribute("Speed") or 0, Board = board, Text = text, Slow = nil })
 		end
 	end
+	-- the stage's RECOMMENDED SPEED sign shows the speed YOU see (x StageGrow per rebirth), like the stage bar (owner:
+	-- "speeds should match with the sign" - it said 100M while the bar said 12.8B)
+	local function paintNeeds()
+		local r = player:GetAttribute("Rebirths")
+		for _, sf in ipairs(stagesF:GetChildren()) do
+			local s = sf:FindFirstChild("SpeedSign")
+			local need = s and s:FindFirstChild("Need", true)
+			local sp = s and s:GetAttribute("Speed")
+			if need and need:IsA("TextLabel") and sp then
+				need.Text = F(Config.ShowSpeed(sp, r))
+			end
+		end
+	end
+	paintNeeds()
+	player:GetAttributeChangedSignal("Rebirths"):Connect(paintNeeds)
 	-- stage name band (reference): a see-through dark strip across the screen that fades out at both
 	-- ends, the stage name in big rounded grey-white letters, then the stage's emoji
 	local card = new("Frame", {

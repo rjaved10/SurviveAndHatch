@@ -496,6 +496,30 @@ do
 			task.spawn(press, part)
 		end
 	end)
+	-- HOVER: the sign under your mouse is marked Hovered (on your screen only) - its price button grows (ClientUI)
+	local hovered
+	UIS.InputChanged:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseMovement then
+			return
+		end
+		local ray = camera:ViewportPointToRay(input.Position.X, input.Position.Y)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { player.Character :: Instance }
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 60, rp)
+		local part = hit and hit.Instance
+		local now = (part and SIGNS[part.Name] and part:FindFirstChildOfClass("ClickDetector")) and part or nil
+		if now ~= hovered then
+			if hovered and hovered.Parent then
+				hovered:SetAttribute("Hovered", nil)
+			end
+			hovered = now
+			if now then
+				now:SetAttribute("Hovered", true)
+				SoundFX.Play("Hover")
+			end
+		end
+	end)
 end
 
 -- =====================================================================

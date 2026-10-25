@@ -10446,7 +10446,7 @@ end)();
 				local u = (pt - 0.12) / 0.28
 				press = 0.8 + 0.2 * u + 0.12 * math.sin(u * math.pi) -- spring back, overshooting a little
 			end
-			local sc = (pulseOn[i] and k or 1) * press
+			local sc = (pulseOn[i] and k or 1) * press * (sign and sign:GetAttribute("Hovered") and 1.08 or 1)
 			if sign and sc ~= 1 then
 				for _, d in ipairs(sign:GetDescendants()) do
 					if d.Name == "BuyButton" and d:IsA("GuiObject") then

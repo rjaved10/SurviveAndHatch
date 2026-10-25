@@ -252,18 +252,19 @@ return function(Ctx)
 		curKit = nil
 		-- upgrade sign set into the front fence, left of the gate (faces the hub)
 		local signX = back.X - GATE / 2 - math.max(5.5, (W / 2 - GATE / 2) / 2)
+		-- (owner 2026-10-25, a reference sign: a NAVY studded board on one post - "Upgrade Pen", "Lv. 1 > Lv.2" in green
+		-- and a white price panel - that reacts when you point at it and click it: ClientFX + ClientUI)
+		local NAVY = Color3.fromRGB(28, 40, 104)
 		local board = part(
 			"UpgradeBoard",
-			Vector3.new(8, 4.6, 0.8),
-			CFrame.new(signX, 3.4, zFront - 1.1) * CFrame.Angles(0, math.pi, 0), -- upright (owner: was tilted back 10 deg)
-			SIGN,
+			Vector3.new(8, 5, 0.8),
+			CFrame.new(signX, 3.6, zFront - 1.1) * CFrame.Angles(0, math.pi, 0), -- upright (owner: was tilted back 10 deg)
+			NAVY,
 			f
 		)
-		studs(board, { Enum.NormalId.Front, Enum.NormalId.Top }, 1)
-		for _, dx in ipairs({ -3.4, 3.4 }) do
-			local leg = part("SignLeg", Vector3.new(0.9, 1.6, 0.9), CFrame.new(signX + dx, 0.8, zFront - 1.1), POST, f)
-			studs(leg, ALL, 1)
-		end
+		studs(board, { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Top }, 1)
+		local leg = part("SignLeg", Vector3.new(1.1, 1.2, 0.6), CFrame.new(signX, 0.6, zFront - 1.1), NAVY, f)
+		studs(leg, ALL, 1)
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = Enum.NormalId.Back
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -271,33 +272,43 @@ return function(Ctx)
 		sg.LightInfluence = 0
 		sg.Parent = board
 		local nextLv = Config.PenLevels[lv + 1]
-		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.26), UDim2.fromScale(0.05, 0.05), Color3.new(1, 1, 1))
+		label(sg, "Upgrade Pen", UDim2.fromScale(0.9, 0.2), UDim2.fromScale(0.05, 0.04), Color3.new(1, 1, 1))
 		pen.UpInfo = label(
 			sg,
-			-- what you GET, not just a number: "+40% cash · +1 egg spot" (the pen's total cash bonus there)
-			nextLv and ("+" .. math.floor((nextLv.Mult - 1) * 100 + 0.5) .. "% cash · +1 egg spot")
-				or ("Level " .. lv .. " (MAX)"),
-			UDim2.fromScale(0.9, 0.24),
-			UDim2.fromScale(0.05, 0.36),
-			Color3.new(1, 1, 1)
+			nextLv and ("Lv. " .. lv .. " > Lv. " .. (lv + 1)) or ("Lv. " .. lv .. " (MAX)"),
+			UDim2.fromScale(0.86, 0.2),
+			UDim2.fromScale(0.07, 0.25),
+			Color3.fromRGB(150, 255, 60)
 		)
+		-- what you GET, small under it: "+40% cash · +1 egg spot" (the pen's total cash bonus there)
+		if nextLv then
+			label(
+				sg,
+				"+" .. math.floor((nextLv.Mult - 1) * 100 + 0.5) .. "% cash · +1 egg spot",
+				UDim2.fromScale(0.8, 0.1),
+				UDim2.fromScale(0.1, 0.46),
+				Color3.fromRGB(215, 225, 255)
+			).UIStroke.Thickness =
+				2
+		end
 		local btn = Instance.new("Frame")
-		btn.Name = "BuyButton" -- pulses on the owner's screen when they can afford it (ClientUI)
-		btn.Size = UDim2.fromScale(0.7, 0.26)
-		btn.Position = UDim2.fromScale(0.15, 0.67)
-		btn.BackgroundColor3 = nextLv and Color3.fromRGB(60, 200, 80) or Color3.fromRGB(120, 120, 130)
-		if nextLv then -- green-to-yellow price bar, like the reference
-			btn.BackgroundColor3 = Color3.new(1, 1, 1)
+		btn.Name = "BuyButton" -- pulses on the owner's screen when they can afford it; grows when pointed at (ClientUI)
+		btn.Size = UDim2.fromScale(0.76, 0.32)
+		btn.Position = UDim2.fromScale(0.12, 0.6)
+		btn.BackgroundColor3 = nextLv and Color3.fromRGB(235, 238, 245) or Color3.fromRGB(120, 120, 130)
+		do -- the white price panel (light top, soft grey bottom), a dark rim
 			local g = Instance.new("UIGradient")
-			g.Color = ColorSequence.new(Color3.fromRGB(60, 210, 60), Color3.fromRGB(240, 230, 40))
+			g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 205, 215))
+			g.Rotation = 90
 			g.Parent = btn
 			local st = Instance.new("UIStroke")
-			st.Thickness = 3
+			st.Thickness = 4
+			st.Color = Color3.fromRGB(20, 24, 50)
 			st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			st.Parent = btn
 		end
 		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.3, 0)
+		c.CornerRadius = UDim.new(0.18, 0)
 		c.Parent = btn
 		btn.Parent = sg
 		pen.UpCost = label(

@@ -69,7 +69,7 @@ rad = (mx - mn).length / 2
 d = Vector((math.sin(YAW) * math.cos(PITCH), -math.cos(YAW) * math.cos(PITCH), math.sin(PITCH)))
 cam_data = bpy.data.cameras.new("cam")
 cam_data.type = "ORTHO"
-cam_data.ortho_scale = rad * 1.6
+cam_data.ortho_scale = max(rad * 1.6, (mx - mn).z * 1.08) # (tall things - weapons - fit their full height)
 cam = bpy.data.objects.new("cam", cam_data)
 sc.collection.objects.link(cam)
 cam.location = ctr + d * (rad * 6)

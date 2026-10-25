@@ -31,6 +31,9 @@ return function(Ctx)
 		p.CastShadow = false
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
+		-- (no position given = it's moved into place later: wait out of sight, not at the map's origin - the hub's safe
+		-- line - where a LIVE disaster's pieces showed up meanwhile)
+		p.CFrame = CFrame.new(0, -500, 0)
 		for k, v in pairs(props) do
 			p[k] = v
 		end
@@ -1680,7 +1683,11 @@ return function(Ctx)
 		-- THE WAVE: a curling wall of water (a body + a curl folding over the top + a foamy crest) with the
 		-- Kraken's tentacles thrashing up out of it. Everything is built round (0, 0, 0) and moved as one.
 		local pieces = {} -- { part, offset CFrame }
+		-- (each piece starts where the wave starts - built at (0, 0, 0) and only moved by the loop below, they stood at
+		-- the map's origin = the hub's safe line meanwhile: owner "whenever theres a LIVE disaster it spawns here")
+		local start = CFrame.new(-dir * HW, 0, pos.Z)
 		local function piece(props, off)
+			props.CFrame = start * off
 			local q = part(props)
 			table.insert(pieces, { q, off })
 			return q

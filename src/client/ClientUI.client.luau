@@ -6783,9 +6783,98 @@ end)();
 	local evtTitle = evtLabel(46, 6, 52)
 	local evtSub = evtLabel(26, 62, 30)
 	local evtScale = new("UIScale", { Parent = evt })
+	-- a headline that names a RARITY ("AN ETERNAL PET EGG spawned ...") is three labels in a row, the rarity word in its
+	-- own moving rarity colours like the pet name tags (owner: "the messages should have its animated design like
+	-- eternal"). ClientFX animates every gradient tagged RarityShimmer.
+	local evtRow = new("Frame", {
+		Size = UDim2.new(0.86, 0, 0, 52),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 6),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 21,
+		Parent = evt,
+	})
+	local rowFit = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5), -- (shrinks toward its middle)
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Parent = evtRow,
+	})
+	local rowLayout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, 12),
+		Parent = rowFit,
+	})
+	local rowScale = new("UIScale", { Parent = rowFit })
+	local function rowLabel(order)
+		local l = new("TextLabel", {
+			Size = UDim2.fromOffset(0, 52),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			FontFace = EVT_FONT,
+			TextSize = 44,
+			TextColor3 = Color3.new(1, 1, 1),
+			Text = "",
+			LayoutOrder = order,
+			ZIndex = 21,
+			Parent = rowFit,
+		}, { new("UIStroke", { Color = Color3.fromRGB(38, 38, 44), Thickness = 3.5 }) })
+		l.FontFace = EVT_FONT
+		return l
+	end
+	local rowPre, rowWord, rowPost = rowLabel(1), rowLabel(2), rowLabel(3)
+	for _, l in ipairs({ rowPre, rowPost }) do
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(235, 235, 240), Color3.fromRGB(150, 150, 160)),
+			Rotation = 90,
+			Parent = l,
+		})
+	end
+	local wordGrad
+	local function setRarityWord(rarity)
+		if wordGrad then
+			wordGrad:Destroy()
+		end
+		local grad = Config.RarityGradient[rarity]
+		wordGrad = Instance.new("UIGradient")
+		if rarity == "Secret" then -- (a hard split: the top half white, the bottom grey)
+			wordGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, grad[1]),
+				ColorSequenceKeypoint.new(0.52, grad[2]),
+				ColorSequenceKeypoint.new(0.53, grad[3]),
+				ColorSequenceKeypoint.new(1, grad[3]),
+			})
+			wordGrad.Rotation = 90
+		else
+			local kps = {}
+			for i, col in ipairs(grad) do
+				table.insert(kps, ColorSequenceKeypoint.new((i - 1) / (#grad - 1), col))
+			end
+			wordGrad.Color = ColorSequence.new(kps)
+			wordGrad.Rotation = #grad > 2 and 0 or 90
+		end
+		game:GetService("CollectionService"):AddTag(wordGrad, "RarityShimmer")
+		wordGrad.Parent = rowWord
+	end
+	-- "AN ETERNAL PET EGG spawned in Shadow!" -> "AN", "ETERNAL", "PET EGG spawned in Shadow!" (or nil: no rarity word)
+	local function splitRarity(str)
+		for rarity in pairs(Config.RarityGradient) do
+			local up = string.upper(rarity)
+			local a, b = string.find(str, "%f[%w]" .. up .. "%f[%W]")
+			if a then
+				return rarity, string.sub(str, 1, a - 1), up, string.sub(str, b + 1)
+			end
+		end
+		return nil
+	end
 	local function evtFade(t)
 		evt.BackgroundTransparency = 0.45 + 0.55 * t
-		for _, l in ipairs({ evtTitle, evtSub }) do
+		for _, l in ipairs({ evtTitle, evtSub, rowPre, rowWord, rowPost }) do
 			l.TextTransparency = t
 			l:FindFirstChildOfClass("UIStroke").Transparency = t
 		end
@@ -6847,6 +6936,21 @@ end)();
 				evtTitle.Text = cut and string.sub(str, 1, cut) or str
 				evtSub.Text = cut and (string.gsub(string.sub(str, cut + 1), "^%s+", "")) or ""
 				evtSub.Visible = evtSub.Text ~= ""
+				local rarity, pre, word, post = splitRarity(evtTitle.Text)
+				evtRow.Visible = rarity ~= nil
+				evtTitle.Visible = rarity == nil
+				if rarity then
+					rowPre.Text, rowWord.Text, rowPost.Text =
+						(string.gsub(pre, "%s+$", "")), word, (string.gsub(post, "^%s+", ""))
+					rowPre.Visible, rowPost.Visible = rowPre.Text ~= "", rowPost.Text ~= ""
+					setRarityWord(rarity)
+					-- shrink the row to fit the band (phones)
+					rowScale.Scale = 1
+					task.defer(function()
+						local w, need = evtRow.AbsoluteSize.X, rowLayout.AbsoluteContentSize.X
+						rowScale.Scale = (need > 0 and need > w) and (w / need) or 1
+					end)
+				end
 			end
 			annFade(0)
 			ann.Visible = admin

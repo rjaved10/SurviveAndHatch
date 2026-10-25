@@ -2513,9 +2513,22 @@ Config.WeaponSpecials = {
 for key, sp in pairs(Config.WeaponSpecials) do
 	Config.SwingStyles["Sp_" .. key] = { Dur = sp.Dur, HitAt = sp.HitAt }
 end
+-- each weapon's PHOTO (its block-built model rendered + tilted, uploaded as an Image - owner 2026-10-24: "bat images
+-- need to be uploaded"): the hotbar slot + the Weapon Shop show these (a live 3D view draws the baked models plain white)
+Config.WeaponIcons = {
+	Bat = "rbxassetid://123220220687196",
+	NailBat = "rbxassetid://95801918726003",
+	SteelBat = "rbxassetid://123465397922316",
+	IceHammer = "rbxassetid://97469646679729",
+	LavaSword = "rbxassetid://87712036588553",
+	StormAxe = "rbxassetid://89266038114609",
+	CosmicBlade = "rbxassetid://118575929998858",
+	VoidScythe = "rbxassetid://109787234238520",
+}
 Config.WeaponByKey = {}
 for i, w in ipairs(Config.Weapons) do
 	w.Index = i
+	w.Icon = Config.WeaponIcons[w.Key]
 	Config.WeaponByKey[w.Key] = w
 end
 

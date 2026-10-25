@@ -2862,8 +2862,19 @@ end)();
 			ZIndex = 2,
 			Parent = card,
 		})
-		local src = models and models:WaitForChild(t.Key, 10)
-		if src then
+		local src = not t.Icon and models and models:WaitForChild(t.Key, 10)
+		if t.Icon then -- (its photo)
+			new("ImageLabel", {
+				Size = UDim2.fromScale(0.86, 0.96),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				BackgroundTransparency = 1,
+				Image = t.Icon,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 2,
+				Parent = art,
+			})
+		elseif src then
 			-- the weapon, tilted like it's being shown off, turning slowly
 			local m = src:Clone()
 			local cf = m:GetBoundingBox()
@@ -7706,7 +7717,23 @@ end
 		while batBtn.Base.Parent do
 			local tool = batTool()
 			local key = tool and (tool:GetAttribute("WeaponKey") or "Bat")
-			if tool and tool:FindFirstChild("Handle") and key ~= shownKey then
+			local def0 = key and Config.WeaponByKey[key]
+			if def0 and def0.Icon and key ~= shownKey then -- (its photo)
+				shownKey = key
+				if vp then
+					vp:Destroy()
+				end
+				vp = new("ImageLabel", {
+					Size = UDim2.new(1, -6, 1, -16),
+					Position = UDim2.fromOffset(3, 0),
+					BackgroundTransparency = 1,
+					Image = def0.Icon,
+					ScaleType = Enum.ScaleType.Fit,
+					ZIndex = 2,
+					Parent = batBtn.Face,
+				})
+				batName.Text = string.upper(def0.Name or "Bat")
+			elseif tool and tool:FindFirstChild("Handle") and key ~= shownKey then
 				shownKey = key
 				if vp then
 					vp:Destroy()

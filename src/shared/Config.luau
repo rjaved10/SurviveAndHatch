@@ -123,12 +123,15 @@ Config.SpeedBoosts = {
 -- every pack climbs with every bit of Speed you gain (owner: "the +25K pack still shows flat +25K everything should
 -- scale" - it used to be the BIGGER of the two, flat until your Speed passed it)
 Config.SpeedPackInfo = {
-	{ Key = "SpeedPack1", Speed = 1000, Share = 0.15, Art = "shoe", Price = 79 },
-	{ Key = "SpeedPack2", Speed = 5000, Share = 0.4, Art = "shoes2", Price = 249 },
-	{ Key = "SpeedPack3", Speed = 25000, Share = 1, Art = "shoePile", Price = 699 },
-	{ Key = "SpeedPack4", Speed = 100000, Share = 2, Art = "shoeMythic", Price = 1499 },
-	{ Key = "SpeedPack5", Speed = 500000, Share = 3, Art = "shoeChest", Price = 1999 },
-	{ Key = "SpeedPack6", Speed = 2000000, Share = 5, Art = "vault", Price = 2999 },
+	-- (owner 2026-10-24: "these prices need to be fair come on ... 699 for 44k thats it" - a pack used to add about
+	-- your own Speed, i.e. ONE stage at best. Now each tier is a real jump: x your Speed on top (stages need ~4-7x the
+	-- last one), so 79 = a boost, 249 = about a stage, 699 = about 2 stages, 1499 = 3, 1999 = 3-4, 2999 = 4+)
+	{ Key = "SpeedPack1", Speed = 2000, Share = 1, Art = "shoe", Price = 79 },
+	{ Key = "SpeedPack2", Speed = 10000, Share = 4, Art = "shoes2", Price = 249 },
+	{ Key = "SpeedPack3", Speed = 50000, Share = 15, Art = "shoePile", Price = 699 },
+	{ Key = "SpeedPack4", Speed = 250000, Share = 50, Art = "shoeMythic", Price = 1499 },
+	{ Key = "SpeedPack5", Speed = 1500000, Share = 150, Art = "shoeChest", Price = 1999 },
+	{ Key = "SpeedPack6", Speed = 10000000, Share = 500, Art = "vault", Price = 2999 },
 }
 function Config.SpeedPackAmount(key, speed)
 	for _, p in ipairs(Config.SpeedPackInfo) do
@@ -2238,7 +2241,7 @@ Config.Potions = {
 		HugeChance = 0.1, -- ...or this chance of a HUGE one, x4
 		Minutes = 15,
 		Cost = 106000,
-		IncomeMinutes = 8,
+		IncomeMinutes = 3, -- (was 8: owner "these prices need to be fair")
 		Color = Color3.fromRGB(255, 150, 60),
 	},
 	Cash = {
@@ -2249,7 +2252,7 @@ Config.Potions = {
 		Desc = "2x cash from everything",
 		Minutes = 15,
 		Cost = 133000,
-		IncomeMinutes = 10,
+		IncomeMinutes = 4, -- (was 10: 4 min of income for 15 min of 2x cash = a clear profit)
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Hatch = {
@@ -2261,7 +2264,7 @@ Config.Potions = {
 		Desc = "Pen eggs hatch 2x faster",
 		Minutes = 10,
 		Cost = 66000,
-		IncomeMinutes = 5,
+		IncomeMinutes = 2, -- (was 5)
 		Color = Color3.fromRGB(255, 110, 200),
 	},
 	Speed = {
@@ -2272,14 +2275,14 @@ Config.Potions = {
 		Desc = "+30% run speed",
 		Minutes = 10,
 		Cost = 40000,
-		IncomeMinutes = 3,
+		IncomeMinutes = 1, -- (was 3)
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }
 Config.PotionOrder = { "Speed", "Hatch", "Luck", "Cash" }
 -- a potion's price grows with you - the BIGGER of:
 --   * your Speed: Cost x PotionStageMult for every stage past Meadow that your Speed lets you into
---   * your income: IncomeMinutes of your pets' cash (a Cash Potion = 10 minutes of income for 15 min of 2x)
+--   * your income: IncomeMinutes of your pets' cash (a Cash Potion = 4 minutes of income for 15 min of 2x)
 -- (Speed counts too, so spending all your cash first doesn't make potions cheap) - rounded to a tidy number
 -- (owner: "potion prices very unfair" - it was x6 a stage while income grows ~x2.6, so a Cash Potion cost 9 hours of
 -- income at Meadow and thousands of hours late; now every potion = a few minutes of income at every stage)

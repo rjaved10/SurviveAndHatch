@@ -11626,12 +11626,14 @@ task.spawn(function()
 				Size = c.View.Size,
 				AnchorPoint = c.View.AnchorPoint,
 				Position = c.View.Position,
-				BackgroundTransparency = 1,
+				BackgroundColor3 = c.View.BackgroundColor3, -- (the view's dark backing moves onto the photo)
+				BackgroundTransparency = c.View.BackgroundTransparency,
 				Image = photo,
 				ScaleType = Enum.ScaleType.Fit,
 				ZIndex = c.View.ZIndex,
 				Parent = c.View.Parent,
-			})
+			}, { corner(12) })
+			c.View.BackgroundTransparency = 1
 			c.View.ZIndex += 1
 			local world = Instance.new("WorldModel")
 			world.Parent = c.View

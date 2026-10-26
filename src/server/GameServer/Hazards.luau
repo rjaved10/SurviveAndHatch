@@ -435,14 +435,28 @@ return function(Ctx)
 		if not from then
 			return
 		end
+		-- (owner: "u sure its the pollen" - the old plain NEON BALL read as random yellow blobs on the ground: now a
+		-- spinning studded CHUNK in the stage's colour with a soft glow, so it's clearly something the disaster threw)
 		local orb = part({
 			Name = "LaunchOrb",
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * (size or 2.4),
-			Color = color,
-			Material = material or Enum.Material.Neon,
-			CFrame = CFrame.new(from),
+			Size = Vector3.one * (size or 2.4) * 0.8,
+			Color = color:Lerp(Color3.new(0, 0, 0), 0.12),
+			Material = Enum.Material.SmoothPlastic,
+			CFrame = CFrame.new(from) * CFrame.Angles(0.6, 0.6, 0),
 		})
+		local stud = Instance.new("Texture")
+		stud.Texture = "rbxassetid://85966910078391" -- (the game's stud texture - Pens / Nests)
+		stud.StudsPerTileU, stud.StudsPerTileV = 1, 1
+		stud.Transparency = 0.55
+		for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+			local t = stud:Clone()
+			t.Face = face
+			t.Parent = orb
+		end
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = color, 9, 1.4
+		glow.Parent = orb
+		_ = material
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Position, a1.Position = Vector3.new(0, 0.6, 0), Vector3.new(0, -0.6, 0)
 		a0.Parent, a1.Parent = orb, orb
@@ -454,7 +468,7 @@ return function(Ctx)
 		tr.Lifetime = 0.3
 		tr.FaceCamera = true
 		tr.Parent = orb
-		task.spawn(lob, from, to + Vector3.new(0, 0.6, 0), dur, orb)
+		task.spawn(lob, from, to + Vector3.new(0, 0.6, 0), dur, orb, nil, 6) -- (tumbling as it flies)
 	end
 
 	-- a Claude Design strike model made of SHMeshes pieces: offs = { [piece] = its design centre, x/z already flipped

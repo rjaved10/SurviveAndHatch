@@ -1233,419 +1233,620 @@ end
 -- REBIRTH window (HUD: the purple Rebirth pill under Index)
 -- ---------------------------------------------------------------
 do
-	-- REBIRTH v2 (owner: "make rebirth ... 10000x better" - big reward showcase, a rebirth road, a juicy rebirth
-	-- moment, clearer progress; mockup: Figma "Survive & Hatch - Rebirth + Index redesign")
+	-- REBIRTH v4 (owner, 2026-10-25: "same with the rebirth page and the rebirth celebration" - make it look like the
+	-- rebuilt Pet Index v6): olive body, dark INK-bordered panels, a white diamond card, a green studded Rewards box,
+	-- chunky UIKit buttons and rarity-style tiles; no emoji: the boosts use the HUD's own cash + speed pictures.
+	-- The big picture is what the next rebirth UNLOCKS (owner: "it says unlock reborn trail and theres a egg there"):
+	-- a trail's card photo, or a name tag with your name in its colours.
+	-- The rebirth itself (HOLD the button, the remote, every number) is unchanged.
 	local RebirthFn = Remotes:WaitForChild("Rebirth", 20)
-	local w = makeWindow("Rebirth", "♻️", PURPLE, UDim2.fromOffset(800, 600))
-	local B = w.Body
-	local SKYC = Color3.fromRGB(96, 206, 246)
-	local LIME = Color3.fromRGB(104, 236, 24)
+	local TITLE_PURPLE = Color3.fromRGB(196, 66, 238) -- (the Index's title bar)
+	local OLIVE = Color3.fromRGB(36, 42, 22)
+	local PANEL = Color3.fromRGB(26, 30, 15)
+	local DIAMOND = "rbxassetid://101285322894511" -- (the Index's white diamond lattice)
+	local SKYC = Color3.fromRGB(40, 160, 245)
+	local LIME = Color3.fromRGB(64, 196, 54)
 	local YELLOW = Color3.fromRGB(255, 222, 46)
-	-- a depth-stack card (shadow + gradient face + gloss + ink outline); returns its face
-	local function cardFace(parent, size, pos, color, r)
-		local base = new("Frame", {
-			Size = size,
-			Position = pos,
-			BackgroundColor3 = darken(color, 0.45),
-			Parent = parent,
-		}, { corner(r or 14), stroke(INK, 3) })
-		local face = new("Frame", {
-			Name = "Face",
-			Size = UDim2.new(1, -6, 1, -9),
-			Position = UDim2.fromOffset(3, 3),
-			BackgroundColor3 = color,
-			Parent = base,
-		}, { corner(math.max(4, (r or 14) - 2)), grad(WHITE, Color3.fromRGB(200, 200, 205), 90) })
-		new("Frame", {
-			Name = "Gloss",
-			Size = UDim2.new(1, -14, 0, 10),
-			Position = UDim2.fromOffset(7, 4),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.75,
-			BorderSizePixel = 0,
-			Parent = face,
-		}, { corner(6) })
-		return face, base
-	end
-	local ICON = { trail = "✨", tag = "🏷️", phoenix = "🔥", rainbow = "🌈" }
-	local function rewardIcon(text)
-		local t = string.lower(text)
-		return string.find(t, "rainbow") and ICON.rainbow
-			or string.find(t, "phoenix") and ICON.phoenix
-			or string.find(t, "tag") and ICON.tag
-			or ICON.trail
-	end
-	-- REBIRTH v3 (owner, 2026-10-18: "this needs a full redesign" - too crowded, flat, confusing road, ugly
-	-- keep/reset boxes -> Figma "Rebirth v3 - big hero"): one big glowing orb in the middle, the two forever
-	-- boosts either side, one progress bar, one big button, the road as 4 chips, keep/reset as one quiet line
 	local PURPLE_HI = Color3.fromRGB(195, 140, 255)
 	local PURPLE_LO = Color3.fromRGB(122, 59, 232)
-	-- the glow + slowly spinning rays behind the orb
-	local heroC = UDim2.new(0.5, 0, 0, 118)
-	local halo = new("Frame", {
-		Size = UDim2.fromOffset(330, 330),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = heroC,
-		BackgroundColor3 = PURPLE_HI,
-		BackgroundTransparency = 0.55,
+	local GREY_BTN = Color3.fromRGB(112, 116, 132)
+	local INKK = UIKit.INK
+	local w = makeWindow("Rebirth", "♻️", TITLE_PURPLE, UDim2.fromOffset(800, 600))
+	w.Frame.BackgroundColor3 = OLIVE
+	do
+		local inset = w.Frame:FindFirstChild("Inset")
+		if inset then
+			inset.BackgroundColor3 = PANEL
+		end
+	end
+	local B = w.Body -- (768 x 506)
+	local function pct(x)
+		return math.floor((x - 1) * 100 + 0.5)
+	end
+	-- "Gold ♻️ name tag" -> "Gold name tag" (no emoji on the UI)
+	local function clean(text)
+		return (string.gsub(string.gsub(text, "♻️", ""), "%s+", " "))
+	end
+	local function diamonds(parent, color, transparency, z)
+		return new("ImageLabel", {
+			Name = "Diamonds",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Image = DIAMOND,
+			ImageColor3 = color,
+			ImageTransparency = transparency,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(44, 44),
+			ZIndex = z or 1,
+			Parent = parent,
+		}, { UIKit.corner() })
+	end
+	local function txt(props)
+		local dark = props.Dark
+		props.Dark = nil
+		local t = UIKit.text(props)
+		if dark then -- (dark words on the white card: a white outline)
+			t:FindFirstChildOfClass("UIStroke").Color = WHITE
+		end
+		return t
+	end
+
+	-- the boost pictures: the HUD's own speed shoe + cash stack (owner: "just use this one"), so they match the HUD
+	local ICONS = {
+		cash = ShopArt.TABS.Money,
+		shoe = "rbxassetid://74673976919823", -- (HUD.client.luau SpeedIcon)
+	}
+	local function icon(key, parent, props)
+		local i = new("ImageLabel", {
+			Name = "Icon",
+			BackgroundTransparency = 1,
+			Image = ICONS[key],
+			ScaleType = Enum.ScaleType.Fit,
+			Parent = parent,
+		})
+		for k, v in pairs(props) do
+			(i :: any)[k] = v
+		end
+		return i
+	end
+
+	-- ---------------------------------------------------------------- shared pieces (window + celebration)
+	-- a boost tile: rarity-style gradient + diamonds, the HUD picture on the left, "+50%" and "CASH FOREVER" beside it
+	local function boostTile(parent, size, pos, color, key, sub, z)
+		z = z or 1
+		local t = new("Frame", {
+			Name = "Boost_" .. key,
+			Size = size,
+			Position = pos,
+			BackgroundColor3 = WHITE,
+			ZIndex = z,
+			Parent = parent,
+		}, { UIKit.corner(), UIKit.border(INKK, 3), UIKit.grad(UIKit.lighten(color, 0.2), UIKit.darken(color, 0.25)) })
+		diamonds(t, WHITE, 0.84, z)
+		local h = size.Y.Offset
+		icon(key, t, {
+			Size = UDim2.fromOffset(h + 6, h + 6),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 2, 0.5, 0),
+			ZIndex = z + 1,
+		})
+		local big = txt({
+			Name = "Big",
+			Size = UDim2.new(1, -(h + 16), 0.5, 0),
+			Position = UDim2.new(0, h + 8, 0.08, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "",
+			ZIndex = z + 1,
+			Parent = t,
+		})
+		txt({
+			Name = "Sub",
+			Size = UDim2.new(1, -(h + 16), 0.26, 0),
+			Position = UDim2.new(0, h + 10, 0.6, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = sub,
+			ZIndex = z + 1,
+			Parent = t,
+		})
+		return big, t
+	end
+	-- what a reward looks like: a trail shows its card photo, a name tag shows YOUR name in that tag's colours
+	local function trailOf(text)
+		local first = string.match(text, "^(%a+)")
+		for _, tr in ipairs(Config.Trails or {}) do
+			if tr.Key == first and string.find(string.lower(text), "trail") then
+				return tr
+			end
+		end
+		return nil
+	end
+	local RAINBOW = {
+		Color3.fromRGB(255, 80, 80),
+		Color3.fromRGB(255, 200, 50),
+		Color3.fromRGB(90, 230, 110),
+		Color3.fromRGB(70, 170, 255),
+		Color3.fromRGB(200, 90, 255),
+	}
+	local function seq(colors)
+		local kp = {}
+		for i, c in ipairs(colors) do
+			table.insert(kp, ColorSequenceKeypoint.new((i - 1) / (#colors - 1), c))
+		end
+		return ColorSequence.new(kp)
+	end
+	local function rewardColors(text)
+		local tr = trailOf(text)
+		if tr then
+			return { tr.C1, tr.C2 }
+		end
+		if string.find(string.lower(text), "rainbow") then
+			return RAINBOW
+		end
+		return { Color3.fromRGB(255, 240, 120), Color3.fromRGB(255, 150, 20) } -- (gold)
+	end
+	-- the reward's picture, filling `parent`
+	local function rewardArt(parent, text, z, compact)
+		local tr = trailOf(text)
+		if tr and tr.Image then
+			return new("ImageLabel", {
+				Name = "Art",
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Image = tr.Image,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = z,
+				Parent = parent,
+			})
+		end
+		-- a name tag: a dark pill with your name in gold / rainbow
+		local tag = new("Frame", {
+			Name = "Art",
+			-- (on a small tile it sits right of the number badge)
+			Size = compact and UDim2.fromScale(0.66, 0.5) or UDim2.fromScale(0.92, 0.56),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = compact and UDim2.fromScale(0.64, 0.55) or UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = Color3.fromRGB(24, 22, 34),
+			BackgroundTransparency = 0.15,
+			ZIndex = z,
+			Parent = parent,
+		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(INKK, 2) })
+		local name = txt({
+			Size = UDim2.new(1, -14, 0.7, 0),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Text = player.DisplayName,
+			ZIndex = z + 1,
+			Parent = tag,
+		})
+		local c = rewardColors(text)
+		new("UIGradient", { Color = seq(#c > 1 and c or { c[1], c[1] }), Rotation = #c > 2 and 0 or 90, Parent = name })
+		return tag
+	end
+	-- a reward tile: gradient + diamonds, the picture, its name, a number badge in the corner (#1 / ✔)
+	local function rewardTile(parent, size, pos, rw, z)
+		z = z or 1
+		local c = rewardColors(rw.Text)
+		local t = new("Frame", {
+			Name = "Reward" .. rw.At,
+			Size = size,
+			Position = pos,
+			BackgroundColor3 = WHITE,
+			ZIndex = z,
+			Parent = parent,
+		}, { UIKit.corner(), UIKit.border(INKK, 3) })
+		new("UIGradient", {
+			Color = seq({ UIKit.darken(c[1], 0.15), UIKit.darken(c[#c], 0.35) }),
+			Rotation = 90,
+			Parent = t,
+		})
+		diamonds(t, WHITE, 0.84, z)
+		local art = new("Frame", {
+			Size = UDim2.new(1, -8, 1, -32),
+			Position = UDim2.fromOffset(4, 4),
+			BackgroundTransparency = 1,
+			ZIndex = z + 1,
+			Parent = t,
+		})
+		rewardArt(art, rw.Text, z + 1, true)
+		txt({
+			Name = "Name",
+			Size = UDim2.new(1, -12, 0, 24),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -6),
+			Text = string.match(clean(rw.Text), "^(%a+)") or clean(rw.Text), -- (the picture shows trail / tag)
+			ZIndex = z + 2,
+			Parent = t,
+		})
+		local badge = new("Frame", {
+			Name = "Badge",
+			Size = UDim2.fromOffset(36, 36),
+			Position = UDim2.fromOffset(5, 5),
+			BackgroundColor3 = PURPLE_LO,
+			ZIndex = z + 3,
+			Parent = t,
+		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(INKK, 3) })
+		local num = txt({
+			Size = UDim2.fromScale(0.8, 0.72),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Text = tostring(rw.At),
+			ZIndex = z + 4,
+			Parent = badge,
+		})
+		return t, badge, num
+	end
+
+	-- ---------------------------------------------------------------- LEFT: the hero (the next unlock, "REBIRTH #1")
+	local LEFT_W, RIGHT_W = 448, 308
+	local HERO_H = 290
+	local hero = new("Frame", {
+		Name = "Hero",
+		Size = UDim2.fromOffset(LEFT_W, HERO_H),
+		BackgroundColor3 = WHITE,
+		ClipsDescendants = true,
 		Parent = B,
+	}, { UIKit.corner(), UIKit.border(INKK, 3), UIKit.grad(Color3.fromRGB(92, 40, 168), Color3.fromRGB(30, 14, 58)) })
+	UIKit.studs(hero, 0.9, 22)
+	local artC = UDim2.new(0.5, 0, 0, 108)
+	new("Frame", { -- the soft glow behind the picture
+		Size = UDim2.fromOffset(300, 300),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = artC,
+		BackgroundColor3 = Color3.fromRGB(240, 215, 255),
+		BackgroundTransparency = 0,
+		Parent = hero,
 	}, {
 		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		new("UIGradient", {
 			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.2),
-				NumberSequenceKeypoint.new(0.5, 0.75),
+				NumberSequenceKeypoint.new(0, 0.15),
+				NumberSequenceKeypoint.new(0.45, 0.55),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
 			Rotation = 90,
 		}),
 	})
-	local rays = UIKit.rays(B, heroC, 2.2, Color3.fromRGB(240, 220, 255), 1)
-	rays.ImageTransparency = 0.55
-	-- the ORB
-	local orbBase = new("Frame", {
-		Size = UDim2.fromOffset(168, 168),
+	local rays = UIKit.rays(hero, artC, 1.6, Color3.fromRGB(240, 220, 255), 1)
+	rays.ImageTransparency = 0.7
+	-- the big picture: what the next rebirth unlocks (filled in by the refresher)
+	local heroArt = new("Frame", {
+		Name = "HeroArt",
+		Size = UDim2.fromOffset(240, 160),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = heroC + UDim2.fromOffset(0, 6),
-		BackgroundColor3 = Color3.fromRGB(59, 26, 122),
-		Parent = B,
-	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	local orb = new("Frame", {
-		Size = UDim2.fromOffset(168, 168),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = heroC,
-		BackgroundColor3 = WHITE,
-		Parent = B,
-	}, {
-		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
-		new("UIGradient", {
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(243, 221, 255)),
-				ColorSequenceKeypoint.new(0.45, Color3.fromRGB(176, 107, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 31, 194)),
-			}),
-			Rotation = 60,
-		}),
-		new("UIStroke", { Color = INK, Thickness = 5 }),
+		Position = artC,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = hero,
 	})
-	local orbScale = new("UIScale", { Parent = orb })
-	new("Frame", { -- shine
-		Size = UDim2.fromOffset(70, 34),
-		Position = UDim2.fromOffset(34, 18),
-		Rotation = -18,
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.55,
-		Parent = orb,
-	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	label({
-		Size = UDim2.fromOffset(96, 96),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.53),
-		Text = "♻️",
-		NoStroke = true,
-		Parent = orb,
-	})
-	-- "REBIRTH #1" + what it unlocks
-	local title = label({
-		Size = UDim2.fromOffset(360, 40),
+	local heroKey
+	local title = txt({
+		Name = "RebirthTitle",
+		Size = UDim2.fromOffset(400, 46),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 206),
+		Position = UDim2.new(0.5, 0, 0, 196),
 		Text = "",
 		TextColor3 = YELLOW,
-		Parent = B,
-	}, { new("UIStroke", { Color = INK, Thickness = 4 }) })
-	local unlockFace =
-		cardFace(B, UDim2.fromOffset(330, 40), UDim2.new(0.5, -165, 0, 248), Color3.fromRGB(255, 200, 40), 20)
-	local unlockText = label({
-		Size = UDim2.new(1, -16, 1, -8),
-		Position = UDim2.fromOffset(8, 3),
-		Text = "",
-		Parent = unlockFace,
+		ZIndex = 3,
+		Parent = hero,
 	})
-	-- the two forever boosts, either side of the orb
-	local function boostPill(xScale, xOff, color, icon, sub)
-		local face = cardFace(B, UDim2.fromOffset(196, 100), UDim2.new(xScale, xOff, 0, 66), color, 18)
-		label({
-			Size = UDim2.fromOffset(38, 38),
-			Position = UDim2.fromOffset(10, 22),
-			Text = icon,
-			NoStroke = true,
-			Parent = face,
-		})
-		local big = label({
-			Size = UDim2.new(1, -60, 0, 40),
-			Position = UDim2.fromOffset(52, 12),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = face,
-		}, { new("UIStroke", { Color = INK, Thickness = 3.5 }) })
-		label({
-			Size = UDim2.new(1, -60, 0, 18),
-			Position = UDim2.fromOffset(54, 54),
-			Text = sub,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = face,
-		})
-		return big
-	end
-	local cashBig = boostPill(0, 22, LIME, "💰", "CASH FOREVER")
-	local spdBig = boostPill(1, -218, SKYC, "👟", "SPEED FOREVER")
-	-- ONE progress bar
-	local barBack = new("Frame", {
-		Size = UDim2.fromOffset(520, 44),
+	local goldGrad = UIKit.grad(Color3.fromRGB(255, 226, 80), Color3.fromRGB(240, 150, 20))
+	local unlock = new("Frame", {
+		Name = "Unlock",
+		Size = UDim2.fromOffset(396, 36),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 300),
+		Position = UDim2.new(0.5, 0, 0, 246),
+		BackgroundColor3 = WHITE,
+		ZIndex = 3,
+		Parent = hero,
+	}, { UIKit.corner(), UIKit.border(INKK, 3), goldGrad })
+	diamonds(unlock, WHITE, 0.8, 3)
+	local unlockText = txt({
+		Size = UDim2.new(1, -20, 0, 24),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Text = "",
+		ZIndex = 4,
+		Parent = unlock,
+	})
+
+	-- ---------------------------------------------------------------- the speed bar
+	local barBack = new("Frame", {
+		Name = "SpeedBar",
+		Size = UDim2.fromOffset(LEFT_W, 42),
+		Position = UDim2.fromOffset(0, HERO_H + 12),
 		BackgroundColor3 = Color3.fromRGB(13, 14, 20),
 		Parent = B,
-	}, { corner(22), stroke(INK, 3) })
+	}, { UIKit.corner(), UIKit.border(INKK, 3) })
 	local fill = new("Frame", {
 		Size = UDim2.fromScale(0.05, 1),
 		BackgroundColor3 = WHITE,
 		Parent = barBack,
-	}, { corner(22), grad(PURPLE_HI, PURPLE_LO, 0) })
+	}, { UIKit.corner(), UIKit.grad(PURPLE_HI, PURPLE_LO) })
+	diamonds(fill, WHITE, 0.82, 1)
 	local glow = new("UIStroke", {
 		Color = Color3.fromRGB(220, 150, 255),
 		Thickness = 3,
-		Transparency = 0.4,
+		Transparency = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = fill,
 	})
-	local barText = label({
-		Size = UDim2.new(1, -24, 0, 26),
-		Position = UDim2.fromOffset(12, 9),
+	local barText = txt({
+		Size = UDim2.new(1, -40, 0, 26),
+		Position = UDim2.fromOffset(20, 8),
 		Text = "",
 		ZIndex = 3,
 		Parent = barBack,
 	})
-	-- ONE big button (still HOLD to rebirth: no accidental resets)
-	local holdFace, holdBase = cardFace(B, UDim2.fromOffset(420, 70), UDim2.new(0.5, -210, 0, 354), PURPLE_LO, 20)
-	local holdText = label({
-		Size = UDim2.new(1, -40, 0, 36),
-		Position = UDim2.fromOffset(20, 8),
+
+	-- ---------------------------------------------------------------- ONE big button (still HOLD to rebirth)
+	local BTN_Y = HERO_H + 62
+	local hold = UIKit.button({
+		Name = "HoldRebirth",
+		Size = UDim2.fromOffset(LEFT_W, 58),
+		Position = UDim2.fromOffset(0, BTN_Y),
+		Color = PURPLE_LO,
 		Text = "HOLD TO REBIRTH!",
-		Parent = holdFace,
-	}, { new("UIStroke", { Color = INK, Thickness = 4 }) })
+		Studs = false,
+		Parent = B,
+	})
+	local holdBase = hold.Holder
+	diamonds(hold.Face, WHITE, 0.84, hold.Face.ZIndex)
+	hold.Label.Size = UDim2.new(1, -40, 0.56, 0)
+	hold.Label.Position = UDim2.new(0.5, 0, 0.44, 0)
+	hold.Label.ZIndex = hold.Face.ZIndex + 1
 	local holdBack = new("Frame", {
-		Size = UDim2.new(1, -80, 0, 8),
-		Position = UDim2.fromOffset(40, 48),
-		BackgroundColor3 = Color3.fromRGB(40, 16, 80),
-		Parent = holdFace,
-	}, { corner(4) })
+		Size = UDim2.new(1, -60, 0, 8),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -7),
+		BackgroundColor3 = Color3.fromRGB(30, 14, 60),
+		BackgroundTransparency = 0.2,
+		ZIndex = hold.Face.ZIndex + 1,
+		Parent = hold.Face,
+	}, { UIKit.corner(4) })
 	local holdFill = new("Frame", {
 		Size = UDim2.fromScale(0, 1),
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
+		ZIndex = hold.Face.ZIndex + 2,
 		Parent = holdBack,
-	}, { corner(4) })
-	local hit = new("TextButton", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Text = "",
-		ZIndex = 6,
-		Parent = holdBase,
+	}, { UIKit.corner(4) })
+	local function paintHold(c)
+		hold.Face.BackgroundColor3 = c
+		local g = hold.Face:FindFirstChildOfClass("UIGradient")
+		if g then
+			g.Color = ColorSequence.new(UIKit.lighten(c, 0.12), UIKit.darken(c, 0.12))
+		end
+		local sh = holdBase:FindFirstChild("Shadow")
+		if sh then
+			sh.BackgroundColor3 = UIKit.shadowOf(c)
+		end
+	end
+	-- keep / reset: three short lines (short enough to stay readable on a phone)
+	for i, l in ipairs({
+		{ "KEEPS: pets, eggs & treadmill", Color3.fromRGB(130, 240, 100) },
+		{ "+ trails & passes", Color3.fromRGB(130, 240, 100) },
+		{ "RESETS: cash, speed & pen", Color3.fromRGB(255, 120, 110) },
+	}) do
+		txt({
+			Size = UDim2.fromOffset(LEFT_W, 22),
+			Position = UDim2.fromOffset(0, BTN_Y + 46 + i * 24),
+			Text = l[1],
+			TextColor3 = l[2],
+			Parent = B,
+		})
+	end
+
+	-- ---------------------------------------------------------------- RIGHT: the white card (what every rebirth gives)
+	local CARD_H = 238
+	local card = new("Frame", {
+		Name = "BoostCard",
+		Size = UDim2.fromOffset(RIGHT_W, CARD_H),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		BackgroundColor3 = Color3.fromRGB(236, 236, 240),
+		Parent = B,
+	}, { UIKit.corner(), UIKit.border(INKK, 3), UIKit.grad(WHITE, Color3.fromRGB(205, 205, 212)) })
+	diamonds(card, Color3.fromRGB(150, 150, 160), 0.55, 1)
+	txt({
+		Size = UDim2.new(1, -24, 0, 26),
+		Position = UDim2.fromOffset(12, 8),
+		Text = "Every rebirth gives:",
+		TextColor3 = Color3.fromRGB(34, 34, 40),
+		Dark = true,
+		ZIndex = 2,
+		Parent = card,
 	})
-	local holdScale = new("UIScale", { Parent = holdBase })
-	-- the ROAD: just its rewards, as chips (✔ once you have them)
-	local roadRow = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 28),
-		Position = UDim2.fromOffset(0, 438),
-		BackgroundTransparency = 1,
+	local cashBig =
+		boostTile(card, UDim2.fromOffset(RIGHT_W - 24, 90), UDim2.fromOffset(12, 42), LIME, "cash", "CASH FOREVER", 2)
+	local spdBig =
+		boostTile(card, UDim2.fromOffset(RIGHT_W - 24, 90), UDim2.fromOffset(12, 140), SKYC, "shoe", "SPEED FOREVER", 2)
+
+	-- ---------------------------------------------------------------- RIGHT: the green Rewards box (the road)
+	local road = new("Frame", {
+		Name = "Rewards",
+		Size = UDim2.new(0, RIGHT_W, 1, -(CARD_H + 12)),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
 		Parent = B,
 	}, {
-		new("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-			Padding = UDim.new(0, 8),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
+		UIKit.corner(),
+		UIKit.border(INKK, 3),
+		UIKit.grad(Color3.fromRGB(44, 92, 24), Color3.fromRGB(26, 58, 14)),
+	})
+	UIKit.studs(road, 0.9, 20)
+	txt({
+		Size = UDim2.fromOffset(200, 22),
+		Position = UDim2.fromOffset(12, 6),
+		Text = "Rebirth rewards:",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 2,
+		Parent = road,
 	})
 	local chips = {}
+	local TW, TH = (RIGHT_W - 32) / 2, 104
 	for i, rw in ipairs(Config.Rebirth.Rewards) do
-		local chip = new("Frame", {
-			Size = UDim2.fromOffset(0, 26),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.92,
-			LayoutOrder = i,
-			Parent = roadRow,
-		}, {
-			corner(13),
-			new("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				Padding = UDim.new(0, 6),
-			}),
-			new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 10) }),
-		})
-		local dot = new("Frame", {
-			Size = UDim2.fromOffset(28, 20),
-			BackgroundColor3 = PURPLE_LO,
-			Parent = chip,
-		}, { corner(10) })
-		local n = label({
-			Size = UDim2.fromScale(1, 1),
-			Text = tostring(rw.At),
-			Parent = dot,
-		})
-		label({
-			Size = UDim2.fromOffset(0, 18),
-			AutomaticSize = Enum.AutomaticSize.X,
-			TextScaled = false,
-			TextSize = 15,
-			Text = rewardIcon(rw.Text) .. " " .. rw.Text,
-			TextColor3 = Color3.fromRGB(230, 220, 245),
-			NoStroke = true,
-			Parent = chip,
-		})
-		chips[i] = { At = rw.At, Dot = dot, Num = n }
+		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+		local t, badge, num = rewardTile(
+			road,
+			UDim2.fromOffset(TW, TH),
+			UDim2.fromOffset(12 + col * (TW + 8), 36 + row * (TH + 8)),
+			rw,
+			2
+		)
+		chips[i] = { At = rw.At, Tile = t, Dot = badge, Num = num }
 	end
-	-- keep / reset: one quiet line
-	label({
-		Size = UDim2.new(1, -20, 0, 16),
-		Position = UDim2.fromOffset(10, 474),
-		Text = "Keeps pets, eggs, treadmill, trails & passes  ·  Resets cash, speed & pen",
-		TextColor3 = Color3.fromRGB(156, 147, 181),
-		NoStroke = true,
-		Parent = B,
-	})
-	-- the orb breathes, the rays turn (only while the window is open)
-	RunService.RenderStepped:Connect(function()
-		if not w.Frame.Visible then
-			return
-		end
-		local t = os.clock()
-		rays.Rotation = (t * 12) % 360
-		orbScale.Scale = 1 + 0.035 * math.sin(t * 2.4)
-		halo.BackgroundTransparency = 0.55 + 0.12 * math.sin(t * 2.4)
-	end)
+
 	local HOLD = 1.1
 	local holding, holdT0, firing = false, 0, false
 	local function ready()
 		return data and (data.Speed or 0) >= Config.RebirthNeed(data.Rebirths)
 	end
 
-	-- THE REBIRTH MOMENT: full-screen burst + rays + the new number popping in + the rewards flying in + a shake
+	-- ---------------------------------------------------------------- THE REBIRTH MOMENT
+	-- the same look as the window: what you unlocked pops in over turning rays, "REBIRTH #n!" stamps in, the
+	-- rewards slide up as the window's own tiles (cash, speed, what it unlocked), confetti, a short camera shake
 	local function celebrate(n)
-		-- (its own layer over the whole HUD)
 		local top = new("ScreenGui", {
 			Name = "RebirthCelebration",
 			DisplayOrder = 200,
 			IgnoreGuiInset = true,
 			ResetOnSpawn = false,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 			Parent = player:WaitForChild("PlayerGui"),
 		})
 		local layer = new("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = WHITE,
 			BackgroundTransparency = 1,
-			ZIndex = 200,
 			Parent = top,
-		}, { grad(Color3.fromRGB(110, 40, 190), Color3.fromRGB(20, 8, 40), 90) })
-		TweenService:Create(layer, TweenInfo.new(0.25), { BackgroundTransparency = 0.08 }):Play()
-		local center = new("Frame", {
-			Size = UDim2.fromOffset(10, 10),
+		}, { UIKit.grad(Color3.fromRGB(92, 40, 168), Color3.fromRGB(16, 8, 32)) })
+		TweenService:Create(layer, TweenInfo.new(0.25), { BackgroundTransparency = 0.06 }):Play()
+		local studs = UIKit.studs(layer, 1, 28)
+		TweenService:Create(studs, TweenInfo.new(0.25), { ImageTransparency = 0.9 }):Play()
+		-- everything sits on one 760 x 560 stage, scaled to the screen (phones too)
+		local stage = new("Frame", {
+			Size = UDim2.fromOffset(760, 560),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.42),
+			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundTransparency = 1,
-			ZIndex = 201,
+			ZIndex = 2, -- (over the rays)
 			Parent = layer,
 		})
-		local rays = {}
-		for i = 1, 14 do
-			rays[i] = new("Frame", {
-				Size = UDim2.fromOffset(1400, 46),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Rotation = i * (180 / 14),
-				BackgroundColor3 = Color3.fromRGB(255, 225, 130),
-				BackgroundTransparency = 0.86,
-				BorderSizePixel = 0,
-				ZIndex = 201,
-				Parent = center,
-			})
+		local vpS = workspace.CurrentCamera.ViewportSize
+		new("UIScale", { Scale = math.clamp(math.min(vpS.X / 800, vpS.Y / 600), 0.4, 1.4), Parent = stage })
+		local raysC = UIKit.rays(layer, UDim2.fromScale(0.5, 0.36), 1.5, Color3.fromRGB(255, 225, 140), 1)
+		raysC.ImageTransparency = 1
+		TweenService:Create(raysC, TweenInfo.new(0.4), { ImageTransparency = 0.45 }):Play()
+		new("Frame", { -- a bright glow behind the picture (as in the window)
+			Size = UDim2.fromOffset(320, 320),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0, 140),
+			BackgroundColor3 = Color3.fromRGB(240, 215, 255),
+			ZIndex = 1,
+			Parent = stage,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			new("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0.15),
+					NumberSequenceKeypoint.new(0.45, 0.55),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Rotation = 90,
+			}),
+		})
+		local artHolder = new("Frame", {
+			Size = UDim2.fromOffset(260, 260),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0, 140),
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+			Parent = stage,
+		})
+		local epop = new("UIScale", { Scale = 0, Parent = artHolder })
+		-- the big picture: what this rebirth unlocked, or (no unlock this time) the cash it multiplies
+		local unlocked
+		for _, rw in ipairs(Config.Rebirth.Rewards) do
+			if rw.At == n then
+				unlocked = rw
+			end
 		end
-		local icon = label({
-			Size = UDim2.fromOffset(150, 150),
+		if unlocked then
+			rewardArt(artHolder, unlocked.Text, 2)
+		else
+			icon("cash", artHolder, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+		end
+		TweenService:Create(epop, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		local big = txt({
+			Size = UDim2.fromOffset(720, 88),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.3),
-			Text = "♻️",
-			NoStroke = true,
-			ZIndex = 203,
-			Parent = layer,
-		})
-		local big = label({
-			Size = UDim2.new(0.9, 0, 0, 110),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.48),
+			Position = UDim2.new(0.5, 0, 0, 316),
 			Text = "REBIRTH #" .. n .. "!",
 			TextColor3 = YELLOW,
-			ZIndex = 203,
-			Parent = layer,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 96 }), new("UIStroke", { Color = INK, Thickness = 6 }) })
+			ZIndex = 3,
+			Parent = stage,
+		})
 		local pop = new("UIScale", { Scale = 0, Parent = big })
-		local ipop = new("UIScale", { Scale = 0, Parent = icon })
-		TweenService:Create(ipop, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		task.delay(0.15, function()
 			TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end)
-		local sub = label({
-			Size = UDim2.new(0.6, 0, 0, 28),
+		local sub = txt({
+			Size = UDim2.fromOffset(520, 30),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.58),
+			Position = UDim2.new(0.5, 0, 0, 376),
 			Text = "Everything earns more, forever",
 			TextTransparency = 1,
-			ZIndex = 203,
-			Parent = layer,
+			ZIndex = 3,
+			Parent = stage,
 		})
 		TweenService:Create(sub, TweenInfo.new(0.4), { TextTransparency = 0 }):Play()
-		-- the rewards fly in one by one
-		local pct = function(x)
-			return math.floor((x - 1) * 100 + 0.5)
-		end
-		local chips = {
-			{ "💰 +" .. pct(Config.RebirthCashMult(n)) .. "% CASH", LIME },
-			{ "👟 +" .. pct(Config.RebirthSpeedMult(n)) .. "% SPEED", SKYC },
-		}
+		-- the rewards slide up one by one: the cash + speed tiles, then what this rebirth unlocked
+		local tiles = {}
+		local cb, ct = boostTile(stage, UDim2.fromOffset(236, 96), UDim2.new(), LIME, "cash", "CASH FOREVER", 4)
+		cb.Text = "+" .. pct(Config.RebirthCashMult(n)) .. "%"
+		table.insert(tiles, ct)
+		local sb, st = boostTile(stage, UDim2.fromOffset(236, 96), UDim2.new(), SKYC, "shoe", "SPEED FOREVER", 4)
+		sb.Text = "+" .. pct(Config.RebirthSpeedMult(n)) .. "%"
+		table.insert(tiles, st)
 		for _, rw in ipairs(Config.Rebirth.Rewards) do
 			if rw.At == n then
-				table.insert(chips, { rewardIcon(rw.Text) .. " " .. string.upper(rw.Text), YELLOW })
+				local rt, badge, num = rewardTile(stage, UDim2.fromOffset(150, 110), UDim2.new(), rw, 4)
+				badge.BackgroundColor3 = Color3.fromRGB(60, 200, 60)
+				num.Text = "✔"
+				table.insert(tiles, rt)
 			end
 		end
-		for i, c in ipairs(chips) do
-			local x = (i - (#chips + 1) / 2) * 0.26
-			local face, base = cardFace(layer, UDim2.fromOffset(240, 64), UDim2.new(0.5 + x, -120, 1.1, 0), c[2], 32)
-			base.ZIndex = 204
-			for _, d in ipairs(base:GetDescendants()) do
-				if d:IsA("GuiObject") then
-					d.ZIndex = 204
-				end
-			end
-			label({
-				Size = UDim2.new(1, -20, 1, -18),
-				Position = UDim2.fromOffset(10, 9),
-				Text = c[1],
-				ZIndex = 205,
-				Parent = face,
-			})
+		local total = 0
+		for _, t in ipairs(tiles) do
+			total += t.Size.X.Offset
+		end
+		total += (#tiles - 1) * 16
+		local x = (760 - total) / 2
+		for i, t in ipairs(tiles) do
+			local y = 470 - t.Size.Y.Offset / 2
+			t.Position = UDim2.fromOffset(x, y + 500)
+			local fx = x
 			task.delay(0.5 + i * 0.22, function()
-				TweenService:Create(base, TweenInfo.new(0.45, Enum.EasingStyle.Back), {
-					Position = UDim2.new(0.5 + x, -120, 0.7, 0),
-				}):Play()
+				TweenService
+					:Create(t, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Position = UDim2.fromOffset(fx, y) })
+					:Play()
 				SoundFX.Play("Coins")
 			end)
+			x += t.Size.X.Offset + 16
 		end
-		-- confetti
+		-- confetti: little studded blocks in the reward colours
+		local CONF = { YELLOW, LIME, SKYC, PURPLE_HI, Color3.fromRGB(255, 120, 200), WHITE }
 		for i = 1, 40 do
 			local cf = new("Frame", {
-				Size = UDim2.fromOffset(10, 16),
+				Size = UDim2.fromOffset(12, 16),
 				Position = UDim2.new(math.random(), 0, -0.05, 0),
 				Rotation = math.random(0, 360),
-				BackgroundColor3 = Color3.fromHSV(math.random(), 0.75, 1),
+				BackgroundColor3 = CONF[math.random(#CONF)],
 				BorderSizePixel = 0,
-				ZIndex = 202,
+				ZIndex = 1,
 				Parent = layer,
-			})
+			}, { UIKit.border(INKK, 2) })
 			TweenService:Create(cf, TweenInfo.new(1.6 + math.random() * 1.4, Enum.EasingStyle.Quad), {
 				Position = UDim2.new(cf.Position.X.Scale + (math.random() - 0.5) * 0.2, 0, 1.05, 0),
 				Rotation = cf.Rotation + math.random(-360, 360),
@@ -1655,25 +1856,31 @@ do
 			end
 		end
 		SoundFX.Play("Victory")
-		-- spin the rays + a short camera shake
+		-- the rays turn slowly + a short camera shake
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		local t0 = os.clock()
 		local conn
 		conn = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - t0
-			center.Rotation = t * 25
+			raysC.Rotation = t * 18
 			if hum then
 				local k = math.max(0, 1 - t / 0.7)
 				hum.CameraOffset = Vector3.new((math.random() - 0.5) * k, (math.random() - 0.5) * k, 0)
 			end
 		end)
-		task.delay(3.6, function()
-			TweenService:Create(layer, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+		task.delay(3.8, function()
+			local ti = TweenInfo.new(0.4)
+			TweenService:Create(layer, ti, { BackgroundTransparency = 1 }):Play()
 			for _, d in ipairs(layer:GetDescendants()) do
 				if d:IsA("TextLabel") then
-					TweenService:Create(d, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
-				elseif d:IsA("Frame") and d.BackgroundTransparency < 1 then
-					TweenService:Create(d, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+					TweenService:Create(d, ti, { TextTransparency = 1 }):Play()
+				elseif d:IsA("ImageLabel") or d:IsA("ViewportFrame") then
+					TweenService:Create(d, ti, { ImageTransparency = 1 }):Play()
+				elseif d:IsA("UIStroke") then
+					TweenService:Create(d, ti, { Transparency = 1 }):Play()
+				end
+				if d:IsA("GuiObject") and d.BackgroundTransparency < 1 then
+					TweenService:Create(d, ti, { BackgroundTransparency = 1 }):Play()
 				end
 			end
 			task.wait(0.45)
@@ -1722,28 +1929,23 @@ do
 			return
 		end
 		holding, holdT0 = true, os.clock()
-		TweenService:Create(holdScale, TweenInfo.new(0.1), { Scale = 0.96 }):Play()
 	end
 	local function stopHold()
 		holding = false
 		holdFill.Size = UDim2.fromScale(0, 1)
-		TweenService:Create(holdScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	end
-	hit.InputBegan:Connect(function(io)
-		if
-			io.UserInputType == Enum.UserInputType.MouseButton1
+	local function isPress(io)
+		return io.UserInputType == Enum.UserInputType.MouseButton1
 			or io.UserInputType == Enum.UserInputType.Touch
 			or io.KeyCode == Enum.KeyCode.ButtonA
-		then
+	end
+	hold.Face.InputBegan:Connect(function(io)
+		if isPress(io) then
 			startHold()
 		end
 	end)
-	hit.InputEnded:Connect(function(io)
-		if
-			io.UserInputType == Enum.UserInputType.MouseButton1
-			or io.UserInputType == Enum.UserInputType.Touch
-			or io.KeyCode == Enum.KeyCode.ButtonA
-		then
+	hold.Face.InputEnded:Connect(function(io)
+		if isPress(io) then
 			stopHold()
 		end
 	end)
@@ -1767,9 +1969,6 @@ do
 		end
 		local r = data.Rebirths or 0
 		title.Text = "REBIRTH #" .. (r + 1)
-		local function pct(x)
-			return math.floor((x - 1) * 100 + 0.5)
-		end
 		-- (what THIS rebirth adds: +50% / +25% each time)
 		cashBig.Text = "+" .. (pct(Config.RebirthCashMult(r + 1)) - pct(Config.RebirthCashMult(r))) .. "%"
 		spdBig.Text = "+" .. (pct(Config.RebirthSpeedMult(r + 1)) - pct(Config.RebirthSpeedMult(r))) .. "%"
@@ -1780,25 +1979,34 @@ do
 			end
 		end
 		unlockText.Text = nextR
-				and (nextR.At == r + 1 and ("✨ UNLOCKS: " .. string.upper(nextR.Text)) or ("NEXT UNLOCK AT #" .. nextR.At .. ": " .. string.upper(
-					nextR.Text
+				and (nextR.At == r + 1 and ("UNLOCKS: " .. string.upper(clean(nextR.Text))) or ("NEXT UNLOCK AT #" .. nextR.At .. ": " .. string.upper(
+					clean(nextR.Text)
 				)))
-			or "👑 ALL REWARDS UNLOCKED"
+			or "ALL REWARDS UNLOCKED"
+		local show = nextR or Config.Rebirth.Rewards[#Config.Rebirth.Rewards]
+		if show and heroKey ~= show.At then
+			heroKey = show.At
+			heroArt:ClearAllChildren()
+			rewardArt(heroArt, show.Text, 2)
+		end
 		for _, c in ipairs(chips) do
 			local got = r >= c.At
-			c.Dot.BackgroundColor3 = got and Color3.fromRGB(255, 200, 40) or PURPLE_LO
+			c.Dot.BackgroundColor3 = got and Color3.fromRGB(60, 200, 60) or PURPLE_LO
 			c.Num.Text = got and "✔" or tostring(c.At)
+			local s = c.Tile:FindFirstChildOfClass("UIStroke")
+			if s then -- (the next one to unlock gets a white border, like the Index's picked tile)
+				s.Color = (nextR and nextR.At == c.At) and WHITE or INKK
+			end
 		end
 		local sp = data.Speed or 0
 		local need = Config.RebirthNeed(r)
 		local frac = math.clamp(sp / need, 0, 1)
-		fill.Size = UDim2.fromScale(math.max(frac, 0.08), 1)
-		glow.Transparency = frac >= 1 and 0 or 0.4
-		barText.Text = "👟 " .. F(Config.ShowSpeed(sp, r)) .. " / " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
+		fill.Size = UDim2.fromScale(math.max(frac, 0.1), 1)
+		glow.Transparency = frac >= 1 and 0 or 1
+		barText.Text = F(Config.ShowSpeed(sp, r)) .. " / " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 		local ok = frac >= 1
-		holdFace.BackgroundColor3 = ok and PURPLE_LO or Color3.fromRGB(110, 115, 135)
-		holdBase.BackgroundColor3 = darken(holdFace.BackgroundColor3, 0.45)
-		holdText.Text = ok and "HOLD TO REBIRTH!" or "🔒 NEED " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
+		paintHold(ok and PURPLE_LO or GREY_BTN)
+		hold.Label.Text = ok and "HOLD TO REBIRTH!" or "NEED " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 	end
 	task.spawn(function()
 		while true do

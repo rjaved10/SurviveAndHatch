@@ -4569,9 +4569,11 @@ end)();
 	local ClaimFn = Remotes:WaitForChild("ClaimIndex", 20)
 	local CollectionService = game:GetService("CollectionService")
 	local PURPLE = Color3.fromRGB(196, 66, 238)
-	local OLIVE = Color3.fromRGB(36, 42, 22)
-	local PANEL = Color3.fromRGB(26, 30, 15)
-	local CLAIM_BLUE = Color3.fromRGB(20, 150, 245)
+	-- (owner: "ours does not look like this" + the reference: a brighter olive body, a sky-blue Claim, a wider grid of
+	-- square tiles, a narrower pet card column)
+	local OLIVE = Color3.fromRGB(54, 66, 30)
+	local PANEL = Color3.fromRGB(34, 42, 18)
+	local CLAIM_BLUE = Color3.fromRGB(30, 180, 255)
 	local GREY_BTN = Color3.fromRGB(150, 152, 160)
 	-- painted stage scenes (tools/flux_index_art.py -> UI/index_art, uploaded with tools/roblox_upload.py)
 	local ART = {
@@ -4591,7 +4593,7 @@ end)();
 		Secret = "rbxassetid://88643902633742",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
-	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(960, 580))
+	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(1060, 540))
 	w.Frame.BackgroundColor3 = OLIVE
 	do
 		local inset = w.Frame:FindFirstChild("Inset")
@@ -4699,7 +4701,7 @@ end)();
 	end
 
 	-- ---------------------------------------------------------------- layout (body = 928 x 486)
-	local LEFT_W, RIGHT_W = 604, 310
+	local LEFT_W, RIGHT_W = 740, 276
 	local CLAIM_H = 60
 	local leftPanel = new("Frame", {
 		Name = "IndexLeft",
@@ -4707,6 +4709,7 @@ end)();
 		BackgroundColor3 = PANEL,
 		Parent = w.Body,
 	}, { UIKit.corner(), UIKit.border(UIKit.INK, 3) })
+	UIKit.studs(leftPanel, 0.9, 20)
 	local scroller = new("ScrollingFrame", {
 		Name = "IndexScroll",
 		Size = UDim2.new(1, -8, 1, -12),
@@ -4725,7 +4728,7 @@ end)();
 	})
 	-- one egg per page: the scroll's visible height (body 486 - Claim row 72 - scroll inset 12 - padding 10), and
 	-- when the scrolling stops it settles on the nearest page
-	local PAGE_H = 392
+	local PAGE_H = 352 -- (body 446 - Claim row 72 - scroll inset 12 - padding 10)
 	local STEP = PAGE_H + 12
 	do
 		local lastY, still = -1, 0
@@ -4746,7 +4749,7 @@ end)();
 				and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
 			then
 				-- (CanvasPosition is in layout units; the Absolute sizes include the window's UIScale)
-				local sc = scroller.AbsoluteSize.Y / 402
+				local sc = scroller.AbsoluteSize.Y / (PAGE_H + 10)
 				local maxY =
 					math.max(0, (scroller.AbsoluteCanvasSize.Y - scroller.AbsoluteWindowSize.Y) / math.max(sc, 0.01))
 				local target = math.min(math.floor(y / STEP + 0.5) * STEP, maxY)
@@ -4768,7 +4771,7 @@ end)();
 	})
 
 	-- the picked pet's card: white diamond card, its photo in a dark frame, name / rarity / income
-	local CARD_H = 296
+	local CARD_H = 262
 	local card = new("Frame", {
 		Name = "PetCard",
 		Size = UDim2.new(1, 0, 0, CARD_H),
@@ -4778,7 +4781,7 @@ end)();
 	diamonds(card, Color3.fromRGB(150, 150, 160), 0.55, 1)
 	local photoBox = new("Frame", {
 		Name = "PhotoBox",
-		Size = UDim2.fromOffset(214, 142),
+		Size = UDim2.fromOffset(204, 128),
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 16),
 		BackgroundColor3 = Color3.fromRGB(46, 46, 52),
@@ -4788,17 +4791,15 @@ end)();
 	local cardName = UIKit.text({
 		Name = "PetName",
 		Size = UDim2.new(1, -24, 0, 38),
-		Position = UDim2.fromOffset(12, 166),
+		Position = UDim2.fromOffset(12, 150),
 		Text = "",
-		TextColor3 = Color3.fromRGB(34, 34, 40),
 		ZIndex = 3,
 		Parent = card,
 	})
-	cardName:FindFirstChildOfClass("UIStroke").Color = WHITE
 	local cardRarity = UIKit.text({
 		Name = "Rarity",
 		Size = UDim2.new(1, -24, 0, 36),
-		Position = UDim2.fromOffset(12, 204),
+		Position = UDim2.fromOffset(12, 186),
 		Text = "",
 		ZIndex = 3,
 		Parent = card,
@@ -4806,7 +4807,7 @@ end)();
 	local cardIncome = UIKit.text({
 		Name = "Income",
 		Size = UDim2.new(1, -24, 0, 36),
-		Position = UDim2.fromOffset(12, 242),
+		Position = UDim2.fromOffset(12, 220),
 		Text = "",
 		TextColor3 = Color3.fromRGB(110, 255, 70),
 		ZIndex = 3,
@@ -4831,12 +4832,12 @@ end)();
 		Size = UDim2.new(1, 0, 1, -(CARD_H + 12)),
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.fromRGB(34, 74, 18),
+		BackgroundColor3 = Color3.fromRGB(50, 110, 24),
 		Parent = right,
 	}, {
 		UIKit.corner(),
 		UIKit.border(UIKit.INK, 3),
-		UIKit.grad(Color3.fromRGB(44, 92, 24), Color3.fromRGB(26, 58, 14)),
+		UIKit.grad(Color3.fromRGB(66, 134, 30), Color3.fromRGB(38, 88, 16)),
 	})
 	UIKit.studs(rewards, 0.9, 20)
 	UIKit.text({
@@ -4902,16 +4903,36 @@ end)();
 	diamonds(bigClaim.Face, WHITE, 0.82, bigClaim.Face.ZIndex)
 	bigClaim.Label.Size = UDim2.new(1, -120, 0.66, 0)
 	bigClaim.Label.ZIndex = bigClaim.Face.ZIndex + 1
-	local book = UIKit.art("hud_index", {
-		Name = "Book",
-		Size = UDim2.fromOffset(84, 84),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 38, 1, -CLAIM_H / 2 - 4),
-		Rotation = -10,
-		ZIndex = 6,
-		Parent = w.Body,
-	})
-	UIKit.breathe(book, 0.04, 2)
+	-- a chunky blue book (block-built, standing still) at the Claim button's left end, like the reference
+	do
+		local m = Instance.new("Model")
+		local function part(size, cf, col)
+			new("Part", {
+				Size = size,
+				CFrame = cf,
+				Color = col,
+				Material = Enum.Material.SmoothPlastic,
+				Anchored = true,
+				Parent = m,
+			})
+		end
+		local blue, dark = Color3.fromRGB(40, 140, 255), Color3.fromRGB(20, 80, 200)
+		part(Vector3.new(0.22, 2.4, 1.8), CFrame.new(-0.5, 0, 0), blue) -- front cover (faces the camera)
+		part(Vector3.new(0.22, 2.4, 1.8), CFrame.new(0.5, 0, 0), dark) -- back cover
+		part(Vector3.new(0.8, 2.24, 1.66), CFrame.new(0, 0, 0.04), Color3.fromRGB(250, 250, 240)) -- pages
+		part(Vector3.new(1.2, 2.4, 0.22), CFrame.new(0, 0, -0.84), dark) -- spine
+		part(Vector3.new(0.06, 0.5, 1.1), CFrame.new(-0.63, 0.55, 0.05), Color3.fromRGB(160, 215, 255)) -- label
+		part(Vector3.new(0.06, 0.12, 1.1), CFrame.new(-0.63, 0.05, 0.05), Color3.fromRGB(160, 215, 255))
+		local _, cam = viewport(m, w.Body, {
+			Name = "Book",
+			Size = UDim2.fromOffset(92, 92),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, 36, 1, -CLAIM_H / 2 - 6),
+			Rotation = -10,
+			ZIndex = 6,
+		})
+		cam.CFrame = CFrame.lookAt(Vector3.new(-5.2, 1.2, 2.6), Vector3.zero)
+	end
 
 	-- ---------------------------------------------------------------- Normal / Limited, outside on the right
 	local group = "Normal"
@@ -4919,7 +4940,7 @@ end)();
 	-- (the window + its tabs are centred together: windowFit leaves 140 px for tabs, these are 150)
 	w.Side.Size = UDim2.fromOffset(150, 160)
 	w.Side.Position = UDim2.new(1, 10, 0, 74)
-	w.Frame.AnchorPoint = Vector2.new(0.5 + 40 / 960, 0.5)
+	w.Frame.AnchorPoint = Vector2.new(0.5 + 40 / 1060, 0.5)
 	-- each tab shows a real 3D egg (owner: "make them actual models of the eggs"): Meadow's egg for Normal, the
 	-- Thunderstorm egg for Limited, turning slowly while the Index is open
 	local EggVisual = require(ReplicatedStorage:WaitForChild("EggVisual"))
@@ -5137,7 +5158,7 @@ end)();
 			CollectionService:AddTag(cardRarity, "RarityGlitch")
 		else
 			CollectionService:RemoveTag(cardRarity, "RarityGlitch")
-			cardRarity.Position = UDim2.fromOffset(12, 204)
+			cardRarity.Position = UDim2.fromOffset(12, 186)
 			cardRarity.TextTransparency = 0
 		end
 		cardIncome.Text = has and ("$" .. F(Config.PetIncome(def, 1)) .. "/s") or "???"
@@ -5146,7 +5167,7 @@ end)();
 	end
 
 	-- ---------------------------------------------------------------- one egg section
-	local GRID_W = LEFT_W - 8 - 16 - 10 - 146 -- (panel - scroll inset - padding - scrollbar - art column)
+	local GRID_W = LEFT_W - 8 - 16 - 10 - 140 -- (panel - scroll inset - padding - scrollbar - art column)
 	local CELL = math.floor((GRID_W - 3 * 8) / 4)
 	local function eggSection(key, order)
 		local egg = Config.Eggs[key]
@@ -5174,7 +5195,7 @@ end)();
 		-- the stage's painted scene (a gradient in the egg's colour until its art is uploaded)
 		local art = new("ImageLabel", {
 			Name = "Art",
-			Size = UDim2.new(0, 136, 1, 0),
+			Size = UDim2.new(0, 130, 1, 0),
 			BackgroundColor3 = egg.Color or Color3.fromRGB(60, 120, 60),
 			Image = ART[key] or "",
 			ScaleType = Enum.ScaleType.Crop,
@@ -5231,7 +5252,7 @@ end)();
 		local grid = new("Frame", {
 			Name = "Grid",
 			Size = UDim2.fromOffset(GRID_W, gridH),
-			Position = UDim2.fromOffset(146, top),
+			Position = UDim2.fromOffset(140, top),
 			BackgroundTransparency = 1,
 			Parent = sec,
 		}, {
@@ -5335,7 +5356,7 @@ end)();
 		local bar = new("Frame", {
 			Name = "Found",
 			Size = UDim2.fromOffset(GRID_W, 54),
-			Position = UDim2.fromOffset(146, top + gridH + 10),
+			Position = UDim2.fromOffset(140, top + gridH + 10),
 			BackgroundColor3 = Color3.fromRGB(64, 66, 60),
 			Parent = sec,
 		}, {

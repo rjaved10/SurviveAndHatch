@@ -264,6 +264,19 @@ return function(Ctx)
 			local m = arch:Clone()
 			m:PivotTo(CFrame.new(back.X, 0, zFront))
 			m.Parent = f
+			-- (owner: "make sure this isn't go through able"): a solid invisible block each side of the gate - the arch
+			-- leg AND the gap out to where the fence starts - so the only way in is through the opening
+			for _, sd in ipairs({ -1, 1 }) do
+				local inner, outer = 4.85, gateHalf + 0.6
+				local wall = part(
+					"GateBlock",
+					Vector3.new(outer - inner, 9, 2),
+					CFrame.new(back.X + sd * (inner + outer) / 2, 4.5, zFront),
+					FLOOR,
+					f
+				)
+				wall.Transparency, wall.CanQuery, wall.CanTouch = 1, false, false
+			end
 		end
 		if pillar then
 			for _, cpos in ipairs({
@@ -275,6 +288,9 @@ return function(Ctx)
 				local m = pillar:Clone()
 				m:PivotTo(CFrame.new(cpos))
 				m.Parent = f
+				local wall =
+					part("PillarBlock", Vector3.new(2.6, 8, 2.6), CFrame.new(cpos + Vector3.new(0, 4, 0)), FLOOR, f)
+				wall.Transparency, wall.CanQuery, wall.CanTouch = 1, false, false
 			end
 		end
 		-- (the sign + pad frames are kit pieces too: grab them before the kit is let go)

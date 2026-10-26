@@ -271,6 +271,8 @@ return function(Ctx)
 				m.Parent = f
 			end
 		end
+		-- (the sign + pad frames are kit pieces too: grab them before the kit is let go)
+		local signFrameKit, padFrameKit = kitPiece("SignFrame"), kitPiece("Pad")
 		curKit = nil
 		-- upgrade sign set into the front fence, left of the gate (faces the hub)
 		local signX = back.X - GATE / 2 - math.max(5.5, (W / 2 - GATE / 2) / 2)
@@ -285,7 +287,7 @@ return function(Ctx)
 			f
 		)
 		studs(board, { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Top }, 1)
-		local signFrame = kitPiece("SignFrame") -- (the theme's frame round the board: posts each side + a crest on top)
+		local signFrame = signFrameKit -- (the theme's frame round the board: posts each side + a crest on top)
 		if signFrame then
 			local m = signFrame:Clone()
 			m:PivotTo(CFrame.new(signX, 0, zFront - 1.1) * CFrame.Angles(0, math.pi, 0))
@@ -382,7 +384,7 @@ return function(Ctx)
 		)
 		pad.CanCollide = false
 		pen.CollectPad = pad
-		local padFrame = kitPiece("Pad") -- (the theme's frame round the pad, low enough to walk over)
+		local padFrame = padFrameKit -- (the theme's frame round the pad, low enough to walk over)
 		if padFrame then
 			local m = padFrame:Clone()
 			m:PivotTo(CFrame.new(padPos))

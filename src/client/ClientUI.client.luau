@@ -1242,8 +1242,8 @@ do
 	-- The rebirth itself (HOLD the button, the remote, every number) is unchanged.
 	local RebirthFn = Remotes:WaitForChild("Rebirth", 20)
 	local TITLE_PURPLE = Color3.fromRGB(196, 66, 238) -- (the Index's title bar)
-	local OLIVE = Color3.fromRGB(36, 42, 22)
-	local PANEL = Color3.fromRGB(26, 30, 15)
+	local OLIVE = Color3.fromRGB(54, 66, 30) -- (the Index's olive)
+	local PANEL = Color3.fromRGB(34, 42, 18)
 	local DIAMOND = "rbxassetid://101285322894511" -- (the Index's white diamond lattice)
 	local SKYC = Color3.fromRGB(40, 160, 245)
 	local LIME = Color3.fromRGB(64, 196, 54)
@@ -1254,10 +1254,13 @@ do
 	local INKK = UIKit.INK
 	local w = makeWindow("Rebirth", "♻️", TITLE_PURPLE, UDim2.fromOffset(800, 600))
 	w.Frame.BackgroundColor3 = OLIVE
+	-- see-through body like the Index (owner: "make rebirth the same too"): the game shows faintly behind
+	w.Frame.BackgroundTransparency = 0.18
 	do
 		local inset = w.Frame:FindFirstChild("Inset")
 		if inset then
 			inset.BackgroundColor3 = PANEL
+			inset.BackgroundTransparency = 0.45
 		end
 	end
 	local B = w.Body -- (768 x 506)
@@ -1402,17 +1405,17 @@ do
 		-- a name tag: a dark pill with your name in gold / rainbow
 		local tag = new("Frame", {
 			Name = "Art",
-			-- (on a small tile it sits right of the number badge)
-			Size = compact and UDim2.fromScale(0.66, 0.5) or UDim2.fromScale(0.92, 0.56),
+			-- (on a small tile it sits full width under the number badge, big enough to read on a phone)
+			Size = compact and UDim2.fromScale(0.98, 0.42) or UDim2.fromScale(0.92, 0.56),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = compact and UDim2.fromScale(0.64, 0.55) or UDim2.fromScale(0.5, 0.5),
+			Position = compact and UDim2.fromScale(0.5, 0.74) or UDim2.fromScale(0.5, 0.5),
 			BackgroundColor3 = Color3.fromRGB(24, 22, 34),
 			BackgroundTransparency = 0.15,
 			ZIndex = z,
 			Parent = parent,
 		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), UIKit.border(INKK, 2) })
 		local name = txt({
-			Size = UDim2.new(1, -14, 0.7, 0),
+			Size = UDim2.new(1, -12, 0.8, 0),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Text = player.DisplayName,
@@ -1484,6 +1487,7 @@ do
 		Name = "Hero",
 		Size = UDim2.fromOffset(LEFT_W, HERO_H),
 		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.35, -- (see-through, like the Index's left panel)
 		ClipsDescendants = true,
 		Parent = B,
 	}, { UIKit.corner(), UIKit.border(INKK, 3), UIKit.grad(Color3.fromRGB(92, 40, 168), Color3.fromRGB(30, 14, 58)) })
@@ -1556,6 +1560,7 @@ do
 		Size = UDim2.fromOffset(LEFT_W, 42),
 		Position = UDim2.fromOffset(0, HERO_H + 12),
 		BackgroundColor3 = Color3.fromRGB(13, 14, 20),
+		BackgroundTransparency = 0.35,
 		Parent = B,
 	}, { UIKit.corner(), UIKit.border(INKK, 3) })
 	local fill = new("Frame", {

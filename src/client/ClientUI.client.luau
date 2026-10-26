@@ -3406,7 +3406,7 @@ do
 	-- the pet wearing its mutation skin (Golden / Rainbow / Void, or a mix)
 	function WIN.petMut(def, mut)
 		local m = WIN.pet(def)
-		if mut and mut ~= "" and Config.MutationLooks ~= false then
+		if mut and mut ~= "" and (Config.MutationLooks ~= false or (Config.MutSkinsOn and MutSkin.supports(m))) then
 			m:SetAttribute("Icon", nil) -- (its mutation skin shows on the 3D model, not on the plain photo)
 			local skins = ReplicatedStorage:FindFirstChild("PetSkins")
 			local key = "Pet_" .. string.gsub(def.Name, " ", "") .. "_"
@@ -3421,7 +3421,7 @@ do
 				end
 			end
 			-- block-built pets: their own texture recoloured (gold / starry void / rainbow bands - MutSkin)
-			if MutSkin.supports(m) then
+			if Config.MutSkinsOn and MutSkin.supports(m) then
 				MutSkin.apply(m, Config.MutTop(mut))
 			end
 		end

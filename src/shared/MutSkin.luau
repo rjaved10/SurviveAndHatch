@@ -16,12 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MutSkin = {}
 
-local okSkins, Skins = pcall(function()
-	return require(ReplicatedStorage:WaitForChild("MutSkins", 10)) :: any
-end)
-if not okSkins or type(Skins) ~= "table" then
-	Skins = {}
-end
+local Ready = ReplicatedStorage:WaitForChild("MutSAs", 10) -- (the ready mutation SurfaceAppearances)
 
 -- rainbow parts: their SurfaceAppearance + a phase (a weak table: gone when the pet is)
 local rainbow = setmetatable({}, { __mode = "k" }) :: { [SurfaceAppearance]: number }
@@ -35,7 +30,11 @@ local function startRainbow()
 		local t = os.clock() * 0.25
 		for sa, ph in pairs(rainbow) do
 			if sa.Parent then
-				sa.Color = Color3.fromHSV((t + ph) % 1, 0.62, 1)
+				if not pcall(function()
+					sa.Color = Color3.fromHSV((t + ph) % 1, 0.62, 1)
+				end) then
+					rainbow[sa] = nil -- (can't tint here: it keeps its pearly look)
+				end
 			else
 				rainbow[sa] = nil
 			end
@@ -49,30 +48,53 @@ function MutSkin.supports(model: Instance): boolean
 end
 
 -- swaps every part's texture for its mutation version (mut = "Golden" / "Void" / "Rainbow"); returns how many parts
-function MutSkin.apply(model: Instance, mut: string?): number
+local function apply(model: Instance, mut: string?): number
 	if mut ~= "Golden" and mut ~= "Void" and mut ~= "Rainbow" then
 		return 0
 	end
 	local n = 0
 	local _, ext = (model :: any):GetBoundingBox()
 	local cf = (model :: any):GetPivot()
-	for _, sa in ipairs(model:GetDescendants()) do
-		if sa:IsA("SurfaceAppearance") then
+	local list = {}
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("SurfaceAppearance") then
+			table.insert(list, d)
+		end
+	end
+	for _, sa in ipairs(list) do
+		do
 			local part = sa.Parent
-			local id = string.match(sa.ColorMap, "%d+")
-			local set = id and Skins[id]
-			local new = set and set[mut :: string]
-			if part and new and new ~= "" then
-				sa.ColorMapContent = Content.fromUri("rbxassetid://" .. new)
+			-- (ColorMap itself is plugin-only to read: games read ColorMapContent)
+			local okUri, uri = pcall(function()
+				return sa.ColorMapContent.Uri
+			end)
+			local id = okUri and type(uri) == "string" and string.match(uri, "%d+") or nil
+			-- (a game can't change a SurfaceAppearance's maps, only swap in a ready one: ReplicatedStorage.MutSAs holds
+			-- a copy of every pet texture per mutation, "<originalId>_<Mut>", made in Studio from MutSkins)
+			local ready = id and Ready and Ready:FindFirstChild(id .. "_" .. (mut :: string))
+			if part and ready then
+				local c = ready:Clone()
+				c.Name = sa.Name
+				sa:Destroy()
+				c.Parent = part
 				n += 1
 				if mut == "Rainbow" and part:IsA("BasePart") then
 					-- (the phase from how high + how far forward the part sits: the colour waves over the pet)
 					local rel = cf:PointToObjectSpace(part.Position)
-					rainbow[sa] = (rel.Y / math.max(ext.Y, 0.1)) * 0.35 + (rel.Z / math.max(ext.Z, 0.1)) * 0.2
+					rainbow[c] = (rel.Y / math.max(ext.Y, 0.1)) * 0.35 + (rel.Z / math.max(ext.Z, 0.1)) * 0.2
 					startRainbow()
 				end
 			end
 		end
+	end
+	return n
+end
+-- (never lets a skin problem break whatever is building the pet - the pen, a window)
+function MutSkin.apply(model: Instance, mut: string?): number
+	local ok, n = pcall(apply, model, mut)
+	if not ok then
+		warn("[MutSkin] " .. tostring(n))
+		return 0
 	end
 	return n
 end

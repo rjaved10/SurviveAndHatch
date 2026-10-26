@@ -3350,6 +3350,10 @@ Config.BiomeEggs = { { "Void", 0.015 }, { "Rainbow", 0.05 }, { "Golden", 0.12 } 
 -- (owner, 2026-10-18: "remove rainbow golden textures for now ... void too - keep everything the same"): mutated pets
 -- keep their mutation, cash bonus, name tag, sparkles + glowing studs - only the recolour / skin / highlight is off
 Config.MutationLooks = false
+-- (owner 2026-10-25: "void and rainbow skins should be unique in their own way and same with gold" - the NEW skins:
+-- each block pet's own texture as real gold / a starry void / a cycling rainbow, MutSkin + MutSkins. The old
+-- recolour / flat wash above stays off)
+Config.MutSkinsOn = true
 Config.BiomeEggsOn = false -- (owner, 2026-10-18: "remove the golden rainbow egg pet spawns for now" - true brings them back)
 
 -- DISASTER FORECAST (GameServer > Forecast): every ForecastEvery seconds one stage's disaster goes

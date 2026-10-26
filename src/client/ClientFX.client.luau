@@ -3706,10 +3706,10 @@ task.spawn(function()
 					-- BLOCK-BUILT pets (SurfaceAppearance): their own texture recoloured - real gold / a starry void / rainbow
 					-- bands (MutSkin; owner: "void and rainbow skins should be unique ... same with gold it just looks off")
 					-- (no mutation textures for this pet yet: it keeps the old coloured look below)
-					local saPet = Config.MutationLooks ~= false and MutSkin.supports(m) and MutSkin.apply(m, mut) > 0
+					local saPet = Config.MutSkinsOn and MutSkin.supports(m) and MutSkin.apply(m, mut) > 0
 					if (skin and mut ~= "Rainbow") or (saPet and mut == "Golden") then
 						-- the skin says it all (sparkles below still play)
-					elseif Config.MutationLooks ~= false and m:FindFirstChildWhichIsA("MeshPart", true) then
+					elseif (Config.MutationLooks ~= false or saPet) and m:FindFirstChildWhichIsA("MeshPart", true) then
 						local hl = Instance.new("Highlight")
 						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50)
 							or mut == "Void" and Color3.fromRGB(70, 20, 120)

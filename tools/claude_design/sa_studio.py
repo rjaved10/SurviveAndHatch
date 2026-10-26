@@ -39,6 +39,8 @@ for _d in sorted(_glob.glob(os.path.join(os.path.expanduser("~"), "Desktop", "Su
     GROUPS.append((os.path.basename(_d), "Props/" + os.path.basename(_d), {}))  # (the stage landmarks)
 for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", "Abyss", "Candy", "Crystal", "Wasteland", "Shadow"]:
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
+for s in ["Volcano", "Jungle", "Crystal", "Shadow"]:
+    GROUPS.append(("Gate_" + s, "Props/Gate_" + s, {}))  # (the block-built boss gates - gates/make_gates.py)
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):
     GROUPS.append(("Pack_%d" % (i + 1), "Gear/" + t, {}))
 

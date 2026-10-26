@@ -17,6 +17,9 @@
       "MutSkins": {
         "$path": "src/shared/MutSkins.luau"
       },
+      "GateData": {
+        "$path": "src/shared/GateData.luau"
+      },
       "ArchData": {
         "$path": "src/shared/ArchData.luau"
       },

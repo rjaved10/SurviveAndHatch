@@ -149,7 +149,11 @@ def build(names):
             if base in orig:
                 table[orig[base]] = {mut: done.get("%s_%s" % (mut, base), "") for mut in MUTS}
         print(n, "parts", len(parts(d)), "uploaded", sum(1 for k in done), flush=True)
-        write(table)
+        if not os.environ.get("MUT_NO_WRITE"):  # (parallel uploaders: only the final pass writes the table)
+            write(table)
+    if os.environ.get("MUT_NO_WRITE"):
+        return
+    write(table)
     print("WROTE", len(table))
 
 

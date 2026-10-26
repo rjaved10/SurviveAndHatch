@@ -99,13 +99,26 @@ return function(Ctx)
 		if size then
 			m.Size = m.Size * (size / math.max(m.Size.X, m.Size.Y, m.Size.Z))
 		end
+		m.CFrame = CFrame.new(0, -500, 0) -- (out of sight until the strike places it: it sat at the map's origin = the
+		-- hub's safe line - owner: "why theres little disaster strikes spawning here i keep seing them")
 		own(m)
 		m.Parent = folder
 		return m
 	end
 
 	-- Claude Design strike meshes (stall-recipe templates in ReplicatedStorage.SHMeshes)
-	local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+	local SHMeshesMod = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+	-- (every strike mesh starts OUT OF SIGHT until its strike places it - fresh clones sat at the map's origin = the hub's
+	-- safe line for a moment: owner "why theres little disaster strikes spawning here i keep seing them")
+	local SHMeshes = setmetatable({
+		get = function(...)
+			local mp = SHMeshesMod.get(...)
+			if mp and mp:IsA("BasePart") then
+				mp.CFrame = CFrame.new(0, -500, 0)
+			end
+			return mp
+		end,
+	}, { __index = SHMeshesMod })
 
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -452,6 +465,7 @@ return function(Ctx)
 			local mp = SHMeshes.get(group, name)
 			if mp then
 				mp:SetAttribute("Full", mp.Size * scale)
+				mp.CFrame = CFrame.new(0, -500, 0) -- (out of sight until M.place puts it in the stage)
 				own(mp)
 				mp.Parent = folder
 				ps[name] = mp

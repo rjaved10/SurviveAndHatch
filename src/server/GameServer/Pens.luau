@@ -95,6 +95,17 @@ return function(Ctx)
 		Color3.fromRGB(46, 44, 66), -- 5 Neon
 		Color3.fromRGB(132, 72, 192), -- 6 Royal
 	}
+	-- each theme's FLOOR (owner 2026-10-25 pen redesign, block-built: pens_v2/make_pens.py tile() rendered top-down by
+	-- tools/claude_design/tile_render.py) - an 8 x 8 stud tile repeated over the floor: Farm grass + straw (owner: "u
+	-- can u put eggs on wood?"), Stone flagstones, Steel diamond plate, Crystal ice tiles, Neon grid, Royal carpet
+	local THEME_FLOOR_TEX = {
+		"rbxassetid://73005313671224",
+		"rbxassetid://101181155165464",
+		"rbxassetid://132717201423132",
+		"rbxassetid://92672219076185",
+		"rbxassetid://75970457035272",
+		"rbxassetid://77527079744910",
+	}
 	local function themeOf(lv)
 		return math.clamp(math.ceil(lv / 3), 1, 6)
 	end
@@ -211,7 +222,18 @@ return function(Ctx)
 		floor.CastShadow = false
 		floor.Size = Vector3.new(W, 0.3, D)
 		floor.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0))
-		studs(floor, { Enum.NormalId.Top }, 1)
+		local ftex = curKit and curKit:GetAttribute("BlockKit") and THEME_FLOOR_TEX[theme]
+		if ftex then -- (the theme's own floor tile, its studs baked in)
+			local t = Instance.new("Texture")
+			t.Name = "ThemeFloor"
+			t.Texture = ftex
+			t.Face = Enum.NormalId.Top
+			t.StudsPerTileU, t.StudsPerTileV = 8, 8
+			t.Parent = floor
+			floor.Color = Color3.new(1, 1, 1)
+		else
+			studs(floor, { Enum.NormalId.Top }, 1)
+		end
 		-- yard (pen area checks) and roam area (where pets wander)
 		local yard = part("Yard", Vector3.new(W, 1, D), CFrame.new(center + Vector3.new(0, 0.5, 0)), FLOOR, f)
 		yard.Transparency, yard.CanCollide, yard.CanQuery, yard.CanTouch = 1, false, false, false
@@ -263,6 +285,12 @@ return function(Ctx)
 			f
 		)
 		studs(board, { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Top }, 1)
+		local signFrame = kitPiece("SignFrame") -- (the theme's frame round the board: posts each side + a crest on top)
+		if signFrame then
+			local m = signFrame:Clone()
+			m:PivotTo(CFrame.new(signX, 0, zFront - 1.1) * CFrame.Angles(0, math.pi, 0))
+			m.Parent = f
+		end
 		local leg = part("SignLeg", Vector3.new(1.1, 1.2, 0.6), CFrame.new(signX, 0.6, zFront - 1.1), NAVY, f)
 		studs(leg, ALL, 1)
 		local sg = Instance.new("SurfaceGui")
@@ -354,6 +382,12 @@ return function(Ctx)
 		)
 		pad.CanCollide = false
 		pen.CollectPad = pad
+		local padFrame = kitPiece("Pad") -- (the theme's frame round the pad, low enough to walk over)
+		if padFrame then
+			local m = padFrame:Clone()
+			m:PivotTo(CFrame.new(padPos))
+			m.Parent = f
+		end
 		local bb = Instance.new("BillboardGui")
 		bb.Size = UDim2.new(6, 0, 2.2, 0)
 		bb.StudsOffset = Vector3.new(0, 2.6, 0)

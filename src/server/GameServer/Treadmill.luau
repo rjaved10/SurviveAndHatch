@@ -319,10 +319,19 @@ return function(Ctx)
 	-- = the whole machine as one Model (pivot = the ground under the treadmill pivot). Cloned in at once (no
 	-- download wait); a level without a kit falls back to the old baked look below.
 	local FX_KIND = { flame = "Fire", embers = "Fire", smoke = "Smoke", stars = "Stars", souls = "Smoke" }
+	-- (BLOCK-BUILT since 2026-10-25, tools/claude_design/treads_v2: same 26 machines. The endgame levels past the
+	-- last kit keep the top machine, Lv26 Divine)
 	local function kitFor(level)
 		local a = ReplicatedStorage:FindFirstChild("V17Assets")
 		local k = a and a:FindFirstChild("TreadKits")
-		return k and k:FindFirstChild("Lv" .. level)
+		if not k then
+			return nil
+		end
+		local kit = k:FindFirstChild("Lv" .. level)
+		if not kit and level > 26 then
+			kit = k:FindFirstChild("Lv26")
+		end
+		return kit
 	end
 	local function finishLook(m, look, key, anchorPart, piv)
 		-- out with the old (the place's original "Baked" mesh, or the last level's look)

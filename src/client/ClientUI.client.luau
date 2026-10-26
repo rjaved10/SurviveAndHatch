@@ -5156,7 +5156,10 @@ end)();
 		local stage = Config.StageIndex[key]
 		local pets = egg.Pets or {}
 		local rows = math.max(1, math.ceil(#pets / 4))
-		local gridH = rows * CELL + (rows - 1) * 8
+		-- (owner: "u need to make it bigger so it actually fits on one page im saying the pet icons"): the tiles grow
+		-- TALLER until the grid + bar fill the page (2 rows of ~101 x 158 cards; 3 rows stay about square)
+		local cellH = math.max(CELL, math.floor((PAGE_H - 68 - (rows - 1) * 8) / rows))
+		local gridH = rows * cellH + (rows - 1) * 8
 		-- ONE PAGE per egg (owner: "one meadow page should take up the whole space i shouldn't be seeing desert
 		-- peaking through"): the section is exactly the scroll's visible height, the grid + bar centred in it
 		local h = math.max(PAGE_H, gridH + 10 + 58)
@@ -5233,7 +5236,7 @@ end)();
 			Parent = sec,
 		}, {
 			new("UIGridLayout", {
-				CellSize = UDim2.fromOffset(CELL, CELL),
+				CellSize = UDim2.fromOffset(CELL, cellH),
 				CellPadding = UDim2.fromOffset(8, 8),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),

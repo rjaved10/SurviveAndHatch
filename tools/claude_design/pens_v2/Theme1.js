@@ -7,7 +7,7 @@ const DIA = [Math.PI / 4, 0, Math.PI / 4];
 
 const WOOD = S(0xc0874a), WOOD2 = S(0x9a6436), WOODD = S(0x6e4423), ROPE = S(0xd9b77a), ROPE2 = S(0xb08f58),
   ROOF = S(0xc8442e), ROOF2 = S(0x8e2e22), HAY = S(0xe8c25a), HAY2 = S(0xc99d3a), IRON = S(0x3a3330),
-  STONE = S(0x9a948a), STONE2 = S(0x7e786e), LAMP = G(0xffc24a), PLANK = S(0xd09658), PLANK2 = S(0xb57c42), GAP = S(0x5a3a1e), GRASS = S(0x7cc84a), GRASS2 = S(0x62ae3a);
+  STONE = S(0x9a948a), STONE2 = S(0x7e786e), LAMP = G(0xffc24a), PLANK = S(0xd09658), PLANK2 = S(0xb57c42), GAP = S(0x5a3a1e), GRASS = S(0x7cc84a), GRASS2 = S(0x72be42), GRASS3 = S(0x86d052);
 const lantern = (par, x, y, z) => { // y = bottom
   bx(par, IRON, x - 0.34, x + 0.34, y, y + 0.14, z - 0.34, z + 0.34);
   bx(par, LAMP, x - 0.26, x + 0.26, y + 0.14, y + 0.66, z - 0.26, z + 0.26);
@@ -85,12 +85,12 @@ function signFrame(par, x, z) { // log posts each side of the 8 x 5 board, a lit
   bx(par, WOOD2, x - 5.1, x + 5.1, 6.1, 6.6, z - 0.55, z + 0.55);
   gable(par, x, 6.6, z, 11.0, 1.8, 1.1);
 }
-function tile(par, x, z) { // 8 x 8 of farmyard GRASS with patches of straw (owner: "u can u put eggs on wood?")
+function tile(par, x, z) { // 8 x 8 of plain farmyard GRASS, a few soft patches (owner: no wood floor; straw "looks like sprinkles")
   bx(par, GRASS, x - 4, x + 4, 0, 0.16, z - 4, z + 4);
-  [[-2.4, -1.8, 1.4], [1.8, 2.2, 1.2], [2.6, -2.8, 0.8], [-2.8, 2.6, 0.7]].forEach(([dx, dz, r]) => bx(par, GRASS2, x + dx - r, x + dx + r, 0, 0.18, z + dz - r * 0.7, z + dz + r * 0.7)); // darker grass clumps
-  // straw: short thin blocks scattered at angles
-  [[-1.2, 0.6, 0.3], [0.4, -0.4, -0.6], [1.4, 1.0, 1.1], [-0.4, -2.2, 0.2], [-3.0, -0.2, -0.9], [3.1, 0.2, 0.7], [0.2, 3.0, -0.3], [-1.8, 3.3, 1.3], [2.0, -3.4, 0.4], [-3.3, -3.2, -0.2]].forEach(([dx, dz, r], i) =>
-    put(par, box(1.1, 0.08, 0.14), i % 2 ? HAY : HAY2, [x + dx, 0.2, z + dz], [0, r, 0]));
+  bx(par, GRASS2, x - 3, x - 1, 0, 0.17, z - 3, z - 1);
+  bx(par, GRASS2, x + 1, x + 3, 0, 0.17, z + 1, z + 2);
+  bx(par, GRASS3, x + 2, x + 3, 0, 0.17, z - 3, z - 2);
+  bx(par, GRASS3, x - 3, x - 2, 0, 0.17, z + 2, z + 3);
 }
 
 // ---- THE KIT (PEN_BRIEF.md positions + Pad / SignFrame / Tile) ----

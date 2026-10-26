@@ -100,7 +100,7 @@ return function(Ctx)
 	-- tools/claude_design/tile_render.py) - an 8 x 8 stud tile repeated over the floor: Farm grass + straw (owner: "u
 	-- can u put eggs on wood?"), Stone flagstones, Steel diamond plate, Crystal ice tiles, Neon grid, Royal carpet
 	local THEME_FLOOR_TEX = {
-		"rbxassetid://136549922499063",
+		"rbxassetid://131848141269907",
 		"rbxassetid://73957549464216",
 		"rbxassetid://134415564366028",
 		"rbxassetid://96821472320983",

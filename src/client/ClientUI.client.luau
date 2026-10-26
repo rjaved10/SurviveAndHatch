@@ -4600,10 +4600,13 @@ end)();
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
 	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(1060, 540))
 	w.Frame.BackgroundColor3 = OLIVE
+	-- see-through body like the reference (owner: "it has like clear backround"): the game shows faintly behind
+	w.Frame.BackgroundTransparency = 0.3
 	do
 		local inset = w.Frame:FindFirstChild("Inset")
 		if inset then
 			inset.BackgroundColor3 = PANEL
+			inset.BackgroundTransparency = 0.55
 		end
 	end
 	local function hasPet(name, v)
@@ -4712,6 +4715,7 @@ end)();
 		Name = "IndexLeft",
 		Size = UDim2.new(0, LEFT_W, 1, -(CLAIM_H + 12)),
 		BackgroundColor3 = PANEL,
+		BackgroundTransparency = 0.5,
 		Parent = w.Body,
 	}, { UIKit.corner(), UIKit.border(UIKit.INK, 3) })
 	UIKit.studs(leftPanel, 0.9, 20)

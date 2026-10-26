@@ -115,7 +115,9 @@ return function(Ctx)
 			-- with the boss's face, lava chains - is drawn by each player's game (BossClient: sealed for you until you
 			-- beat it, then it crumbles open). It stands just on this side of the next stage's checkpoint. Here: only the
 			-- SUMMONING CIRCLE in front of it - step in to start the fight; everyone standing in it joins.
-			local gz = gateSt.Z0 + 26
+			-- (the FINAL boss - the Shadow King - has no stage after it: its door stands against the end wall of its own
+			-- stage, past the nests, and locks nothing - see the push-back loop below)
+			local gz = b.Final and (st.Z1 + 6) or (gateSt.Z0 + 26)
 			local g = Instance.new("Model")
 			g.Name = key
 			g:SetAttribute("Boss", key)
@@ -191,7 +193,7 @@ return function(Ctx)
 
 	-- ---------------------------------------------------------------- fights
 	local fighterOf = {} -- [plr] = fight
-	local bossPos
+	local bossPos, runHazard, cloneSpots
 	local function petsOf(plr)
 		local out = {}
 		local ok, shown = pcall(function()
@@ -276,7 +278,7 @@ return function(Ctx)
 		local r = rootOf(plr)
 		if r then
 			-- won: through the gate (into the next stage); lost / knocked out: back in front of it
-			local z = won and (B.GateZ - 16) or (B.GateZ + 24)
+			local z = (won and not B.Cfg.Final) and (B.GateZ - 16) or (B.GateZ + 24)
 			plr:SetAttribute("ACGrace", now() + 4)
 			plr.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 5, z), Vector3.new(0, 5, z - 10)))
 		end
@@ -362,7 +364,7 @@ return function(Ctx)
 			to = from + dir * math.min(bd - 14, (BF.BossWalk or 14) * secs)
 			-- (stays well inside the arena)
 			local off = flat(to - F.Center)
-			local lim = BF.ArenaRadius - 16
+			local lim = math.min(BF.ArenaRadius - 16, (F.Inner or math.huge) - 10) -- (the Shadow King's arena shrinks)
 			if off.Magnitude > lim then
 				to = F.Center + off.Unit * lim
 			end
@@ -429,6 +431,139 @@ return function(Ctx)
 			end
 			data.Land = F.Center + p
 			data.Radius = A.Radius
+		elseif key == "FangStrike" then
+			-- THE SERPENT lunges along the ground in a straight line at its target, on past where they stand (sidestep!)
+			local target = live[math.random(1, #live)]
+			local dir = flat(rootOf(target).Position - F.Pos)
+			dir = dir.Magnitude > 0.1 and dir.Unit or F.Face
+			local lim = BF.ArenaRadius - 14
+			local stop = flat(rootOf(target).Position - F.Center) + dir * 14
+			if stop.Magnitude > lim then
+				stop = stop.Unit * lim
+			end
+			data.From, data.To = F.Pos, F.Center + stop
+			data.Dir, data.Width, data.Dash = dir, A.Width, A.Dash or 0.3
+			F.Face = dir
+		elseif key == "PoisonSpit" then
+			-- glowing pools at everyone's feet (+ spares round the arena) that stay a while
+			local spots = {}
+			for _, plr in ipairs(live) do
+				table.insert(spots, flat(rootOf(plr).Position - F.Center))
+			end
+			while #spots < A.Count + F.Phase do
+				local a, d = math.random() * math.pi * 2, math.random() * (BF.ArenaRadius - 8)
+				table.insert(spots, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d))
+			end
+			data.Spots, data.Radius, data.Linger = spots, A.Radius, A.Linger
+		elseif key == "Burrow" or key == "ShadowHands" then
+			data.Speed, data.Follow, data.Lock, data.Radius = A.Speed, A.Follow, A.Lock, A.Radius
+		elseif key == "Constrict" then
+			-- its body rings ONE player; the gap opens on the side away from the boss... or anywhere
+			local target = live[math.random(1, #live)]
+			data.Traps = {
+				{
+					C = flat(rootOf(target).Position - F.Center),
+					R0 = A.R0,
+					R1 = A.R1,
+					Gap = math.random() * math.pi * 2,
+				},
+			}
+			data.Live, data.GapW, data.GapClose = A.Squeeze, math.rad(A.Gap), A.GapClose
+		elseif key == "CrystalPrison" then
+			-- a cage round each player (up to 3), each with its own gap
+			data.Traps = {}
+			for i = 1, math.min(3, #live) do
+				table.insert(data.Traps, {
+					C = flat(rootOf(live[i]).Position - F.Center),
+					R0 = A.Radius,
+					R1 = A.Radius,
+					Gap = math.random() * math.pi * 2,
+				})
+			end
+			data.Live, data.GapW, data.GapClose = A.Live, math.rad(A.Gap), A.GapClose
+		elseif key == "MirrorShards" then
+			-- shards fired out from it in a spread (one straight at each player), bouncing off the arena's edge
+			data.Shots = {}
+			local o = flat(F.Pos - F.Center)
+			for _, plr in ipairs(live) do
+				local v = flat(rootOf(plr).Position - F.Pos)
+				table.insert(data.Shots, { P = o, D = v.Magnitude > 0.1 and v.Unit or Vector3.new(1, 0, 0) })
+			end
+			local a0 = math.random() * math.pi * 2
+			local n = A.Shots + F.Phase - 1
+			for i = 1, n do
+				local a = a0 + (i / n) * math.pi * 2
+				table.insert(data.Shots, { P = o, D = Vector3.new(math.cos(a), 0, math.sin(a)) })
+			end
+			data.Speed, data.Life, data.R = A.Speed, A.Life, BF.ArenaRadius + 2
+		elseif key == "CrystalTremor" then
+			-- the safe (white) tiles: one a tile or two away from each player + a few more anywhere
+			local T = A.Tile
+			local lim = BF.ArenaRadius - T / 2
+			local safe, seen = {}, {}
+			local function add(i, j)
+				local q = Vector3.new(i * T, 0, j * T)
+				local id = i .. "," .. j
+				if q.Magnitude <= lim and not seen[id] then
+					seen[id] = true
+					table.insert(safe, q)
+					return true
+				end
+				return false
+			end
+			for _, plr in ipairs(live) do
+				local v = flat(rootOf(plr).Position - F.Center)
+				local ci, cj = math.floor(v.X / T + 0.5), math.floor(v.Z / T + 0.5)
+				for _ = 1, 12 do
+					local di, dj = math.random(-2, 2), math.random(-2, 2)
+					if (di ~= 0 or dj ~= 0) and add(ci + di, cj + dj) then
+						break
+					end
+				end
+			end
+			local n = 0
+			for _ = 1, 60 do
+				if n >= A.Extra then
+					break
+				end
+				local m = math.floor(lim / T)
+				if add(math.random(-m, m), math.random(-m, m)) then
+					n += 1
+				end
+			end
+			data.Tile, data.Safe = T, safe
+		elseif key == "PrismLaser" then
+			-- the beam starts just to one side of its target and SWEEPS through them: run round ahead of it
+			local target = live[math.random(1, #live)]
+			local v = flat(rootOf(target).Position - F.Pos)
+			local a0 = math.atan2(v.Z, v.X)
+			local sign = math.random() < 0.5 and -1 or 1
+			data.Start, data.Sign = a0 - sign * math.rad(35), sign
+			data.Arc, data.Sweep, data.Length, data.Width = math.rad(A.Arc), A.Sweep, A.Length, A.Width
+			data.Beams = F.Phase >= 2 and 2 or 1 -- (phase 2: it splits in two - the 2nd beam opposite)
+		elseif key == "Darkness" then
+			data.Dur, data.Radius, data.Warn = A.Dur, A.Radius, A.Warn
+			data.Strikes = A.Strikes + F.Phase - 1
+		elseif key == "CrownBlades" then
+			data.Origins = { F.Pos }
+			for _, c in ipairs(F.Clones or {}) do
+				table.insert(data.Origins, c)
+			end
+			data.Blades, data.CloneBlades = A.Blades + F.Phase - 1, 2
+			data.Spin = A.Spin * (math.random() < 0.5 and -1 or 1)
+			data.Speed, data.A0 = A.Speed, math.random() * math.pi * 2
+			data.Dur = (BF.ArenaRadius + 4 - 6) / A.Speed
+		elseif key == "VoidSlam" then
+			-- it vanishes and reappears in the MIDDLE of the arena (the clones each at a new spot of their own)
+			data.Land, data.Radius = F.Center, A.Radius
+			data.Pull, data.PullSpeed = A.Pull, A.PullSpeed
+			for _, plr in ipairs(live) do -- (the pull drags you: the anti-cheat knows)
+				plr:SetAttribute("ACGrace", math.max(plr:GetAttribute("ACGrace") or 0, now() + wind + 1))
+			end
+			if F.Clones then
+				F.Clones = cloneSpots(F)
+				data.Clones, data.CloneRadius = F.Clones, A.CloneRadius
+			end
 		elseif key == "Charge" then
 			-- (phase 3: its disaster charges across the arena along a lane through a player)
 			local target = live[math.random(1, #live)]
@@ -438,7 +573,40 @@ return function(Ctx)
 			data.Point, data.Dir, data.Width = p, dir, 14
 		end
 		send(F, "Attack", key, t0, data)
-		task.wait(wind)
+		if data.Traps then
+			-- THE TRAPS (Constrict / Crystal Prison): the walls are live for the last data.Live s of the wind-up - touch
+			-- one (anywhere but the open gap) = hit; then at the hit, anyone still inside = hit
+			task.wait(math.max(0, wind - data.Live))
+			local hitSet = {}
+			local tA, tB = now(), t0 + wind
+			while now() < tB and not F.Over do
+				local u = math.clamp((now() - tA) / math.max(tB - tA, 0.01), 0, 1)
+				local gapOpen = now() < tB - data.GapClose
+				for _, tr in ipairs(data.Traps) do
+					local r = tr.R0 + (tr.R1 - tr.R0) * u
+					for _, plr in ipairs(live) do
+						local rt = rootOf(plr)
+						if rt and not hitSet[plr] then
+							local v = flat(rt.Position - F.Center) - tr.C
+							local d = v.Magnitude
+							local inGap = false
+							if gapOpen and d > 0.1 then
+								local da = math.atan2(v.Z, v.X) - tr.Gap
+								da = (da + math.pi) % (math.pi * 2) - math.pi
+								inGap = math.abs(da) < data.GapW / 2
+							end
+							if math.abs(d - r) < 2.2 and not inGap then
+								hitSet[plr] = true
+								hurt(F, plr, A.Damage, F.Center + tr.C)
+							end
+						end
+					end
+				end
+				task.wait(0.03)
+			end
+		else
+			task.wait(wind)
+		end
 		if F.Over then
 			return 0
 		end
@@ -506,6 +674,273 @@ return function(Ctx)
 					hurt(F, plr, A.Damage, data.Land)
 				end
 			end
+		elseif key == "FangStrike" then
+			-- it slides down the lane: whoever is in the lane between where it started and where it is now is hit
+			local hitSet = {}
+			local from, to = data.From, data.To
+			local len = flat(to - from).Magnitude
+			while not F.Over do
+				local u = math.clamp((now() - hitAt) / data.Dash, 0, 1)
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and not hitSet[plr] then
+						local v = flat(r.Position - from)
+						local along = v:Dot(data.Dir)
+						local side = (v - data.Dir * along).Magnitude
+						if along > -4 and along < len * u + 6 and side < data.Width / 2 + 1 then
+							hitSet[plr] = true
+							hurt(F, plr, A.Damage, from:Lerp(to, u))
+						end
+					end
+				end
+				if u >= 1 then
+					break
+				end
+				task.wait(0.03)
+			end
+			F.Pos = to
+		elseif key == "PoisonSpit" then
+			-- the splash, then the pools STAY: anyone standing in one is stung every 0.5 s while they last
+			local pools = {}
+			for _, s in ipairs(data.Spots) do
+				table.insert(pools, F.Center + s)
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and flat(r.Position - F.Center - s).Magnitude < data.Radius + 1.5 then
+						hurt(F, plr, A.Damage, F.Center + s)
+					end
+				end
+			end
+			task.spawn(function()
+				local t1 = now() + (data.Linger or 4)
+				while now() < t1 and not F.Over do
+					task.wait(0.5)
+					for plr, f in pairs(F.Players) do
+						local r = not f.KO and rootOf(plr)
+						if r and onGround(r, F) then
+							for _, c in ipairs(pools) do
+								if flat(r.Position - c).Magnitude < data.Radius then
+									hurt(F, plr, A.Tick or 10, c)
+									break
+								end
+							end
+						end
+					end
+				end
+			end)
+		elseif key == "Constrict" or key == "CrystalPrison" then
+			-- the crush / the shatter: anyone still inside a ring
+			for _, tr in ipairs(data.Traps) do
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and (flat(r.Position - F.Center) - tr.C).Magnitude < tr.R1 + 1 then
+						hurt(F, plr, A.Damage, F.Center + tr.C)
+					end
+				end
+			end
+		elseif key == "Burrow" or key == "ShadowHands" then
+			-- THE TRACKERS: the Serpent's bulge follows ONE player; a hand's shadow follows EACH player. They move at
+			-- data.Speed for data.Follow s (every screen sees them - "Track"), stop ("TrackLock"), then strike there.
+			local trackers = {}
+			if key == "Burrow" then
+				F.Burrowed = true -- (underground: bats can't reach it)
+				table.insert(trackers, { Who = live[math.random(1, #live)], P = flat(F.Pos) })
+			else
+				for _, plr in ipairs(live) do
+					table.insert(trackers, { Who = plr, P = flat(rootOf(plr).Position) })
+				end
+			end
+			local last = now()
+			while now() - hitAt < data.Follow and not F.Over do
+				task.wait(0.1)
+				local dt = now() - last
+				last = now()
+				local list = {}
+				for _, tk in ipairs(trackers) do
+					local r = rootOf(tk.Who)
+					if r then
+						local v = flat(r.Position) - tk.P
+						local step = math.min(v.Magnitude, data.Speed * dt)
+						if step > 0.01 then
+							tk.P += v.Unit * step
+						end
+					end
+					table.insert(list, tk.P)
+				end
+				send(F, "Track", list)
+			end
+			local spots = {}
+			for _, tk in ipairs(trackers) do
+				table.insert(spots, tk.P)
+			end
+			send(F, "TrackLock", spots, now() + data.Lock, data.Radius)
+			task.wait(data.Lock)
+			F.Burrowed = nil
+			if F.Over then
+				return 0
+			end
+			for _, sp in ipairs(spots) do
+				for _, plr in ipairs(live) do
+					local r = rootOf(plr)
+					if r and flat(r.Position - sp).Magnitude < data.Radius + 1.5 then
+						hurt(F, plr, A.Damage, sp + Vector3.new(0, F.Center.Y, 0))
+					end
+				end
+			end
+			if key == "Burrow" then
+				F.Pos = Vector3.new(spots[1].X, F.Center.Y, spots[1].Z) -- (it bursts up there)
+				local off = flat(F.Pos - F.Center)
+				local lim = BF.ArenaRadius - 14
+				if off.Magnitude > lim then
+					F.Pos = F.Center + off.Unit * lim
+				end
+			end
+		elseif key == "MirrorShards" then
+			-- the shards fly + bounce for data.Life s (Config.BossBounce - the same path on every screen): one hit each
+			local hitSet = {}
+			while not F.Over do
+				local t = now() - hitAt
+				for _, sh in ipairs(data.Shots) do
+					local q = F.Center + Config.BossBounce(sh.P, sh.D, data.Speed * t, data.R)
+					for _, plr in ipairs(live) do
+						local r = rootOf(plr)
+						if r and not hitSet[plr] and flat(r.Position - q).Magnitude < 3.2 then
+							hitSet[plr] = true
+							hurt(F, plr, A.Damage, q)
+						end
+					end
+				end
+				if t >= data.Life then
+					break
+				end
+				task.wait(0.03)
+			end
+		elseif key == "CrystalTremor" then
+			-- the red tiles shatter: anyone not standing on a white one is hit (jumping doesn't save you)
+			local half = data.Tile / 2 + 0.5
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r then
+					local v = flat(r.Position - F.Center)
+					local safe = false
+					for _, q in ipairs(data.Safe) do
+						if math.abs(v.X - q.X) <= half and math.abs(v.Z - q.Z) <= half then
+							safe = true
+							break
+						end
+					end
+					if not safe then
+						hurt(F, plr, A.Damage, F.Pos)
+					end
+				end
+			end
+		elseif key == "PrismLaser" then
+			-- the beam (or two) sweeps round: whoever it crosses is hit once
+			local hitSet = {}
+			while not F.Over do
+				local u = math.clamp((now() - hitAt) / data.Sweep, 0, 1)
+				local ang = data.Start + data.Sign * data.Arc * u
+				for b = 0, data.Beams - 1 do
+					local dir = Vector3.new(math.cos(ang + b * math.pi), 0, math.sin(ang + b * math.pi))
+					for _, plr in ipairs(live) do
+						local r = rootOf(plr)
+						if r and not hitSet[plr] then
+							local v = flat(r.Position - F.Pos)
+							local along = v:Dot(dir)
+							if
+								along > 3
+								and along < data.Length
+								and (v - dir * along).Magnitude < data.Width / 2 + 1
+							then
+								hitSet[plr] = true
+								hurt(F, plr, A.Damage, F.Pos)
+							end
+						end
+					end
+				end
+				if u >= 1 then
+					break
+				end
+				task.wait(0.03)
+			end
+		elseif key == "Darkness" then
+			-- in the dark it strikes again and again where people stand (each strike glows Warn s before it lands)
+			local gap = data.Dur / data.Strikes
+			for _ = 1, data.Strikes do
+				if F.Over then
+					break
+				end
+				local pool = {}
+				for plr, f in pairs(F.Players) do
+					if not f.KO and rootOf(plr) then
+						table.insert(pool, plr)
+					end
+				end
+				if #pool > 0 then
+					local who = pool[math.random(1, #pool)]
+					local a = math.random() * math.pi * 2
+					local spot = flat(rootOf(who).Position - F.Center)
+						+ Vector3.new(math.cos(a), 0, math.sin(a)) * math.random() * 3
+					send(F, "Strike", spot, now() + data.Warn, data.Radius)
+					task.delay(data.Warn, function()
+						if F.Over then
+							return
+						end
+						for plr, f in pairs(F.Players) do
+							local r = not f.KO and rootOf(plr)
+							if r and flat(r.Position - F.Center - spot).Magnitude < data.Radius + 1 then
+								hurt(F, plr, A.Damage, F.Center + spot)
+							end
+						end
+					end)
+				end
+				task.wait(gap)
+			end
+			task.wait(data.Warn)
+		elseif key == "CrownBlades" then
+			-- spinning blades orbit outward from it (and from each clone): one hit per person
+			local hitSet = {}
+			while not F.Over do
+				local t = now() - hitAt
+				local u = math.clamp(t / data.Dur, 0, 1)
+				local rad = 6 + data.Speed * t
+				for o, origin in ipairs(data.Origins) do
+					local n = o == 1 and data.Blades or data.CloneBlades
+					for i = 1, n do
+						local a = data.A0 + o + (i / n) * math.pi * 2 + data.Spin * t
+						local bp = origin + Vector3.new(math.cos(a) * rad, 0, math.sin(a) * rad)
+						for _, plr in ipairs(live) do
+							local r = rootOf(plr)
+							if r and not hitSet[plr] and flat(r.Position - bp).Magnitude < 4.5 then
+								hitSet[plr] = true
+								hurt(F, plr, A.Damage, bp)
+							end
+						end
+					end
+				end
+				if u >= 1 then
+					break
+				end
+				task.wait(0.03)
+			end
+		elseif key == "VoidSlam" then
+			F.Pos = data.Land
+			for _, plr in ipairs(live) do
+				local r = rootOf(plr)
+				if r then
+					local p = flat(r.Position)
+					if flat(p - data.Land).Magnitude < data.Radius + 1.5 then
+						hurt(F, plr, A.Damage, data.Land)
+					else
+						for _, c in ipairs(data.Clones or {}) do
+							if flat(p - c).Magnitude < data.CloneRadius + 1.5 then
+								hurt(F, plr, A.Damage, c)
+								break
+							end
+						end
+					end
+				end
+			end
 		elseif key == "Charge" then
 			for _, plr in ipairs(live) do
 				local r = rootOf(plr)
@@ -549,10 +984,101 @@ return function(Ctx)
 		return 0.9 / mult
 	end
 
+	-- THE SHADOW CLONES (the Shadow King, phase 2+): where they stand - spread round the arena
+	cloneSpots = function(F)
+		local out = {}
+		local n = Boss[F.Key].Cfg.Clones or 2
+		local a0 = math.random() * math.pi * 2
+		local lim = math.min(BF.ArenaRadius - 18, (F.Inner or math.huge) - 10)
+		for i = 1, n do
+			local a = a0 + (i / (n + 1)) * math.pi * 2
+			local d = lim * (0.6 + math.random() * 0.4)
+			table.insert(out, F.Center + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d))
+		end
+		return out
+	end
+	-- THE HAZARDS (Cfg.Hazard, from its Phase on, running beside the attacks):
+	--  Flood (the Serpent): the swamp floods the outer ring with poison for a while, again and again
+	--  Shrink (the Shadow King): the void eats everything but the middle Radius studs, for good
+	--  Pillars (the Crystal Golem): the rim's crystal pillars fire shards at people (circles, Warn s to move)
+	local function stingOutside(F, inner, dmg)
+		for plr, f in pairs(F.Players) do
+			local r = not f.KO and rootOf(plr)
+			if r and onGround(r, F) then
+				local off = flat(r.Position - F.Center)
+				if off.Magnitude > inner and off.Magnitude > 0.1 then
+					hurt(F, plr, dmg, F.Center + off.Unit * (BF.ArenaRadius + 30)) -- (pushed back inward)
+				end
+			end
+		end
+	end
+	runHazard = function(F)
+		local H = Boss[F.Key].Cfg.Hazard
+		task.wait(2.4) -- (after its roar)
+		if H.Kind == "Flood" then
+			local inner = BF.ArenaRadius + 3 - H.Width -- (you can walk to ~3 past ArenaRadius: the wall's at +4)
+			while not F.Over do
+				local t0 = now() + H.Warn
+				local t1 = t0 + H.Dur
+				send(F, "Flood", inner, t0, t1)
+				task.wait(H.Warn)
+				while now() < t1 and not F.Over do
+					stingOutside(F, inner, H.Tick)
+					task.wait(0.5)
+				end
+				task.wait(math.max(1, H.Every - H.Dur - H.Warn))
+			end
+		elseif H.Kind == "Shrink" then
+			send(F, "Flood", H.Radius, now() + H.Warn, now() + 1e6, "Void")
+			task.wait(H.Warn)
+			F.Inner = H.Radius
+			if F.Clones then
+				F.Clones = cloneSpots(F)
+				send(F, "Clones", F.Clones)
+			end
+			while not F.Over do
+				stingOutside(F, H.Radius, H.Tick)
+				task.wait(0.5)
+			end
+		elseif H.Kind == "Pillars" then
+			while not F.Over do
+				task.wait(H.Every)
+				local pool = {}
+				for plr, f in pairs(F.Players) do
+					if not f.KO and rootOf(plr) then
+						table.insert(pool, plr)
+					end
+				end
+				if not F.Over and #pool > 0 then
+					local shots = {}
+					for _ = 1, H.Shots do
+						local who = pool[math.random(1, #pool)]
+						local a = (math.random(1, H.Pillars) / H.Pillars) * math.pi * 2
+						local R8 = BF.ArenaRadius + 8
+						table.insert(shots, {
+							From = F.Center + Vector3.new(math.cos(a) * R8, 26, math.sin(a) * R8),
+							Spot = flat(rootOf(who).Position - F.Center),
+						})
+					end
+					send(F, "Pillars", shots, now() + H.Warn, H.Radius)
+					task.wait(H.Warn)
+					for _, sh in ipairs(shots) do
+						for plr, f in pairs(F.Players) do
+							local r = not f.KO and rootOf(plr)
+							if r and flat(r.Position - F.Center - sh.Spot).Magnitude < H.Radius + 1 then
+								hurt(F, plr, H.Damage, F.Center + sh.Spot)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
 	local function runFight(F)
 		local B = Boss[F.Key]
 		send(F, "Start", F.Key, B.Center, state(F), now())
-		task.wait(3.2) -- (the intro: it rises and roars)
+		task.wait(B.Cfg.Intro or 3.2) -- (the intro: it rises and roars)
 		local last
 		local sinceStun = 0
 		while not F.Over do
@@ -567,6 +1093,15 @@ return function(Ctx)
 				F.Invuln = now() + 2.2
 				send(F, "Phase", want, now())
 				send(F, "State", state(F))
+				local H = B.Cfg.Hazard
+				if H and want >= H.Phase and not F.HazardOn then
+					F.HazardOn = true
+					task.spawn(runHazard, F)
+				end
+				if want >= 2 and B.Cfg.Clones and not F.Clones then
+					F.Clones = cloneSpots(F)
+					send(F, "Clones", F.Clones)
+				end
 				task.wait(2.4)
 			end
 			-- pick the next attack: its phase's moves, never the same twice, a stun one at least every 3
@@ -574,7 +1109,10 @@ return function(Ctx)
 			for key, A in pairs(B.Cfg.Attacks) do
 				if A.Phase <= F.Phase and key ~= last then
 					if sinceStun < 2 or A.Stun then
-						table.insert(pool, key)
+						-- (Weight3: phase 3 picks it this many times as often - the Serpent spits twice as often)
+						for _ = 1, (F.Phase >= 3 and A.Weight3) or 1 do
+							table.insert(pool, key)
+						end
 					end
 				end
 			end
@@ -629,11 +1167,21 @@ return function(Ctx)
 							.. B.Cfg.Name
 							.. "! "
 							.. (
-								first and ("The way to the " .. Config.StageIndex[B.Cfg.Gate].Name .. " is open!")
+								(first and B.Cfg.Final and "👑 You are the new SHADOW KING!")
+								or (first and ("The way to the " .. Config.StageIndex[B.Cfg.Gate].Name .. " is open!"))
 								or ""
 							),
 						"legendary"
 					)
+				end
+			end
+		end
+		if not won then
+			-- (owner: "on a loss show 'So close! The Venom Serpent had X% left'") - you can try again
+			local left = math.max(1, math.ceil(100 * math.max(0, F.HP) / math.max(F.MaxHP, 1)))
+			for plr in pairs(everyone) do
+				if plr.Parent then
+					notify(plr, "😤 So close! The " .. B.Cfg.Name .. " had " .. left .. "% left - try again!", "warn")
 				end
 			end
 		end
@@ -689,9 +1237,7 @@ return function(Ctx)
 						fighterOf[p] = nil
 						F.MaxHP -= f.Add or 0
 						F.HP = math.min(F.HP, F.MaxHP)
-						if p.Parent then
-							notify(p, "You stepped off the platform - the fight went on without you.", "hint")
-						end
+						-- (no message: they were never in the fight - owner: it showed to people just walking past)
 					end
 				end
 				if next(F.Players) == nil then
@@ -778,8 +1324,8 @@ return function(Ctx)
 		if not inReach(F, r, sp and sp.Reach) then
 			return false
 		end
-		if now() < (F.Invuln or 0) then
-			return true -- (it's roaring into the next phase: the swing bounces off)
+		if now() < (F.Invuln or 0) or F.Burrowed then
+			return true -- (it's roaring into the next phase / it's underground: the swing bounces off)
 		end
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
 		local base = BF.BatHit * ((w and w.Damage) or 1)
@@ -867,7 +1413,7 @@ return function(Ctx)
 				if r and not fighterOf[plr] and r.Position.Y < 400 and not plr:GetAttribute("PassBorders") then
 					for key, B in pairs(Boss) do
 						local z = r.Position.Z
-						if z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then
+						if not B.Cfg.Final and z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then
 							plr:SetAttribute("ACGrace", now() + 3)
 							plr.Character:PivotTo(
 								CFrame.lookAt(

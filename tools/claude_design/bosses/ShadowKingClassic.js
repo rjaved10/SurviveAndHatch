@@ -192,4 +192,73 @@ anim('Charge', { dur: 1.4, keys: [
   A(1.1, { Chest: [-14, 12, 0], Head: [-6, 12, 0], ShoulderR: [-74, 0, -10], ElbowR: [20, 0, 0], ShoulderL: [20, 0, 20], Jaw: [-10, 0, 0] }, { f: 0.7, y: 0.3 }),
   A(1.4, {}),
 ] });
+// ==== THE BOSS FIGHT (BossFights / BossClient: `hit` = the moment the server's hit lands; +X shoulder = swing the arm
+// forward / up in front, ShoulderL +Z / ShoulderR -Z = raise it out to the side, +X chest = lean back, -X jaw = open;
+// the staff is in his right hand)
+const armsK = (x, z) => ({ ShoulderL: [x, 0, z], ShoulderR: [x, 0, -z] });
+// SHADOW HANDS (hit 0.6): a quick summon - both hands thrust down - then he holds them out, fingers curling, steering
+// the shadows after you (held while they follow)
+const steer = (k) => mix(armsK(50, 30 + 10 * k), { ElbowL: [30, 0, 0], ElbowR: [30, 0, 0], Chest: [-6, 8 * k, 0], Head: [-4, 10 * k, 0], Jaw: [-20, 0, 0] });
+anim('ShadowHands', { dur: 2.6, hit: 0.6, keys: [
+  A(0, {}),
+  A(0.4, mix(armsK(60, 70), { Chest: [10, 0, 0], Head: [12, 0, 0], Jaw: [-24, 0, 0] }), { y: 0.8 }, 'o'),
+  A(0.6, mix(armsK(60, 22), { Chest: [-16, 0, 0], Head: [-10, 0, 0], Jaw: [-36, 0, 0] }), { y: -0.4, f: 0.4 }, 'i'),
+  A(1.3, steer(1), { y: 0.2 }),
+  A(2.0, steer(-1), { y: 0.3 }),
+  A(2.6, steer(0), { y: 0.3 }),
+] });
+// DARKNESS (hit 1.0): the staff raised high over his head, his free arm sweeping the light away - he holds it while the
+// arena is dark
+const dark = { ShoulderR: [168, 0, -10], ElbowR: [0, 0, 0], ShoulderL: [20, 0, 80], ElbowL: [-20, 0, 0], Chest: [12, 0, 0], Head: [18, 0, 0], Jaw: [-24, 0, 0] };
+anim('Darkness', { dur: 2.0, hit: 1.0, keys: [
+  A(0, {}),
+  A(0.6, mix(dark, { ShoulderL: [60, 0, 20] }), { y: 1.2 }, 'b'),
+  A(1.0, dark, { y: 1.6 }, 'o'),
+  A(2.0, mix(dark, { Head: [12, 0, 0], Jaw: [-14, 0, 0] }), { y: 1.8 }),
+] });
+// CROWN BLADES (hit 1.2): he winds round, arms crossed in... then FLINGS them wide, spinning - the blades fly out
+anim('CrownBlades', { dur: 1.9, hit: 1.2, keys: [
+  A(0, {}),
+  A(0.6, mix(armsK(60, -20), { Hips: [0, -40, 0], Chest: [-6, -20, 0], Head: [0, 20, 0], Jaw: [-10, 0, 0] }), { y: 0.4 }, 'o'),
+  A(1.0, mix(armsK(64, -26), { Hips: [0, -48, 0], Chest: [-8, -24, 0], Head: [0, 24, 0], Jaw: [-14, 0, 0] }), { y: 0.6 }),
+  A(1.2, mix(armsK(10, 90), { Hips: [0, 40, 0], Chest: [6, 20, 0], Head: [8, -10, 0], Jaw: [-36, 0, 0] }), { y: 0.8 }, 'i'),
+  A(1.9, mix(armsK(6, 84), { Hips: [0, 10, 0], Chest: [6, 4, 0], Head: [8, 0, 0], Jaw: [-20, 0, 0] }), { y: 0.8 }),
+] });
+// VOID SLAM (hit 1.6, then EXHAUSTED): he rises up high, both arms + the staff over his head... and SLAMS down
+const slam = mix(armsK(70, 18), { Hips: [-14, 0, 0], Chest: [-24, 0, 0], Head: [-8, 0, 0], Jaw: [-34, 0, 0] });
+// (hit 3.4: it appears, arms spread wide DRAWING everyone in for the pull, then both arms + the staff up high... SLAM)
+anim('VoidSlam', { dur: 4.0, hit: 3.4, keys: [
+  A(0, {}),
+  A(0.6, mix(armsK(30, 80), { ElbowL: [-30, 0, 0], ElbowR: [-30, 0, 0], Chest: [10, 0, 0], Head: [10, 0, 0], Jaw: [-30, 0, 0] }), { y: 1.5 }, 'o'),
+  A(1.6, mix(armsK(40, 70), { ElbowL: [40, 0, 0], ElbowR: [40, 0, 0], Chest: [6, 0, 0], Head: [6, 0, 0], Jaw: [-40, 0, 0] }), { y: 2 }),
+  A(2.4, mix(armsK(36, 76), { ElbowL: [-20, 0, 0], ElbowR: [-20, 0, 0], Chest: [8, 0, 0], Head: [8, 0, 0], Jaw: [-44, 0, 0] }), { y: 2.5 }),
+  A(3.0, mix(armsK(166, 16), { Chest: [16, 0, 0], Head: [20, 0, 0], Jaw: [-40, 0, 0] }), { y: 4.5 }, 'b'),
+  A(3.4, slam, { y: -1.4, f: 0.6 }, 'i'),
+  A(4.0, mix(slam, { Jaw: [-20, 0, 0] }), { y: -1.2, f: 0.6 }),
+] });
+// STUNNED / EXHAUSTED (loop): bent double, leaning on his staff, panting, head hanging, swaying
+const tired = (sd) => ({ ShoulderR: [50, 0, -8], ElbowR: [10, 0, 0], ShoulderL: [30, 0, 8 + 4 * sd], Hips: [-12, 0, 3 * sd], Chest: [-22, 0, 4 * sd], Head: [-18, 8 * sd, 10 * sd], Jaw: [-28, 0, 0] });
+anim('Stunned', { dur: 2.2, loop: true, keys: [
+  A(0, tired(1), { y: -1.2 }),
+  A(0.55, mix(tired(0), { Chest: [-26, 0, 0], Jaw: [-36, 0, 0] }), { y: -1.5 }),
+  A(1.1, tired(-1), { y: -1.2 }),
+  A(1.65, mix(tired(0), { Chest: [-26, 0, 0], Jaw: [-36, 0, 0] }), { y: -1.5 }),
+] });
+anim('Flinch', { dur: 0.45, keys: [
+  A(0, {}),
+  A(0.08, mix(armsK(-10, 30), { Chest: [10, -8, 0], Head: [16, -10, 0], Jaw: [-26, 0, 0] }), { y: 0.2, f: -0.6 }, 'o'),
+  A(0.45, {}),
+] });
+// DEATH: he screams at the sky, arms wide, crumples to his knees and slumps forward, the crown tipping
+anim('Death', { dur: 2.6, keys: [
+  A(0, {}),
+  A(0.4, mix(armsK(30, 80), { Chest: [20, 0, 0], Head: [30, 0, 0], Jaw: [-50, 0, 0] }), { y: 1 }, 'o'),
+  A(1.0, mix(armsK(20, 70), { Chest: [16, 8, 6], Head: [24, 10, 8], Jaw: [-46, 0, 0] }), { y: 0.6 }),
+  A(1.8, mix(armsK(30, 20), { Hips: [-20, 0, 6], Chest: [-30, 0, 4], Head: [-20, 0, 10], Jaw: [-40, 0, 0] }), { y: -4 }, 'i'),
+  A(2.6, mix(armsK(40, 14), { Hips: [-34, 0, 8], Chest: [-36, 0, 6], Head: [-26, 0, 14], Jaw: [-30, 0, 0] }), { y: -5.5 }),
+] });
+anim('Laugh', { dur: 0.6, loop: true, keys: [
+  A(0, mix(armsK(20, 40), { Chest: [14, 0, 0], Head: [22, 0, 0], Jaw: [-40, 0, 0] }), { y: 0.5 }),
+  A(0.3, mix(armsK(26, 34), { Chest: [4, 0, 0], Head: [8, 0, 0], Jaw: [-10, 0, 0] }), { y: -0.1 }, 'o'),
+] });
 // ==== MODEL END

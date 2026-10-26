@@ -215,7 +215,11 @@ Config.Bosses = {
 		Name = "Molten Guardian",
 		Icon = "🌋",
 		Gate = "Storm", -- (the stage it keeps you out of)
-		HP = 20000, -- (one fighter; + 70% per extra fighter, + 25% per rebirth)
+		-- HP (one fighter; + 70% per extra fighter, + 25% per rebirth) - tuned 2026-10-25 (owner: "u need more powerful
+		-- weapons") with a sim of this fight's timing: a SOLO player with the recommended Weapon (+ 2 Epic pets) wins in
+		-- ~90 s of decent play; a Nail Bat in ~130 s; the plain Bat runs out of Time (a soft wall - bring a friend)
+		HP = 68000,
+		Weapon = "SteelBat", -- the recommended weapon (the summoning circle shows it + how strong YOURS is)
 		Scale = 1.7, -- (the guardian model, bigger - owner: "keep the boss the same size")
 		Time = 150, -- seconds before it wins
 		Color = Color3.fromRGB(255, 120, 40),
@@ -230,11 +234,254 @@ Config.Bosses = {
 		},
 		Disaster = true, -- (phase 3: the Volcano's own meteor monster rolls in and charges across the arena)
 	},
+	-- THE VENOM SERPENT (owner-approved design 2026-10-25): a giant king cobra on a jungle island in a toxic swamp.
+	-- (owner: "dont they all do the same moves" - every boss's moves are a DIFFERENT thing to do, not the Volcano's
+	-- shapes re-coloured) Fang Strike (it lunges itself down a lane - sidestep), Poison Spit (pools that stay ~4 s -
+	-- area denial), Burrow (it dives in, a bulge TRACKS you - keep moving - then it bursts up where it stopped),
+	-- Constrict (its body rings you and SHRINKS - get out through the closing gap; then it's dizzy = the hit window).
+	-- Phase 2: the swamp floods the arena's edge. Phase 3: it spits twice as often + the Jungle's disaster charges in.
+	Jungle = {
+		Name = "Venom Serpent",
+		Icon = "🐍",
+		Gate = "Abyss",
+		-- (sim, like the Volcano's: Lava Sword solo ~90 s; Steel Bat ~145 s = out of Time unless you play really well /
+		-- bring a friend)
+		HP = 90000,
+		Weapon = "LavaSword",
+		Scale = 1.7,
+		Time = 120,
+		Color = Color3.fromRGB(110, 255, 70), -- (toxic green)
+		Attacks = {
+			-- it rears back, then LUNGES along a lane at you (Length = how far past you it goes, Width = the lane)
+			FangStrike = { Name = "FANG STRIKE", Windup = 1.3, Damage = 30, Width = 11, Dash = 0.3, Phase = 1 },
+			-- glowing pools at everyone's feet (+ spares), they STAY Linger s and sting every 0.5 s (Tick damage)
+			PoisonSpit = {
+				Name = "POISON SPIT",
+				Windup = 1.3,
+				Damage = 15,
+				Tick = 10,
+				Count = 3,
+				Radius = 7,
+				Linger = 4,
+				Phase = 1,
+				Weight3 = 2, -- (phase 3: twice as likely)
+			},
+			-- it dives under; the bulge follows its target (Speed studs/s, for Follow s), stops (Lock s), then BURSTS up
+			Burrow = {
+				Name = "BURROW",
+				Windup = 1.0,
+				Damage = 30,
+				Speed = 22,
+				Follow = 2.5,
+				Lock = 0.6,
+				Radius = 9,
+				Phase = 1,
+			},
+			-- its body rings a player (R0 studs) and squeezes to R1 over Squeeze s; one GAP stays open till GapClose s
+			-- before the crush; touching the body or staying inside = hit. Windup includes the squeeze. Then DIZZY.
+			Constrict = {
+				Name = "CONSTRICT",
+				Windup = 3.2,
+				Squeeze = 2.2,
+				GapClose = 0.5,
+				Gap = 55, -- (degrees)
+				R0 = 18,
+				R1 = 4,
+				Damage = 35,
+				Stun = 3,
+				Phase = 1,
+			},
+		},
+		-- HAZARD (phase 2+): the swamp floods the arena's outer edge (Warn s of warning, then Dur s; again Every s)
+		Hazard = { Kind = "Flood", Phase = 2, Width = 10, Warn = 1.5, Dur = 12, Every = 24, Tick = 10 },
+		Disaster = true, -- (phase 3: the Jungle's own disaster monster charges across the arena)
+	},
+	-- THE CRYSTAL GOLEM (2026-10-25): a hulking stone golem with crystal fists on a crystal-cave platform. Prism Laser
+	-- (a beam from its chest ROTATES slowly round - run round with it), Crystal Prison (a cage of crystal walls round you
+	-- with ONE gap open ~1.5 s - get out through it), Mirror Shards (shards fired out BOUNCE off the arena edge - weave
+	-- through them), Crystal Tremor (the floor lights up in tiles: stand on a WHITE one when the red ones shatter; then
+	-- it's drained = the hit window). Phase 2: 2 laser beams. Phase 3: the rim's crystal pillars fire shards at you too
+	-- + the Crystal's disaster charges in.
+	Crystal = {
+		Name = "Crystal Golem",
+		Icon = "💎",
+		Gate = "Wasteland",
+		HP = 116000, -- (sim: Storm Axe solo ~95 s; Lava Sword ~120 s = only just, with good play; Steel Bat: no)
+		Weapon = "StormAxe",
+		Scale = 1.7,
+		Time = 125,
+		Color = Color3.fromRGB(170, 110, 255), -- (crystal purple; Color2 = the cyan glow)
+		Color2 = Color3.fromRGB(120, 240, 255),
+		Attacks = {
+			-- Sweep = s the beam takes to sweep Arc degrees; Beams = 1 (2 from phase 2)
+			PrismLaser = {
+				Name = "PRISM LASER",
+				Windup = 1.6,
+				Damage = 25,
+				Sweep = 3,
+				Arc = 200,
+				Length = 72,
+				Width = 5,
+				Phase = 1,
+			},
+			-- a cage (Radius) round each player (max 3): the walls rise at Windup - Live s, the gap shuts GapClose s before
+			-- it shatters at the hit; touching a wall or being inside when it shatters = hit
+			CrystalPrison = {
+				Name = "CRYSTAL PRISON",
+				Windup = 2.8,
+				Live = 1.9,
+				GapClose = 0.4,
+				Gap = 60, -- (degrees)
+				Radius = 8,
+				Damage = 30,
+				Phase = 1,
+			},
+			-- Shots (+ phase) shards fly out at Speed and bounce off the arena's edge for Life s; one hit per person
+			MirrorShards = {
+				Name = "MIRROR SHARDS",
+				Windup = 1.0,
+				Damage = 22,
+				Shots = 6,
+				Speed = 30,
+				Life = 3.6,
+				Phase = 1,
+			},
+			-- the floor becomes Tile-stud tiles: red ones shatter at the hit, the white (safe) ones don't. Then DRAINED.
+			CrystalTremor = {
+				Name = "CRYSTAL TREMOR",
+				Windup = 2.8,
+				Damage = 35,
+				Tile = 12,
+				Extra = 3,
+				Stun = 3.2,
+				Phase = 1,
+			},
+		},
+		-- HAZARD (phase 3): every Every s, Shots of the rim's crystal pillars fire a shard at someone (a circle - move)
+		Hazard = { Kind = "Pillars", Phase = 3, Every = 5, Warn = 1.2, Shots = 3, Radius = 6, Damage = 20, Pillars = 8 },
+		Disaster = true,
+	},
+	-- THE SHADOW KING (2026-10-25): the FINAL boss - the end of the road, the far end of the Shadow stage. Nothing is
+	-- locked behind it (rebirths are speed-based: Config.Rebirth), it's the trophy fight: beat it once = you're the
+	-- new king (its egg + the crown moment). Shadow Hands (a hand's shadow FOLLOWS you, stops, then grabs - keep moving,
+	-- then step off it), Darkness (only a little light round you; it strikes from the dark - glowing eyes give each strike
+	-- away), Crown Blades (blades orbit OUT in a spiral - move with the gaps), Void Slam (it appears in the middle and
+	-- PULLS everyone in - run outward against it - then slams the middle; then it's exhausted = the hit window). Phase 2:
+	-- 2 shadow CLONES (only the real one takes damage; their blades + slams hurt). Phase 3: the arena SHRINKS + the
+	-- disaster charges.
+	Shadow = {
+		Name = "Shadow King",
+		Icon = "👑",
+		Final = true, -- (no stage after it: its door stands at the end of Shadow and locks nothing - BossFights)
+		Gate = "Shadow",
+		HP = 208000, -- (sim: Cosmic Blade solo ~120 s; Storm Axe ~165 s = out of Time unless you play really well)
+		Weapon = "CosmicBlade",
+		Scale = 2,
+		Time = 155,
+		Intro = 5.2, -- (a longer intro: the camera pans the void before it rises)
+		Color = Color3.fromRGB(180, 90, 255),
+		Attacks = {
+			-- a hand's shadow under each player follows them (Speed) for Follow s, stops (Lock s), then the hand grabs
+			ShadowHands = {
+				Name = "SHADOW HANDS",
+				Windup = 0.6,
+				Damage = 25,
+				Speed = 20,
+				Follow = 1.5,
+				Lock = 0.5,
+				Radius = 6,
+				Phase = 1,
+			},
+			-- the arena goes dark for Dur s; Strikes (+ phase) strikes land at people's spots, each Warn s after its glow
+			Darkness = {
+				Name = "DARKNESS",
+				Windup = 1.0,
+				Damage = 28,
+				Dur = 4,
+				Strikes = 5,
+				Warn = 0.75,
+				Radius = 7,
+				Phase = 1,
+			},
+			-- Blades (+ phase) blades orbit out from it (Spin rad/s) at Speed studs/s - one hit each
+			CrownBlades = {
+				Name = "CROWN BLADES",
+				Windup = 1.2,
+				Damage = 25,
+				Blades = 4,
+				Spin = 1.6,
+				Speed = 26,
+				Phase = 1,
+			},
+			-- it appears in the middle; for the last Pull s of the wind-up everyone's dragged in (PullSpeed studs/s - run
+			-- outward); then it slams Radius round the middle (its clones slam their own spots)
+			VoidSlam = {
+				Name = "VOID SLAM",
+				Windup = 3.4,
+				Pull = 2.2,
+				PullSpeed = 13,
+				Damage = 35,
+				Radius = 20,
+				CloneRadius = 13,
+				Stun = 3.4,
+				Phase = 1,
+			},
+		},
+		Clones = 2, -- (phase 2+)
+		-- HAZARD (phase 3): the void eats the arena's edge - all but the middle Radius studs (for good)
+		Hazard = { Kind = "Shrink", Phase = 3, Radius = 42, Warn = 2, Tick = 12 },
+		Disaster = true,
+	},
+}
+-- BADGES (GameServer Badges): make each in Creator Hub (Survive & Hatch > Associated Items > Badges > Create) and paste
+-- its id here - 0 = not made yet (skipped). Icons: Desktop/SurviveAndHatch/Badges/*.png
+Config.Badges = {
+	Welcome = 4101127552939185, -- joined the game
+	Boss = {
+		Volcano = 1965869049542182,
+		Jungle = 445902619166141,
+		Crystal = 4032476108263700,
+		Shadow = 4356806233805787,
+	}, -- beat the Molten Guardian / Venom Serpent / Crystal Golem / Shadow King
+	Rebirth = { { 1, 86422906372332 }, { 5, 3866151597067094 }, { 10, 3232549135280518 }, { 25, 2965396640431127 } }, -- { rebirths, badge id }
 }
 Config.BossByGate = {}
 for key, b in pairs(Config.Bosses) do
 	b.Key = key
-	Config.BossByGate[b.Gate] = b
+	if not b.Final then -- (the final boss locks nothing)
+		Config.BossByGate[b.Gate] = b
+	end
+end
+-- the Crystal Golem's MIRROR SHARDS: where a shard is after travelling dist from p (flat, from the arena's centre) along
+-- d, bouncing off the arena's round edge (radius R) - the server's hit check and every screen use this same path
+function Config.BossBounce(p, d, dist, R)
+	for _ = 1, 12 do
+		local b = p:Dot(d)
+		local c = p:Dot(p) - R * R
+		local step = -b + math.sqrt(math.max(0, b * b - c))
+		if dist <= step then
+			return p + d * dist
+		end
+		p += d * step
+		local n = p.Magnitude > 0 and p.Unit or Vector3.new(1, 0, 0)
+		d = (d - n * 2 * d:Dot(n)).Unit
+		dist -= step
+		p -= n * 0.01
+	end
+	return p
+end
+-- the WEAPON CHECK (the summoning circle): the boss's recommended weapon, yours, and how strong yours is next to it
+-- (% of its Damage: 100% = strong enough). Returns recDef, yourDef, pct (nil if the boss has no Weapon)
+function Config.BossWeaponCheck(bossKey, weaponKey)
+	local b = Config.Bosses[bossKey]
+	local byKey = Config.WeaponByKey or {}
+	local rec = b and b.Weapon and byKey[b.Weapon]
+	if not rec then
+		return nil
+	end
+	local mine = byKey[weaponKey or "Bat"] or (Config.Weapons and Config.Weapons[1])
+	local pct = math.floor(100 * ((mine and mine.Damage) or 1) / math.max(rec.Damage or 1, 0.01) + 0.5)
+	return rec, mine, pct
 end
 Config.BossFight = {
 	ArenaRadius = 64, -- studs (a round rock island in a lava sea)

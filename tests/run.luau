@@ -361,6 +361,41 @@ test("server grants every speed pack", function()
 	ok(src:find('string.sub(key, 1, 9) == "SpeedPack"', 1, true) ~= nil, "ProcessReceipt handles SpeedPack products")
 end)
 
+test("boss fights: gates, recommended weapons, a stun move, the weapon check", function()
+	local n = 0
+	for key, b in pairs(Config.Bosses) do
+		n += 1
+		ok(Config.StageIndex[key] ~= nil, key .. " boss is a stage")
+		ok(Config.StageIndex[b.Gate] ~= nil, key .. " gate stage exists")
+		ok(
+			b.Final or Config.StageIndex[b.Gate].Index > Config.StageIndex[key].Index,
+			key .. " gate is a later stage (or it's the final boss)"
+		)
+		ok(Config.WeaponByKey[b.Weapon] ~= nil, key .. " has a recommended Weapon")
+		ok(b.HP > 0 and b.Time > 0, key .. " has HP + Time")
+		local stun = false
+		for ak, a in pairs(b.Attacks) do
+			ok(a.Windup and a.Windup > 0 and a.Damage and a.Phase, key .. "." .. ak .. " has Windup/Damage/Phase")
+			stun = stun or a.Stun ~= nil
+		end
+		ok(stun, key .. " has at least one stun move (the hit window)")
+		local rec, mine, pct = Config.BossWeaponCheck(key, b.Weapon)
+		ok(rec ~= nil and mine == rec and pct == 100, key .. ": the recommended weapon = 100%")
+	end
+	ok(n >= 4, "Volcano, Jungle, Crystal + Shadow bosses")
+	local _, _, pct = Config.BossWeaponCheck("Jungle", "SteelBat")
+	eq(pct, 49, "Steel Bat vs the Venom Serpent (Lava Sword)")
+	-- the mirror shards' bounce stays inside the arena and keeps its speed
+	local V3 = (roblox :: any).Vector3
+	local p0, d0 = V3.new(10, 0, 0), V3.new(1, 0, 0.3).Unit
+	for dist = 0, 400, 7 do
+		local q = Config.BossBounce(p0, d0, dist, 60)
+		ok(q.Magnitude <= 60.01, "bounce stays inside the arena at " .. dist)
+	end
+	-- a later boss never has less HP than an earlier one
+	ok(Config.Bosses.Jungle.HP > Config.Bosses.Volcano.HP, "the Serpent is tougher than the Guardian")
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

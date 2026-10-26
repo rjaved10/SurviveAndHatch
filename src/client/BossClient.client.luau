@@ -18,6 +18,11 @@ local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
+local SHMeshes = require(ReplicatedStorage:WaitForChild("SHMeshes"))
+local okGates, GateData = pcall(require, ReplicatedStorage:WaitForChild("GateData", 10))
+if not okGates or type(GateData) ~= "table" then
+	GateData = {}
+end
 
 local player = Players.LocalPlayer
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -103,6 +108,16 @@ local function boom(pos, color, radius)
 	burst(pos, color, 26, 60, 2.4, "rbxasset://textures/particles/fire_main.dds")
 end
 
+-- the Venom Serpent's poison greens
+local TOXIC = Color3.fromRGB(110, 255, 70)
+local TOXIC_HI = Color3.fromRGB(210, 255, 120)
+local VENOM_DARK = Color3.fromRGB(30, 90, 25)
+-- the Crystal Golem's purple + cyan, the Shadow King's void violet
+local CRYSTAL = Color3.fromRGB(170, 110, 255)
+local CRYSTAL2 = Color3.fromRGB(120, 240, 255)
+local VOID = Color3.fromRGB(150, 70, 240)
+local VOID_HI = Color3.fromRGB(220, 160, 255)
+local VOID_BLACK = Color3.fromRGB(14, 6, 24)
 -- SOUND: several layered at once ({ name, pitch } ...) - a big hit is a stack of sounds, not one
 local function sfx(...)
 	for _, e in ipairs({ ... }) do
@@ -423,6 +438,7 @@ end
 -- ---------------------------------------------------------------- the boss rig (its guardian, big)
 local Fight -- the fight on screen: { Key, Center, Boss = rig, Anim, ... }
 local arenaOff, cine -- (set further down)
+local setAnimLater -- (= setAnim, further down: the attacks above use it)
 local function buildRig(key)
 	local assets = ReplicatedStorage:FindFirstChild("V17Assets")
 	local tmpl = assets and assets:FindFirstChild("Guardians") and assets.Guardians:FindFirstChild(key)
@@ -506,12 +522,12 @@ end
 local function groundY()
 	return Fight.Center.Y + 0.15
 end
-local function warnRing(center, radius, color, life)
+local function warnRing(center, radius, color, life, fillColor)
 	local d = disc(center, radius, color or Color3.fromRGB(255, 50, 30), 0.65)
 	local edge = disc(center + Vector3.new(0, 0.02, 0), radius, color or Color3.fromRGB(255, 60, 30), 0.15, 0.25)
 	edge.Size = Vector3.new(0.25, radius * 2, radius * 2)
 	-- the edge "fills in" toward the hit
-	local fill = disc(center + Vector3.new(0, 0.04, 0), 0.5, Color3.fromRGB(255, 120, 60), 0.35)
+	local fill = disc(center + Vector3.new(0, 0.04, 0), 0.5, fillColor or Color3.fromRGB(255, 120, 60), 0.35)
 	tween(fill, life, { Size = Vector3.new(0.2, radius * 2, radius * 2) }, Enum.EasingStyle.Linear)
 	for _, p in ipairs({ d, edge, fill }) do
 		Debris:AddItem(p, life + 0.05)
@@ -926,7 +942,739 @@ end
 local FIRE_TEX = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE_TEX = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK_TEX = "rbxasset://textures/particles/sparkles_main.dds"
+-- THE VENOM SERPENT's ARENA: a jungle island in a toxic swamp - a mossy rocky rim draped in vines, glowing mushrooms,
+-- glowing roots across the floor, giant jungle trees standing in the green swamp water all round, spores + fireflies
+-- drifting, a toxic mist - and a green grade while you fight. (arenaTick works on it as on the lava: the swamp glow
+-- pulses, the roots pulse, bubbles pop in the swamp, the "volcanoes" are spore bursts off the giant trees)
+local function buildSwampArena(F)
+	local c = F.Center
+	local Rr = BF.ArenaRadius
+	local tox = F.Cfg.Color
+	local rock = Color3.fromRGB(62, 72, 58)
+	local rock2 = Color3.fromRGB(84, 94, 74)
+	local moss = Color3.fromRGB(58, 120, 44)
+	local moss2 = Color3.fromRGB(40, 92, 34)
+	local bark = Color3.fromRGB(78, 56, 38)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local rng = Random.new(11)
+	local function part(props)
+		props.Parent = folder
+		props.Material = props.Material or Enum.Material.Slate
+		return fxPart(props)
+	end
+	local function mushroom(base, s, glowCol)
+		part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(1.6 * s, 0.5 * s, 0.5 * s),
+			CFrame = CFrame.new(base + Vector3.new(0, 0.8 * s, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(220, 230, 200),
+			Material = Enum.Material.SmoothPlastic,
+		})
+		local cap = part({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(2.2 * s, 1.1 * s, 2.2 * s),
+			CFrame = CFrame.new(base + Vector3.new(0, 1.7 * s, 0)),
+			Color = glowCol,
+			Material = Enum.Material.Neon,
+			Transparency = 0.1,
+		})
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = glowCol, 6 * s, 1.5
+		l.Parent = cap
+		return cap
+	end
+	-- the island: a thick slab of mossy rock, its underside breaking into boulders dripping into the swamp
+	part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(10, (Rr + 6) * 2, (Rr + 6) * 2),
+		CFrame = CFrame.new(c - Vector3.new(0, 4.95, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = rock,
+	})
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		local s = rng:NextNumber(14, 24)
+		part({
+			Size = Vector3.new(s, s * 0.8, s),
+			CFrame = CFrame.new(c + Vector3.new(math.cos(a) * (Rr - 6), -12, math.sin(a) * (Rr - 6)))
+				* CFrame.Angles(rng:NextNumber(0, 1), a, rng:NextNumber(0, 1)),
+			Color = i % 2 == 0 and rock2 or moss2,
+			Material = i % 2 == 0 and Enum.Material.Slate or Enum.Material.Grass,
+		})
+	end
+	-- moss patches over the floor (flat, just over the server's floor) + glowing roots that pulse (the "cracks")
+	-- (owner: "see some overlapping" - the patches never touch each other, each a hair higher than the last, all
+	-- clear of the floor's top)
+	local placed = {}
+	for _ = 1, 200 do
+		if #placed >= 18 then
+			break
+		end
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, Rr - 6)
+		local r = rng:NextNumber(4, 9)
+		local q = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local free = d + r < Rr + 2
+		for _, o in ipairs(placed) do
+			if (q - o[1]).Magnitude < r + o[2] + 1 then
+				free = false
+				break
+			end
+		end
+		if free then
+			table.insert(placed, { q, r })
+			local m = part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.05, r * 2, r * 2),
+				CFrame = CFrame.new(c + q + Vector3.new(0, 0.04 + #placed * 0.004, 0))
+					* CFrame.Angles(0, 0, math.pi / 2),
+				Color = #placed % 2 == 0 and moss or moss2,
+				Material = Enum.Material.Grass,
+			})
+			m.CastShadow = false
+		end
+	end
+	F.Cracks = {}
+	for _ = 1, 16 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d0 = rng:NextNumber(8, Rr - 18)
+		local L = rng:NextNumber(10, 22)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local from = c + dir * d0 + Vector3.new(0, 0.2 + #F.Cracks * 0.006, 0) -- (over the moss; each its own height)
+		local turn = CFrame.Angles(0, rng:NextNumber(-0.6, 0.6), 0)
+		local cr = part({
+			Size = Vector3.new(rng:NextNumber(0.4, 0.9), 0.18, L),
+			CFrame = CFrame.lookAt(from, from + dir) * turn * CFrame.new(0, 0, -L / 2),
+			Color = tox,
+			Material = Enum.Material.Neon,
+		})
+		table.insert(F.Cracks, cr)
+	end
+	-- a few glowing mushroom clumps on the floor near the edge (not in the way: they're only looks)
+	for i = 1, 10 do
+		local a = i / 10 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local d = rng:NextNumber(Rr - 10, Rr - 3)
+		local base = c + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		for k = 1, 3 do
+			mushroom(
+				base + Vector3.new(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)),
+				rng:NextNumber(0.6, 1.2) * (k == 1 and 1.4 or 1),
+				k % 2 == 0 and Color3.fromRGB(170, 90, 255) or tox
+			)
+		end
+	end
+	-- the mossy rim: tilted rock teeth, moss caps on top, vines hanging down the outside, mushrooms in the gaps
+	for i = 1, 44 do
+		local a = i / 44 * math.pi * 2 + rng:NextNumber(-0.04, 0.04)
+		local h = rng:NextNumber(4, 11)
+		local w = rng:NextNumber(5, 9)
+		local p = c + Vector3.new(math.cos(a) * (Rr + 4), h / 2 - 1, math.sin(a) * (Rr + 4))
+		local cf = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z))
+			* CFrame.Angles(rng:NextNumber(-0.35, 0.1), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25))
+		part({ Size = Vector3.new(w, h, w * 0.8), CFrame = cf, Color = i % 3 == 0 and rock2 or rock })
+		part({
+			Size = Vector3.new(w * 1.05, 0.9, w * 0.85),
+			CFrame = cf * CFrame.new(0, h / 2, 0),
+			Color = i % 2 == 0 and moss or moss2,
+			Material = Enum.Material.Grass,
+		})
+		if i % 3 == 0 then
+			-- a vine: a sagging chain of leafy segments down the outside of the rim into the swamp
+			local top = c + Vector3.new(math.cos(a) * (Rr + 7), h - 1, math.sin(a) * (Rr + 7))
+			local len = h + 10
+			local vine = part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(len, 0.6, 0.6),
+				CFrame = CFrame.new(top - Vector3.new(0, len / 2, 0))
+					* CFrame.Angles(0, 0, math.pi / 2)
+					* CFrame.Angles(rng:NextNumber(-0.15, 0.15), 0, 0),
+				Color = Color3.fromRGB(46, 100, 36),
+				Material = Enum.Material.LeafyGrass,
+			})
+			vine.CastShadow = false
+			for k = 1, 3 do
+				part({
+					Size = Vector3.new(1.6, 0.2, 1),
+					CFrame = CFrame.new(top - Vector3.new(0, k * len / 4, 0)) * CFrame.Angles(0.4, k * 1.3, 0.3),
+					Color = moss,
+					Material = Enum.Material.LeafyGrass,
+				})
+			end
+		end
+		if i % 5 == 0 then
+			mushroom(
+				c + Vector3.new(math.cos(a) * (Rr + 2), h - 0.5, math.sin(a) * (Rr + 2)),
+				rng:NextNumber(0.8, 1.3),
+				i % 2 == 0 and tox or Color3.fromRGB(170, 90, 255)
+			)
+		end
+	end
+	-- the toxic swamp all round (it heaves slowly) + a glow layer on top + lily pads / floating logs
+	F.Lava = part({
+		Size = Vector3.new(1400, 2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 14, 0)),
+		Color = Color3.fromRGB(34, 64, 28),
+		Material = Enum.Material.Mud,
+	})
+	F.LavaGlow = part({
+		Size = Vector3.new(1400, 0.2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 12.8, 0)),
+		Color = tox,
+		Material = Enum.Material.Neon,
+		Transparency = 0.75,
+	})
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Range, glow.Brightness = tox, 60, 1.5
+	glow.Parent = F.LavaGlow
+	for i = 1, 26 do
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(Rr + 14, 150)
+		local p = c + Vector3.new(math.cos(a) * d, -12.6, math.sin(a) * d)
+		if i % 4 == 0 then
+			part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(rng:NextNumber(10, 18), 2.2, 2.2),
+				CFrame = CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 3), 0),
+				Color = bark,
+				Material = Enum.Material.Wood,
+			})
+		else
+			part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.3, rng:NextNumber(3, 6), rng:NextNumber(3, 6)),
+				CFrame = CFrame.new(p) * CFrame.Angles(0, 0, math.pi / 2),
+				Color = i % 3 == 0 and moss2 or moss,
+				Material = Enum.Material.LeafyGrass,
+			})
+		end
+	end
+	-- giant jungle trees standing in the swamp round the island: twisted trunks, roots, a huge canopy, hanging vines
+	F.Volcanoes = {} -- (spore bursts off the canopies - "the volcanoes" of this arena)
+	for i = 1, 12 do
+		local a = i / 12 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local d = rng:NextNumber(115, 175)
+		local h = rng:NextNumber(70, 130)
+		local base = c + Vector3.new(math.cos(a) * d, -14, math.sin(a) * d)
+		local w = rng:NextNumber(9, 15)
+		local y, lvl = 0, 0
+		while y < h do -- (stacked, narrowing, twisting trunk blocks)
+			local s = w * (1 - y / h * 0.5)
+			local seg = s * 1.6
+			part({
+				Size = Vector3.new(s, seg, s),
+				CFrame = CFrame.new(base + Vector3.new(0, y + seg / 2, 0))
+					* CFrame.Angles(0, lvl * 0.45, rng:NextNumber(-0.06, 0.06)),
+				Color = lvl % 2 == 0 and bark or Color3.fromRGB(64, 46, 32),
+				Material = Enum.Material.Wood,
+			})
+			y += seg * 0.85
+			lvl += 1
+		end
+		for k = 1, 4 do -- roots arching into the water
+			local ra = k / 4 * math.pi * 2
+			part({
+				Size = Vector3.new(w * 0.35, w * 0.35, w * 1.6),
+				CFrame = CFrame.new(base + Vector3.new(math.cos(ra) * w * 0.7, w * 0.3, math.sin(ra) * w * 0.7))
+					* CFrame.Angles(0, -ra + math.pi / 2, 0)
+					* CFrame.Angles(0.5, 0, 0),
+				Color = bark,
+				Material = Enum.Material.Wood,
+			})
+		end
+		local crown = base + Vector3.new(0, h, 0)
+		for k = 1, 5 do
+			local ka = k / 5 * math.pi * 2
+			local cs = rng:NextNumber(26, 40)
+			part({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(cs, cs * 0.55, cs),
+				CFrame = CFrame.new(crown + Vector3.new(math.cos(ka) * 12, rng:NextNumber(-4, 6), math.sin(ka) * 12)),
+				Color = k % 2 == 0 and moss or moss2,
+				Material = Enum.Material.LeafyGrass,
+			})
+		end
+		for k = 1, 4 do -- vines hanging off the canopy
+			local ka = rng:NextNumber(0, math.pi * 2)
+			local len = rng:NextNumber(20, 45)
+			local top = crown + Vector3.new(math.cos(ka) * 18, -6, math.sin(ka) * 18)
+			local v = part({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(len, 0.8, 0.8),
+				CFrame = CFrame.new(top - Vector3.new(0, len / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+				Color = Color3.fromRGB(46, 100, 36),
+				Material = Enum.Material.LeafyGrass,
+			})
+			v.CastShadow = false
+		end
+		if i % 3 == 0 then
+			local spores = emitter(
+				part({
+					Size = Vector3.new(30, 1, 30),
+					CFrame = CFrame.new(crown + Vector3.new(0, 8, 0)),
+					Transparency = 1,
+					Material = Enum.Material.SmoothPlastic,
+				}),
+				{
+					Texture = SMOKE_TEX,
+					Rate = 0,
+					Lifetime = NumberRange.new(2, 3.5),
+					Speed = NumberRange.new(20, 40),
+					Size = NumberSequence.new(8, 22),
+					Color = ColorSequence.new(TOXIC_HI, tox),
+					Transparency = NumberSequence.new(0.35, 1),
+					LightEmission = 0.6,
+					SpreadAngle = Vector2.new(35, 35),
+					Acceleration = Vector3.new(0, -6, 0),
+				}
+			)
+			table.insert(F.Volcanoes, spores)
+		end
+	end
+	-- spores + fireflies drifting over the whole arena, toxic mist curling up off the swamp
+	local sky = part({
+		Size = Vector3.new(Rr * 3, 1, Rr * 3),
+		CFrame = CFrame.new(c + Vector3.new(0, 40, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(sky, {
+		Texture = SPARK_TEX,
+		Rate = 30,
+		Lifetime = NumberRange.new(6, 9),
+		Speed = NumberRange.new(1, 4),
+		Size = NumberSequence.new(0.5, 0.15),
+		Color = ColorSequence.new(TOXIC_HI, tox),
+		LightEmission = 1,
+		EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(60, 60),
+		Acceleration = Vector3.new(1, -0.5, 1),
+	})
+	local sea = part({
+		Size = Vector3.new(500, 1, 500),
+		CFrame = CFrame.new(c - Vector3.new(0, 12, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(sea, {
+		Texture = SMOKE_TEX,
+		Rate = 14,
+		Lifetime = NumberRange.new(4, 7),
+		Speed = NumberRange.new(4, 9),
+		Size = NumberSequence.new(10, 30),
+		Color = ColorSequence.new(Color3.fromRGB(110, 170, 90)),
+		Transparency = NumberSequence.new(0.55, 1),
+		EmissionDirection = Enum.NormalId.Top,
+	})
+	folder.Parent = fxFolder
+	F.ArenaFolder = folder
+	-- the toxic grade
+	grade.TintColor = Color3.fromRGB(220, 255, 215)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.15, 0.15, -0.03
+	grade.Enabled = true
+	bloom.Enabled = true
+end
+-- THE CRYSTAL GOLEM's ARENA: a platform deep in a crystal cave - dark navy stone veined with glowing cyan, a jagged rim
+-- grown over with crystal clusters, 8 tall glowing crystal PILLARS round it (phase 3 they fire shards - BossFights
+-- Pillars), a dark still cave sea all round, huge stalagmites + stalactites, a cave roof, sparkles drifting
+local function buildCrystalArena(F)
+	local c = F.Center
+	local Rr = BF.ArenaRadius
+	local rock = Color3.fromRGB(34, 36, 62)
+	local rock2 = Color3.fromRGB(48, 52, 86)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local rng = Random.new(5)
+	local function part(props)
+		props.Parent = folder
+		props.Material = props.Material or Enum.Material.Slate
+		return fxPart(props)
+	end
+	local function cluster(base, s, col)
+		for k = 1, 4 do
+			local h = s * rng:NextNumber(1.2, 2.6)
+			local w = s * rng:NextNumber(0.35, 0.6)
+			part({
+				Size = Vector3.new(w, h, w),
+				CFrame = CFrame.new(base)
+					* CFrame.Angles(rng:NextNumber(-0.5, 0.5), k * 1.6, rng:NextNumber(-0.5, 0.5))
+					* CFrame.new(0, h / 2, 0),
+				Color = (k % 2 == 0) and col or CRYSTAL2,
+				Material = Enum.Material.Glass,
+				Transparency = 0.1,
+			})
+		end
+	end
+	part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(10, (Rr + 6) * 2, (Rr + 6) * 2),
+		CFrame = CFrame.new(c - Vector3.new(0, 4.95, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = rock,
+	})
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2
+		local s = rng:NextNumber(14, 24)
+		part({
+			Size = Vector3.new(s, s * 0.8, s),
+			CFrame = CFrame.new(c + Vector3.new(math.cos(a) * (Rr - 6), -12, math.sin(a) * (Rr - 6)))
+				* CFrame.Angles(rng:NextNumber(0, 1), a, rng:NextNumber(0, 1)),
+			Color = rock2,
+		})
+	end
+	-- glowing cyan veins across the floor (they pulse)
+	F.Cracks = {}
+	for _ = 1, 18 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d0 = rng:NextNumber(8, Rr - 16)
+		local L = rng:NextNumber(10, 22)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local from = c + dir * d0 + Vector3.new(0, 0.1 + #F.Cracks * 0.006, 0) -- (each vein its own height)
+		table.insert(
+			F.Cracks,
+			part({
+				Size = Vector3.new(rng:NextNumber(0.4, 0.9), 0.15, L),
+				CFrame = CFrame.lookAt(from, from + dir)
+					* CFrame.Angles(0, rng:NextNumber(-0.5, 0.5), 0)
+					* CFrame.new(0, 0, -L / 2),
+				Color = CRYSTAL2,
+				Material = Enum.Material.Neon,
+			})
+		)
+	end
+	-- the rim: dark rock teeth with crystal clusters bursting out of them
+	for i = 1, 44 do
+		local a = i / 44 * math.pi * 2 + rng:NextNumber(-0.04, 0.04)
+		local h = rng:NextNumber(4, 10)
+		local w = rng:NextNumber(5, 9)
+		local p = c + Vector3.new(math.cos(a) * (Rr + 4), h / 2 - 1, math.sin(a) * (Rr + 4))
+		part({
+			Size = Vector3.new(w, h, w * 0.8),
+			CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z))
+				* CFrame.Angles(rng:NextNumber(-0.35, 0.1), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25)),
+			Color = i % 3 == 0 and rock2 or rock,
+		})
+		if i % 3 == 0 then
+			cluster(
+				c + Vector3.new(math.cos(a) * (Rr + 5), h - 1.5, math.sin(a) * (Rr + 5)),
+				rng:NextNumber(1.5, 2.6),
+				CRYSTAL
+			)
+		end
+	end
+	-- THE PILLARS: 8 tall glowing crystals round the rim (where BossFights fires the phase-3 shards from: R + 8, 26 up)
+	F.Volcanoes = {}
+	for i = 1, 8 do
+		local a = (i / 8) * math.pi * 2
+		local base = c + Vector3.new(math.cos(a) * (Rr + 8), -2, math.sin(a) * (Rr + 8))
+		part({
+			Size = Vector3.new(7, 6, 7),
+			CFrame = CFrame.new(base + Vector3.new(0, 1, 0)) * CFrame.Angles(0, a, 0),
+			Color = rock2,
+		})
+		local pil = part({
+			Size = Vector3.new(4.5, 26, 4.5),
+			CFrame = CFrame.new(base + Vector3.new(0, 15, 0)) * CFrame.Angles(0, a + 0.4, 0.05),
+			Color = i % 2 == 0 and CRYSTAL or CRYSTAL2,
+			Material = Enum.Material.Glass,
+			Transparency = 0.1,
+		})
+		local tip = part({
+			Size = Vector3.new(3, 3, 3),
+			CFrame = CFrame.new(base + Vector3.new(0, 28, 0)) * CFrame.Angles(0.6, a, 0.6),
+			Color = Color3.new(1, 1, 1),
+			Material = Enum.Material.Neon,
+		})
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = i % 2 == 0 and CRYSTAL or CRYSTAL2, 30, 2
+		l.Parent = tip
+		local _ = pil
+		table.insert(
+			F.Volcanoes,
+			emitter(tip, {
+				Texture = SPARK_TEX,
+				Rate = 0,
+				Lifetime = NumberRange.new(0.6, 1.2),
+				Speed = NumberRange.new(10, 26),
+				Size = NumberSequence.new(1.6, 0),
+				Color = ColorSequence.new(Color3.new(1, 1, 1), CRYSTAL2),
+				LightEmission = 1,
+				SpreadAngle = Vector2.new(180, 180),
+			})
+		)
+	end
+	-- the cave sea: dark still water with a faint violet glow (bubbles pop in it - arenaTick)
+	F.Lava = part({
+		Size = Vector3.new(1400, 2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 14, 0)),
+		Color = Color3.fromRGB(14, 16, 34),
+		Material = Enum.Material.Glass,
+		Transparency = 0,
+	})
+	F.LavaGlow = part({
+		Size = Vector3.new(1400, 0.2, 1400),
+		CFrame = CFrame.new(c - Vector3.new(0, 12.8, 0)),
+		Color = CRYSTAL,
+		Material = Enum.Material.Neon,
+		Transparency = 0.86,
+	})
+	-- stalagmites rising out of the sea (crystal-topped) + stalactites hanging from the cave roof
+	for i = 1, 14 do
+		local a = i / 14 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local d = rng:NextNumber(110, 180)
+		local h = rng:NextNumber(40, 110)
+		local base = c + Vector3.new(math.cos(a) * d, -14, math.sin(a) * d)
+		local w = rng:NextNumber(14, 24)
+		local y, lvl = 0, 0
+		while y < h do
+			local s = w * (1 - y / h * 0.85)
+			local seg = s * 1.3
+			part({
+				Size = Vector3.new(s, seg, s),
+				CFrame = CFrame.new(base + Vector3.new(0, y + seg / 2, 0)) * CFrame.Angles(0, lvl * 0.6, 0),
+				Color = lvl % 2 == 0 and rock or rock2,
+			})
+			y += seg * 0.85
+			lvl += 1
+		end
+		cluster(
+			base + Vector3.new(0, h * 0.6, 0),
+			rng:NextNumber(3, 6),
+			i % 2 == 0 and CRYSTAL or Color3.fromRGB(255, 154, 232)
+		)
+		local top = c + Vector3.new(math.cos(a + 0.2) * d * 0.9, 150, math.sin(a + 0.2) * d * 0.9)
+		local sh = rng:NextNumber(30, 70)
+		part({
+			Size = Vector3.new(w * 0.7, sh, w * 0.7),
+			CFrame = CFrame.new(top - Vector3.new(0, sh / 2, 0)) * CFrame.Angles(0, i, 0),
+			Color = rock,
+		})
+	end
+	part({
+		Size = Vector3.new(1400, 8, 1400),
+		CFrame = CFrame.new(c + Vector3.new(0, 154, 0)),
+		Color = Color3.fromRGB(16, 16, 30),
+	})
+	local sky = part({
+		Size = Vector3.new(Rr * 3, 1, Rr * 3),
+		CFrame = CFrame.new(c + Vector3.new(0, 50, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(sky, {
+		Texture = SPARK_TEX,
+		Rate = 30,
+		Lifetime = NumberRange.new(5, 8),
+		Speed = NumberRange.new(2, 6),
+		Size = NumberSequence.new(0.6, 0.1),
+		Color = ColorSequence.new(CRYSTAL2, CRYSTAL),
+		LightEmission = 1,
+		EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(30, 30),
+	})
+	folder.Parent = fxFolder
+	F.ArenaFolder = folder
+	grade.TintColor = Color3.fromRGB(220, 215, 255)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.18, 0.15, -0.04
+	grade.Enabled = true
+	bloom.Enabled = true
+end
+
+-- THE SHADOW KING's ARENA: a void platform floating in space - black stone carved with glowing violet runes, its edge
+-- crumbling into floating shards, a RING OF FLOATING CROWNS turning slowly round it, purple fog, distant broken islands,
+-- stars - and a deep violet grade
+local function buildVoidArena(F)
+	local c = F.Center
+	local Rr = BF.ArenaRadius
+	local rock = Color3.fromRGB(22, 16, 34)
+	local rock2 = Color3.fromRGB(36, 28, 54)
+	local gold = Color3.fromRGB(220, 172, 60)
+	local folder = Instance.new("Folder")
+	folder.Name = "Arena"
+	local rng = Random.new(13)
+	local function part(props)
+		props.Parent = folder
+		props.Material = props.Material or Enum.Material.Basalt
+		return fxPart(props)
+	end
+	part({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(8, (Rr + 6) * 2, (Rr + 6) * 2),
+		CFrame = CFrame.new(c - Vector3.new(0, 3.95, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = rock,
+	})
+	-- the underside: an upside-down mountain of rock breaking up into the void
+	for k = 1, 5 do
+		local r = (Rr + 4) * (1 - k * 0.17)
+		part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(10, r * 2, r * 2),
+			CFrame = CFrame.new(c - Vector3.new(0, 8 + k * 9, 0)) * CFrame.Angles(0, k, math.pi / 2),
+			Color = k % 2 == 0 and rock or rock2,
+		})
+	end
+	-- runes: a glowing violet circle + spokes carved in the floor (they pulse)
+	F.Cracks = {}
+	for _, r in ipairs({ 18, 40 }) do
+		local n = math.floor(r * 0.9)
+		for i = 1, n do
+			local a = i / n * math.pi * 2
+			local p = c + Vector3.new(math.cos(a) * r, 0.12, math.sin(a) * r)
+			table.insert(
+				F.Cracks,
+				part({
+					Size = Vector3.new(0.6, 0.15, r * 2 * math.pi / n * 0.7),
+					CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z)) * CFrame.Angles(0, math.pi / 2, 0),
+					Color = VOID,
+					Material = Enum.Material.Neon,
+				})
+			)
+		end
+	end
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		table.insert(
+			F.Cracks,
+			part({
+				Size = Vector3.new(0.6, 0.15, 22),
+				CFrame = CFrame.lookAt(c + dir * 29 + Vector3.new(0, 0.17, 0), c + dir * 40 + Vector3.new(0, 0.17, 0)),
+				Color = VOID_HI,
+				Material = Enum.Material.Neon,
+			})
+		)
+	end
+	-- the edge: broken stone teeth, shards floating off it
+	for i = 1, 40 do
+		local a = i / 40 * math.pi * 2 + rng:NextNumber(-0.04, 0.04)
+		local h = rng:NextNumber(2, 7)
+		local w = rng:NextNumber(5, 9)
+		local p = c + Vector3.new(math.cos(a) * (Rr + 4), h / 2 - 1, math.sin(a) * (Rr + 4))
+		part({
+			Size = Vector3.new(w, h, w * 0.8),
+			CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z))
+				* CFrame.Angles(rng:NextNumber(-0.3, 0.1), rng:NextNumber(-0.4, 0.4), 0),
+			Color = i % 3 == 0 and rock2 or rock,
+		})
+		if i % 2 == 0 then
+			local s = rng:NextNumber(2, 5)
+			part({
+				Size = Vector3.new(s, s, s),
+				CFrame = CFrame.new(
+					c
+						+ Vector3.new(
+							math.cos(a) * (Rr + rng:NextNumber(10, 22)),
+							rng:NextNumber(-10, 12),
+							math.sin(a) * (Rr + rng:NextNumber(10, 22))
+						)
+				) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0),
+				Color = rock2,
+			})
+		end
+	end
+	-- THE RING OF FLOATING CROWNS (they turn slowly round the arena - arenaTick)
+	F.Crowns = {}
+	for i = 1, 10 do
+		local m = Instance.new("Model")
+		local band = part({
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(2.4, 7, 7),
+			CFrame = CFrame.Angles(0, 0, math.pi / 2),
+			Color = gold,
+			Material = Enum.Material.Metal,
+		})
+		band.Parent = m
+		for k = 1, 6 do
+			local a = k / 6 * math.pi * 2
+			local prong = part({
+				Size = Vector3.new(1, 3, 1),
+				CFrame = CFrame.new(math.cos(a) * 3.1, 2.4, math.sin(a) * 3.1) * CFrame.Angles(0, -a, 0),
+				Color = gold,
+				Material = Enum.Material.Metal,
+			})
+			prong.Parent = m
+			local gem = part({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * 1.1,
+				CFrame = CFrame.new(math.cos(a) * 3.1, 4.1, math.sin(a) * 3.1),
+				Color = VOID_HI,
+				Material = Enum.Material.Neon,
+			})
+			gem.Parent = m
+		end
+		m.PrimaryPart = band
+		m.Parent = folder
+		table.insert(F.Crowns, { Model = m, A = i / 10 * math.pi * 2, Y = rng:NextNumber(10, 22) })
+	end
+	-- distant broken islands, a far-off planet, stars, purple fog
+	for i = 1, 9 do
+		local a = i / 9 * math.pi * 2 + rng:NextNumber(-0.3, 0.3)
+		local d = rng:NextNumber(160, 300)
+		local s = rng:NextNumber(14, 40)
+		local p = c + Vector3.new(math.cos(a) * d, rng:NextNumber(-60, 40), math.sin(a) * d)
+		part({ Size = Vector3.new(s, s * 0.5, s), CFrame = CFrame.new(p) * CFrame.Angles(0, a, 0.1), Color = rock2 })
+		part({
+			Size = Vector3.new(s * 0.6, s * 0.7, s * 0.6),
+			CFrame = CFrame.new(p - Vector3.new(0, s * 0.5, 0)) * CFrame.Angles(0, a + 0.7, 0),
+			Color = rock,
+		})
+	end
+	local planet = part({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 160,
+		CFrame = CFrame.new(c + Vector3.new(-380, 140, -420)),
+		Color = Color3.fromRGB(90, 40, 150),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local _ = planet
+	F.Volcanoes = {}
+	local fog = part({
+		Size = Vector3.new(600, 1, 600),
+		CFrame = CFrame.new(c - Vector3.new(0, 40, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	table.insert(
+		F.Volcanoes,
+		emitter(fog, {
+			Texture = SMOKE_TEX,
+			Rate = 16,
+			Lifetime = NumberRange.new(5, 9),
+			Speed = NumberRange.new(6, 14),
+			Size = NumberSequence.new(20, 50),
+			Color = ColorSequence.new(Color3.fromRGB(120, 60, 200), Color3.fromRGB(40, 10, 70)),
+			Transparency = NumberSequence.new(0.5, 1),
+			LightEmission = 0.4,
+			EmissionDirection = Enum.NormalId.Top,
+		})
+	)
+	local stars = part({
+		Size = Vector3.new(700, 1, 700),
+		CFrame = CFrame.new(c + Vector3.new(0, 200, 0)),
+		Transparency = 1,
+		Material = Enum.Material.SmoothPlastic,
+	})
+	emitter(stars, {
+		Texture = SPARK_TEX,
+		Rate = 40,
+		Lifetime = NumberRange.new(8, 12),
+		Speed = NumberRange.new(0.5, 2),
+		Size = NumberSequence.new(1.2, 0.4),
+		Color = ColorSequence.new(Color3.new(1, 1, 1), VOID_HI),
+		LightEmission = 1,
+		EmissionDirection = Enum.NormalId.Bottom,
+	})
+	folder.Parent = fxFolder
+	F.ArenaFolder = folder
+	grade.TintColor = Color3.fromRGB(225, 205, 255)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.22, 0.1, -0.08
+	grade.Enabled = true
+	bloom.Enabled = true
+end
+local ARENAS = {} -- [bossKey] = its own arena builder (the Volcano: the lava island below)
+ARENAS.Jungle = buildSwampArena
+ARENAS.Crystal = buildCrystalArena
+ARENAS.Shadow = buildVoidArena
 local function buildArena(F)
+	if ARENAS[F.Key] then
+		return ARENAS[F.Key](F)
+	end
 	local b = F.Cfg
 	local c = F.Center
 	local Rr = BF.ArenaRadius
@@ -1154,6 +1902,17 @@ local function arenaTick(F, tsec)
 		local v = F.Volcanoes[math.random(1, #F.Volcanoes)]
 		v:Emit(60)
 	end
+	if F.Crowns then -- (the Shadow King's ring of floating crowns turns slowly)
+		for _, cr in ipairs(F.Crowns) do
+			local a = cr.A + tsec * 0.12
+			local r = BF.ArenaRadius + 18
+			cr.Model:PivotTo(
+				CFrame.new(
+					F.Center + Vector3.new(math.cos(a) * r, cr.Y + math.sin(tsec + cr.A * 3) * 1.5, math.sin(a) * r)
+				) * CFrame.Angles(0.25 * math.sin(tsec * 0.7 + cr.A), tsec * 0.6, 0.25)
+			)
+		end
+	end
 	if F.Lava and tsec > (F.NextBubble or 0) then
 		F.NextBubble = tsec + 0.35
 		local a, d = math.random() * math.pi * 2, math.random(BF.ArenaRadius + 14, 200)
@@ -1370,6 +2129,1288 @@ ATTACK.LeapSlam = {
 	end,
 }
 
+-- ---------------------------------------------------------------- THE VENOM SERPENT's attacks (poison green)
+local function noPose()
+	return {}, 0, 0
+end
+-- a green warning circle (warnRing with a toxic fill)
+local function toxicRing(center, radius, life)
+	warnRing(center, radius, Color3.fromRGB(70, 200, 50), life, TOXIC_HI)
+end
+-- a glob of venom flying in an arc from a to b over dur seconds
+local function venomGlob(a, b, dur, size)
+	local g = fxPart({
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * (size or 2.4),
+		CFrame = CFrame.new(a),
+		Color = TOXIC,
+	})
+	local trail = fxPart({ Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(a), Transparency = 1 })
+	emitter(trail, {
+		Texture = SPARK_TEX,
+		Rate = 60,
+		Lifetime = NumberRange.new(0.25, 0.45),
+		Speed = NumberRange.new(1, 3),
+		Size = NumberSequence.new(1.2, 0),
+		Color = ColorSequence.new(TOXIC_HI, TOXIC),
+		LightEmission = 1,
+	})
+	local t0 = os.clock()
+	local h = math.max(14, (b - a).Magnitude * 0.25)
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local u = math.clamp((os.clock() - t0) / dur, 0, 1)
+		local p = a:Lerp(b, u) + Vector3.new(0, 4 * u * (1 - u) * h, 0)
+		g.CFrame = CFrame.new(p)
+		trail.CFrame = CFrame.new(p)
+		if u >= 1 or not g.Parent then
+			conn:Disconnect()
+			g:Destroy()
+			trail:Destroy()
+		end
+	end)
+end
+
+-- FANG STRIKE: it rears back, then LUNGES along a lane at its target and on past them - sidestep out of the lane
+ATTACK.FangStrike = {
+	Pose = noPose,
+	Pos = function(t, wind, data)
+		if t < wind then
+			return data.From
+		end
+		local u = math.clamp((t - wind) / (data.Dash or 0.3), 0, 1)
+		return data.From:Lerp(data.To, 1 - (1 - u) * (1 - u))
+	end,
+	Face = function(data)
+		return data.Dir
+	end,
+	Warn = function(data)
+		local from = data.From + Vector3.new(0, 0.18, 0)
+		local to = data.To + Vector3.new(0, 0.18, 0)
+		local len = (to - from).Magnitude + 10
+		local mid = from + data.Dir * (len / 2 - 4)
+		-- the lane: dark venom-green with bright edges, an arrow of light racing down it toward the hit
+		local lane = fxPart({
+			Size = Vector3.new(data.Width, 0.2, len),
+			CFrame = CFrame.lookAt(mid, mid + data.Dir),
+			Color = Color3.fromRGB(60, 160, 40),
+			Transparency = 0.7,
+		})
+		tween(lane, data.Wind, { Transparency = 0.35, Color = TOXIC }, Enum.EasingStyle.Linear)
+		for _, sd in ipairs({ -1, 1 }) do
+			local edge = fxPart({
+				Size = Vector3.new(0.5, 0.25, len),
+				CFrame = CFrame.lookAt(mid, mid + data.Dir) * CFrame.new(sd * data.Width / 2, 0.02, 0),
+				Color = TOXIC_HI,
+				Transparency = 0.15,
+			})
+			Debris:AddItem(edge, data.Wind + 0.35)
+		end
+		local fill = fxPart({
+			Size = Vector3.new(data.Width * 0.6, 0.22, 0.5),
+			CFrame = CFrame.lookAt(from, from + data.Dir),
+			Color = TOXIC_HI,
+			Transparency = 0.3,
+		})
+		tween(fill, data.Wind, {
+			Size = Vector3.new(data.Width * 0.6, 0.22, len),
+			CFrame = CFrame.lookAt(mid + Vector3.new(0, 0.03, 0), mid + data.Dir),
+		}, Enum.EasingStyle.Linear)
+		Debris:AddItem(lane, data.Wind + 0.35)
+		Debris:AddItem(fill, data.Wind + 0.05)
+		popNumber(mid + Vector3.new(0, 5, 0), "SIDESTEP!", Color3.fromRGB(255, 255, 255), true)
+		sfx({ "SnakeHiss", 0.8 }, { "BeastGroan", 1.2 })
+		task.delay(math.max(0, data.Wind - 0.3), function()
+			sfx({ "BossWhoosh", 0.7 }, { "SnakeHiss", 1.1 })
+		end)
+	end,
+	Hit = function(data)
+		shake(1.8, 0.4)
+		sfx({ "BossSlam", 0.9 }, { "Crumble", 1.2 }, "Rumble")
+		-- dust + torn-up moss spraying out behind it as it slides down the lane
+		local dash = data.Dash or 0.3
+		for i = 0, 6 do
+			task.delay(dash * i / 6, function()
+				if not Fight then
+					return
+				end
+				local p = data.From:Lerp(data.To, i / 6) + Vector3.new(0, 0.8, 0)
+				burst(p, Color3.fromRGB(90, 120, 60), 8, 22, 2.6, SMOKE_TEX)
+				burst(p, TOXIC, 5, 18, 1.2)
+			end)
+		end
+		task.delay(dash, function()
+			if not Fight then
+				return
+			end
+			local c = data.To + Vector3.new(0, 1, 0)
+			shake(1.2, 0.3)
+			burst(c, TOXIC, 24, 40, 1.8)
+			local splat = disc(data.To + Vector3.new(0, 0.2, 0), 5, TOXIC, 0.2, 0.2)
+			tween(splat, 1.5, { Transparency = 1, Size = Vector3.new(0.2, 12, 12) })
+			Debris:AddItem(splat, 1.6)
+		end)
+		Fight.Pos = data.To
+	end,
+}
+
+-- POISON SPIT: it gathers venom, then spits glowing globs that splash into POOLS - they stay ~4 s, get out of them
+ATTACK.PoisonSpit = {
+	Pose = noPose,
+	Warn = function(data)
+		sfx({ "SnakeHiss", 0.75 }, { "Bubbles", 0.8 })
+		shake(0.4, data.Wind)
+		local fall = math.min(0.6, data.Wind)
+		for i, s in ipairs(data.Spots) do
+			local c = Fight.Center + s + Vector3.new(0, 0.15 + i * 0.02, 0) -- (overlapping circles: each its own height)
+			toxicRing(c, data.Radius, data.Wind)
+			task.delay(data.Wind - fall + (i % 3) * 0.03, function()
+				if not Fight then
+					return
+				end
+				if i == 1 then
+					sfx({ "AcidHiss", 1.1 }, { "BossWhoosh", 1.3 })
+				end
+				local head = (Fight.Rig and Fight.Rig.HeadPos)
+					or ((data.Origin or Fight.Center) + Vector3.new(0, 30, 0))
+				venomGlob(head, c, fall, 2.6)
+			end)
+		end
+	end,
+	Hit = function(data)
+		shake(1.2, 0.3)
+		sfx({ "Splash", 0.9 }, { "AcidHiss", 0.9 }, { "Sizzle", 1.1 })
+		local linger = data.Linger or 4
+		for i, s in ipairs(data.Spots) do
+			-- (each pool a step higher than the last: two that overlap never flicker into each other)
+			local c = Fight.Center + s + Vector3.new(0, 0.24 + i * 0.03, 0)
+			burst(c + Vector3.new(0, 1, 0), TOXIC, 20, 36, 1.8)
+			-- the pool: a glowing puddle, a darker rim, bubbles popping out of it, then it soaks away
+			local pool = disc(c, data.Radius, TOXIC, 0.3, 0.22)
+			local rim = disc(c - Vector3.new(0, 0.03, 0), data.Radius + 0.8, VENOM_DARK, 0.15, 0.2)
+			rim.Material = Enum.Material.SmoothPlastic
+			pool.Size = Vector3.new(0.22, 2, 2)
+			tween(pool, 0.18, { Size = Vector3.new(0.22, data.Radius * 2, data.Radius * 2) }, Enum.EasingStyle.Back)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = TOXIC, data.Radius * 2.2, 2
+			light.Parent = pool
+			emitter(pool, {
+				Texture = SPARK_TEX,
+				Rate = 18,
+				Lifetime = NumberRange.new(0.5, 1),
+				Speed = NumberRange.new(3, 7),
+				Size = NumberSequence.new(0.9, 0),
+				Color = ColorSequence.new(TOXIC_HI, TOXIC),
+				LightEmission = 1,
+				EmissionDirection = Enum.NormalId.Right, -- (the disc is turned on its side: +X = up)
+				SpreadAngle = Vector2.new(25, 25),
+			})
+			emitter(pool, {
+				Texture = SMOKE_TEX,
+				Rate = 4,
+				Lifetime = NumberRange.new(1.2, 2),
+				Speed = NumberRange.new(2, 4),
+				Size = NumberSequence.new(3, 7),
+				Color = ColorSequence.new(Color3.fromRGB(120, 220, 90)),
+				Transparency = NumberSequence.new(0.6, 1),
+				EmissionDirection = Enum.NormalId.Right,
+			})
+			task.spawn(function()
+				local t0 = os.clock()
+				while os.clock() - t0 < linger and pool.Parent do
+					pool.Transparency = 0.3 + 0.15 * math.sin((os.clock() - t0) * 6)
+					task.wait(0.05)
+				end
+				if pool.Parent then
+					tween(pool, 0.4, { Transparency = 1, Size = Vector3.new(0.22, 1, 1) })
+					tween(rim, 0.4, { Transparency = 1 })
+				end
+			end)
+			Debris:AddItem(pool, linger + 0.5)
+			Debris:AddItem(rim, linger + 0.5)
+		end
+	end,
+}
+
+-- THE EDGE FLOOD (phase 2+, BossFights edgeFlood): a band of poison swamp water floods in over the arena's outer edge -
+-- it flashes first ("GET TO THE MIDDLE!"), rises, bubbles while it lasts, then drains away
+-- (style "Void": the Shadow King's shrinking arena - the void eating the edge, for good)
+local function edgeFlood(inner, t0, t1, style)
+	if not Fight then
+		return
+	end
+	local void = style == "Void"
+	local COL, COL_HI = void and Color3.fromRGB(40, 10, 70) or TOXIC, void and VOID or TOXIC_HI
+	local c = Fight.Center
+	local outer = BF.ArenaRadius + 8
+	local w = outer - inner
+	local n = 40
+	local segs = {}
+	local seg = (outer * 2 * math.pi) / n + 0.8
+	for i = 1, n do
+		local a = i / n * math.pi * 2
+		local mid = (inner + outer) / 2
+		local p = c + Vector3.new(math.cos(a) * mid, 0.2, math.sin(a) * mid)
+		local s = fxPart({
+			Size = Vector3.new(w, 0.3, seg),
+			CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z)) * CFrame.Angles(0, math.pi / 2, 0),
+			Color = COL,
+			Transparency = 0.75,
+		})
+		if i % 5 == 0 then
+			emitter(s, {
+				Texture = SPARK_TEX,
+				Rate = 10,
+				Lifetime = NumberRange.new(0.6, 1.1),
+				Speed = NumberRange.new(3, 6),
+				Size = NumberSequence.new(1.1, 0),
+				Color = ColorSequence.new(COL_HI, COL),
+				LightEmission = 1,
+				EmissionDirection = Enum.NormalId.Top,
+				Enabled = false,
+			})
+		end
+		table.insert(segs, s)
+		-- the inner edge glows bright: the line not to cross
+		local ep = c + Vector3.new(math.cos(a) * inner, 0.25, math.sin(a) * inner)
+		local edge = fxPart({
+			Size = Vector3.new(0.7, 0.35, (inner * 2 * math.pi) / n + 0.4),
+			CFrame = CFrame.lookAt(ep, Vector3.new(c.X, ep.Y, c.Z)) * CFrame.Angles(0, math.pi / 2, 0),
+			Color = COL_HI,
+			Transparency = 0.2,
+		})
+		table.insert(segs, edge)
+	end
+	if void then
+		bigCard("THE VOID IS EATING THE ARENA — GET TO THE MIDDLE!", VOID_HI, 2)
+		sfx({ "Shadow", 0.6 }, { "Rumble", 0.7 }, { "Crumble", 0.7 })
+	else
+		bigCard("☠ POISON FLOOD — GET TO THE MIDDLE!", TOXIC, 1.6)
+		sfx({ "Splash", 0.6 }, { "Bubbles", 0.7 }, { "SnakeHiss", 0.8 })
+	end
+	task.spawn(function()
+		while Fight and now() < t1 do
+			local tt = now()
+			for _, s in ipairs(segs) do
+				if not s.Parent then
+					return
+				end
+				if tt < t0 then
+					s.Transparency = 0.45 + 0.35 * (0.5 + 0.5 * math.sin(tt * 18)) -- (flashing: get out!)
+				else
+					s.Transparency = 0.25 + 0.08 * math.sin(tt * 3 + s.Position.X * 0.1)
+					s.Material = Enum.Material.Neon
+					local pe = s:FindFirstChildOfClass("ParticleEmitter")
+					if pe then
+						pe.Enabled = true
+					end
+				end
+			end
+			task.wait(0.05)
+		end
+		for _, s in ipairs(segs) do
+			if s.Parent then
+				tween(s, 0.6, { Transparency = 1 })
+				Debris:AddItem(s, 0.7)
+			end
+		end
+	end)
+end
+
+-- ---------------------------------------------------------------- THE CRYSTAL GOLEM's attacks (purple + cyan)
+-- a crystal spike: a tall glowing shard standing out of the floor (tilted a little), grows up then shatters
+local function spike(pos, h, w, col, life)
+	local s = fxPart({
+		Size = Vector3.new(w, 0.2, w),
+		CFrame = CFrame.new(pos)
+			* CFrame.Angles(math.random() * 0.4 - 0.2, math.random() * 3, math.random() * 0.4 - 0.2),
+		Color = col,
+		Material = Enum.Material.Glass,
+		Transparency = 0.15,
+	})
+	local top = s.CFrame * CFrame.new(0, h / 2, 0)
+	tween(s, 0.12, { Size = Vector3.new(w, h, w), CFrame = top }, Enum.EasingStyle.Back)
+	task.delay(life or 0.6, function()
+		if s.Parent then
+			burst(s.Position, col, 6, 26, 1.2)
+			tween(s, 0.25, { Size = Vector3.new(w * 0.3, h * 0.2, w * 0.3), Transparency = 1 })
+		end
+	end)
+	Debris:AddItem(s, (life or 0.6) + 0.3)
+	return s
+end
+-- PRISM LASER: its chest gem charges (a fan on the floor shows where the beam will sweep, the bright ray = where it
+-- starts)... then a BEAM fires and sweeps slowly round - run round ahead of it. Phase 2: two beams, back to back.
+local function laserAngle(data)
+	local u = math.clamp((now() - (data.T0 or now()) - data.Wind) / data.Sweep, 0, 1)
+	return data.Start + data.Sign * data.Arc * u
+end
+ATTACK.PrismLaser = {
+	Pose = noPose,
+	Hold = function(data)
+		return data.Sweep + 0.3
+	end,
+	Face = function(data)
+		local a = laserAngle(data)
+		return Vector3.new(math.cos(a), 0, math.sin(a))
+	end,
+	Warn = function(data)
+		local c = (data.Origin or Fight.Center) + Vector3.new(0, 0.18, 0)
+		for b = 0, data.Beams - 1 do
+			for i = 0, 14 do
+				local a = data.Start + b * math.pi + data.Sign * data.Arc * (i / 14)
+				local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+				local ray = fxPart({
+					Size = Vector3.new(i == 0 and 2.4 or 1.2, 0.2, data.Length),
+					CFrame = CFrame.lookAt(c + dir * data.Length / 2, c + dir * data.Length),
+					Color = i == 0 and CRYSTAL2 or CRYSTAL,
+					Transparency = i == 0 and 0.2 or 0.82,
+				})
+				Debris:AddItem(ray, data.Wind + 0.05)
+			end
+		end
+		-- the chest gem charging: a ball of light swelling on its chest
+		local rig = Fight.Rig
+		if rig then
+			local orb = fxPart({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one,
+				CFrame = CFrame.new(rig.Root.Position + Vector3.new(0, rig.Height * 0.55, 0)),
+				Color = CRYSTAL2,
+			})
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness = CRYSTAL2, 30, 4
+			l.Parent = orb
+			tween(orb, data.Wind, { Size = Vector3.one * 7 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			Debris:AddItem(orb, data.Wind + 0.05)
+		end
+		popNumber(c + Vector3.new(0, 5, 0), "RUN ROUND IT!", Color3.fromRGB(255, 255, 255), true)
+		sfx({ "PrismZap", 0.6 }, { "BeastGroan", 1.1 })
+		task.delay(math.max(0, data.Wind - 0.4), function()
+			sfx({ "PrismZap", 0.9 })
+		end)
+	end,
+	Hit = function(data)
+		shake(1.2, 0.3)
+		screenFlash(Color3.fromRGB(220, 240, 255), 0.3)
+		sfx({ "PrismZap", 1 }, { "Zap", 0.8 }, { "BossWhoosh", 0.5 })
+		local beams = {}
+		for b = 1, data.Beams do
+			local core =
+				fxPart({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 3, 3), Color = Color3.new(1, 1, 1) })
+			local glow = fxPart({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1, data.Width, data.Width),
+				Color = CRYSTAL2,
+				Transparency = 0.45,
+			})
+			local scorch = fxPart({ Size = Vector3.one, Transparency = 1 })
+			emitter(scorch, {
+				Texture = SPARK_TEX,
+				Rate = 80,
+				Lifetime = NumberRange.new(0.2, 0.5),
+				Speed = NumberRange.new(10, 24),
+				Size = NumberSequence.new(1.4, 0),
+				Color = ColorSequence.new(Color3.new(1, 1, 1), CRYSTAL),
+				LightEmission = 1,
+				SpreadAngle = Vector2.new(70, 70),
+			})
+			beams[b] = { core, glow, scorch }
+		end
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			if not Fight or os.clock() - t0 > data.Sweep + 0.1 then
+				conn:Disconnect()
+				for _, b in ipairs(beams) do
+					for _, p in ipairs(b) do
+						p:Destroy()
+					end
+				end
+				return
+			end
+			local a = laserAngle(data)
+			local o = (Fight.CurPos or data.Origin or Fight.Center) + Vector3.new(0, 3.5, 0)
+			for b, parts in ipairs(beams) do
+				local dir = Vector3.new(math.cos(a + (b - 1) * math.pi), 0, math.sin(a + (b - 1) * math.pi))
+				local from = o + dir * 4
+				local to = o + dir * data.Length
+				local mid = (from + to) / 2
+				local len = (to - from).Magnitude
+				local cf = CFrame.lookAt(mid, to) * CFrame.Angles(0, math.pi / 2, 0)
+				local wob = 1 + 0.15 * math.sin(os.clock() * 40)
+				parts[1].Size = Vector3.new(len, 1.6 * wob, 1.6 * wob)
+				parts[1].CFrame = cf
+				parts[2].Size = Vector3.new(len, data.Width * wob, data.Width * wob)
+				parts[2].CFrame = cf
+				parts[3].CFrame = CFrame.new(to - Vector3.new(0, 3, 0))
+			end
+		end)
+	end,
+}
+-- (phase 3) THE PILLARS fire: a shard flies from a pillar top into a glowing circle at someone's feet
+local function pillarShots(shots, landAt, radius)
+	if not Fight then
+		return
+	end
+	local warn = math.max(0.1, landAt - now())
+	sfx({ "PrismZap", 1.3 })
+	for i, sh in ipairs(shots) do
+		local spot = Fight.Center + sh.Spot + Vector3.new(0, 0.15, 0)
+		warnRing(spot, radius, CRYSTAL, warn, CRYSTAL2)
+		local fly = math.min(0.5, warn)
+		task.delay(warn - fly, function()
+			if not Fight then
+				return
+			end
+			local shard = fxPart({
+				Size = Vector3.new(1.6, 1.6, 6),
+				CFrame = CFrame.lookAt(sh.From, spot),
+				Color = CRYSTAL2,
+				Material = Enum.Material.Neon,
+			})
+			tween(shard, fly, { CFrame = CFrame.lookAt(spot, spot + (spot - sh.From).Unit) }, Enum.EasingStyle.Linear)
+			Debris:AddItem(shard, fly + 0.02)
+			task.delay(fly, function()
+				if i == 1 then
+					sfx({ "GlassSmash", 1.2 })
+				end
+				burst(spot + Vector3.new(0, 1, 0), CRYSTAL2, 16, 36, 1.6)
+				spike(spot, 5, 1.8, CRYSTAL, 0.9)
+			end)
+		end)
+	end
+end
+
+-- ---------------------------------------------------------------- THE SHADOW KING's attacks (void purple + black)
+-- a shadow hand: a black palm + 4 long fingers with glowing violet edges, rising out of the floor and clutching
+local function shadowHand(c, size)
+	local m = Instance.new("Model")
+	local parts = {}
+	local function piece(sz, off, col, mat)
+		local p = fxPart({ Size = sz, Color = col, Material = mat or Enum.Material.SmoothPlastic, Parent = m })
+		table.insert(parts, { p, off })
+		return p
+	end
+	piece(Vector3.new(size * 0.9, size * 0.9, size * 0.35), CFrame.new(0, size * 0.45, 0), VOID_BLACK)
+	for k = -1.5, 1.5 do
+		piece(
+			Vector3.new(size * 0.18, size * 0.9, size * 0.2),
+			CFrame.new(k * size * 0.22, size * 1.3, 0) * CFrame.Angles(-0.3, 0, k * 0.1),
+			VOID_BLACK
+		)
+		piece(
+			Vector3.new(size * 0.1, size * 0.25, size * 0.24),
+			CFrame.new(k * size * 0.22, size * 1.75, -0.1),
+			VOID,
+			Enum.Material.Neon
+		)
+	end
+	m.Parent = fxFolder
+	local t0 = os.clock()
+	local face = math.random() * math.pi * 2
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if t > 1.1 or not m.Parent then
+			conn:Disconnect()
+			m:Destroy()
+			return
+		end
+		-- up out of the floor fast, the fingers curling shut, then sinking back
+		local up = t < 0.15 and easeOutBack(t / 0.15) or (t < 0.7 and 1 or 1 - ease((t - 0.7) / 0.4))
+		local curl = math.clamp((t - 0.1) / 0.3, 0, 1)
+		local base = CFrame.new(c + Vector3.new(0, -size * 2 + size * 2 * up, 0)) * CFrame.Angles(0, face, 0)
+		for i, x in ipairs(parts) do
+			local off = x[2]
+			if i > 1 then
+				off = off * CFrame.Angles(-1.2 * curl, 0, 0)
+			end
+			x[1].CFrame = base * off
+		end
+	end)
+end
+-- DARKNESS: the light dies - only a little glow round you - and it strikes out of the dark where people stand (each
+-- strike's violet circle glows first: move!)
+local darkCC = Instance.new("ColorCorrectionEffect")
+darkCC.Name = "BossDark"
+darkCC.Enabled = false
+darkCC.Parent = Lighting
+local darkVig = new("ImageLabel", {
+	Size = UDim2.fromScale(1.6, 1.6),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundTransparency = 1,
+	Image = "rbxassetid://1526405635",
+	ImageColor3 = Color3.new(0, 0, 0),
+	ImageTransparency = 1,
+	ZIndex = 0,
+	Parent = gui,
+})
+local function darkness(on, secs)
+	if on then
+		darkCC.Enabled = true
+		darkCC.Brightness, darkCC.Contrast, darkCC.Saturation = 0, 0, 0
+		darkCC.TintColor = Color3.new(1, 1, 1)
+		tween(darkCC, secs or 0.8, {
+			Brightness = -0.32,
+			Contrast = 0.45,
+			Saturation = -0.55,
+			TintColor = Color3.fromRGB(150, 120, 200),
+		})
+		tween(darkVig, secs or 0.8, { ImageTransparency = 0, Size = UDim2.fromScale(1.05, 1.05) })
+		local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if me and not me:FindFirstChild("BossDarkLight") then
+			local l = Instance.new("PointLight")
+			l.Name = "BossDarkLight"
+			l.Color, l.Range, l.Brightness = Color3.fromRGB(200, 170, 255), 18, 3
+			l.Parent = me
+		end
+	else
+		tween(darkCC, 0.6, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
+		tween(darkVig, 0.6, { ImageTransparency = 1, Size = UDim2.fromScale(1.6, 1.6) })
+		task.delay(0.65, function()
+			if darkVig.ImageTransparency > 0.99 then
+				darkCC.Enabled = false
+			end
+		end)
+		for _, plr in ipairs({ player }) do
+			local me = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			local l = me and me:FindFirstChild("BossDarkLight")
+			if l then
+				l:Destroy()
+			end
+		end
+	end
+end
+ATTACK.Darkness = {
+	Pose = noPose,
+	Hold = function(data)
+		return data.Dur + data.Warn
+	end,
+	Warn = function(data)
+		sfx({ "Shadow", 0.6 }, { "BossRoar", 0.6 })
+		popNumber((data.Origin or Fight.Center) + Vector3.new(0, 6, 0), "WATCH THE GLOW!", VOID_HI, true)
+		darkness(true, data.Wind)
+		local total = data.Wind + data.Dur + data.Warn + 0.2
+		task.delay(total, function()
+			darkness(false)
+		end)
+	end,
+	Hit = function()
+		shake(0.8, 0.3)
+		sfx({ "Shadow", 0.5 })
+	end,
+}
+local function darkStrike(spot, landAt, radius)
+	if not Fight then
+		return
+	end
+	local c = Fight.Center + spot + Vector3.new(0, 0.2, 0)
+	local warn = math.max(0.05, landAt - now())
+	warnRing(c, radius, VOID, warn, VOID_HI)
+	local glow = fxPart({ Size = Vector3.one, CFrame = CFrame.new(c + Vector3.new(0, 1, 0)), Transparency = 1 })
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness = VOID_HI, radius * 2.5, 0
+	l.Parent = glow
+	tween(l, warn, { Brightness = 5 })
+	Debris:AddItem(glow, warn + 0.3)
+	-- its EYES open in the dark over the spot: the strike's coming there
+	for _, sd in ipairs({ -1, 1 }) do
+		local eye = fxPart({
+			Size = Vector3.new(1.6, 0.6, 0.3),
+			CFrame = CFrame.new(c + Vector3.new(sd * 1.3, 7, 0)) * CFrame.Angles(0, 0, sd * 0.25),
+			Color = Color3.fromRGB(255, 80, 240),
+			Transparency = 1,
+		})
+		tween(eye, math.min(0.25, warn), { Transparency = 0 })
+		Debris:AddItem(eye, warn + 0.05)
+	end
+	sfx({ "SnakeHiss", 1.4 })
+	task.delay(warn, function()
+		if not Fight then
+			return
+		end
+		sfx({ "Shadow", 1.2 }, { "BossSlam", 1.3 })
+		shake(1, 0.2)
+		-- three claw slashes across the spot
+		for k = -1, 1 do
+			local slash = fxPart({
+				Size = Vector3.new(0.6, 0.6, radius * 2.4),
+				CFrame = CFrame.new(c + Vector3.new(k * 1.6, 2.5, 0)) * CFrame.Angles(0.5, 0.6, 0),
+				Color = VOID_HI,
+			})
+			tween(slash, 0.3, { Transparency = 1, Size = Vector3.new(0.1, 0.1, radius * 2.8) })
+			Debris:AddItem(slash, 0.35)
+		end
+		burst(c + Vector3.new(0, 2, 0), VOID, 18, 36, 2, SMOKE_TEX)
+	end)
+end
+-- CROWN BLADES: it flings spinning crown blades that orbit OUT from it (and each clone) in a spiral - dodge between
+local function blade()
+	local b = fxPart({
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 6, 6),
+		Color = Color3.fromRGB(230, 180, 60),
+		Material = Enum.Material.Metal,
+	})
+	local edge =
+		fxPart({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7, 7), Color = VOID_HI, Transparency = 0.3 })
+	return { b, edge }
+end
+ATTACK.CrownBlades = {
+	Pose = noPose,
+	Hold = function(data)
+		return data.Dur
+	end,
+	Warn = function(data)
+		popNumber((data.Origin or Fight.Center) + Vector3.new(0, 6, 0), "DODGE!", Color3.fromRGB(255, 255, 255), true)
+		sfx({ "BossWhoosh", 1.2 }, { "Shadow", 0.9 })
+		for _, o in ipairs(data.Origins) do
+			local c = o + Vector3.new(0, 0.15, 0)
+			warnRing(c, 7, VOID, data.Wind, VOID_HI)
+		end
+	end,
+	Hit = function(data)
+		sfx({ "BossWhoosh", 0.9 }, { "Zap", 0.7 })
+		local list = {}
+		for o, origin in ipairs(data.Origins) do
+			local n = o == 1 and data.Blades or data.CloneBlades
+			for i = 1, n do
+				table.insert(list, { O = o, I = i, N = n, Origin = origin, Parts = blade() })
+			end
+		end
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local t = os.clock() - t0
+			if not Fight or t > data.Dur + 0.1 then
+				conn:Disconnect()
+				for _, x in ipairs(list) do
+					x.Parts[1]:Destroy()
+					x.Parts[2]:Destroy()
+				end
+				return
+			end
+			local rad = 6 + data.Speed * t
+			for _, x in ipairs(list) do
+				local a = data.A0 + x.O + (x.I / x.N) * math.pi * 2 + data.Spin * t
+				local p = x.Origin + Vector3.new(math.cos(a) * rad, 3, math.sin(a) * rad)
+				local cf = CFrame.new(p) * CFrame.Angles(0, t * 20, 0) * CFrame.Angles(0, 0, math.pi / 2)
+				x.Parts[1].CFrame = cf
+				x.Parts[2].CFrame = cf
+			end
+		end)
+	end,
+}
+-- VOID SLAM: it melts into the floor, rises in the MIDDLE of the arena (its clones at spots of their own) and SLAMS -
+-- run out of the circles. Then it's exhausted: the hit window.
+ATTACK.VoidSlam = {
+	Pose = noPose,
+	Pos = function(t, _wind, data)
+		return t < 0.35 and data.Origin or data.Land
+	end,
+	Warn = function(data)
+		sfx({ "Shadow", 0.7 }, { "BossRoar", 0.75 })
+		burst((data.Origin or Fight.Center) + Vector3.new(0, 3, 0), VOID, 30, 30, 5, SMOKE_TEX)
+		local function circle(c, r)
+			c = c + Vector3.new(0, 0.15, 0)
+			warnRing(c, r, VOID, data.Wind, VOID_HI)
+			local pool = disc(c + Vector3.new(0, 0.06, 0), 2, VOID_BLACK, 0.3, 0.25)
+			pool.Material = Enum.Material.SmoothPlastic
+			tween(
+				pool,
+				data.Wind,
+				{ Size = Vector3.new(0.25, r * 2, r * 2) },
+				Enum.EasingStyle.Quad,
+				Enum.EasingDirection.In
+			)
+			Debris:AddItem(pool, data.Wind + 0.05)
+		end
+		circle(data.Land, data.Radius)
+		for _, c in ipairs(data.Clones or {}) do
+			circle(c, data.CloneRadius)
+		end
+		-- THE PULL: for the last data.Pull s a vortex in the middle drags everyone in - run OUTWARD against it
+		task.delay(math.max(0, data.Wind - (data.Pull or 0)), function()
+			if not Fight or not data.Pull then
+				return
+			end
+			popNumber(
+				data.Land + Vector3.new(0, 6, data.Radius * 0.7),
+				"RUN OUTWARD!",
+				Color3.fromRGB(255, 255, 255),
+				true
+			)
+			sfx({ "Wind", 0.7 }, { "Shadow", 0.6 })
+			local vortex = disc(data.Land + Vector3.new(0, 0.5, 0), 6, VOID_BLACK, 0.1, 0.3)
+			vortex.Material = Enum.Material.SmoothPlastic
+			emitter(vortex, {
+				Texture = SPARK_TEX,
+				Rate = 120,
+				Lifetime = NumberRange.new(0.6, 0.9),
+				Speed = NumberRange.new(-60, -40), -- (pulled IN toward the middle)
+				Size = NumberSequence.new(1.4, 0.2),
+				Color = ColorSequence.new(VOID_HI, VOID),
+				LightEmission = 1,
+				SpreadAngle = Vector2.new(180, 0),
+				EmissionDirection = Enum.NormalId.Top,
+			})
+			Debris:AddItem(vortex, data.Pull + 0.1)
+			local t0 = os.clock()
+			local conn
+			conn = RunService.RenderStepped:Connect(function(dt)
+				if not Fight or os.clock() - t0 > data.Pull then
+					conn:Disconnect()
+					return
+				end
+				vortex.CFrame = CFrame.new(vortex.Position) * CFrame.Angles(os.clock() * 4, 0, math.pi / 2)
+				local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if me then
+					local v = (data.Land - me.Position) * Vector3.new(1, 0, 1)
+					if v.Magnitude > 2 and v.Magnitude < BF.ArenaRadius + 10 then
+						me.CFrame += v.Unit * math.min(v.Magnitude, data.PullSpeed * dt)
+					end
+				end
+			end)
+		end)
+		task.delay(0.35, function()
+			if Fight then
+				burst(data.Land + Vector3.new(0, 3, 0), VOID, 30, 30, 5, SMOKE_TEX)
+				if data.Clones then
+					Fight.Clones = data.Clones
+				end
+			end
+		end)
+	end,
+	Hit = function(data)
+		Fight.Pos = data.Land
+		shake(3.2, 0.7)
+		screenFlash(Color3.fromRGB(210, 170, 255), 0.45)
+		sfx("Explosion", { "BossSlam", 0.6 }, { "Shadow", 0.7 }, { "Thunder", 0.7 })
+		local function slam(c, r)
+			c = c + Vector3.new(0, 1, 0)
+			boom(c, VOID, r * 0.7)
+			local ring = fxPart({
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(2, 6, 6),
+				CFrame = CFrame.new(c) * CFrame.Angles(0, 0, math.pi / 2),
+				Color = VOID_HI,
+				Transparency = 0.3,
+			})
+			tween(ring, 0.5, { Size = Vector3.new(0.5, r * 2.4, r * 2.4), Transparency = 1 })
+			Debris:AddItem(ring, 0.55)
+			local crater = disc(c - Vector3.new(0, 0.82, 0), r, VOID_BLACK, 0.1, 0.22)
+			tween(crater, 3, { Transparency = 1 })
+			Debris:AddItem(crater, 3.1)
+		end
+		slam(data.Land, data.Radius)
+		for _, c in ipairs(data.Clones or {}) do
+			slam(c, data.CloneRadius)
+		end
+	end,
+}
+
+-- ---------------------------------------------------------------- TRAPS (Constrict / Crystal Prison - BossFights)
+-- a ring of wall pieces round each trap: it rises for the last data.Live s of the wind-up, shrinks R0 -> R1 (the
+-- Serpent's body), a GAP stays open (glowing arrows) till GapClose s before the hit, then the crush / the shatter
+local function trapRings(data, makePiece, gapColor, life)
+	local t0 = data.T0 or now()
+	local tA, tB = t0 + data.Wind - data.Live, t0 + data.Wind
+	local rings = {}
+	for _, tr in ipairs(data.Traps) do
+		local n = math.max(14, math.floor(tr.R0 * 1.6))
+		local pieces = {}
+		for i = 1, n do
+			pieces[i] = makePiece(i)
+		end
+		-- the gap: two glowing posts + an arrow on the floor pointing out
+		local c = Fight.Center + tr.C
+		local gd = Vector3.new(math.cos(tr.Gap), 0, math.sin(tr.Gap))
+		local arrow = fxPart({
+			Size = Vector3.new(3, 0.25, 6),
+			CFrame = CFrame.lookAt(
+				c + gd * tr.R0 + Vector3.new(0, 0.3, 0),
+				c + gd * (tr.R0 + 10) + Vector3.new(0, 0.3, 0)
+			),
+			Color = gapColor,
+			Transparency = 1,
+		})
+		table.insert(rings, { Tr = tr, N = n, Pieces = pieces, Arrow = arrow })
+		popNumber(c + Vector3.new(0, 6, 0), "GET OUT THROUGH THE GAP!", Color3.fromRGB(255, 255, 255), true)
+	end
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local tt = now()
+		if not Fight or tt > tB + (life or 0.4) then
+			conn:Disconnect()
+			for _, rg in ipairs(rings) do
+				for _, pc in ipairs(rg.Pieces) do
+					pc:Destroy()
+				end
+				rg.Arrow:Destroy()
+			end
+			return
+		end
+		local rise = math.clamp((tt - tA) / 0.35, 0, 1)
+		local u = math.clamp((tt - tA) / math.max(tB - tA, 0.01), 0, 1)
+		local gapOpen = tt < tB - data.GapClose
+		for _, rg in ipairs(rings) do
+			local tr = rg.Tr
+			local r = tr.R0 + (tr.R1 - tr.R0) * u
+			local c = Fight.Center + tr.C
+			for i, pc in ipairs(rg.Pieces) do
+				local a = tr.Gap + (i - 0.5) / rg.N * math.pi * 2
+				local da = (a - tr.Gap + math.pi) % (math.pi * 2) - math.pi
+				local hide = gapOpen and math.abs(da) < data.GapW / 2
+				local p = c + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+				pc.CFrame = CFrame.lookAt(p, Vector3.new(c.X, p.Y, c.Z))
+					* CFrame.new(0, (pc.Size.Y / 2) * rise - pc.Size.Y * (1 - rise) * 0.5, 0)
+				pc.Transparency = (hide or tt < tA) and 1 or (pc:GetAttribute("Tr") or 0)
+			end
+			rg.Arrow.Transparency = (gapOpen and tt >= tA) and (0.2 + 0.3 * math.sin(tt * 14)) or 1
+			local gd = Vector3.new(math.cos(tr.Gap), 0, math.sin(tr.Gap))
+			rg.Arrow.CFrame =
+				CFrame.lookAt(c + gd * (r + 2) + Vector3.new(0, 0.35, 0), c + gd * (r + 12) + Vector3.new(0, 0.35, 0))
+		end
+	end)
+end
+
+-- BURROW: it dives into the floor... a bulge of churned earth TRACKS someone (keep moving!), stops, glows - then the
+-- Serpent BURSTS up out of it
+ATTACK.Burrow = {
+	Pose = noPose,
+	Hold = function(data)
+		return data.Follow + data.Lock + 1
+	end,
+	Pos = function(t, wind, data)
+		if t < wind + 0.1 then
+			return data.Origin
+		end
+		local tp = Fight.TrackPos and Fight.TrackPos[1]
+		local p = tp and Vector3.new(tp.X, Fight.Center.Y, tp.Z) or data.Origin
+		return p - Vector3.new(0, (Fight.Rig and Fight.Rig.Height or 40) + 20, 0) -- (hidden under the island)
+	end,
+	Warn = function(data)
+		sfx({ "SnakeHiss", 0.8 }, { "BossWhoosh", 0.6 })
+		popNumber(
+			(data.Origin or Fight.Center) + Vector3.new(0, 6, 0),
+			"KEEP MOVING!",
+			Color3.fromRGB(255, 255, 255),
+			true
+		)
+	end,
+	Hit = function(data)
+		shake(1.4, 0.4)
+		sfx({ "Crumble", 0.8 }, "Rumble")
+		local c = (data.Origin or Fight.Center) + Vector3.new(0, 1, 0)
+		burst(c, Color3.fromRGB(90, 70, 50), 30, 40, 4, SMOKE_TEX)
+		-- the bulge: a mound of earth + moss shoving along under the floor, throwing up dirt
+		local mound = fxPart({
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(12, 5, 12),
+			CFrame = CFrame.new(c),
+			Color = Color3.fromRGB(70, 90, 50),
+			Material = Enum.Material.Grass,
+		})
+		local shadow = disc(c, 7, Color3.fromRGB(20, 30, 14), 0.35, 0.2)
+		shadow.Material = Enum.Material.SmoothPlastic
+		emitter(mound, {
+			Texture = SMOKE_TEX,
+			Rate = 30,
+			Lifetime = NumberRange.new(0.5, 1),
+			Speed = NumberRange.new(6, 12),
+			Size = NumberSequence.new(3, 6),
+			Color = ColorSequence.new(Color3.fromRGB(110, 90, 60)),
+			Transparency = NumberSequence.new(0.3, 1),
+			SpreadAngle = Vector2.new(50, 50),
+		})
+		Fight.Mound = { Mound = mound, Shadow = shadow }
+		local rumbleAt = 0
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt)
+			if not Fight or not mound.Parent then
+				conn:Disconnect()
+				return
+			end
+			local tp = Fight.TrackPos and Fight.TrackPos[1]
+			if tp then
+				local goal = Vector3.new(tp.X, Fight.Center.Y + 0.6, tp.Z)
+				local p = mound.Position:Lerp(goal, math.min(1, dt * 10))
+				mound.CFrame = CFrame.new(p) * CFrame.Angles(0, os.clock() * 3, 0)
+				shadow.CFrame = CFrame.new(p - Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+			end
+			if os.clock() > rumbleAt then
+				rumbleAt = os.clock() + 0.45
+				shake(0.3, 0.2)
+				sfx({ "BossStep", 0.6 })
+			end
+		end)
+	end,
+	OnLock = function(spots, landAt, radius)
+		local sp = spots[1]
+		local c = Vector3.new(sp.X, Fight.Center.Y + 0.15, sp.Z)
+		local warn = math.max(0.05, landAt - now())
+		toxicRing(c, radius, warn)
+		sfx({ "SnakeHiss", 1.2 }, { "Rumble", 1.1 })
+		task.delay(warn, function()
+			if not Fight then
+				return
+			end
+			if Fight.Mound then
+				Fight.Mound.Mound:Destroy()
+				Fight.Mound.Shadow:Destroy()
+				Fight.Mound = nil
+			end
+			Fight.TrackPos = nil
+			Fight.Pos = Vector3.new(sp.X, Fight.Center.Y, sp.Z)
+			setAnimLater("Attack", { Key = "Emerge", Wind = 0.05, Origin = Fight.Pos }, now())
+			shake(2.8, 0.5)
+			screenFlash(Color3.fromRGB(200, 255, 180), 0.35)
+			sfx("Explosion", { "BossSlam", 0.8 }, { "Crumble", 0.9 }, { "SnakeHiss", 0.7 })
+			boom(c + Vector3.new(0, 2, 0), TOXIC, radius + 3)
+			for _ = 1, 14 do
+				local a = math.random() * math.pi * 2
+				local rock = fxPart({
+					Size = Vector3.one * (1.2 + math.random() * 2),
+					CFrame = CFrame.new(c),
+					Color = Color3.fromRGB(70, 90, 55),
+					Material = Enum.Material.Slate,
+				})
+				local d = math.random(8, 18)
+				tween(rock, 0.5, {
+					CFrame = CFrame.new(c + Vector3.new(math.cos(a) * d, math.random(8, 18), math.sin(a) * d))
+						* CFrame.Angles(3, 2, 1),
+				})
+				task.delay(0.5, function()
+					tween(
+						rock,
+						0.4,
+						{ CFrame = rock.CFrame - Vector3.new(0, 20, 0), Transparency = 1 },
+						Enum.EasingStyle.Quad,
+						Enum.EasingDirection.In
+					)
+				end)
+				Debris:AddItem(rock, 1)
+			end
+		end)
+	end,
+}
+-- (it bursts up out of the floor: its own rig animation, from where the bulge stopped)
+ATTACK.Emerge = {
+	Pose = noPose,
+	Hold = function()
+		return 1.3
+	end,
+	Pos = function(_t, _wind, data)
+		return data.Origin
+	end,
+	Warn = function() end,
+	Hit = function() end,
+}
+
+-- CONSTRICT: its body forms a ring round someone and SQUEEZES in - get out through the gap before it closes. Then it's
+-- dizzy (the hit window).
+ATTACK.Constrict = {
+	Pose = noPose,
+	Warn = function(data)
+		sfx({ "SnakeHiss", 0.6 }, { "Rumble", 0.7 })
+		for _, tr in ipairs(data.Traps) do
+			toxicRing(Fight.Center + tr.C + Vector3.new(0, 0.15, 0), tr.R0, data.Wind - data.Live)
+		end
+		local k = 0
+		trapRings(data, function()
+			k += 1
+			local pc = fxPart({
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.new(4.6, 4.6, 4.6),
+				Color = k % 3 == 0 and Color3.fromRGB(242, 200, 74) or Color3.fromRGB(31, 138, 76),
+				Material = Enum.Material.SmoothPlastic,
+				Transparency = 1,
+			})
+			pc:SetAttribute("Tr", 0)
+			return pc
+		end, TOXIC_HI, 0.35)
+		task.delay(math.max(0, data.Wind - data.Live), function()
+			sfx({ "SnakeHiss", 0.9 }, { "Crumble", 0.6 })
+		end)
+	end,
+	Hit = function(data)
+		shake(2.6, 0.5)
+		screenFlash(Color3.fromRGB(190, 255, 170), 0.35)
+		sfx({ "BossSlam", 0.8 }, { "Crumble", 0.7 }, { "SnakeHiss", 0.6 })
+		for _, tr in ipairs(data.Traps) do
+			local c = Fight.Center + tr.C + Vector3.new(0, 2, 0)
+			boom(c, TOXIC, tr.R1 + 4)
+			burst(c, Color3.fromRGB(242, 200, 74), 20, 40, 2)
+		end
+	end,
+}
+
+-- ---------------------------------------------------------------- the Crystal Golem's new moves
+-- CRYSTAL PRISON: crystal walls burst up round you in a cage with ONE gap - get out before it seals and shatters
+ATTACK.CrystalPrison = {
+	Pose = noPose,
+	Warn = function(data)
+		sfx({ "PrismZap", 0.7 }, { "IcicleCrack", 0.8 })
+		for _, tr in ipairs(data.Traps) do
+			warnRing(Fight.Center + tr.C + Vector3.new(0, 0.15, 0), tr.R0, CRYSTAL, data.Wind - data.Live, CRYSTAL2)
+		end
+		local k = 0
+		trapRings(data, function()
+			k += 1
+			local pc = fxPart({
+				Size = Vector3.new(3.4, 10, 1.4),
+				Color = k % 2 == 0 and CRYSTAL or CRYSTAL2,
+				Material = Enum.Material.Glass,
+				Transparency = 1,
+			})
+			pc:SetAttribute("Tr", 0.15)
+			return pc
+		end, Color3.new(1, 1, 1), 0.05)
+		task.delay(math.max(0, data.Wind - data.Live), function()
+			sfx({ "GlassSmash", 0.7 }, { "IcicleCrack", 1 })
+		end)
+		task.delay(math.max(0, data.Wind - data.GapClose), function()
+			sfx({ "IcicleCrack", 1.3 })
+		end)
+	end,
+	Hit = function(data)
+		shake(1.8, 0.4)
+		sfx({ "GlassSmash", 1 }, { "GlassShatter", 0.9 })
+		for _, tr in ipairs(data.Traps) do
+			local c = Fight.Center + tr.C
+			for i = 1, 12 do
+				local a = i / 12 * math.pi * 2
+				local p = c + Vector3.new(math.cos(a) * tr.R0, 3, math.sin(a) * tr.R0)
+				burst(p, i % 2 == 0 and CRYSTAL or CRYSTAL2, 6, 30, 1.4)
+				local sh = fxPart({
+					Size = Vector3.new(1, 1.6, 0.6),
+					CFrame = CFrame.new(p),
+					Color = CRYSTAL2,
+					Material = Enum.Material.Glass,
+				})
+				tween(sh, 0.6, {
+					CFrame = CFrame.new(p + Vector3.new(math.cos(a) * 8, math.random(2, 8), math.sin(a) * 8))
+						* CFrame.Angles(2, 3, 1),
+					Transparency = 1,
+				})
+				Debris:AddItem(sh, 0.65)
+			end
+		end
+	end,
+}
+-- MIRROR SHARDS: it gathers shards round its fists... flings them out - they fly and BOUNCE off the arena's edge
+ATTACK.MirrorShards = {
+	Pose = noPose,
+	Hold = function(data)
+		return math.min(1.2, data.Life)
+	end,
+	Warn = function(data)
+		sfx({ "PrismZap", 0.8 }, { "BeastGroan", 1.1 })
+		local o = Fight.Center + data.Shots[1].P + Vector3.new(0, 0.2, 0)
+		for _, sh in ipairs(data.Shots) do
+			-- a short glowing line where each shard will set off
+			local ln = fxPart({
+				Size = Vector3.new(1.2, 0.2, 18),
+				CFrame = CFrame.lookAt(o + sh.D * 13, o + sh.D * 30),
+				Color = CRYSTAL2,
+				Transparency = 0.35,
+			})
+			Debris:AddItem(ln, data.Wind + 0.05)
+		end
+		popNumber(o + Vector3.new(0, 6, 0), "WEAVE THROUGH!", Color3.fromRGB(255, 255, 255), true)
+	end,
+	Hit = function(data)
+		shake(1, 0.3)
+		sfx({ "GlassSmash", 1.2 }, { "BossWhoosh", 1 })
+		local shards = {}
+		for i, sh in ipairs(data.Shots) do
+			local s = fxPart({
+				Size = Vector3.new(1.8, 1.8, 4.5),
+				Color = i % 2 == 0 and CRYSTAL or CRYSTAL2,
+				Material = Enum.Material.Neon,
+			})
+			local tr = fxPart({ Size = Vector3.one, Transparency = 1 })
+			emitter(tr, {
+				Texture = SPARK_TEX,
+				Rate = 40,
+				Lifetime = NumberRange.new(0.2, 0.4),
+				Speed = NumberRange.new(0, 2),
+				Size = NumberSequence.new(1.2, 0),
+				Color = ColorSequence.new(Color3.new(1, 1, 1), CRYSTAL2),
+				LightEmission = 1,
+			})
+			shards[i] = { s, tr, sh, nil }
+		end
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local t = os.clock() - t0
+			if not Fight or t > data.Life then
+				conn:Disconnect()
+				for _, x in ipairs(shards) do
+					burst(x[1].Position, CRYSTAL2, 6, 20, 1)
+					x[1]:Destroy()
+					x[2]:Destroy()
+				end
+				return
+			end
+			for _, x in ipairs(shards) do
+				local q = Fight.Center
+					+ Config.BossBounce(x[3].P, x[3].D, data.Speed * t, data.R)
+					+ Vector3.new(0, 3, 0)
+				local ahead = Fight.Center
+					+ Config.BossBounce(x[3].P, x[3].D, data.Speed * t + 0.5, data.R)
+					+ Vector3.new(0, 3, 0)
+				if (ahead - q).Magnitude > 0.01 then
+					x[1].CFrame = CFrame.lookAt(q, ahead) * CFrame.Angles(0, 0, t * 12)
+				end
+				x[2].CFrame = CFrame.new(q)
+				-- a ping when it bounces
+				local dirNow = (ahead - q).Unit
+				if x[4] and x[4]:Dot(dirNow) < 0.5 then
+					burst(q, CRYSTAL2, 8, 20, 1.2)
+					sfx({ "IcicleCrack", 1.4 + math.random() * 0.3 })
+				end
+				x[4] = dirNow
+			end
+		end)
+	end,
+}
+-- CRYSTAL TREMOR: the floor lights up as tiles - red ones are about to shatter, WHITE ones are safe: get on one!
+ATTACK.CrystalTremor = {
+	Pose = noPose,
+	Warn = function(data)
+		SoundFX.Play("BossRoar")
+		sfx({ "Rumble", 0.7 }, { "PrismZap", 0.6 })
+		popNumber(Fight.Center + Vector3.new(0, 8, 0), "STAND ON A WHITE TILE!", Color3.fromRGB(255, 255, 255), true)
+		local T = data.Tile
+		local safeSet = {}
+		for _, q in ipairs(data.Safe) do
+			safeSet[math.floor(q.X / T + 0.5) .. "," .. math.floor(q.Z / T + 0.5)] = true
+		end
+		local m = math.floor((BF.ArenaRadius - T / 2) / T)
+		local red, white = {}, {}
+		for i = -m, m do
+			for j = -m, m do
+				local q = Vector3.new(i * T, 0, j * T)
+				if q.Magnitude <= BF.ArenaRadius - T / 2 then
+					local safe = safeSet[i .. "," .. j]
+					local tile = fxPart({
+						Size = Vector3.new(T - 0.8, 0.22, T - 0.8),
+						CFrame = CFrame.new(Fight.Center + q + Vector3.new(0, safe and 0.32 or 0.3, 0)),
+						Color = safe and Color3.new(1, 1, 1) or Color3.fromRGB(255, 60, 90),
+						Transparency = 1,
+					})
+					table.insert(safe and white or red, tile)
+				end
+			end
+		end
+		Fight.Tiles = { Red = red, White = white }
+		local t0 = os.clock()
+		task.spawn(function()
+			while os.clock() - t0 < data.Wind and Fight do
+				local u = (os.clock() - t0) / data.Wind
+				local pulse = 0.5 + 0.5 * math.sin(os.clock() * (8 + 14 * u))
+				for _, p in ipairs(red) do
+					p.Transparency = 0.75 - 0.35 * u - 0.15 * pulse
+				end
+				for _, p in ipairs(white) do
+					p.Transparency = 0.15
+				end
+				task.wait()
+			end
+		end)
+	end,
+	Hit = function()
+		shake(3, 0.6)
+		screenFlash(Color3.fromRGB(255, 200, 220), 0.4)
+		sfx("Explosion", { "GlassSmash", 0.7 }, { "GlassShatter", 0.8 }, { "BossSlam", 0.7 })
+		local tiles = Fight.Tiles
+		Fight.Tiles = nil
+		if not tiles then
+			return
+		end
+		for i, p in ipairs(tiles.Red) do
+			if i % 3 == 0 then
+				burst(p.Position + Vector3.new(0, 1, 0), Color3.fromRGB(255, 120, 160), 5, 26, 1.4)
+			end
+			p.Material = Enum.Material.Glass
+			tween(p, 0.6, { Transparency = 1, CFrame = p.CFrame - Vector3.new(0, 1.5, 0) })
+			Debris:AddItem(p, 0.65)
+		end
+		for _, p in ipairs(tiles.White) do
+			tween(p, 1.2, { Transparency = 1 })
+			Debris:AddItem(p, 1.25)
+		end
+	end,
+}
+
+-- ---------------------------------------------------------------- the Shadow King's hands (trackers)
+-- SHADOW HANDS: a hand's shadow pools under each of you and FOLLOWS you... stops... and the hand grabs up out of it
+ATTACK.ShadowHands = {
+	Pose = noPose,
+	Hold = function(data)
+		return data.Follow + data.Lock
+	end,
+	Warn = function(data)
+		sfx({ "Shadow", 0.8 }, { "BeastGroan", 0.8 })
+		popNumber((data.Origin or Fight.Center) + Vector3.new(0, 6, 0), "KEEP MOVING!", VOID_HI, true)
+	end,
+	Hit = function(data)
+		sfx({ "Shadow", 1 })
+		Fight.HandPools = {}
+		local conn
+		conn = RunService.RenderStepped:Connect(function(dt)
+			if not Fight or not Fight.HandPools then
+				conn:Disconnect()
+				return
+			end
+			for i, tp in ipairs(Fight.TrackPos or {}) do
+				local pool = Fight.HandPools[i]
+				if not pool then
+					pool = disc(Vector3.new(tp.X, Fight.Center.Y + 0.4, tp.Z), data.Radius, VOID_BLACK, 0.15, 0.25)
+					pool.Material = Enum.Material.SmoothPlastic
+					local rim = disc(pool.Position, data.Radius + 0.6, VOID, 0.3, 0.2)
+					rim.Parent = pool
+					Fight.HandPools[i] = pool
+				end
+				local goal = Vector3.new(tp.X, Fight.Center.Y + 0.4, tp.Z)
+				local p = pool.Position:Lerp(goal, math.min(1, dt * 10))
+				pool.CFrame = CFrame.new(p) * CFrame.Angles(0, 0, math.pi / 2)
+				local rim = pool:FindFirstChildOfClass("Part")
+				if rim then
+					rim.CFrame = pool.CFrame * CFrame.new(-0.03, 0, 0)
+				end
+			end
+		end)
+	end,
+	OnLock = function(spots, landAt, radius)
+		local warn = math.max(0.05, landAt - now())
+		sfx({ "SnakeHiss", 1.3 }, { "Shadow", 1.2 })
+		for _, sp in ipairs(spots) do
+			warnRing(Vector3.new(sp.X, Fight.Center.Y + 0.6, sp.Z), radius, VOID, warn, VOID_HI)
+		end
+		task.delay(warn, function()
+			if not Fight then
+				return
+			end
+			for _, pool in ipairs(Fight.HandPools or {}) do
+				tween(pool, 0.6, { Transparency = 1 })
+				Debris:AddItem(pool, 0.65)
+			end
+			Fight.HandPools, Fight.TrackPos = nil, nil
+			shake(1.6, 0.35)
+			sfx({ "Shadow", 1.1 }, { "BossSlam", 1.1 }, { "Crumble", 0.8 })
+			for _, sp in ipairs(spots) do
+				local c = Vector3.new(sp.X, Fight.Center.Y, sp.Z)
+				shadowHand(c, radius * 0.9)
+				burst(c + Vector3.new(0, 2, 0), VOID, 14, 30, 2, SMOKE_TEX)
+			end
+		end)
+	end,
+}
 -- ---------------------------------------------------------------- THE SKELETON RIG (owner: "proper rig + real animations")
 -- A boss made in tools/claude_design/bosses: one mesh per bone (BossFights builds them in ReplicatedStorage.BossRigs)
 -- driven by the keyframes in BossRigData - the very animations the boss board plays. Each frame: pick the animation
@@ -1597,6 +3638,7 @@ local function skeletonFrame(F, rig, an, kind, t, pos, face, moving, stunned, dt
 		end
 	end
 	poseSkeleton(rig, pos, face, final, y + intro, f)
+	F.SkFinal = { Bones = final, Y = y + intro, F = f }
 end
 
 -- ---------------------------------------------------------------- the fight on screen
@@ -1604,6 +3646,7 @@ local Anim = { Kind = "Idle", T0 = 0 }
 local function setAnim(kind, data, t0)
 	Anim = { Kind = kind, Data = data, T0 = t0 or now() }
 end
+setAnimLater = setAnim
 local function myPetsUI(pets)
 	petsBox.Visible = pets ~= nil and #pets > 0 -- (no pets in your pen: no empty box)
 	for i, s in ipairs(petSlots) do
@@ -1682,8 +3725,115 @@ local function normalHUD(show)
 		end
 	end
 end
+-- THE FINAL VICTORY (the Shadow King): a golden crown floats down onto YOUR head, confetti, "THE NEW KING"
+local function crownMoment()
+	local char = player.Character
+	local head = char and char:FindFirstChild("Head")
+	if not head then
+		return
+	end
+	local gold = Color3.fromRGB(255, 205, 70)
+	local parts = {}
+	local band = Instance.new("Part")
+	band.Shape = Enum.PartType.Cylinder
+	band.Size = Vector3.new(0.7, 2.2, 2.2)
+	table.insert(parts, { band, CFrame.Angles(0, 0, math.pi / 2) })
+	for k = 1, 5 do
+		local a = k / 5 * math.pi * 2
+		local prong = Instance.new("Part")
+		prong.Size = Vector3.new(0.35, 0.9, 0.35)
+		table.insert(parts, { prong, CFrame.new(math.cos(a) * 0.95, 0.75, math.sin(a) * 0.95) })
+		local gem = Instance.new("Part")
+		gem.Shape = Enum.PartType.Ball
+		gem.Size = Vector3.one * 0.4
+		gem.Color, gem.Material = VOID_HI, Enum.Material.Neon
+		table.insert(parts, { gem, CFrame.new(math.cos(a) * 0.95, 1.3, math.sin(a) * 0.95) })
+	end
+	for _, x in ipairs(parts) do
+		local p = x[1]
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		if p.Material ~= Enum.Material.Neon then
+			p.Color, p.Material = gold, Enum.Material.Metal
+		end
+		p.Parent = workspace
+	end
+	bigCard("👑 YOU ARE THE NEW SHADOW KING!", gold, 4)
+	SoundFX.Play("Victory")
+	sfx({ "Reward", 0.9 }, { "ConfettiPop", 1 })
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if t > 7 or not head.Parent then
+			conn:Disconnect()
+			for _, x in ipairs(parts) do
+				x[1]:Destroy()
+			end
+			return
+		end
+		local drop = 14 * (1 - ease(t / 1.6))
+		local base = head.CFrame * CFrame.new(0, 1.1 + drop, 0) * CFrame.Angles(0, t * (t < 1.6 and 4 or 0.5), 0)
+		for _, x in ipairs(parts) do
+			x[1].CFrame = base * x[2]
+			if t > 6.4 then
+				x[1].Transparency = (t - 6.4) / 0.6
+			end
+		end
+	end)
+	task.delay(1.6, function()
+		for i = 1, 6 do
+			task.delay(i * 0.15, function()
+				if head.Parent then
+					burst(
+						head.Position + Vector3.new(math.random(-6, 6), 4, math.random(-6, 6)),
+						Color3.fromHSV(math.random(), 0.8, 1),
+						30,
+						40,
+						1.4
+					)
+				end
+			end)
+		end
+		sfx({ "ConfettiPop", 1.1 }, { "Reward", 1.2 })
+	end)
+end
+-- THE FIGHT CAMERA (owner: "the zoom in when fighting u cant even see its face fully"): pulled back + raised by the
+-- boss's real height so the whole boss - its face too - is on screen with you; you can zoom further out but not in
+-- past ~60% of it. Everything is put back after the fight.
+local camSaved
+local function fightCamera(height)
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if height then
+		local d = math.clamp(height * 0.85, 22, 60)
+		camSaved = camSaved
+			or {
+				Min = player.CameraMinZoomDistance,
+				Max = player.CameraMaxZoomDistance,
+				Off = hum and hum.CameraOffset or Vector3.zero,
+			}
+		player.CameraMaxZoomDistance = math.max(camSaved.Max, d * 2.5)
+		player.CameraMinZoomDistance = d -- (snaps the zoom out to d...)
+		task.delay(0.6, function()
+			if camSaved then
+				player.CameraMinZoomDistance = d * 0.6 -- (...then lets you come a little closer)
+			end
+		end)
+		if hum then
+			hum.CameraOffset = Vector3.new(0, height * 0.2, 0)
+		end
+	elseif camSaved then
+		player.CameraMinZoomDistance = camSaved.Min
+		player.CameraMaxZoomDistance = camSaved.Max
+		if hum then
+			hum.CameraOffset = camSaved.Off
+		end
+		camSaved = nil
+	end
+end
 local function stopFight()
 	normalHUD(true)
+	darkness(false)
+	fightCamera(nil)
 	if arenaOff then
 		arenaOff()
 	end
@@ -1706,9 +3856,26 @@ local function stopFight()
 	fxFolder:ClearAllChildren()
 end
 
+-- each boss's voice: its rise out of the floor + its roar (the Volcano's: the dinosaur's)
+local VOICE = {
+	Volcano = { Rise = { "Rumble", { "LavaBurst", 0.7 } }, Roar = { "BossRoar", { "DinoRoar", 0.7 } } },
+	Jungle = { Rise = { "Rumble", { "Splash", 0.7 } }, Roar = { { "SnakeHiss", 0.7 }, { "BossRoar", 1.15 } } },
+	Crystal = { Rise = { "Rumble", { "GlassSmash", 0.6 } }, Roar = { "BossRoar", { "GlassShatter", 0.8 } } },
+	Shadow = { Rise = { "Rumble", { "Shadow", 0.8 } }, Roar = { { "BossRoar", 0.7 }, { "Shadow", 1 } } },
+}
+local function voice(key, what, ...)
+	local v = (VOICE[key] or VOICE.Volcano)[what]
+	local list = table.clone(v)
+	for _, e in ipairs({ ... }) do
+		table.insert(list, e)
+	end
+	sfx(table.unpack(list))
+end
 local function startFight(key, center, st, t0)
 	stopFight()
 	local b = Config.Bosses[key]
+	-- (a longer intro - the Shadow King's: the camera pans round the void first, then it rises)
+	local extra = math.max(0, (b.Intro or 3.2) - 3.2)
 	local rig = buildSkeleton(key) or buildRig(key)
 	Fight = {
 		Key = key,
@@ -1721,16 +3888,29 @@ local function startFight(key, center, st, t0)
 	}
 	gui.Enabled = true
 	normalHUD(false)
+	fightCamera(rig and rig.Height or 36)
 	bossName.Text = b.Icon .. " " .. string.upper(b.Name)
 	myFill.Size = UDim2.fromScale(1, 1)
 	myText.Text = tostring(BF.PlayerHP)
 	showState(st)
-	setAnim("Intro", nil, t0)
+	setAnim("Intro", nil, t0 + extra)
 	SoundFX.Music("RaidMusic" .. key, 1)
 	buildArena(Fight)
 	-- THE INTRO: low shot as it rises out of the lava -> close on its face as it roars -> back to you
 	if rig and now() - t0 < 1 then
-		cinematic(3.1, function(t, rg)
+		cinematic(3.1 + extra, function(t, rg)
+			if t < extra then
+				-- the pan: a slow sweep round the arena from high up, closing in
+				local u = t / extra
+				local a = 0.8 + u * 1.6
+				local d = 150 - 60 * u
+				return CFrame.lookAt(
+					center + Vector3.new(math.cos(a) * d, 50 - 30 * u, math.sin(a) * d),
+					center + Vector3.new(0, 8, 0)
+				),
+					70
+			end
+			t -= extra
 			local front = frontOf(rg)
 			local mid = rg.Root.Position + Vector3.new(0, rg.Height * 0.45, 0)
 			local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1753,10 +3933,22 @@ local function startFight(key, center, st, t0)
 			return a:Lerp(bcf, u), 47 + 23 * u
 		end)
 	end
-	sfx("Rumble", { "LavaBurst", 0.7 })
-	task.delay(1.2, function()
+	if b.Final then
+		task.delay(0.4, function()
+			if Fight and Fight.Key == key then
+				bigCard("THE FINAL BOSS", Color3.fromRGB(255, 226, 60), 1.6)
+				sfx({ "Shadow", 0.6 }, { "Thunder", 0.6 })
+			end
+		end)
+	end
+	task.delay(extra, function()
 		if Fight and Fight.Key == key then
-			sfx("BossRoar", { "DinoRoar", 0.7 })
+			voice(key, "Rise")
+		end
+	end)
+	task.delay(1.2 + extra, function()
+		if Fight and Fight.Key == key then
+			voice(key, "Roar")
 			shake(1.6, 1.2)
 			bigCard(string.upper(b.Name), b.Color, 2)
 		end
@@ -1862,7 +4054,7 @@ RunService.RenderStepped:Connect(function()
 			F.HitStop = tsec + 0.07
 			F.LandAt = tsec
 		end
-		if t > wind + 0.6 and not stunned then
+		if t > wind + (A.Hold and A.Hold(Anim.Data) or 0.6) and not stunned then -- (a long move: held till it ends)
 			setAnim("Idle")
 		end
 	elseif kind == "Phase" then
@@ -2083,6 +4275,37 @@ RunService.RenderStepped:Connect(function()
 			S.roll
 		)
 	end
+	-- THE SHADOW CLONES (phase 2+): dark see-through copies of it doing exactly what it does, each at its own spot
+	-- (only the real one takes damage - BossFights - but their blades + slams hurt)
+	if F.Clones and rig.Skeleton and F.SkFinal then
+		F.CloneRigs = F.CloneRigs or {}
+		for i, cp in ipairs(F.Clones) do
+			local cr = F.CloneRigs[i]
+			if not cr then
+				cr = buildSkeleton(F.Key)
+				if cr then
+					for _, x in ipairs(cr.Parts) do
+						x.Part.Transparency = math.max(x.Part.Transparency, 0.45)
+						if x.Bone == "Lids" or x.Bone == "Gasp" then
+							x.Part.Transparency = 1
+						end
+					end
+					cr.Highlight.FillColor = Color3.fromRGB(40, 0, 70)
+					cr.Highlight.FillTransparency = 0.35
+					cr.Highlight.OutlineColor = VOID_HI
+					cr.Highlight.OutlineTransparency = 0.2
+					burst(cp + Vector3.new(0, 6, 0), VOID, 30, 30, 5, SMOKE_TEX)
+				end
+				F.CloneRigs[i] = cr
+			end
+			if cr then
+				local tgt = me and me.Position or F.Center
+				local fw = (tgt - cp) * Vector3.new(1, 0, 1)
+				fw = fw.Magnitude > 0.5 and fw.Unit or Vector3.new(0, 0, 1)
+				poseSkeleton(cr, cp, fw, F.SkFinal.Bones, F.SkFinal.Y, F.SkFinal.F)
+			end
+		end
+	end
 	-- phase 3: its disaster prowls INSIDE the arena between charges - hovering, rocking, always facing you
 	if disasterRig and not disasterRig:GetAttribute("Charging") then
 		local a = tsec * 0.9
@@ -2115,6 +4338,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	elseif kind == "Attack" then
 		local data = c or {}
 		data.Key = a
+		data.T0 = b
 		if data.Origin then
 			Fight.Pos = data.Origin
 			Fight.Move = nil
@@ -2328,11 +4552,31 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		tween(vignette, 0.6, { ImageTransparency = 1 })
 		shake(1, 0.25)
 		myPetsUI(c)
+	elseif kind == "Flood" then
+		edgeFlood(a, b, c, d)
+	elseif kind == "Strike" then
+		darkStrike(a, b, c)
+	elseif kind == "Track" then
+		Fight.TrackPos = a -- (the trackers - the Serpent's bulge, the shadow hands - where they are now)
+	elseif kind == "TrackLock" then
+		Fight.TrackPos = a
+		local A = Anim.Data and ATTACK[Anim.Data.Key]
+		if A and A.OnLock then
+			A.OnLock(a, b, c)
+		end
+	elseif kind == "Pillars" then
+		pillarShots(a, b, c)
+	elseif kind == "Clones" then
+		Fight.Clones = a
 	elseif kind == "KO" then
 		bigCard("KNOCKED OUT!", Color3.fromRGB(255, 90, 90), 2)
 	elseif kind == "Phase" then
 		setAnim("Phase", nil, b)
-		sfx("BossRoar", { "DinoRoar", 0.75 }, { "Thunder", 0.8 })
+		if Fight.Key == "Volcano" then
+			sfx("BossRoar", { "DinoRoar", 0.75 }, { "Thunder", 0.8 })
+		else
+			voice(Fight.Key, "Roar", { "Thunder", 0.8 })
+		end
 		shake(2.2, 1.6)
 		screenFlash(Fight.Cfg.Color, 0.5)
 		bigCard(a == 3 and "PHASE 3 — IT'S FURIOUS!" or ("PHASE " .. a .. "!"), Fight.Cfg.Color, 1.8)
@@ -2355,6 +4599,17 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		Fight.StunUntil = 0
 		if a then
 			setAnim("Dead")
+			-- (its clones melt away)
+			for _, cr in ipairs(Fight.CloneRigs or {}) do
+				if cr then
+					burst(cr.Root.Position + Vector3.new(0, 6, 0), VOID, 30, 30, 5, SMOKE_TEX)
+					cr.Model:Destroy()
+				end
+			end
+			Fight.Clones, Fight.CloneRigs = nil, nil
+			if Fight.Cfg.Final then
+				task.delay(3.4, crownMoment)
+			end
 			sfx({ "BossRoar", 0.6 }, { "Rumble", 0.7 })
 			-- slow orbit round it as it shakes apart and explodes
 			cinematic(3.6, function(t, rg)
@@ -2414,76 +4669,93 @@ local function buildDoor(gate)
 	local fixed = Instance.new("Model") -- (the towers + the broken arch that stay)
 	fixed.Name = "Frame"
 	fixed.Parent = m
-	-- the two towers: stacked, stepped rock with lava seams, a brazier on top
-	for _, sd in ipairs({ -1, 1 }) do
-		local x = sd * (HALF - 13)
-		for i = 0, 4 do
-			local w = 26 - i * 2.5
-			doorPart(
-				fixed,
-				Vector3.new(w, 16, w),
-				CFrame.new(x, 8 + i * 15.5, gz) * CFrame.Angles(0, i * 0.12 * sd, 0),
-				i % 2 == 0 and rock or rock2
-			)
+	-- THE BLOCK-BUILT GATES (owner-approved 2026-10-25, tools/claude_design/bosses/Arch_<Key>.js): Body + GlowBody = the
+	-- frame (stays), Door + GlowDoor = the door (crumbles once you've beaten it). Templates: SHMeshTemplates.Gate_<Key>;
+	-- without them, the old part-built door below.
+	local gd = GateData[key]
+	local meshes = {}
+	if gd then
+		for _, piece in ipairs({ "Body", "GlowBody", "Door", "GlowDoor" }) do
+			local mp = gd[piece] and SHMeshes.get("Gate_" .. key, piece)
+			if mp then
+				meshes[piece] = mp
+			end
 		end
-		doorPart(fixed, Vector3.new(1.2, 60, 1.2), CFrame.new(x - sd * 12.6, 32, gz - 10), lava, nil, true)
-		doorPart(fixed, Vector3.new(1.2, 44, 1.2), CFrame.new(x + sd * 8, 26, gz - 12.5), lava, nil, true)
-		local br = doorPart(fixed, Vector3.new(18, 4, 18), CFrame.new(x, 82, gz), rock3)
-		local fire = Instance.new("Fire")
-		fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 22, 25, lava, Color3.fromRGB(255, 220, 110)
-		fire.Parent = br
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness = lava, 50, 3
-		l.Parent = br
-		-- horns on the towers
-		local horn = doorPart(
-			fixed,
-			Vector3.new(5, 22, 5),
-			CFrame.new(x + sd * 9, 88, gz) * CFrame.Angles(0, 0, -sd * 0.5),
-			Color3.fromRGB(200, 50, 30)
-		)
-		horn.CanCollide = false
 	end
-	-- the lintel over the door
-	doorPart(fixed, Vector3.new(HALF * 2 - 20, 12, 22), CFrame.new(0, 74, gz), rock2)
-	doorPart(fixed, Vector3.new(HALF * 2 - 24, 2, 23), CFrame.new(0, 67.5, gz), lava, nil, true)
-	-- THE DOOR: two great slabs meeting in the middle, the boss's face carved across them
-	local W = HALF * 2 - 52
+	local meshed = meshes.Body ~= nil and meshes.Door ~= nil
+	local W = HALF * 2 - 52 -- (the door's width + height: the rubble when it opens)
 	local H = 66
-	for _, sd in ipairs({ -1, 1 }) do
-		doorPart(door, Vector3.new(W / 2, H, 7), CFrame.new(sd * W / 4, H / 2, gz), rock)
-		-- carved frame + studs (rivets) round each slab
-		doorPart(door, Vector3.new(W / 2 - 6, H - 8, 1), CFrame.new(sd * W / 4, H / 2, gz - 3.8), rock2)
-		for i = 0, 5 do
-			local y = 6 + i * 11
-			doorPart(
-				door,
-				Vector3.new(2.4, 2.4, 1.6),
-				CFrame.new(sd * (W / 2 - 4), y, gz - 4),
-				Color3.fromRGB(120, 60, 30)
+	if not meshed then
+		-- the two towers: stacked, stepped rock with lava seams, a brazier on top
+		for _, sd in ipairs({ -1, 1 }) do
+			local x = sd * (HALF - 13)
+			for i = 0, 4 do
+				local w = 26 - i * 2.5
+				doorPart(
+					fixed,
+					Vector3.new(w, 16, w),
+					CFrame.new(x, 8 + i * 15.5, gz) * CFrame.Angles(0, i * 0.12 * sd, 0),
+					i % 2 == 0 and rock or rock2
+				)
+			end
+			doorPart(fixed, Vector3.new(1.2, 60, 1.2), CFrame.new(x - sd * 12.6, 32, gz - 10), lava, nil, true)
+			doorPart(fixed, Vector3.new(1.2, 44, 1.2), CFrame.new(x + sd * 8, 26, gz - 12.5), lava, nil, true)
+			local br = doorPart(fixed, Vector3.new(18, 4, 18), CFrame.new(x, 82, gz), rock3)
+			local fire = Instance.new("Fire")
+			fire.Size, fire.Heat, fire.Color, fire.SecondaryColor = 22, 25, lava, Color3.fromRGB(255, 220, 110)
+			fire.Parent = br
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness = lava, 50, 3
+			l.Parent = br
+			-- horns on the towers
+			local horn = doorPart(
+				fixed,
+				Vector3.new(5, 22, 5),
+				CFrame.new(x + sd * 9, 88, gz) * CFrame.Angles(0, 0, -sd * 0.5),
+				Color3.fromRGB(200, 50, 30)
 			)
+			horn.CanCollide = false
 		end
-	end
-	doorPart(door, Vector3.new(1.5, H, 8), CFrame.new(0, H / 2, gz), lava, nil, true) -- (the glowing seam)
-	-- lava chains crossed over the door
-	for _, sd in ipairs({ -1, 1 }) do
-		for i = 0, 13 do
-			local u = i / 13
-			local x = sd * (-W / 2 + 4 + u * (W - 8))
-			local y = 62 - u * 52
-			local link = doorPart(
-				door,
-				Vector3.new(3.5, 2, 1.2),
-				CFrame.new(x, y, gz - 6) * CFrame.Angles(0, 0, sd * -0.7 + (i % 2) * 1.57),
-				i % 2 == 0 and lava or Color3.fromRGB(90, 40, 25),
-				nil,
-				i % 2 == 0
-			)
-			link.CanCollide = false
+		-- the lintel over the door
+		doorPart(fixed, Vector3.new(HALF * 2 - 20, 12, 22), CFrame.new(0, 74, gz), rock2)
+		doorPart(fixed, Vector3.new(HALF * 2 - 24, 2, 23), CFrame.new(0, 67.5, gz), lava, nil, true)
+		-- THE DOOR: two great slabs meeting in the middle, the boss's face carved across them
+		for _, sd in ipairs({ -1, 1 }) do
+			doorPart(door, Vector3.new(W / 2, H, 7), CFrame.new(sd * W / 4, H / 2, gz), rock)
+			-- carved frame + studs (rivets) round each slab
+			doorPart(door, Vector3.new(W / 2 - 6, H - 8, 1), CFrame.new(sd * W / 4, H / 2, gz - 3.8), rock2)
+			for i = 0, 5 do
+				local y = 6 + i * 11
+				doorPart(
+					door,
+					Vector3.new(2.4, 2.4, 1.6),
+					CFrame.new(sd * (W / 2 - 4), y, gz - 4),
+					Color3.fromRGB(120, 60, 30)
+				)
+			end
+		end
+		doorPart(door, Vector3.new(1.5, H, 8), CFrame.new(0, H / 2, gz), lava, nil, true) -- (the glowing seam)
+		-- lava chains crossed over the door
+		for _, sd in ipairs({ -1, 1 }) do
+			for i = 0, 13 do
+				local u = i / 13
+				local x = sd * (-W / 2 + 4 + u * (W - 8))
+				local y = 62 - u * 52
+				local link = doorPart(
+					door,
+					Vector3.new(3.5, 2, 1.2),
+					CFrame.new(x, y, gz - 6) * CFrame.Angles(0, 0, sd * -0.7 + (i % 2) * 1.57),
+					i % 2 == 0 and lava or Color3.fromRGB(90, 40, 25),
+					nil,
+					i % 2 == 0
+				)
+				link.CanCollide = false
+			end
 		end
 	end
 	-- its name over the door
-	local sign = doorPart(fixed, Vector3.new(1, 1, 1), CFrame.new(0, 96, gz - 6), rock)
+	local signY = meshed and (gd.Body.Y + meshes.Body.Size.Y / 2 + 12) or 96 -- (over the top of the gate)
+	local sign = doorPart(fixed, Vector3.new(1, 1, 1), CFrame.new(0, signY, gz - 6), rock)
 	sign.Transparency, sign.CanCollide = 1, false
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromScale(80, 16)
@@ -2506,7 +4778,8 @@ local function buildDoor(gate)
 	sub.Size = UDim2.fromScale(1, 0.32)
 	sub.Position = UDim2.fromScale(0, 0.66)
 	sub.TextColor3 = Color3.new(1, 1, 1)
-	sub.Text = "BOSS · beat it to reach the " .. ((Config.StageIndex[b.Gate] or {}).Name or b.Gate)
+	sub.Text = b.Final and "FINAL BOSS · the end of the road"
+		or ("BOSS · beat it to reach the " .. ((Config.StageIndex[b.Gate] or {}).Name or b.Gate))
 	sub.Parent = bb
 	-- (built facing deeper into the stage: turn the door + frame round so the face looks at you as you walk up)
 	local turn = CFrame.new(0, 0, gz) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -gz)
@@ -2514,6 +4787,33 @@ local function buildDoor(gate)
 		if p:IsA("BasePart") then
 			p.CFrame = turn * p.CFrame
 		end
+	end
+	local doorFront = gz + 6.5 -- (the front of the door: the head sculpture sits clear in front of it)
+	if meshed then
+		-- (the meshes load turned half round: the design's front (-Z) faces the player walking up from the hub)
+		local F0 = CFrame.new(0, 0, gz)
+		doorFront = gz
+		for piece, mp in pairs(meshes) do
+			local c = gd[piece]
+			if piece == "Door" or piece == "GlowDoor" then
+				doorFront = math.max(doorFront, gz - c.Z + mp.Size.Z / 2)
+			end
+			mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+			mp.CFrame = F0 * CFrame.new(-c.X, c.Y, -c.Z)
+			mp.Parent = (piece == "Door" or piece == "GlowDoor") and door or fixed
+		end
+	end
+	-- ANTI-CLIMB (owner: "make sure theres no spacing for people to just climb over the gate or go into a crevis"): the
+	-- gate's own pieces don't collide - ONE invisible wall, the full path width + past the side walls and 300 tall, is
+	-- the seal (solid for you until you beat it; Pass Borders lets you through; BossFights pushes you back anyway)
+	if not b.Final then
+		local seal = Instance.new("Part")
+		seal.Name = "SealWall"
+		seal.Size = Vector3.new(230, 300, 4)
+		seal.CFrame = CFrame.new(0, 150, gz)
+		seal.Anchored, seal.CanCollide, seal.CanQuery, seal.CanTouch = true, true, false, false
+		seal.Transparency = 1
+		seal.Parent = fixed
 	end
 	-- THE FACE (owner: "that does not look like the dinosaur face"): the boss's REAL head - the same meshes as the
 	-- rigged boss - as a giant sculpture bursting out of the door, jaws open, roaring at you
@@ -2525,18 +4825,32 @@ local function buildDoor(gate)
 		for _, bn in ipairs(rd.Bones) do
 			bp[bn.Name] = bn.Pos
 		end
-		local S = 4.4
+		local function faceBone(bn)
+			-- (the head's pieces: the cobra's hood + every boss's eyes too, past the dinosaur's)
+			return bn == "Head" or bn == "Jaw" or bn == "Neck" or (key ~= "Volcano" and (bn == "Hood" or bn == "Eyes"))
+		end
+		-- (owner: "overlap in the middle" - a deep head would poke back through the door: it's sized so it's at most
+		-- ~16 studs deep, then pushed out until its back sits clear in front of the door's front face)
+		local z0, z1 = math.huge, -math.huge
+		for _, spec in ipairs(rd.Parts) do
+			if faceBone(spec.Bone) then
+				z0 = math.min(z0, spec.Centre.Z - spec.Size.Z / 2)
+				z1 = math.max(z1, spec.Centre.Z + spec.Size.Z / 2)
+			end
+		end
+		local S = math.min(4.4, 16 / math.max(z1 - z0, 0.1))
 		local pivot = bp.Head or Vector3.new(0, 17.5, -9)
 		local jawOpen = bp.Jaw and (CFrame.new(bp.Jaw) * CFrame.Angles(math.rad(-34), 0, 0) * CFrame.new(-bp.Jaw))
 			or CFrame.identity
 		-- (faces the player: the dinosaur's front is -Z, the hub is +Z)
 		local mount = CFrame.new(0, 30, gz + 3.5) * CFrame.Angles(math.rad(-8), math.pi, 0)
+		local headParts = {}
 		for _, spec in ipairs(rd.Parts) do
-			if spec.Bone == "Head" or spec.Bone == "Jaw" or spec.Bone == "Neck" then
+			if faceBone(spec.Bone) then
 				local p = src:FindFirstChild(spec.Name)
 				if p then
 					local c = p:Clone()
-					c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, true, false, false
+					c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
 					c.Size = spec.Size * S
 					local rest = CFrame.new(spec.Centre) * CFrame.Angles(0, math.pi, 0)
 					if spec.Bone == "Jaw" then
@@ -2545,9 +4859,26 @@ local function buildDoor(gate)
 					local rel = CFrame.new(-pivot) * rest
 					c.CFrame = mount * CFrame.new(rel.Position * S) * rel.Rotation
 					c.Parent = door
+					table.insert(headParts, c)
 				end
 			end
 		end
+		local backZ = math.huge
+		for _, c in ipairs(headParts) do
+			local h = c.Size / 2
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sy in ipairs({ -1, 1 }) do
+					for _, sz in ipairs({ -1, 1 }) do
+						backZ = math.min(backZ, c.CFrame:PointToWorldSpace(Vector3.new(sx * h.X, sy * h.Y, sz * h.Z)).Z)
+					end
+				end
+			end
+		end
+		local push = math.max(0, doorFront + 1 - backZ)
+		for _, c in ipairs(headParts) do
+			c.CFrame += Vector3.new(0, 0, push)
+		end
+		mount += Vector3.new(0, 0, push)
 		-- the lava glowing in its throat
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness = lava, 40, 4
@@ -2566,7 +4897,7 @@ local function buildDoor(gate)
 	end
 	-- the summoning circle (the server's part) gets runes, a glow and a countdown
 	local circle = gate:FindFirstChild("Circle")
-	local label
+	local label, weapon
 	if circle then
 		-- the dais: a glowing rim round its edge, a dark centre, runes, fire rising off the rim
 		local ring = doorPart(m, Vector3.new(1.7, 27.5, 27.5), circle.CFrame, lava, nil, true)
@@ -2613,6 +4944,26 @@ local function buildDoor(gate)
 		ls.Color = Color3.fromRGB(70, 15, 5)
 		ls.Parent = label
 		label.Parent = lbb
+		-- THE WEAPON CHECK (owner: "u need more powerful weapons"): the weapon it wants + how strong YOURS is
+		local wbb = Instance.new("BillboardGui")
+		wbb.Size = UDim2.fromScale(30, 2.4)
+		wbb.StudsOffsetWorldSpace = Vector3.new(0, -3, 0)
+		wbb.AlwaysOnTop = true
+		wbb.MaxDistance = 200
+		wbb.LightInfluence = 0
+		wbb.Parent = anchor
+		weapon = Instance.new("TextLabel")
+		weapon.Size = UDim2.fromScale(1, 1)
+		weapon.BackgroundTransparency = 1
+		weapon.Font = Enum.Font.FredokaOne
+		weapon.TextScaled = true
+		weapon.TextColor3 = Color3.new(1, 1, 1)
+		weapon.Text = ""
+		local ws = Instance.new("UIStroke")
+		ws.Thickness = 3
+		ws.Color = Color3.fromRGB(20, 14, 10)
+		ws.Parent = weapon
+		weapon.Parent = wbb
 	end
 	m.Parent = workspace
 	return {
@@ -2621,6 +4972,7 @@ local function buildDoor(gate)
 		Fixed = fixed,
 		Gate = gate,
 		Label = label,
+		Weapon = weapon,
 		Sub = sub,
 		Circle = circle,
 		Key = key,
@@ -2635,6 +4987,10 @@ local function setOpen(d, animate)
 		return
 	end
 	d.Open = true
+	local seal = d.Fixed:FindFirstChild("SealWall")
+	if seal then
+		seal:Destroy()
+	end
 	local parts = {}
 	for _, p in ipairs(d.Door:GetDescendants()) do
 		if p:IsA("BasePart") then
@@ -2779,6 +5135,19 @@ player.AttributeChanged:Connect(function(name)
 		refreshDoors()
 	end
 end)
+-- your weapon (the tool you carry / hold: Bat.luau tags it WeaponKey)
+local function myWeaponKey()
+	for _, where in ipairs({ player.Character, player:FindFirstChildOfClass("Backpack") }) do
+		if where then
+			for _, t in ipairs(where:GetChildren()) do
+				if t:IsA("Tool") and t:GetAttribute("WeaponKey") then
+					return t:GetAttribute("WeaponKey")
+				end
+			end
+		end
+	end
+	return "Bat"
+end
 -- the countdown on the circle, and the door rumbling as you walk up
 RunService.Heartbeat:Connect(function()
 	local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -2788,6 +5157,24 @@ RunService.Heartbeat:Connect(function()
 			local left = at and (at - workspace:GetServerTimeNow())
 			d.Label.Text = (left and left > 0) and ("⚔ FIGHT IN " .. math.ceil(left) .. "!")
 				or "⚔ STAND HERE TO FIGHT"
+		end
+		if d.Weapon and os.clock() > (d.WeaponAt or 0) then
+			d.WeaponAt = os.clock() + 0.5
+			local rec, mine, pct = Config.BossWeaponCheck(d.Key, myWeaponKey())
+			if rec and mine then
+				local strong = pct >= 100
+				d.Weapon.Text = "⚔️ Recommended: "
+					.. rec.Name
+					.. " - yours: "
+					.. mine.Name
+					.. " ("
+					.. pct
+					.. "%)"
+					.. (strong and " ✔" or "")
+				d.Weapon.TextColor3 = strong and Color3.fromRGB(140, 255, 120)
+					or pct >= 70 and Color3.fromRGB(255, 220, 90)
+					or Color3.fromRGB(255, 120, 100)
+			end
 		end
 		if me and not d.Open then
 			local dz = math.abs(me.Position.Z - d.GZ)

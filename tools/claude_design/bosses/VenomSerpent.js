@@ -124,4 +124,86 @@ anim('Charge', { dur: 1.4, keys: [
   A(1.1, { Neck2: [-16, -12, 0], Neck3: [-14, -10, 0], Head: [6, -8, 0], Jaw: [-8, 0, 0] }, { f: 0.7 }),
   A(1.4, {}),
 ] });
+// ==== THE BOSS FIGHT (BossFights / BossClient: each attack's `hit` = the moment the server's hit lands - the game plays the
+// animation sped up / slowed so `hit` meets the wind-up's end)
+// FANG STRIKE (hit 1.3): it rears back, coiled like a spring, fangs bared and trembling... then LUNGES - its whole body
+// thrown flat along the ground (the game slides it down the lane)
+const cocked = (k) => ({ Neck1: [14, 0, 0], Neck2: [16, 0, 0], Neck3: [12, 3 * k, 0], Head: [-26, -3 * k, 0], Jaw: [-30, 0, 0], Hood: [0, 0, 0], Tail2: [0, 20 * k, 0], Tail3: [0, 30 * k, 0] });
+const lunge = { Neck1: [-30, 0, 0], Neck2: [-28, 0, 0], Neck3: [-16, 0, 0], Head: [26, 0, 0], Jaw: [-58, 0, 0], Tail2: [0, -10, 0] };
+anim('FangStrike', { dur: 2.0, hit: 1.3, keys: [
+  A(0, {}),
+  A(0.45, cocked(1), { y: 1.5, f: -1.5 }, 'o'),
+  A(0.75, cocked(-1), { y: 1.7, f: -1.6 }),
+  A(1.0, cocked(1), { y: 1.8, f: -1.8 }),
+  A(1.15, cocked(-1), { y: 1.8, f: -1.8 }),
+  A(1.3, lunge, { y: -0.6, f: 4 }, 'i'),
+  A(1.65, mix(lunge, { Jaw: [-40, 0, 0] }), { y: -0.6, f: 4 }),
+  A(2.0, { Neck1: [-10, 0, 0], Neck2: [-8, 0, 0], Head: [8, 0, 0], Jaw: [-10, 0, 0] }, { f: 2 }),
+] });
+// POISON SPIT (hit 1.3): head tipped back, throat swelling as it gathers the venom... then it SPITS - the head snapping
+// forward, jaws wide
+anim('PoisonSpit', { dur: 2.0, hit: 1.3, keys: [
+  A(0, {}),
+  A(0.4, { Neck2: [10, 0, 0], Neck3: [18, 0, 0], Head: [24, 0, 0], Jaw: [-22, 0, 0] }, { y: 0.8 }, 'o'),
+  A(0.8, { Neck2: [12, 0, 0], Neck3: [22, 0, 0], Head: [30, 0, 0], Jaw: [-6, 0, 0], Tail3: [0, 25, 0] }, { y: 1 }),
+  A(1.1, { Neck2: [13, 0, 0], Neck3: [24, 0, 0], Head: [34, 0, 0], Jaw: [-3, 0, 0], Tail3: [0, -25, 0] }, { y: 1.1 }),
+  A(1.3, { Neck1: [-8, 0, 0], Neck2: [-14, 0, 0], Neck3: [-12, 0, 0], Head: [-6, 0, 0], Jaw: [-62, 0, 0] }, { f: 1.2 }, 'i'),
+  A(1.55, { Neck2: [-10, 0, 0], Neck3: [-6, 0, 0], Head: [-2, 0, 0], Jaw: [-42, 0, 0] }, { f: 0.8 }),
+  A(2.0, {}),
+] });
+// BURROW (hit 1.0): it rears up high... and DIVES head-first into the floor (the game hides it under the island while
+// its bulge tracks you)
+anim('Burrow', { dur: 1.3, hit: 1.0, keys: [
+  A(0, {}),
+  A(0.45, { Neck1: [14, 0, 0], Neck2: [12, 0, 0], Neck3: [10, 0, 0], Head: [-20, 0, 0], Jaw: [-30, 0, 0] }, { y: 2.5 }, 'o'),
+  A(1.0, { Neck1: [-40, 0, 0], Neck2: [-36, 0, 0], Neck3: [-20, 0, 0], Head: [10, 0, 0], Jaw: [-10, 0, 0] }, { y: -10, f: 3 }, 'i'),
+  A(1.3, { Neck1: [-40, 0, 0], Neck2: [-36, 0, 0], Neck3: [-20, 0, 0], Head: [10, 0, 0] }, { y: -22, f: 3 }),
+] });
+// EMERGE: it BURSTS up out of the floor, jaws wide, hissing
+anim('Emerge', { dur: 1.4, hit: 0.05, keys: [
+  A(0, { Neck1: [20, 0, 0], Neck2: [16, 0, 0], Neck3: [12, 0, 0], Head: [30, 0, 0], Jaw: [-50, 0, 0] }, { y: -20 }),
+  A(0.4, { Neck1: [16, 0, 0], Neck2: [14, 0, 0], Neck3: [12, 0, 0], Head: [26, 0, 0], Jaw: [-60, 0, 0], Tail3: [0, 30, 0] }, { y: 2.5 }, 'o'),
+  A(0.8, { Neck1: [8, 0, 0], Neck2: [6, 0, 0], Head: [12, 0, 0], Jaw: [-40, 0, 0], Tail3: [0, -30, 0] }, { y: 1 }),
+  A(1.4, {}),
+] });
+// CONSTRICT (hit 3.2, then STUNNED): it coils tight and its head sways, watching its body close round you... then the
+// SQUEEZE - its whole neck clenching down
+const watch = (k) => ({ Coil: [0, 14 * k, 0], Neck1: [10, 0, 6 * k], Neck2: [8, 0, -6 * k], Neck3: [6, 10 * k, 0], Head: [-10, 8 * k, 0], Jaw: [-20, 0, 0], Tail1: [0, 20 * k, 10], Tail2: [0, 16 * k, 6] });
+const squeeze = { Coil: [0, 0, 0], Neck1: [-18, 0, 0], Neck2: [-20, 0, 0], Neck3: [-12, 0, 0], Head: [18, 0, 0], Jaw: [-56, 0, 0], Tail1: [10, 0, -10] };
+anim('Constrict', { dur: 3.6, hit: 3.2, keys: [
+  A(0, {}),
+  A(0.6, watch(1), { y: 1.5 }, 'o'),
+  A(1.3, watch(-1), { y: 1.8 }),
+  A(2.0, watch(1), { y: 1.8 }),
+  A(2.7, watch(-0.6), { y: 2 }),
+  A(3.2, squeeze, { y: -1, f: 1 }, 'i'),
+  A(3.6, mix(squeeze, { Neck1: [-16, 0, 6], Head: [16, 0, 8], Jaw: [-44, 0, 0] }), { y: -1, f: 1 }),
+] });
+// STUNNED (loop): dizzy - the body sagging, the neck lolling side to side, jaw slack, the tongue hanging out
+const dizzy = (sd) => ({ Neck1: [-14, 0, 12 * sd], Neck2: [-20, 10 * sd, 14 * sd], Neck3: [-16, 12 * sd, 10 * sd], Head: [10, 14 * sd, 18 * sd], Jaw: [-36, 0, 0], Tail3: [0, 10 * sd, 0] });
+anim('Stunned', { dur: 2.2, loop: true, keys: [
+  A(0, dizzy(1), { y: -1 }),
+  A(0.55, { Neck1: [-18, 0, 0], Neck2: [-24, 0, 0], Neck3: [-18, 0, 0], Head: [14, 0, 0], Jaw: [-42, 0, 0] }, { y: -1.3 }),
+  A(1.1, dizzy(-1), { y: -1 }),
+  A(1.65, { Neck1: [-18, 0, 0], Neck2: [-24, 0, 0], Neck3: [-18, 0, 0], Head: [14, 0, 0], Jaw: [-42, 0, 0] }, { y: -1.3 }),
+] });
+// FLINCH (a bat hit lands): the head snaps back and away, hissing
+anim('Flinch', { dur: 0.45, keys: [
+  A(0, {}),
+  A(0.08, { Neck2: [10, -10, 0], Neck3: [14, -12, 0], Head: [14, -8, 0], Jaw: [-30, 0, 0] }, { y: 0.2, f: -0.6 }, 'o'),
+  A(0.45, {}),
+] });
+// DEATH: a last hiss reared up high, it sways... and topples over onto its side, its coil going slack
+anim('Death', { dur: 2.6, keys: [
+  A(0, {}),
+  A(0.35, { Neck1: [14, 0, 0], Neck2: [12, 0, 0], Neck3: [14, 0, 0], Head: [24, 0, 0], Jaw: [-58, 0, 0] }, { y: 1.2 }, 'o'),
+  A(0.9, { Neck1: [8, 0, 14], Neck2: [6, 0, 12], Neck3: [6, 0, 6], Head: [10, 0, 10], Jaw: [-46, 0, 0] }, { y: 0.6 }),
+  A(1.7, { Neck1: [-20, 0, 60], Neck2: [-14, 0, 30], Neck3: [-10, 0, 16], Head: [0, 0, 20], Jaw: [-40, 0, 0], Tail2: [0, 20, 0] }, { y: -1.5 }, 'i'),
+  A(2.6, { Neck1: [-24, 0, 72], Neck2: [-16, 0, 34], Neck3: [-10, 0, 18], Head: [4, 0, 22], Jaw: [-30, 0, 0], Tail2: [0, 30, 0], Tail3: [0, 20, 0] }, { y: -1.8 }),
+] });
+// LAUGH (you lost): head thrown back, jaws clapping, bobbing - hissing laughter
+anim('Laugh', { dur: 0.6, loop: true, keys: [
+  A(0, { Neck2: [10, 0, 0], Neck3: [14, 0, 0], Head: [20, 0, 0], Jaw: [-45, 0, 0], Tail3: [0, 20, 0] }, { y: 0.5 }),
+  A(0.3, { Neck2: [4, 0, 0], Neck3: [6, 0, 0], Head: [8, 0, 0], Jaw: [-10, 0, 0], Tail3: [0, -20, 0] }, { y: -0.1 }, 'o'),
+] });
 // ==== MODEL END

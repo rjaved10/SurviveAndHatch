@@ -129,4 +129,72 @@ anim('Charge', { dur: 1.4, keys: [
   A(1.1, { Chest: [-16, 0, 0], ShoulderL: [-46, 0, 6], ShoulderR: [-46, 0, -6], Head: [-4, 0, 0], Jaw: [-10, 0, 0] }, { f: 0.8 }),
   A(1.4, {}),
 ] });
+// ==== THE BOSS FIGHT (BossFights / BossClient: `hit` = the moment the server's hit lands; +X shoulder = swing the arm
+// forward / up in front, ShoulderL +Z / ShoulderR -Z = raise it out to the side, +X chest = lean back, -X jaw = open)
+const fists = (x, z) => ({ ShoulderL: [x, 0, z], ShoulderR: [x, 0, -z] });
+// CRYSTAL PRISON (hit 2.8): it points a fist at you, and slowly CLOSES its hand as the cage seals... then crushes it
+const point = (k) => ({ ShoulderR: [80, 0, -10], ElbowR: [0, 0, 0], ShoulderL: [10, 0, 30], Chest: [4, -16, 0], Head: [4, -12, 0], Jaw: [-14 - 10 * k, 0, 0] });
+anim('CrystalPrison', { dur: 3.2, hit: 2.8, keys: [
+  A(0, {}),
+  A(0.6, point(0), { y: 0.3 }, 'b'),
+  A(1.6, point(1), { y: 0.4 }),
+  A(2.4, mix(point(1), { ShoulderR: [86, 0, -14], Chest: [6, -18, 0] }), { y: 0.5 }),
+  A(2.8, mix(point(1), { ShoulderR: [60, 0, -6], Chest: [-10, -10, 0], Jaw: [-36, 0, 0] }), { y: -0.4 }, 'i'),
+  A(3.2, {}),
+] });
+// MIRROR SHARDS (hit 1.0): arms crossed in front, gathering... then FLUNG wide - the shards fly out
+anim('MirrorShards', { dur: 1.8, hit: 1.0, keys: [
+  A(0, {}),
+  A(0.6, mix(fists(70, -30), { Chest: [-10, 0, 0], Head: [-6, 0, 0], Jaw: [-10, 0, 0] }), { y: -0.4 }, 'o'),
+  A(0.85, mix(fists(74, -34), { Chest: [-12, 0, 0], Head: [-8, 0, 0], Jaw: [-14, 0, 0] }), { y: -0.5 }),
+  A(1.0, mix(fists(20, 95), { Chest: [12, 0, 0], Head: [14, 0, 0], Jaw: [-40, 0, 0] }), { y: 0.4 }, 'i'),
+  A(1.8, mix(fists(10, 40), { Chest: [4, 0, 0] })),
+] });
+// CRYSTAL TREMOR (hit 2.8, then DRAINED): both crystal fists raised high, glowing, charging... SMASHED into the floor -
+// the red tiles shatter
+const pound = mix(fists(62, 14), { Hips: [-12, 0, 0], Chest: [-22, 0, 0], Head: [-4, 0, 0], Jaw: [-30, 0, 0], LegL: [16, 0, 0], LegR: [16, 0, 0] });
+anim('CrystalTremor', { dur: 3.4, hit: 2.8, keys: [
+  A(0, {}),
+  A(0.8, mix(fists(160, 18), { Chest: [16, 0, 0], Head: [12, 0, 0], Jaw: [-30, 0, 0] }), { y: 1.4 }, 'b'),
+  A(1.6, mix(fists(166, 12), { Chest: [18, 0, 3], Head: [14, 0, 0], Jaw: [-36, 0, 0] }), { y: 1.7 }),
+  A(2.4, mix(fists(170, 16), { Chest: [20, 0, -3], Head: [16, 0, 0], Jaw: [-40, 0, 0] }), { y: 1.9 }),
+  A(2.8, pound, { y: -1.6, f: 0.8 }, 'i'),
+  A(3.4, mix(pound, { Jaw: [-20, 0, 0] }), { y: -1.5, f: 0.8 }),
+] });
+// PRISM LASER (hit 1.6): it rears back, fists spread wide, chest thrust out, the gem charging... then FIRES - and holds
+// the pose while the game turns it round with the sweeping beam
+const beam = mix(fists(-20, 70), { Chest: [6, 0, 0], Head: [-4, 0, 0], Jaw: [-40, 0, 0], LegL: [-10, 0, 0], LegR: [10, 0, 0] });
+anim('PrismLaser', { dur: 2.2, hit: 1.6, keys: [
+  A(0, {}),
+  A(0.5, mix(fists(-30, 60), { Chest: [18, 0, 0], Head: [16, 0, 0], Jaw: [-10, 0, 0] }), { y: 0.6, f: -0.6 }, 'o'),
+  A(1.0, mix(fists(-34, 66), { Chest: [22, 0, 0], Head: [18, 0, 0], Jaw: [-6, 0, 0] }), { y: 0.8, f: -0.8 }),
+  A(1.35, mix(fists(-36, 70), { Chest: [24, 3, 0], Head: [20, 0, 0], Jaw: [-4, 0, 0] }), { y: 0.9, f: -0.9 }),
+  A(1.6, beam, { y: 0.2, f: 0.4 }, 'i'),
+  A(2.2, mix(beam, { Chest: [8, 0, 0] }), { y: 0.3, f: 0.4 }),
+] });
+// STUNNED (loop): its fists are STUCK in the floor - hunched over, tugging, head lolling, sparks
+const stuck = (sd) => mix(fists(58, 12), { ShoulderL: [58 + 6 * sd, 0, 12], ShoulderR: [58 - 6 * sd, 0, -12], Hips: [-12, 0, 0], Chest: [-24, 0, 4 * sd], Head: [-12, 10 * sd, 12 * sd], Jaw: [-30, 0, 0], LegL: [14, 0, 0], LegR: [14, 0, 0] });
+anim('Stunned', { dur: 2.2, loop: true, keys: [
+  A(0, stuck(1), { y: -1.4, f: 0.8 }),
+  A(0.55, mix(stuck(0), { Chest: [-18, 0, 0], Head: [-6, 0, 0] }), { y: -1.1, f: 0.8 }),
+  A(1.1, stuck(-1), { y: -1.4, f: 0.8 }),
+  A(1.65, mix(stuck(0), { Chest: [-18, 0, 0], Head: [-6, 0, 0] }), { y: -1.1, f: 0.8 }),
+] });
+anim('Flinch', { dur: 0.45, keys: [
+  A(0, {}),
+  A(0.08, mix(fists(-10, 24), { Chest: [10, -8, 0], Head: [14, -10, 0], Jaw: [-24, 0, 0] }), { y: 0.2, f: -0.6 }, 'o'),
+  A(0.45, {}),
+] });
+// DEATH: it staggers, cracks spreading, and topples backwards with a crash
+anim('Death', { dur: 2.6, keys: [
+  A(0, {}),
+  A(0.4, mix(fists(30, 70), { Chest: [16, 0, 0], Head: [24, 0, 0], Jaw: [-44, 0, 0] }), { y: 0.6 }, 'o'),
+  A(1.0, mix(fists(10, 40), { Chest: [6, 10, 8], Head: [10, 10, 10], Jaw: [-36, 0, 0], LegL: [20, 0, 0] }), { y: 0, f: -0.6 }),
+  A(1.8, mix(fists(-40, 60), { Hips: [50, 0, 6], Chest: [16, 0, 0], Head: [12, 0, 0], Jaw: [-40, 0, 0], LegL: [-40, 0, 0], LegR: [-30, 0, 0] }), { y: -3, f: -2 }, 'i'),
+  A(2.6, mix(fists(-50, 64), { Hips: [80, 0, 8], Chest: [10, 0, 0], Head: [6, 0, 0], Jaw: [-30, 0, 0], LegL: [-70, 0, 0], LegR: [-60, 0, 0] }), { y: -5, f: -3 }),
+] });
+anim('Laugh', { dur: 0.6, loop: true, keys: [
+  A(0, mix(fists(20, 30), { Chest: [12, 0, 0], Head: [20, 0, 0], Jaw: [-40, 0, 0] }), { y: 0.4 }),
+  A(0.3, mix(fists(30, 24), { Chest: [4, 0, 0], Head: [6, 0, 0], Jaw: [-10, 0, 0] }), { y: -0.2 }, 'o'),
+] });
 // ==== MODEL END

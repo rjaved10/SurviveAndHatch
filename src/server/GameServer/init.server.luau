@@ -1554,6 +1554,7 @@ Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in
 Ctx.BossFights = require(script:WaitForChild("BossFights"))(Ctx) -- (boss gates + the fights)
 task.spawn(function() -- (the stage landmarks: huge set pieces outside the walls - built in the background)
 	Ctx.Landmarks = require(script:WaitForChild("Landmarks"))(Ctx)
+	Ctx.Badges = require(script:WaitForChild("Badges"))(Ctx)
 end)
 Ctx.spawnCFrame = lobbySpawn
 local DayNightApi = require(script:WaitForChild("DayNight"))(Ctx)

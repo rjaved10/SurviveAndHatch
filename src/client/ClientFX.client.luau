@@ -3224,6 +3224,13 @@ task.spawn(function()
 		local grad = Config.RarityGradient[def.Rarity]
 		if first and not mi and grad then
 			first.TextColor3 = Color3.new(1, 1, 1)
+			-- (owner: "why isn't the secret animated": line() already put a plain gradient on the word, and a label with
+			-- two UIGradients only draws one - the plain one won, so the rarity sweep never showed)
+			for _, old in ipairs(first:GetChildren()) do
+				if old:IsA("UIGradient") then
+					old:Destroy()
+				end
+			end
 			local g = Instance.new("UIGradient")
 			if def.Rarity == "Secret" then -- (a hard split: the top half white, the bottom grey)
 				g.Color = ColorSequence.new({

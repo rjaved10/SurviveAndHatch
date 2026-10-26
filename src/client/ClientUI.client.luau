@@ -4723,6 +4723,41 @@ end)();
 		new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
 		pad(4, 4, 12, 6),
 	})
+	-- one egg per page: the scroll's visible height (body 486 - Claim row 72 - scroll inset 12 - padding 10), and
+	-- when the scrolling stops it settles on the nearest page
+	local PAGE_H = 392
+	local STEP = PAGE_H + 12
+	do
+		local lastY, still = -1, 0
+		RunService.Heartbeat:Connect(function(dt)
+			if not w.Frame.Visible then
+				return
+			end
+			local y = scroller.CanvasPosition.Y
+			if math.abs(y - lastY) > 0.5 then
+				lastY, still = y, 0
+				return
+			end
+			local was = still
+			still += dt
+			if
+				was < 0.2
+				and still >= 0.2
+				and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			then
+				-- (CanvasPosition is in layout units; the Absolute sizes include the window's UIScale)
+				local sc = scroller.AbsoluteSize.Y / 402
+				local maxY =
+					math.max(0, (scroller.AbsoluteCanvasSize.Y - scroller.AbsoluteWindowSize.Y) / math.max(sc, 0.01))
+				local target = math.min(math.floor(y / STEP + 0.5) * STEP, maxY)
+				if math.abs(target - y) > 1 then
+					TweenService:Create(scroller, TweenInfo.new(0.2, Enum.EasingStyle.Quad), {
+						CanvasPosition = Vector2.new(0, target),
+					}):Play()
+				end
+			end
+		end)
+	end
 	local right = new("Frame", {
 		Name = "IndexRight",
 		Size = UDim2.new(0, RIGHT_W, 1, 0),
@@ -5122,7 +5157,10 @@ end)();
 		local pets = egg.Pets or {}
 		local rows = math.max(1, math.ceil(#pets / 4))
 		local gridH = rows * CELL + (rows - 1) * 8
-		local h = math.max(300, gridH + 10 + 58)
+		-- ONE PAGE per egg (owner: "one meadow page should take up the whole space i shouldn't be seeing desert
+		-- peaking through"): the section is exactly the scroll's visible height, the grid + bar centred in it
+		local h = math.max(PAGE_H, gridH + 10 + 58)
+		local top = math.floor((h - (gridH + 10 + 56)) / 2)
 		local sec = new("Frame", {
 			Name = key,
 			Size = UDim2.new(1, 0, 0, h),
@@ -5190,7 +5228,7 @@ end)();
 		local grid = new("Frame", {
 			Name = "Grid",
 			Size = UDim2.fromOffset(GRID_W, gridH),
-			Position = UDim2.fromOffset(146, 0),
+			Position = UDim2.fromOffset(146, top),
 			BackgroundTransparency = 1,
 			Parent = sec,
 		}, {
@@ -5294,7 +5332,7 @@ end)();
 		local bar = new("Frame", {
 			Name = "Found",
 			Size = UDim2.fromOffset(GRID_W, 54),
-			Position = UDim2.new(0, 146, 1, -56),
+			Position = UDim2.fromOffset(146, top + gridH + 10),
 			BackgroundColor3 = Color3.fromRGB(64, 66, 60),
 			Parent = sec,
 		}, {

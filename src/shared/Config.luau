@@ -361,8 +361,8 @@ Config.Bosses = {
 		Hazard = { Kind = "Pillars", Phase = 3, Every = 5, Warn = 1.2, Shots = 3, Radius = 6, Damage = 20, Pillars = 8 },
 		Disaster = true,
 	},
-	-- THE SHADOW KING (2026-10-25): the FINAL boss - the end of the road, the far end of the Shadow stage. Nothing is
-	-- locked behind it (rebirths are speed-based: Config.Rebirth), it's the trophy fight: beat it once = you're the
+	-- THE SHADOW KING (2026-10-25): the FINAL boss - its gate stands at the FRONT of the Shadow stage: beat it to
+	-- get into Shadow (owner 2026-10-25). The trophy fight: beat it once = you're the
 	-- new king (its egg + the crown moment). Shadow Hands (a hand's shadow FOLLOWS you, stops, then grabs - keep moving,
 	-- then step off it), Darkness (only a little light round you; it strikes from the dark - glowing eyes give each strike
 	-- away), Crown Blades (blades orbit OUT in a spiral - move with the gaps), Void Slam (it appears in the middle and
@@ -372,12 +372,12 @@ Config.Bosses = {
 	Shadow = {
 		Name = "Shadow King",
 		Icon = "👑",
-		Final = true, -- (no stage after it: its door stands at the end of Shadow and locks nothing - BossFights)
+		Final = true, -- (the last boss: its gate stands at the FRONT of Shadow - beat it to get in - owner 2026-10-25)
 		Gate = "Shadow",
 		HP = 208000, -- (sim: Cosmic Blade solo ~120 s; Storm Axe ~165 s = out of Time unless you play really well)
 		Weapon = "CosmicBlade",
 		Scale = 2,
-		Time = 155,
+		Time = 185, -- (it now locks Shadow: Storm Axe solo ~165 s has to be beatable too, not only the Cosmic Blade)
 		Intro = 5.2, -- (a longer intro: the camera pans the void before it rises)
 		Color = Color3.fromRGB(180, 90, 255),
 		Attacks = {
@@ -396,9 +396,9 @@ Config.Bosses = {
 			Darkness = {
 				Name = "DARKNESS",
 				Windup = 1.0,
-				Damage = 28,
+				Damage = 22,
 				Dur = 4,
-				Strikes = 5,
+				Strikes = 4,
 				Warn = 0.75,
 				Radius = 7,
 				Phase = 1,
@@ -448,9 +448,7 @@ Config.Badges = {
 Config.BossByGate = {}
 for key, b in pairs(Config.Bosses) do
 	b.Key = key
-	if not b.Final then -- (the final boss locks nothing)
-		Config.BossByGate[b.Gate] = b
-	end
+	Config.BossByGate[b.Gate] = b -- (every boss locks its gate stage - the Shadow King too: beat it to enter Shadow)
 end
 -- the Crystal Golem's MIRROR SHARDS: where a shard is after travelling dist from p (flat, from the arena's centre) along
 -- d, bouncing off the arena's round edge (radius R) - the server's hit check and every screen use this same path

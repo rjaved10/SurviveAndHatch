@@ -1120,8 +1120,9 @@ local function buildSwampArena(F)
 		CFrame = CFrame.new(c - Vector3.new(0, 12.8, 0)),
 		Color = tox,
 		Material = Enum.Material.Neon,
-		Transparency = 0.75,
+		Transparency = 0.9, -- (a faint toxic sheen: any stronger and the bloom turned the whole swamp neon green)
 	})
+	F.GlowBase = 0.88
 	local glow = Instance.new("PointLight")
 	glow.Color, glow.Range, glow.Brightness = tox, 60, 1.5
 	glow.Parent = F.LavaGlow
@@ -1404,8 +1405,7 @@ local function buildCrystalArena(F)
 		Size = Vector3.new(1400, 2, 1400),
 		CFrame = CFrame.new(c - Vector3.new(0, 14, 0)),
 		Color = Color3.fromRGB(14, 16, 34),
-		Material = Enum.Material.Glass,
-		Transparency = 0,
+		Material = Enum.Material.SmoothPlastic, -- (dark still water: Glass mirrored the bright sky)
 	})
 	F.LavaGlow = part({
 		Size = Vector3.new(1400, 0.2, 1400),
@@ -1414,6 +1414,7 @@ local function buildCrystalArena(F)
 		Material = Enum.Material.Neon,
 		Transparency = 0.86,
 	})
+	F.GlowBase = 0.86
 	-- stalagmites rising out of the sea (crystal-topped) + stalactites hanging from the cave roof
 	for i = 1, 14 do
 		local a = i / 14 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
@@ -1889,7 +1890,7 @@ end
 -- every frame: the lava heaves, the cracks pulse, now and then a volcano erupts or a lava bubble pops
 local function arenaTick(F, tsec)
 	if F.Lava then
-		F.LavaGlow.Transparency = 0.7 + 0.12 * math.sin(tsec * 1.7)
+		F.LavaGlow.Transparency = (F.GlowBase or 0.7) + 0.12 * math.sin(tsec * 1.7) * (F.GlowBase and 0.4 or 1)
 	end
 	if F.Cracks then
 		local k = 0.5 + 0.5 * math.sin(tsec * 3)
@@ -2340,7 +2341,7 @@ local function edgeFlood(inner, t0, t1, style)
 		return
 	end
 	local void = style == "Void"
-	local COL, COL_HI = void and Color3.fromRGB(40, 10, 70) or TOXIC, void and VOID or TOXIC_HI
+	local COL, COL_HI = void and Color3.fromRGB(95, 30, 170) or TOXIC, void and VOID_HI or TOXIC_HI
 	local c = Fight.Center
 	local outer = BF.ArenaRadius + 8
 	local w = outer - inner
@@ -4570,6 +4571,9 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		Fight.Clones = a
 	elseif kind == "KO" then
 		bigCard("KNOCKED OUT!", Color3.fromRGB(255, 90, 90), 2)
+	elseif kind == "Left" then -- (knocked out / reset: you're out of the fight - close it on your screen)
+		stopFight()
+		SoundFX.Music(nil, 1)
 	elseif kind == "Phase" then
 		setAnim("Phase", nil, b)
 		if Fight.Key == "Volcano" then
@@ -4778,8 +4782,8 @@ local function buildDoor(gate)
 	sub.Size = UDim2.fromScale(1, 0.32)
 	sub.Position = UDim2.fromScale(0, 0.66)
 	sub.TextColor3 = Color3.new(1, 1, 1)
-	sub.Text = b.Final and "FINAL BOSS · the end of the road"
-		or ("BOSS · beat it to reach the " .. ((Config.StageIndex[b.Gate] or {}).Name or b.Gate))
+	sub.Text = (b.Final and "FINAL BOSS · beat it to reach the " or "BOSS · beat it to reach the ")
+		.. ((Config.StageIndex[b.Gate] or {}).Name or b.Gate)
 	sub.Parent = bb
 	-- (built facing deeper into the stage: turn the door + frame round so the face looks at you as you walk up)
 	local turn = CFrame.new(0, 0, gz) * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -gz)
@@ -4806,7 +4810,7 @@ local function buildDoor(gate)
 	-- ANTI-CLIMB (owner: "make sure theres no spacing for people to just climb over the gate or go into a crevis"): the
 	-- gate's own pieces don't collide - ONE invisible wall, the full path width + past the side walls and 300 tall, is
 	-- the seal (solid for you until you beat it; Pass Borders lets you through; BossFights pushes you back anyway)
-	if not b.Final then
+	do
 		local seal = Instance.new("Part")
 		seal.Name = "SealWall"
 		seal.Size = Vector3.new(230, 300, 4)
@@ -5033,20 +5037,26 @@ local function setOpen(d, animate)
 	else
 		d.Door:Destroy()
 	end
-	-- the rubble that stays
-	local rng = Random.new(3)
-	for i = 1, 26 do
-		local sd = i % 2 == 0 and -1 or 1
-		local s = rng:NextNumber(4, 10)
-		local x = sd * rng:NextNumber(d.W / 2 - 22, d.W / 2 + 2)
-		local p = doorPart(
-			d.Fixed,
-			Vector3.new(s, s * 0.7, s),
-			CFrame.new(x, s * 0.3, d.GZ + rng:NextNumber(-8, 8))
-				* CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 3), rng:NextNumber(-0.4, 0.4)),
-			i % 3 == 0 and Color3.fromRGB(56, 38, 32) or Color3.fromRGB(38, 26, 22)
-		)
-		p.CanCollide = false
+	-- (owner: "look at the overlap" - the frame left standing sat on top of the next stage's portal arch: the WHOLE
+	-- gate goes once beaten, like the speed gates; it fades out after the door has crumbled)
+	local frame = d.Fixed
+	local function dropFrame()
+		for _, p in ipairs(frame:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.CanCollide = false
+				if animate then
+					tween(p, 1.2, { Transparency = 1 })
+				end
+			end
+		end
+		task.delay(animate and 1.3 or 0, function()
+			frame:Destroy()
+		end)
+	end
+	if animate then
+		task.delay(2.3, dropFrame)
+	else
+		dropFrame()
 	end
 	if d.Label then
 		d.Label.Parent.Enabled = false

@@ -115,9 +115,8 @@ return function(Ctx)
 			-- with the boss's face, lava chains - is drawn by each player's game (BossClient: sealed for you until you
 			-- beat it, then it crumbles open). It stands just on this side of the next stage's checkpoint. Here: only the
 			-- SUMMONING CIRCLE in front of it - step in to start the fight; everyone standing in it joins.
-			-- (the FINAL boss - the Shadow King - has no stage after it: its door stands against the end wall of its own
-			-- stage, past the nests, and locks nothing - see the push-back loop below)
-			local gz = b.Final and (st.Z1 + 6) or (gateSt.Z0 + 26)
+			-- (the FINAL boss - the Shadow King - guards the front of Shadow itself, like the others guard theirs)
+			local gz = gateSt.Z0 + 26 -- (the Shadow King's too: at the FRONT of Shadow, locking it - owner: "shouldn't it be at the front")
 			local g = Instance.new("Model")
 			g.Name = key
 			g:SetAttribute("Boss", key)
@@ -254,6 +253,15 @@ return function(Ctx)
 		plr:SetAttribute("ACGrace", now() + 4)
 		plr.Character:PivotTo(CFrame.lookAt(spot, Vector3.new(B.Center.X, spot.Y, B.Center.Z)))
 		plr:SetAttribute("InBoss", F.Key)
+		-- (owner: "if u reset it doesn't end the boss battle": dying / resetting in the arena = knocked out, right away)
+		local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.Died:Once(function()
+				if fighterOf[plr] == F and API.knockOut then
+					API.knockOut(F, plr)
+				end
+			end)
+		end
 		if Ctx.applyStats then
 			Ctx.applyStats(plr) -- (InBoss caps your walk speed: dodging has to mean something - speedFor)
 		end
@@ -278,7 +286,7 @@ return function(Ctx)
 		local r = rootOf(plr)
 		if r then
 			-- won: through the gate (into the next stage); lost / knocked out: back in front of it
-			local z = (won and not B.Cfg.Final) and (B.GateZ - 16) or (B.GateZ + 24)
+			local z = won and (B.GateZ - 16) or (B.GateZ + 48) -- (lost: in front of the circle, not on it - on it you were straight back in another fight)
 			plr:SetAttribute("ACGrace", now() + 4)
 			plr.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 5, z), Vector3.new(0, 5, z - 10)))
 		end
@@ -297,9 +305,11 @@ return function(Ctx)
 				-- (KO'd fighters who did damage still share a win: they stay on the list, but out of the arena)
 				F.Out[plr] = F.Players[plr]
 				takeOut(F, plr, false)
+				BossEvent:FireClient(plr, "Left") -- (their boss screen closes: "End" only goes to who's still in)
 			end
 		end)
 	end
+	API.knockOut = knockOut
 	local function hurt(F, plr, dmg, from)
 		local f = F.Players[plr]
 		if not f or f.KO or plr:GetAttribute("God") then
@@ -331,6 +341,19 @@ return function(Ctx)
 	-- where the hits land: each attack's shape, checked when it lands
 	local function flat(v)
 		return Vector3.new(v.X, 0, v.Z)
+	end
+	-- wait s seconds, but stop at once if the fight's over (the killing blow ends it NOW, not after the wind-up)
+	local function sleep(F, s)
+		local t1 = os.clock() + s
+		while os.clock() < t1 and not F.Over do
+			task.wait(math.min(0.1, t1 - os.clock()))
+		end
+	end
+	-- the boss's HP hit 0: the fight ends right away (runFight sees F.Over and plays the win)
+	local function checkDead(F)
+		if F.HP <= 0 then
+			F.Over = true
+		end
 	end
 	local function onGround(r, F)
 		return r.Position.Y - F.Center.Y < 6.5 -- (jumping over a shockwave works)
@@ -372,7 +395,7 @@ return function(Ctx)
 		end
 		F.Move = { From = from, To = to, T0 = now(), Dur = math.max(secs, 0.1) }
 		send(F, "Move", from, to, F.Move.T0, F.Move.Dur)
-		task.wait(secs)
+		sleep(F, secs)
 		F.Pos = to
 		F.Move = nil
 	end
@@ -576,7 +599,7 @@ return function(Ctx)
 		if data.Traps then
 			-- THE TRAPS (Constrict / Crystal Prison): the walls are live for the last data.Live s of the wind-up - touch
 			-- one (anywhere but the open gap) = hit; then at the hit, anyone still inside = hit
-			task.wait(math.max(0, wind - data.Live))
+			sleep(F, math.max(0, wind - data.Live))
 			local hitSet = {}
 			local tA, tB = now(), t0 + wind
 			while now() < tB and not F.Over do
@@ -605,7 +628,7 @@ return function(Ctx)
 				task.wait(0.03)
 			end
 		else
-			task.wait(wind)
+			sleep(F, wind)
 		end
 		if F.Over then
 			return 0
@@ -972,6 +995,7 @@ return function(Ctx)
 						if total > 0 then
 							F.HP -= total
 							f.Dmg += total
+							checkDead(F)
 							send(F, "PetHit", plr.UserId, math.floor(total))
 						end
 					end
@@ -1119,6 +1143,10 @@ return function(Ctx)
 			if F.Phase >= 3 and B.Cfg.Disaster and last ~= "Charge" and math.random() < 0.35 then
 				pool = { "Charge" }
 			end
+			if F.Force and (B.Cfg.Attacks[F.Force] or F.Force == "Charge") then -- (tests: SH_Debug "bossforce")
+				pool = { F.Force }
+			end
+			F.Force = nil
 			local key = pool[math.random(1, #pool)]
 			last = key
 			if key ~= "Charge" and B.Cfg.Attacks[key].Stun then
@@ -1195,7 +1223,7 @@ return function(Ctx)
 	function API.join(plr, key)
 		local B = Boss[key]
 		local d = Data[plr]
-		if not B or not d or fighterOf[plr] then
+		if not B or not d or fighterOf[plr] or beaten(plr, key) then -- (fight-once: no rematch till a rebirth)
 			return
 		end
 		if Ctx.isCarrying and Ctx.isCarrying(plr) then
@@ -1344,6 +1372,7 @@ return function(Ctx)
 		local dmg = base * (sp and sp.Mult or 1) * (stunned and BF.StunMult or 1)
 		F.HP -= dmg
 		f.Dmg += dmg
+		checkDead(F)
 		send(F, "BossHit", plr.UserId, math.floor(dmg), stunned or sp ~= nil)
 		send(F, "State", state(F))
 		-- follow-up damage: burn / bleed ticks, chain lightning
@@ -1369,6 +1398,7 @@ return function(Ctx)
 					local d = base * e[2] * (now() < F.StunUntil and BF.StunMult or 1)
 					F.HP -= d
 					f.Dmg += d
+					checkDead(F)
 					send(F, "BossHit", plr.UserId, math.floor(d), false)
 					send(F, "State", state(F))
 				end
@@ -1390,6 +1420,7 @@ return function(Ctx)
 						if
 							r
 							and not fighterOf[plr]
+							and not beaten(plr, key) -- (owner: beaten = the pad is gone for you; walking there does nothing)
 							and flat(r.Position - c).Magnitude < 12.5
 							and r.Position.Y > c.Y
 							and r.Position.Y - c.Y < 7
@@ -1413,7 +1444,7 @@ return function(Ctx)
 				if r and not fighterOf[plr] and r.Position.Y < 400 and not plr:GetAttribute("PassBorders") then
 					for key, B in pairs(Boss) do
 						local z = r.Position.Z
-						if not B.Cfg.Final and z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then
+						if z < B.GateZ - 2 and z > B.GateZ - 60 and not beaten(plr, key) then
 							plr:SetAttribute("ACGrace", now() + 3)
 							plr.Character:PivotTo(
 								CFrame.lookAt(
@@ -1442,9 +1473,12 @@ return function(Ctx)
 	function API.onCharacter(plr)
 		local F = fighterOf[plr]
 		if F then
+			F.Out[plr] = F.Players[plr] -- (any damage they did still counts toward a shared win)
 			F.Players[plr] = nil
 			fighterOf[plr] = nil
 			plr:SetAttribute("InBoss", nil)
+			BossEvent:FireClient(plr, "Left")
+			send(F, "State", state(F))
 		end
 		syncAttrs(plr)
 	end

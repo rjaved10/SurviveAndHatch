@@ -3122,6 +3122,14 @@ if game:GetService("RunService"):IsStudio() then
 				return true
 			end
 			return false
+		elseif cmd == "bossforce" then -- ("bossforce", playerName, attackKey): the boss's next attack (tests)
+			local plr = Players:FindFirstChild(args[1])
+			local F = plr and Ctx.BossFights and Ctx.BossFights.fighterOf[plr]
+			if F then
+				F.Force = args[2]
+				return true
+			end
+			return false
 		elseif cmd == "data" then -- ("data", playerName, field): read one save field
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]

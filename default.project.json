@@ -11,6 +11,12 @@
       "PetIcons": {
         "$path": "src/shared/PetIcons.luau"
       },
+      "MutSkin": {
+        "$path": "src/shared/MutSkin.luau"
+      },
+      "MutSkins": {
+        "$path": "src/shared/MutSkins.luau"
+      },
       "ArchData": {
         "$path": "src/shared/ArchData.luau"
       },

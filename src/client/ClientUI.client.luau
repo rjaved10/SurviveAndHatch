@@ -459,6 +459,7 @@ local function viewport(model, parent, props)
 end
 
 local PetIcons = require(ReplicatedStorage:WaitForChild("PetIcons"))
+local MutSkin = require(ReplicatedStorage:WaitForChild("MutSkin"))
 -- tag a pet model with its photo (if it has one): viewport() then shows the photo
 local function withIcon(m, def)
 	local id = def and PetIcons[def.Name]
@@ -3413,6 +3414,10 @@ do
 				if mp:IsA("MeshPart") and skin and string.sub(mp.Name, 1, 4) ~= "Glow" and mp.Name ~= "StudGlow" then
 					mp.TextureID = skin
 				end
+			end
+			-- block-built pets: their own texture recoloured (gold / starry void / rainbow bands - MutSkin)
+			if MutSkin.supports(m) then
+				MutSkin.apply(m, Config.MutTop(mut))
 			end
 		end
 		return m

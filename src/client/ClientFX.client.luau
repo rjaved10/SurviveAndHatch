@@ -14,6 +14,7 @@ local player = Players.LocalPlayer
 local hubIsQuiet -- (defined with the music below)
 local flungUntil = 0 -- set while a disaster flings you back to the safe zone
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local MutSkin = require(ReplicatedStorage:WaitForChild("MutSkin"))
 local PetModels = require(ReplicatedStorage:WaitForChild("PetModels"))
 local SoundFX = require(ReplicatedStorage:WaitForChild("SoundFX"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -3702,15 +3703,19 @@ task.spawn(function()
 							end
 						end
 					end
-					if skin and mut ~= "Rainbow" then
+					-- BLOCK-BUILT pets (SurfaceAppearance): their own texture recoloured - real gold / a starry void / rainbow
+					-- bands (MutSkin; owner: "void and rainbow skins should be unique ... same with gold it just looks off")
+					-- (no mutation textures for this pet yet: it keeps the old coloured look below)
+					local saPet = Config.MutationLooks ~= false and MutSkin.supports(m) and MutSkin.apply(m, mut) > 0
+					if (skin and mut ~= "Rainbow") or (saPet and mut == "Golden") then
 						-- the skin says it all (sparkles below still play)
 					elseif Config.MutationLooks ~= false and m:FindFirstChildWhichIsA("MeshPart", true) then
 						local hl = Instance.new("Highlight")
 						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50)
 							or mut == "Void" and Color3.fromRGB(70, 20, 120)
 							or Color3.fromRGB(255, 120, 220)
-						hl.FillTransparency = skin and 0.82 or (mut == "Void" and 0.45 or 0.6) -- over a rainbow skin it's just a shimmer
-						hl.OutlineColor = mi.Color
+						hl.FillTransparency = saPet and 1 or skin and 0.82 or (mut == "Void" and 0.45 or 0.6) -- over a rainbow skin it's just a shimmer
+						hl.OutlineColor = (saPet and mut == "Void") and Color3.fromRGB(190, 90, 255) or mi.Color
 						hl.OutlineTransparency = 0.2
 						hl.DepthMode = Enum.HighlightDepthMode.Occluded
 						hl.Parent = m
@@ -3730,6 +3735,50 @@ task.spawn(function()
 					sp.SpreadAngle = Vector2.new(180, 180)
 					sp.Size = NumberSequence.new(0.5, 0)
 					sp.Parent = m.PrimaryPart
+					if saPet then
+						local ext = m:GetExtentsSize()
+						if mut == "Golden" then -- glints: bright little stars flashing over the gold
+							sp.Rate, sp.Size = 10, NumberSequence.new(0.35, 0)
+							sp.Speed = NumberRange.new(0, 0.3)
+							sp.Lifetime = NumberRange.new(0.25, 0.5)
+							sp.Color = ColorSequence.new(Color3.fromRGB(255, 245, 190))
+							sp.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+						elseif mut == "Void" then -- dark wisps drifting up off it + a few violet motes
+							local wisp = Instance.new("ParticleEmitter")
+							wisp.Texture = "rbxasset://textures/particles/smoke_main.dds"
+							wisp.Color = ColorSequence.new(Color3.fromRGB(40, 10, 70), Color3.fromRGB(110, 40, 180))
+							wisp.LightEmission = 0.15
+							wisp.Rate = 7
+							wisp.Lifetime = NumberRange.new(1, 1.6)
+							wisp.Speed = NumberRange.new(0.6, 1.4)
+							wisp.Acceleration = Vector3.new(0, 1.2, 0)
+							wisp.Size = NumberSequence.new(math.max(0.6, ext.Y * 0.25), 0)
+							wisp.Transparency = NumberSequence.new(0.35, 1)
+							wisp.SpreadAngle = Vector2.new(25, 25)
+							wisp.Parent = m.PrimaryPart
+							sp.Color = ColorSequence.new(Color3.fromRGB(200, 120, 255))
+						else -- rainbow sparkles
+							sp.Color = ColorSequence.new({
+								ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 80, 80)),
+								ColorSequenceKeypoint.new(0.33, Color3.fromRGB(255, 220, 60)),
+								ColorSequenceKeypoint.new(0.66, Color3.fromRGB(80, 220, 120)),
+								ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 140, 255)),
+							})
+							sp.Rate = 9
+						end
+						-- (over the whole pet: the HoverBox is its size - the root is a tiny point)
+						local box = m:FindFirstChild("HoverBox")
+						if box then
+							sp.Shape = Enum.ParticleEmitterShape.Box
+							sp.Parent = box
+							for _, e in ipairs(m.PrimaryPart:GetChildren()) do
+								if e:IsA("ParticleEmitter") and e ~= sp and e.Texture:find("smoke") then
+									e.Shape = Enum.ParticleEmitterShape.Box
+									e.Parent = box
+								end
+							end
+						end
+					end
 					-- stacked mutations: each extra one adds its own coloured sparkles, and 2+ get a glowing outline
 					if mutInfo.Count > 1 then
 						for _, k in ipairs(mutInfo.List) do

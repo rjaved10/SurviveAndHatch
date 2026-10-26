@@ -95,16 +95,17 @@ return function(Ctx)
 		Color3.fromRGB(46, 44, 66), -- 5 Neon
 		Color3.fromRGB(132, 72, 192), -- 6 Royal
 	}
-	-- each theme's FLOOR (owner 2026-10-25 pen redesign, block-built: pens_v2/make_pens.py tile() rendered top-down by
+	-- each theme's FLOOR, rendered FLAT (owner: "is this supposed to be grass it looks like donuts" - the baked stud
+	-- bump drew rings from above) (owner 2026-10-25 pen redesign, block-built: pens_v2/make_pens.py tile() rendered top-down by
 	-- tools/claude_design/tile_render.py) - an 8 x 8 stud tile repeated over the floor: Farm grass + straw (owner: "u
 	-- can u put eggs on wood?"), Stone flagstones, Steel diamond plate, Crystal ice tiles, Neon grid, Royal carpet
 	local THEME_FLOOR_TEX = {
-		"rbxassetid://73005313671224",
-		"rbxassetid://101181155165464",
-		"rbxassetid://132717201423132",
-		"rbxassetid://92672219076185",
-		"rbxassetid://75970457035272",
-		"rbxassetid://77527079744910",
+		"rbxassetid://136549922499063",
+		"rbxassetid://73957549464216",
+		"rbxassetid://134415564366028",
+		"rbxassetid://96821472320983",
+		"rbxassetid://95346163160881",
+		"rbxassetid://103092144887793",
 	}
 	local function themeOf(lv)
 		return math.clamp(math.ceil(lv / 3), 1, 6)

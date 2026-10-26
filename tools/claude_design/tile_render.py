@@ -49,7 +49,7 @@ for o in keep:
         if base.startswith("Glow"):
             nt.links.new(t.outputs["Color"], b.inputs["Emission Color"])
             b.inputs["Emission Strength"].default_value = 1.0
-    nrm = img(os.path.join(D, "nrm_" + base + ".png"), True)
+    nrm = None  # (flat: the baked stud bump drew "donuts" seen from above - the game lays its own studs on top)
     if nrm:
         t2 = nt.nodes.new("ShaderNodeTexImage")
         t2.image = nrm

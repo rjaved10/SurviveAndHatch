@@ -5613,18 +5613,18 @@ do
 		-- the other biomes: something in the air that says where you are (light rates: phones first)
 		Meadow = emitter({
 			Name = "Pollen",
-			Color = ColorSequence.new(Color3.fromRGB(255, 240, 140)),
-			LightEmission = 0.6,
+			Color = ColorSequence.new(Color3.fromRGB(250, 246, 214)), -- (pale: owner kept seeing "yellow little dots")
+			LightEmission = 0,
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 1),
 				NumberSequenceKeypoint.new(0.2, 0.2),
 				NumberSequenceKeypoint.new(0.8, 0.3),
 				NumberSequenceKeypoint.new(1, 1),
 			}),
-			Size = NumberSequence.new(0.25),
+			Size = NumberSequence.new(0.16),
 			Speed = NumberRange.new(1, 3),
-			Lifetime = NumberRange.new(6, 9),
-			Rate = 120,
+			Lifetime = NumberRange.new(2.5, 4), -- (short: it never drifts into the next stage)
+			Rate = 35,
 			SpreadAngle = Vector2.new(80, 80),
 			Acceleration = Vector3.new(1.2, 0.4, 0.6), -- floating on a breeze
 			Drag = 0.4,

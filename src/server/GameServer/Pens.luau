@@ -223,7 +223,12 @@ return function(Ctx)
 		floor.CastShadow = false
 		floor.Size = Vector3.new(W, 0.3, D)
 		floor.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0))
-		local ftex = curKit and curKit:GetAttribute("BlockKit") and THEME_FLOOR_TEX[theme]
+		-- (Farm: the SAME grass as the hub ground round it - its own tile read as "a whole diff color from the grass
+		-- outside" - owner)
+		local ftex = curKit and curKit:GetAttribute("BlockKit") and theme ~= 1 and THEME_FLOOR_TEX[theme]
+		if curKit and curKit:GetAttribute("BlockKit") and theme == 1 then
+			floor.Color = Color3.new(0.486275, 0.847059, 0.109804) -- (= MapParts.HubMap.Floor)
+		end
 		if ftex then -- (the theme's own floor tile, its studs baked in)
 			local t = Instance.new("Texture")
 			t.Name = "ThemeFloor"

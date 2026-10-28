@@ -1674,8 +1674,7 @@ ARENAS.Crystal = buildCrystalArena
 ARENAS.Shadow = buildVoidArena
 -- THE BLOCK-BUILT ARENAS (owner-approved 2026-10-28: tools/claude_design/arenas/make_arenas.py -> SHMeshTemplates.
 -- Arena_<Key> Body + GlowBody, piece centres in ArenaData): the stud-style arena replaces the drawn scenery round the
--- fight - the drawn arena's own parts are hidden on your screen except the floor CRACKS the attacks light up (their
--- effects - volcano bursts, sparks - keep playing). The server's floor + wall are untouched; the meshes never collide.
+-- fight - the drawn arena's own parts are hidden on your screen (their effects - volcano bursts, sparks - keep playing). The server's floor + wall are untouched; the meshes never collide.
 local ArenaData = require(ReplicatedStorage:WaitForChild("ArenaData"))
 local function meshArena(F)
 	local data = ArenaData[F.Key]
@@ -1691,14 +1690,9 @@ local function meshArena(F)
 		end
 		pieces[piece] = mp
 	end
-	local keep = {}
-	for _, cr in ipairs(F.Cracks or {}) do
-		if typeof(cr) == "Instance" then
-			keep[cr] = true
-		end
-	end
+	-- (all of it, the pulsing floor cracks too - the block arena has its own; two rune circles showed on the Shadow floor)
 	for _, p in ipairs(folder:GetDescendants()) do
-		if p:IsA("BasePart") and not keep[p] then
+		if p:IsA("BasePart") then
 			p.LocalTransparencyModifier = 1
 		end
 	end

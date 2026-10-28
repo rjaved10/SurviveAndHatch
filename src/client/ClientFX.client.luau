@@ -6004,14 +6004,14 @@ do
 	}
 	local stageMix, wasNight, nightMix = {}, false, 0
 	local baseExposure = Lighting.ExposureCompensation
+	local baseAmbient, shadowLit = Lighting.Ambient, false
 	local last = os.clock()
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
 		local server = workspace:GetServerTimeNow()
-		-- (the SHADOW KING's arena floats in the void: always full night up there - stars, no blue sky)
-		local night = GameState:GetAttribute("Night") == true or player:GetAttribute("InBoss") == "Shadow"
+		local night = GameState:GetAttribute("Night") == true
 		local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
 		local left = (GameState:GetAttribute("DayEnds") or server) - server
 		local p = math.clamp(1 - left / dayLen, 0, 1)
@@ -6071,6 +6071,23 @@ do
 		grade.TintColor, grade.Saturation = tint, sat
 		-- darker realms (Shadow, Cosmic, the deep Abyss) dim the whole view, sky included
 		Lighting.ExposureCompensation = baseExposure + expo
+		-- THE SHADOW KING's FIGHT (owner: "this lighting needs some work" - full night made it a dark blue mush): a
+		-- night sky with stars over the void, but the ARENA well lit in a cool violet-white, no blue cast, no haze
+		if player:GetAttribute("InBoss") == "Shadow" then
+			Lighting.ClockTime = 0
+			Lighting.Brightness = 2.4
+			Lighting.OutdoorAmbient = Color3.fromRGB(175, 165, 200)
+			Lighting.Ambient = Color3.fromRGB(110, 100, 130)
+			Lighting.ColorShift_Top = Color3.fromRGB(235, 220, 255)
+			Lighting.ExposureCompensation = baseExposure + 0.25
+			atm.Density, atm.Haze, atm.Glare = 0.18, 0, 0
+			atm.Color = Color3.fromRGB(120, 90, 170)
+			grade.TintColor, grade.Saturation = Color3.fromRGB(245, 238, 255), 0.08
+			shadowLit = true
+		elseif shadowLit then
+			shadowLit = false
+			Lighting.Ambient = baseAmbient
+		end
 	end)
 end
 

@@ -1,4 +1,4 @@
-// META {"name":"Treadmill Lv38 Omega Ascension","rarity":"Kit","egg":"Treadmill","anim":"Kit","accent":"#ffffff","bg":"#141830","cam":[27,17,31],"look":[0,4.5,0]}
+// META {"name":"Treadmill Lv38 Omega Ascension","rarity":"Kit","egg":"Treadmill","anim":"Kit","accent":"#ff1838","bg":"#050308","cam":[26,16,30],"look":[0,4.5,0]}
 // ==== MODEL START
 // TREADMILL LV38 - OMEGA ASCENSION: BLOCK-BUILT (tools/claude_design/treads_v2/make_treads.py)
 
@@ -124,58 +124,61 @@ const disc = (m, x, y, z, R, d, n) => { n = n || 12; for (let i = 0; i < n; i++)
 // a lightning bolt zig-zag from a to b
 const zig = (hex, a, b, n, amp, w) => { const pts = []; for (let i = 0; i <= n; i++) { const p = lerp3(a, b, i / n), k = (i === 0 || i === n) ? 0 : (i % 2 ? amp : -amp); pts.push([p[0] + k, p[1], p[2] + k * 0.5]); } path(hex, true, pts, w || 0.22); };
 
-const PT = S(0xf4f4fa), PT2 = S(0xd8dcea), PT3 = S(0xb4bad0), GOLD = S(0xffcc3a), GOLD2 = S(0xd89a1a), GOLD3 = S(0xffe49a);
-const RB = [S(0xff6a7a), S(0xffb04a), S(0xffe85a), S(0x7ae87a), S(0x6ab8ff), S(0xb47aff)];
-const DECK = PT3, DECK2 = GOLD2, ROLL = GOLD, ROLL2 = GOLD2, BASE = GOLD2, BODY = PT, BODY2 = PT2, CAP = GOLD,
-  TRIM = GOLD2, BAR = GOLD, BAR2 = GOLD2, GRIP = PT2, TOW = PT, TOW2 = PT2, HOUS = S(0x8a8ab0), FRAME_M = GOLD;
-const WG = 0xffffff, GD = 0xffd84a, CY = 0x8af0ff, PK = 0xff8ae0;
-const SZ = -9.4, CC = [0, 19.4, -9.4], CRW = [0, 11.6, -0.9];
+const BLK = S(0x0b0b10), BLK2 = S(0x17171f), CHR = S(0x5c6274), CHR2 = S(0x8a90a4), CHR3 = S(0x343844), CRIM = S(0x8a0e1e), CRIM2 = S(0x5a0a14);
+const DECK = BLK, DECK2 = CHR3, ROLL = CHR2, ROLL2 = BLK, BASE = BLK2, BODY = BLK2, BODY2 = BLK, CAP = CHR3,
+  TRIM = CRIM, BAR = CHR2, BAR2 = BLK, GRIP = CRIM2, TOW = BLK2, TOW2 = BLK, HOUS = BLK, FRAME_M = CHR;
+const CRM = 0xff1030, CYN = 0x00e0ff, VIO = 0x8a2bff, ORG = 0xff7a00;
+const RZ = -8.8, CC = [0, 19.9, -8.8];
 H.podDeco = (sd) => {
-  B(GOLD, sd * 3.98, sd * 4.06, 0.36, 0.48, -4.2, 5.4);
-  [-3.0, -0.5, 2.0, 4.5].forEach((z, i) => GC(i % 2 ? PK : CY, 0.4, 0.4, 0.4, [sd * 4.1, 0.85, z], DIA));
-  [0.8, 2.8, 4.8].forEach((z) => { B(GOLD, sd * 3.25 - 0.2, sd * 3.25 + 0.2, 1.46, 2.2, z - 0.2, z + 0.2); GC(WG, 0.45, 0.45, 0.45, [sd * 3.25, 2.5, z], DIA); });
+  for (let z = -4.0; z < 5.2; z += 1.85) { B(CHR3, sd * 3.98, sd * 4.1, 0.42, 1.16, z, z + 1.6); GB(CRM, sd * 4.1, sd * 4.15, 0.5, 1.08, z + 1.6, z + 1.75); }
+  GB(CYN, sd * 2.5, sd * 2.58, 1.46, 1.54, -4.3, 5.6);
+  [0.6, 2.6, 4.6].forEach((z) => { B(CHR, sd * 3.25 - 0.4, sd * 3.25 + 0.4, 1.46, 1.9, z - 0.4, z + 0.4); GB(CYN, sd * 3.25 - 0.28, sd * 3.25 + 0.28, 1.9, 2.05, z - 0.28, z + 0.28); sshard(CHR2, sd * 3.25, 2.05, z, 0.8, 0.3, 0); });
 };
-H.towerTop = (sd, x, y, z) => { B(GOLD3, x - 0.7, x + 0.7, y, y + 0.3, z - 0.7, z + 0.7); gem3(CY, true, x, y + 1.15, z, 0.5, 1.6, 3); ring3(x, y + 1.15, z, 0.95, 10, 0.12, 0.14, GD, true, [PI / 2, 0, 0]); };
+H.towerTop = (sd, x, y, z) => { B(CHR, x - 0.7, x + 0.7, y, y + 0.4, z - 0.7, z + 0.7); GB(CYN, x - 0.5, x + 0.5, y + 0.4, y + 0.55, z - 0.5, z + 0.5); B(CHR3, x - 0.45, x + 0.45, y + 0.55, y + 1.0, z - 0.45, z + 0.45); shard(CRM, x, y + 1.0, z, 1.2, 0.42, -sd * 0.2); };
 H.crest = () => {
-  // a glowing OMEGA on the console
-  B(PT2, -2.6, 2.6, 8.0, 8.4, -6.6, -5.3);
-  ring3(0, 10.2, -5.95, 1.4, 14, 0.5, 0.45, GD, true, [0, 0, 0], -2.35, 2.35);
-  SIDES.forEach((s) => { GB(GD, s * 0.75, s * 1.85, 8.4, 8.8, -6.17, -5.73); GB(GD, s * 0.78, s * 1.2, 8.7, 9.45, -6.17, -5.73); });
-  // the ASCENSION SPIRE: platinum tiers banded in gold, rainbow bands, glowing windows
-  [[0, 1.0, 3.4, GOLD2], [1.0, 9.0, 2.8, PT], [9.0, 9.5, 3.05, GOLD], [9.5, 13.5, 2.2, PT2], [13.5, 13.9, 2.45, GOLD], [13.9, 15.6, 1.5, PT], [15.6, 16.0, 1.75, GOLD3]].forEach(([y0, y1, hw, m]) => B(m, -hw, hw, y0, y1, SZ - hw * 0.7, SZ + hw * 0.7));
-  RB.forEach((m, i) => B(m, -2.85, 2.85, 1.15 + i * 0.13, 1.28 + i * 0.13, SZ - 2.0, SZ + 2.0));
-  [-1.6, 0, 1.6].forEach((x) => { GB(CY, x - 0.22, x + 0.22, 2.6, 8.2, SZ + 1.94, SZ + 2.0); GB(PK, x * 0.75 - 0.18, x * 0.75 + 0.18, 10.0, 13.0, SZ + 1.52, SZ + 1.58); });
-  GB(GD, -0.3, 0.3, 16.0, CC[1] - 1.8, SZ - 0.3, SZ + 0.3);
-  // the OMEGA DIAMOND: white over cyan, in three gyroscope rings
-  for (let i = -5; i <= 5; i++) { const w = 2.0 * (1 - Math.abs(i) / 6) * 2, lh = 4.2 / 11; blk(i < 0 ? CY : WG, true, w, lh + 0.02, w, [CC[0], CC[1] + i * lh, CC[2]], [0, PI / 4, 0]); }
-  ring3(CC[0], CC[1], CC[2], 2.7, 24, 0.3, 0.36, GOLD, false, [0.5, 0, 0]);
-  ring3(CC[0], CC[1], CC[2], 3.0, 28, 0.26, 0.3, PT, false, [PI / 2, 0.5, 0]);
-  ring3(CC[0], CC[1], CC[2], 3.3, 32, 0.16, 0.16, GD, true, [0.2, 1.2, 0]);
+  // a crimson OMEGA on the console
+  B(CHR3, -2.6, 2.6, 8.0, 8.4, -6.6, -5.3);
+  ring3(0, 10.0, -5.95, 1.3, 14, 0.46, 0.42, CRM, true, [0, 0, 0], -2.35, 2.35);
+  SIDES.forEach((s) => { GB(CRM, s * 0.7, s * 1.75, 8.4, 8.78, -6.15, -5.75); GB(CRM, s * 0.72, s * 1.12, 8.7, 9.3, -6.15, -5.75); });
+  // the RIFT: a jagged tear in space behind the console - crimson edge, violet depths, a cyan core
+  B(BLK2, -3.6, 3.6, 0, 3.8, RZ - 1.1, RZ + 1.1); B(CHR3, -3.8, 3.8, 3.8, 4.2, RZ - 1.2, RZ + 1.2);
+  const N = 24, y0 = 4.2, dy = (18.2 - y0) / N;
+  for (let i = 0; i < N; i++) {
+    const t = (i + 0.5) / N, y = y0 + i * dy, w = 0.35 + 2.9 * Math.pow(Math.sin(PI * t), 0.8) + (i % 2 ? 0.22 : -0.08);
+    GB(CRM, -w, w, y, y + dy + 0.02, RZ - 0.15, RZ + 0.15);
+    GB(VIO, -w * 0.64, w * 0.64, y, y + dy + 0.02, RZ + 0.1, RZ + 0.24);
+    if (w > 0.9) GB(CYN, -w * 0.26, w * 0.26, y, y + dy + 0.02, RZ + 0.2, RZ + 0.32);
+    SIDES.forEach((s) => C(i % 2 ? CHR : CHR3, 0.5 + (i % 3) * 0.15, dy + 0.04, 0.55, [s * (w + 0.25), y + dy / 2, RZ], [0, 0, s * (i % 2 ? 0.3 : -0.2)]));
+  }
+  // the CROWN-CORE where the pylons meet: a crimson core gem caged in chrome, a crown of pistons bristling up and out
+  gem3(CRM, true, CC[0], CC[1], CC[2], 1.3, 3.0, 4);
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => B(CHR, CC[0] + dx * 1.0 - 0.3 - Math.abs(dz) * 0.7, CC[0] + dx * 1.0 + 0.3 + Math.abs(dz) * 0.7, CC[1] - 1.2, CC[1] + 1.2, CC[2] + dz * 1.0 - 0.3 - Math.abs(dx) * 0.7, CC[2] + dz * 1.0 + 0.3 + Math.abs(dx) * 0.7));
+  B(CHR3, -1.5, 1.5, CC[1] - 1.6, CC[1] - 1.2, CC[2] - 1.5, CC[2] + 1.5); B(CHR3, -1.5, 1.5, CC[1] + 1.2, CC[1] + 1.6, CC[2] - 1.5, CC[2] + 1.5);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 2 * PI + PI / 8, e = 0.75, d = [Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)], p0 = [CC[0] + d[0] * 1.2, CC[1] + 1.4, CC[2] + d[2] * 1.2], p1 = [p0[0] + d[0] * 2.4, p0[1] + d[1] * 2.4, p0[2] + d[2] * 2.4]; beam(k % 2 ? CHR2 : CHR, false, p0, p1, 0.36, 0.36); GC(k % 2 ? CYN : CRM, 0.4, 0.4, 0.4, [p1[0] + d[0] * 0.2, p1[1] + d[1] * 0.2, p1[2] + d[2] * 0.2], DIA); }
+  GC(CYN, 0.6, 0.6, 0.6, [CC[0], CC[1] + 2.4, CC[2]], DIA);
 };
 H.big = () => {
-  // the CROWN RING floating round the whole machine: a gold band, a glowing inner line, crown points with gems
-  ring3(CRW[0], CRW[1], CRW[2], 8.4, 60, 0.7, 0.6, GOLD, false, [PI / 2, 0, 0]);
-  ring3(CRW[0], CRW[1], CRW[2], 7.85, 56, 0.2, 0.25, GD, true, [PI / 2, 0, 0]);
-  ring3(CRW[0], CRW[1] - 0.25, CRW[2], 8.85, 64, 0.22, 0.4, GOLD3, false, [PI / 2, 0, 0]);
-  for (let k = 0; k < 20; k++) { const a = k / 20 * 2 * PI, x = Math.sin(a) * 8.4, z = CRW[2] + Math.cos(a) * 8.4, h = k % 2 ? 1.2 : 2.2; if (Math.abs(x) < 2.6 && z < -7) continue; blk(k % 2 ? GOLD : GOLD3, false, 0.45, h, 0.45, [x, CRW[1] + 0.3 + h / 2, z], [0, a, 0]); GC(k % 2 ? CY : PK, 0.42, 0.42, 0.42, [x, CRW[1] + 0.45 + h, z], DIA); }
   SIDES.forEach((sd) => {
-    // PILLARS at the back holding the ring
-    B(GOLD2, sd * 4.2, sd * 5.8, 0, 0.6, 5.05, 6.65); B(PT, sd * 4.45, sd * 5.55, 0.6, 11.0, 5.3, 6.4);
-    [3.5, 7.0].forEach((y) => B(GOLD, sd * 4.4, sd * 5.6, y, y + 0.3, 5.25, 6.45));
-    B(GOLD3, sd * 4.3, sd * 5.7, 11.0, 11.4, 5.15, 6.55); GB(CY, sd * 5.55, sd * 5.6, 1.2, 10.5, 5.65, 6.05);
-    // three pairs of crystal BLADE WINGS off the spire, each with three branching sub-blades
-    B(GOLD, sd * 2.0, sd * 3.6, 9.6, 13.8, SZ - 1.0, SZ + 0.6);
-    [[13.2, 0.62, 9.0, CY], [11.8, 0.24, 10.2, PK], [10.4, -0.16, 8.6, GD]].forEach(([y, a, L, hx], j) => {
-      const rt = [sd * 3.4, y, SZ - 0.2 - j * 0.35], ca = Math.cos(a), sa = Math.sin(a), d = [sd * ca, sa, 0];
-      const c = [rt[0] + d[0] * L / 2, rt[1] + d[1] * L / 2, rt[2]];
-      blk(j === 1 ? GOLD : GOLD3, false, L, 0.85, 0.45, c, [0, 0, sd * a]); blk(hx, true, L * 0.9, 0.35, 0.55, c, [0, 0, sd * a]);
-      GC(WG, 0.7, 0.7, 0.7, [rt[0] + d[0] * (L + 0.2), rt[1] + d[1] * (L + 0.2), rt[2]], DIA);
-      [0.35, 0.6, 0.85].forEach((t) => { const b0 = [rt[0] + d[0] * L * t, rt[1] + d[1] * L * t, rt[2] + 0.05], a2 = a + 0.55, l2 = 2.4 * (1 - t * 0.3), d2 = [sd * Math.cos(a2), Math.sin(a2)], c2 = [b0[0] + d2[0] * l2 / 2, b0[1] + d2[1] * l2 / 2, b0[2]]; blk(GOLD2, false, l2, 0.5, 0.35, c2, [0, 0, sd * a2]); blk(hx, true, l2 * 0.85, 0.2, 0.42, c2, [0, 0, sd * a2]); });
-    });
+    // a colossal clawed REACTOR PYLON either side of the rift, crimson seams, a cyan conduit, bending in to the core
+    const pts = [[sd * 5.3, 0.6, RZ], [sd * 5.7, 6.0, RZ], [sd * 5.1, 12.0, RZ], [sd * 3.5, 16.8, RZ], [sd * 1.5, 19.2, RZ]];
+    B(CHR3, sd * 4.1, sd * 6.6, 0, 0.8, RZ - 1.4, RZ + 1.4); B(BLK2, sd * 4.4, sd * 6.3, 0.8, 1.4, RZ - 1.1, RZ + 1.1);
+    path(BLK2, false, pts, 1.7, 1.7);
+    for (let i = 0; i + 1 < pts.length; i++) { beam(CHR, false, lerp3(pts[i], pts[i + 1], 0.2), lerp3(pts[i], pts[i + 1], 0.75), 1.95, 1.2); beam(CYN, true, [pts[i][0], pts[i][1], RZ + 0.95], [pts[i + 1][0], pts[i + 1][1], RZ + 0.95], 0.22, 0.12); }
+    [1, 2, 3].forEach((i) => { C(CHR3, 2.1, 2.1, 2.1, pts[i], DIA); GC(CRM, 0.8, 0.8, 0.8, [pts[i][0] + sd * 0.95, pts[i][1], pts[i][2]], DIA); sshard(CHR2, pts[i][0] + sd * 0.9, pts[i][1] + 0.3, pts[i][2], 1.5, 0.45, -sd * 0.9); });
+  });
+  // the ORRERY: six worlds on chrome arms swung out from the crown-core round the whole machine
+  const W = [[8.4, 16.2, 3.2, 1.3, S(0xb0142a), S(0x6a0a18), CRM], [-8.4, 11.4, 1.8, 1.5, S(0x1aa0c0), S(0x0c5a72), CYN], [9.2, 13.6, -3.4, 1.6, S(0x5a1ab0), S(0x2e0a66), VIO],
+    [-7.8, 15.0, -5.0, 1.2, S(0x2a2a34), S(0x55585f), CRM], [0, 13.2, 6.8, 1.1, S(0xd0601a), S(0x7a3010), ORG], [4.8, 17.2, 1.4, 1.0, S(0x14806a), S(0x0a4a3c), CYN]];
+  W.forEach(([x, y, z, r, A, Bm, hx], i) => {
+    const hub = [CC[0], CC[1] - 0.4, CC[2]], p = [x, y, z], end = lerp3(p, hub, r / Math.hypot(x - hub[0], y - hub[1], z - hub[2]));
+    beam(CHR2, false, hub, end, 0.24, 0.24); C(CHR, 0.5, 0.5, 0.5, lerp3(hub, end, 0.55), DIA); GC(CYN, 0.3, 0.3, 0.3, lerp3(hub, end, 0.3), DIA);
+    vball(x, y, z, r, A, Bm, 7);
+    GB(hx, x - r * 1.04, x + r * 1.04, y - 0.09, y + 0.09, z - r * 0.66, z + r * 0.66); GB(hx, x - r * 0.66, x + r * 0.66, y - 0.09, y + 0.09, z - r * 1.04, z + r * 1.04);
+    if (i === 2) ring3(x, y, z, r + 0.75, 18, 0.22, 0.2, VIO, true, [1.2, 0, 0.3]);
   });
 };
-H.back = () => SIDES.forEach((sd) => { B(GOLD2, sd * 3.0, sd * 4.0, 0, 0.4, 6.9, 7.6); GC(PK, 0.4, 0.4, 0.4, [sd * 3.5, 0.75, 7.25], DIA); });
-H.fx = () => { fx('body', CC, 'stars', { color: 0xffffff, color2: 0x8af0ff, rate: 12 }); fx('body', CC, 'aura', { color: 0xffd84a, color2: 0xffffff, rate: 3 }); SIDES.forEach((sd) => fx('body', [sd * 8.4, 12.4, -0.9], 'glitter', { color: 0xffd84a, color2: 0xff8ae0, rate: 8 })); };
+H.back = () => SIDES.forEach((sd) => { B(BLK2, sd * 3.0, sd * 4.1, 0, 0.6, 6.0, 7.0); for (let k = 0; k < 3; k++) GB(k % 2 ? CYN : CRM, sd * 3.15, sd * 3.95, 0.6 + k * 0.4, 0.75 + k * 0.4, 6.15, 6.85); B(CHR, sd * 3.0, sd * 4.1, 1.75, 2.0, 6.0, 7.0); });
+H.fx = () => { fx('body', [0, 11.5, RZ + 0.4], 'aura', { color: 0xff1030, color2: 0x8a2bff, rate: 3 }); fx('body', CC, 'lightning', { color: 0x00e0ff, color2: 0xff1030, rate: 12 }); SIDES.forEach((sd) => fx('body', [sd * 3.5, 16.8, RZ], 'sparks', { color: 0x00e0ff, color2: 0xff1030, rate: 6 })); };
 
 // ==== THE MACHINE ====
 const call = (f, ...a) => (f ? f(...a) : undefined);

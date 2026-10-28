@@ -27,12 +27,13 @@ const bar = (parent, a, b, w, mat, h) => {
   return aim(put(parent, box(w, h ?? w, L + Math.min(w, h ?? w) * 0.4), mat, along(a, d, 0.5)), d, upOf(d));
 };
 const glyph = (parent, pts, r) => { for (let i = 0; i < pts.length - 1; i++) bar(parent, pts[i], pts[i + 1], r || 0.1, GJ); };
-// a jade crystal spire: a block prism, a slope point and a glowing core
+// a jade crystal spire: a block prism, a slope point and a glowing core - the core now shows as a glowing segment
+// BETWEEN the prism and the point, a little narrower (was a glow rod stuck through the middle of both)
 const spire = (parent, at, dir, len, w, mat) => {
   const d = nrm(dir);
-  aim(put(parent, box(w, w, len * 0.62), mat || JADE3, along(at, d, len * 0.31)), d, upOf(d));
+  aim(put(parent, box(w, w, len * 0.46), mat || JADE3, along(at, d, len * 0.23)), d, upOf(d));
   spk(parent, along(at, d, len * 0.6), d, len * 0.4, w * 0.95, mat || JADE3);
-  aim(put(parent, box(w * 0.42, w * 0.42, len * 0.7), GJ, along(at, d, len * 0.45)), d, upOf(d));
+  aim(put(parent, box(w * 0.84, w * 0.84, len * 0.18), GJ, along(at, d, len * 0.52)), d, upOf(d));
 };
 const tuft = (parent, at, dir, len, mat) => [[0, 0], [0.35, 0.15], [-0.35, 0.1]].forEach(([a, b]) => spk(parent, at, [dir[0] + a, dir[1] + b, dir[2] + a * 0.3], len * (1 - Math.abs(a)), 0.3, mat || FUR3));
 // a gold-framed jade medal with a glowing diamond rune, on a face pointing -Z
@@ -100,8 +101,8 @@ for (let r = 0; r < 4; r++) for (let k = -3; k <= 3; k++) {
 const HC = [0, 5.9, -3.3];
 const head = joint('Head', [0, 6.0, -2.1], { type: 'move', axis: [0, 1, 0], amp: 0.1, speed: 0.8 });
 put(head, box(2.3, 2.0, 2.0), FUR, [0, 6.15, -3.05]); // cranium
-put(head, slope(0.5, 0.7, 1.5), FUR2, [0, 7.4, -2.8], [0, Math.PI, 0]); // sagittal crest
-put(head, box(1.9, 1.3, 0.45), SKIN, [0, 5.8, -4.1]); // face
+put(head, slope(0.44, 0.7, 1.5), FUR2, [0, 7.4, -2.8], [0, Math.PI, 0]); // sagittal crest (0.44: its sides fought the crown spire's)
+put(head, box(1.9, 1.3, 0.45), SKIN, [0, 5.82, -4.1]); // face (its underside was flush with the cranium's)
 // the jade war-mask: a heavy brow bar + cheek guards, gold edges
 put(head, box(2.45, 0.45, 0.7), JADE, [0, 6.5, -4.2], [0.15, 0, 0]);
 put(head, box(2.5, 0.12, 0.74), GOLD, [0, 6.76, -4.17], [0.15, 0, 0]);
@@ -133,7 +134,7 @@ put(head, box(1.35, 0.16, 0.18), GOLD, [0, JY - 0.72, JZ - 1.25], [-0.42, 0, 0])
   spk(head, [sd * 0.25, JY - 0.55, JZ - 1.28], [0, 1, -0.3], 0.3, 0.12, FANG);
 });
 // GOLD TEMPLE CROWN: a band with studs, five jade spires + a sun medal
-put(head, box(2.4, 0.34, 2.1), GOLD, [0, 7.0, -3.05]);
+put(head, box(2.46, 0.34, 2.1), GOLD, [0, 7.0, -3.05]); // (2.46: its sides were flush with the neck's)
 for (let k = 0; k < 5; k++) put(head, box(0.16, 0.16, 0.08), k % 2 ? GJ : GOLD2, [-0.9 + k * 0.45, 7.0, -4.13]);
 [[0, 1.7, 0.5], [0.55, 1.25, 0.4], [-0.55, 1.25, 0.4], [1.0, 0.9, 0.32], [-1.0, 0.9, 0.32]].forEach(([x, l, w]) => spire(head, [x * 0.9, 7.12, -3.4 + Math.abs(x) * 0.3], [x * 0.55, 1, 0.25], l, w));
 medal(head, [0, 7.05, -4.2], 0.24);
@@ -145,11 +146,14 @@ medal(head, [0, 7.05, -4.2], 0.24);
   bar(L, [sd * 2.6, 5.4, -0.9], EL, 1.4, FUR);
   put(L, box(1.3, 1.3, 1.3), FUR3, EL);
   tuft(L, [EL[0] + sd * 0.3, EL[1], EL[2] + 0.55], [sd * 0.4, -0.2, 1], 0.9);
-  bar(L, EL, WR, 1.4, FUR); // gorilla forearm (thick)
-  // jade bracer, gold bands, glyphs
+  // gorilla forearm (thick): two blocks running into the bracer from above + below (was one rod straight through it)
+  const FA = (y) => along(EL, [WR[0] - EL[0], WR[1] - EL[1], WR[2] - EL[2]], (EL[1] - y) / (EL[1] - WR[1]));
+  bar(L, EL, FA(2.55), 1.4, FUR);
+  bar(L, FA(1.95), WR, 1.4, FUR);
+  // jade bracer, gold bands (tilted WITH the bracer now - they were tilted the other way, cutting across it), glyphs
   bar(L, [sd * 2.9, 2.85, -1.5], [sd * 2.86, 1.65, -1.88], 1.6, JADE);
-  [[2.75, -1.53], [1.75, -1.85]].forEach(([y, z]) => put(L, box(1.72, 0.16, 1.72), GOLD, [sd * 2.89, y, z], [-0.3, 0, 0]));
-  glyph(L, [[sd * 2.88, 2.7, -2.4], [sd * 2.88, 2.25, -2.52], [sd * 2.88, 1.85, -2.65]], 0.1);
+  [[2.75, -1.53], [1.75, -1.85]].forEach(([y, z]) => put(L, box(1.72, 0.16, 1.72), GOLD, [sd * 2.89, y, z], [0.31, 0, 0]));
+  glyph(L, [[sd * 2.88, 2.6, -2.43], [sd * 2.88, 2.25, -2.52], [sd * 2.88, 1.95, -2.62]], 0.1); // (stops short of the gold bands)
   put(L, box(0.1, 0.3, 0.3), GJ, [sd * 3.72, 2.25, -1.68], [Math.PI / 4, 0, 0]);
   // a snapped shackle chain: three gold links dangling
   [[3.75, 1.95, -1.3], [3.85, 1.5, -1.15], [3.88, 1.05, -1.05]].forEach((p, k) => {
@@ -179,11 +183,11 @@ medal(head, [0, 7.05, -4.2], 0.24);
   tuft(L, [sd * 2.4, 2.6, 1.9], [sd, -0.3, 0.6], 0.6);
 });
 // ================= THE SHRINE RING: floating glyph tablets circling it =================
-const OC = [0, 6.2, 0.2];
+const OC = [0, 6.2, -0.8]; // (centred further forward: at 0.2 the ring swept straight through the head's face)
 const orb = joint('Shrine', OC, { type: 'move', axis: [0, 1, 0], amp: 0, speed: 0, spin: 0.55 });
 let TAB = null;
 for (let k = 0; k < 6; k++) {
-  const a = (k / 6) * Math.PI * 2 + 0.5, R = 4.6, ry = Math.PI / 2 - a;
+  const a = (k / 6) * Math.PI * 2 + Math.PI / 18, R = 4.6, ry = Math.PI / 2 - a; // (turned a little: no tablet parked in front of the face)
   const p = [Math.cos(a) * R, OC[1] + (k % 2 ? 0.45 : -0.2), OC[2] + Math.sin(a) * R];
   if (k === 1) TAB = p;
   const out = [Math.cos(a), 0, Math.sin(a)], rt = [Math.sin(a), 0, -Math.cos(a)];

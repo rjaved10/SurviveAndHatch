@@ -26,11 +26,13 @@ const bladeB = (parent, base, dir, len, w, t, mat, upv) => {
   const tip = slope(w, t, len * 0.3); tip.rotateY(Math.PI);
   aim(put(parent, tip, mat, along(base, d, len * 0.85)), d, upv);
 };
-// an ice sword feather: a crystal blade with a glowing core bar along it
+// an ice sword feather: a crystal blade with a glowing core inlaid on both faces (was one glow bar thicker than the
+// blade, stuck straight through it)
 const sword = (parent, base, dir, len, wid, mat, upv) => {
   bladeB(parent, base, dir, len, wid, 0.14, mat, upv);
-  const d = nrm(dir);
-  aim(put(parent, box(wid * 0.3, 0.2, len * 0.62), GC, along(base, d, len * 0.42)), d, upv);
+  const d = nrm(dir), D = V(...d), U = V(...(upv || [0, 1, 0])).normalize();
+  const y = new T.Vector3().crossVectors(D, new T.Vector3().crossVectors(U, D).normalize()).normalize();
+  [-1, 1].forEach((f) => aim(put(parent, box(wid * 0.3, 0.04, len * 0.62), GC, along(along(base, d, len * 0.42), [y.x, y.y, y.z], f * 0.08)), d, upv));
 };
 // a spike: a slope whose thin end points along dir
 const spk = (parent, base, dir, len, w, mat) => {
@@ -46,7 +48,7 @@ const bar = (parent, a, b, w, mat) => {
 put(root, box(1.7, 1.4, 1.4), ICE2, [0, 3.75, 0.55], [-0.2, 0, 0]); // dark under-belly
 put(root, box(2.4, 1.7, 2.2), ICE, [0, 4.4, 0.25], [-0.3, 0, 0]);
 put(root, box(2.0, 0.9, 1.8), ICE3, [0, 5.3, -0.15]); // shoulders
-put(root, box(1.6, 0.2, 2.0), ICE2, [0, 5.75, 0.0]);
+put(root, box(1.6, 0.2, 1.3), ICE2, [0, 5.75, 0.35]); // (starts at the neck now - the neck bar ran through its front)
 // shard breastplate: rows of crystal slope plates pointing down, a glowing seam
 for (let r = 0; r < 3; r++) for (let k = -2; k <= 2; k++) {
   if (r === 2 && Math.abs(k) === 2) continue;
@@ -56,7 +58,7 @@ put(root, box(0.14, 1.6, 0.1), GC, [0, 4.4, -1.18], [-0.3, 0, 0]); // glowing br
 [-1, 1].forEach((sd) => { // crystal pauldrons where the wings join, with ice spikes
   put(root, box(1.0, 0.7, 1.1), CRY2, [sd * 1.05, 5.5, 0.05], [0, 0, -sd * 0.4]);
   spk(root, [sd * 1.25, 5.75, -0.1], [sd * 0.6, 1, -0.3], 0.85, 0.26, CRY);
-  spk(root, [sd * 1.35, 5.55, 0.35], [sd * 0.8, 0.8, 0.3], 0.65, 0.22, CRY);
+  spk(root, [sd * 1.35, 5.55, 0.5], [sd * 0.8, 0.8, 0.5], 0.65, 0.22, CRY); // (a bit further back: its tip was in the halo's plane)
 });
 // back: a ridge of ice spikes between the wings, glowing cores
 [[5.7, 0.2], [5.35, 0.75], [4.9, 1.25]].forEach(([y, z], i) => {
@@ -73,7 +75,7 @@ for (let k = 0; k < 6; k++) {
 const head = joint('Head', [0, 6.0, -0.9], { type: 'move', axis: [0, 1, 0], amp: 0.12, speed: 0.9 });
 put(head, box(1.65, 1.45, 1.8), ICE, [0, 6.75, -1.45]);
 put(head, box(1.75, 0.25, 0.5), ICE2, [0, 7.4, -2.15]); // brow cap
-put(head, box(1.3, 0.85, 0.6), ICE3, [0, 6.45, -2.4]); // cheeks / beak root
+put(head, box(1.3, 0.85, 0.6), ICE3, [0, 6.43, -2.4]); // cheeks / beak root (0.02 down: its underside was in the skull's)
 put(head, box(0.85, 0.55, 0.6), CRY, [0, 6.75, -2.85]); // upper beak, stepped
 put(head, box(0.62, 0.45, 0.5), CRY, [0, 6.62, -3.3]);
 put(head, slope(0.5, 0.4, 0.55), CRY, [0, 6.15, -3.45], [-Math.PI / 2, 0, 0]); // the hook
@@ -103,7 +105,15 @@ const WT = {};
   const W = joint(sd < 0 ? 'WingN' : 'WingP', sh, { type: 'wing', sd });
   const el = [sd * 2.35, 6.3, 0.75], wr = [sd * 3.55, 7.65, 0.95];
   const F = [0, 0, -1]; // the blades show their flat faces to the front
-  aim(put(W, box(2.6, 0.2, 1.6), ICE2, [sd * 2.25, 5.85, 0.95]), [0, 1, 0], [0, 0, -1]).rotateZ(sd * 0.75); // the solid inner web
+  { // the solid inner web: now flat in the layer just BEHIND the hanging ice swords (it was a slab turned edge-on
+    // across the wing, cutting straight through the swords)
+    const A = V(wr[0] - sh[0], wr[1] - sh[1], wr[2] - sh[2]).normalize(), Bd = V(sd * 0.55, -1, 0.2).normalize();
+    const N = new T.Vector3().crossVectors(A, Bd).normalize(); if (N.z < 0) N.negate();
+    const Y = new T.Vector3().crossVectors(N, A).normalize(); if (Y.dot(Bd) < 0) Y.negate();
+    const X = new T.Vector3().crossVectors(Y, N).normalize();
+    const c = V(sh[0] + (wr[0] - sh[0]) * 0.45, sh[1] + (wr[1] - sh[1]) * 0.45, sh[2] + (wr[2] - sh[2]) * 0.45 + 0.2).addScaledVector(Y, 0.5).addScaledVector(N, 0.18);
+    put(W, box(2.0, 1.0, 0.2), ICE2, [c.x, c.y, c.z]).quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, N));
+  }
   bar(W, sh, el, 0.7, ICE3);
   bar(W, el, wr, 0.5, ICE3);
   put(W, box(0.6, 0.6, 0.6), CRY2, el, [0.5, 0.5, 0]);
@@ -167,19 +177,32 @@ for (let k = 0; k < 12; k++) {
 put(halo, box(0.4, 0.4, 0.3), GW, HL, [0, 0, Math.PI / 4]);
 for (let k = 0; k < 6; k++) {
   const a = (k / 6) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-  put(halo, box(1.95, 0.2, 0.14), GC, [HL[0] + c * 0.97, HL[1] + s * 0.97, HL[2]], [0, 0, a]);
-  [0.9, 1.4].forEach((r, j) => [-1, 1].forEach((t) => {
+  // (each spoke in two: in to the ring and on out from it - one bar used to run straight through the ring)
+  put(halo, box(1.3, 0.2, 0.14), GC, [HL[0] + c * 0.65, HL[1] + s * 0.65, HL[2]], [0, 0, a]);
+  put(halo, box(0.6, 0.2, 0.14), GC, [HL[0] + c * 1.645, HL[1] + s * 1.645, HL[2]], [0, 0, a]);
+  // (branches set a little further off their spoke so they don't poke out its far side, the outer pair clear of the ring)
+  [0.9, 1.58].forEach((r, j) => [-1, 1].forEach((t) => {
     const b = [HL[0] + c * r, HL[1] + s * r, HL[2]];
-    put(halo, box(0.55 - j * 0.15, 0.12, 0.12), j ? GW : GC, [b[0] + (c - s * t * 1.2) * 0.12, b[1] + (s + c * t * 1.2) * 0.12, HL[2]], [0, 0, a + t * 0.9]);
+    put(halo, box(0.55 - j * 0.15, 0.12, 0.12), j ? GW : GC, [b[0] + (c - s * t * 1.2) * 0.16, b[1] + (s + c * t * 1.2) * 0.16, HL[2]], [0, 0, a + t * 0.9]);
   }));
-  put(halo, box(0.36, 0.36, 0.14), GW, [HL[0] + c * 2.05, HL[1] + s * 2.05, HL[2]], [0, 0, a + Math.PI / 4]);
+  put(halo, box(0.36, 0.36, 0.19), GW, [HL[0] + c * 2.05, HL[1] + s * 2.05, HL[2]], [0, 0, a + Math.PI / 4]); // (0.19 thick: its faces were in the spokes' planes)
 }
 // ---- SHARD RING (spins the other way): a tilted ring of frozen shards circling below it
 const OC = [0, 3.2, 0.3];
 const orbit = joint('Orbit', OC, { type: 'move', axis: [0, 1, 0], spin: -0.7 });
 const OR = 3.4, tl = 0.22;
 const RP = (a) => [Math.cos(a) * OR * Math.cos(tl), OC[1] + Math.cos(a) * OR * Math.sin(tl), OC[2] + Math.sin(a) * OR];
-for (let k = 0; k < 21; k++) bar(orbit, RP((k / 21) * Math.PI * 2), RP(((k + 1) / 21) * Math.PI * 2), 0.08, GB);
+// (the ring is broken where each shard + its glow shard sit, its ends sunk into them - it ran straight through them)
+const SA = (k) => (k / 7) * Math.PI * 2 + 0.2, GAP = 0.35 / OR;
+for (let k = 0; k < 21; k++) {
+  let a0 = (k / 21) * Math.PI * 2, a1 = ((k + 1) / 21) * Math.PI * 2;
+  const cuts = [];
+  for (let j = 0; j < 7; j++) { const a = SA(j); if (a + 0.02 > a0 && a - GAP < a1) cuts.push([a - GAP, a + 0.02]); }
+  const segs = [];
+  cuts.sort((p, q) => p[0] - q[0]).forEach(([c0, c1]) => { if (c0 > a0) segs.push([a0, c0]); a0 = Math.max(a0, c1); });
+  if (a1 > a0) segs.push([a0, a1]);
+  segs.forEach(([u, v]) => { if (v - u > 0.04) bar(orbit, RP(u), RP(v), 0.08, GB); });
+}
 for (let k = 0; k < 7; k++) {
   const a = (k / 7) * Math.PI * 2 + 0.2, p = RP(a);
   put(orbit, box(0.4, 1.2, 0.4), k % 2 ? CRY : CRY2, p, [0.3 * k * 0.3, a, 0.4]);

@@ -45,7 +45,8 @@ const jag = (parent, at, dir, len, w) => {
   put(parent, box(w * 1.3, w * 1.3, w * 1.3), LAVA, at, [Math.PI / 4, 0, Math.PI / 4]);
 };
 // a glowing lava crack: zigzag thin blocks through points
-const crack = (parent, pts, t) => { for (let i = 0; i < pts.length - 1; i++) seg(parent, pts[i], pts[i + 1], t || 0.1, t || 0.1, i % 3 === 1 ? HOT : LAVA); };
+// (every other link a hair thicker: links of one crack met with their faces in the same planes and flickered)
+const crack = (parent, pts, t) => { for (let i = 0; i < pts.length - 1; i++) seg(parent, pts[i], pts[i + 1], (t || 0.1) * (i % 2 ? 1.2 : 1), (t || 0.1) * (i % 2 ? 1.2 : 1), i % 3 === 1 ? HOT : LAVA); };
 // a flame tongue: a glowing block with a flame + a hot inner tongue
 const flame = (parent, p, dir, size) => {
   const d = nrm(dir);
@@ -80,13 +81,13 @@ for (let k = 0; k < 4; k++) {
   put(root, box(1.8 - Math.abs(k - 1.5) * 0.25, 0.14, 0.1), k % 2 ? HOT : LAVA, [0, y - 0.21, GZ - 0.08]);
   put(root, box(2.1 - Math.abs(k - 1.5) * 0.25, 0.24, 0.3), SC2, [0, y, GZ - 0.1]);
 }
-put(root, box(0.3, 1.9, 0.4), CRIM2, [0, 3.45, GZ - 0.1]);
+put(root, box(0.3, 1.9, 0.2), CRIM2, [0, 3.45, GZ - 0.32]); // the centre bar laid ON the front of the grille bars (was crossed through them)
 [-1, 1].forEach((sd) => jag(root, [sd * 1.2, 4.3, GZ], [sd * 0.5, 0.5, -1], 0.7, 0.24));
 // VOLCANIC CHIMNEYS down the spine: stepped blocks with glowing craters + lava running down
 const chimTop = [];
 [[4.6, 0.15, 1.25], [4.6, 1.2, 1.05], [4.2, 2.2, 0.85]].forEach(([y, z, h], i) => {
   const m = i % 2 ? SC2 : HORN;
-  put(root, box(1.25 * h, 0.45 * h, 1.25 * h), m, [0, y + 0.22 * h, z]);
+  put(root, box(1.25 * h, 0.45 * h, 1.25 * h), m, [0, y + 0.22 * h + i * 0.03, z]); // (+i*0.03: neighbouring chimney bases shared a floor plane)
   put(root, box(0.95 * h, 0.4 * h, 0.95 * h), m, [0, y + 0.62 * h, z + 0.08 * h]);
   put(root, box(0.75 * h, 0.35 * h, 0.75 * h), m, [0, y + 0.98 * h, z + 0.16 * h]);
   const top = [0, y + 1.2 * h, z + 0.16 * h];
@@ -134,7 +135,8 @@ spk(head, [0, 6.45, -6.35], [0, 0.6, -0.8], 0.65, 0.28, HORN); // nose horn
   // THE CROWN: two great ridged horns sweeping back + up, banded with lava blocks, a white-hot tip
   const hp = [[sd * 0.6, 6.95, -4.05], [sd * 0.95, 7.3, -3.45], [sd * 1.15, 7.5, -2.65], [sd * 1.05, 7.95, -1.95], [sd * 0.8, 8.5, -1.75]];
   for (let i = 0; i < hp.length - 1; i++) seg(head, hp[i], hp[i + 1], 0.6 - i * 0.11, 0.6 - i * 0.11, HORN);
-  [1, 2, 3].forEach((i) => put(head, box(0.62 - i * 0.11, 0.14, 0.62 - i * 0.11), i === 2 ? HOT : LAVA, hp[i]));
+  // lava bands ROUND the horn, along it (were square slabs set across the bend, poking out of the horn)
+  [1, 2, 3].forEach((i) => seg(head, lerp(hp[i - 1], hp[i], 0.68), lerp(hp[i - 1], hp[i], 0.78), 0.66 - (i - 1) * 0.11, 0.66 - (i - 1) * 0.11, i === 2 ? HOT : LAVA));
   seg(head, hp[4], [hp[4][0], hp[4][1] + 0.35, hp[4][2] + 0.1], 0.14, 0.14, HOT);
   // a second, lower pair of horns sweeping straight back
   seg(head, [sd * 0.85, 6.45, -3.85], [sd * 1.2, 6.55, -3.2], 0.36, 0.36, HORN2);
@@ -157,7 +159,7 @@ put(jaw, box(0.22, 0.22, 0.22), HOT, [0, 4.3, -5.88]);
 const foot = (L, x, z) => {
   put(L, box(1.15, 0.5, 1.3), SC2, [x, 0.25, z - 0.1]);
   [-1, 0, 1].forEach((c) => {
-    put(L, box(0.32, 0.36, 0.5), SC3, [x + c * 0.38, 0.18, z - 0.85 + Math.abs(c) * 0.1]);
+    put(L, box(0.32, 0.36, 0.5), SC3, [x + c * 0.38, 0.2, z - 0.85 + Math.abs(c) * 0.1]); // (0.02 up: its sole sat in the foot's sole plane)
     put(L, slope(0.22, 0.24, 0.45), CLAW, [x + c * 0.4, 0.12, z - 1.3 + Math.abs(c) * 0.1]);
   });
   put(L, slope(0.2, 0.2, 0.4), CLAW, [x, 0.12, z + 0.75], [0, Math.PI, 0]); // back dew claw
@@ -176,7 +178,7 @@ const foot = (L, x, z) => {
   // back legs: thick thigh in a crimson hip plate, knee forward, hock back
   const B = joint(sd < 0 ? 'LegBN' : 'LegBP', [sd * 1.75, 3.65, 1.95], { type: 'leg', phase: -sd });
   put(B, box(1.0, 1.8, 1.7), SC, [sd * 1.75, 2.75, 1.95]); // thigh: outer face 2.25, hips 1.4
-  put(B, box(0.25, 1.4, 1.5), CRIM2, [sd * 2.3, 2.95, 1.95]);
+  put(B, box(0.25, 1.4, 1.5), CRIM2, [sd * 2.3, 2.92, 1.95]); // (0.03 down: its top was in the thigh's top plane)
   crack(B, [[sd * 2.44, 3.5, 1.5], [sd * 2.44, 3.1, 2.0], [sd * 2.44, 2.65, 1.7], [sd * 2.44, 2.35, 2.2]], 0.09);
   jag(B, [sd * 2.3, 3.6, 1.9], [sd * 0.8, 1, 0.3], 0.7, 0.24);
   seg(B, [sd * 1.8, 2.1, 1.7], [sd * 2.0, 1.4, 1.2], 1.0, 1.0, SC3);
@@ -195,7 +197,7 @@ for (let i = 0; i < tp.length - 1; i++) {
   segY(tail, tp[i], tp[i + 1], r * 2, r * 1.9, i % 2 ? SC3 : SC);
   segY(tail, tp[i], tp[i + 1], r * 1.2, r * 0.3, CRIM2, r * 0.95);
   const m = lerp(tp[i], tp[i + 1], 0.5);
-  jag(tail, [m[0], m[1] + r * 0.95, m[2]], [0, 1, 0.4], 0.8 - i * 0.1, 0.24);
+  jag(tail, [m[0], m[1] + r * 1.12, m[2]], [0, 1, 0.4], 0.8 - i * 0.1, 0.24); // (rooted ON the crimson stripe, was through it)
   if (i % 2) [-1, 1].forEach((sd) => spk(tail, [m[0] + sd * r, m[1] + r * 0.2, m[2]], [sd, 0.25, 0.3], 0.45, 0.16, HORN));
 }
 const MT = [0.5, 2.3, 7.25];
@@ -215,17 +217,20 @@ const wing = (name, sd, sh) => {
   tips.forEach((t, i) => {
     const L = V(t[0] - W[0], t[1] - W[1], 0).length();
     const wid = L * 0.36;
-    seg(g, W, lerp(W, t, 0.55), wid * 0.9, 0.12, i % 2 ? CRIM : CRIM2); // dark membrane near the bones
-    seg(g, lerp(W, t, 0.5), lerp(W, t, 0.92), wid * 1.05, 0.1, i % 2 ? FIRE : FIRE2); // the outer membrane is living flame
-    seg(g, lerp(W, t, 0.52), lerp(W, t, 0.56), wid * 0.9, 0.14, HOT); // the white-hot seam between
-    flame(g, lerp(W, t, 0.95), [t[0] - W[0], t[1] - W[1] + 0.4 * L, 0], 0.4);
+    // (the membranes were all in the bone plane - every panel cut through its finger bone and its neighbours: now
+    // they lie BEHIND the bones, shingled - alternate fingers one layer further back - so neighbours never cross)
+    const Z = (p, z) => [p[0], p[1], z + (i % 2) * 0.12];
+    seg(g, Z(W, 0.19), Z(lerp(W, t, 0.53), 0.19), wid * 0.9, 0.12, i % 2 ? CRIM : CRIM2); // dark membrane near the bones
+    seg(g, Z(lerp(W, t, 0.56), 0.18), Z(lerp(W, t, 0.92), 0.18), wid * 1.05, 0.1, i % 2 ? FIRE : FIRE2); // the outer membrane is living flame
+    seg(g, Z(lerp(W, t, 0.52), 0.2), Z(lerp(W, t, 0.55), 0.2), wid * 1.12, 0.16, HOT); // the white-hot seam between (a band over both ends)
+    flame(g, Z(lerp(W, t, 0.9), 0.22), [t[0] - W[0], t[1] - W[1] + 0.4 * L, 0], 0.4);
     seg(g, W, t, 0.28, 0.28, SC2); // finger bone
     put(g, slope(0.18, 0.18, 0.6), CLAW, add(t, nrm([t[0] - W[0], t[1] - W[1], 0]), 0.25), [0, 0, 0]).quaternion.setFromUnitVectors(V(0, 0, -1), V(...nrm([t[0] - W[0], t[1] - W[1], 0])));
   });
-  seg(g, S0, lerp(W, tips[5], 0.4), 1.8, 0.12, CRIM2); // the inner membrane down to the body
+  seg(g, [0, 0, 0.4], [...lerp(W, tips[5], 0.4).slice(0, 2), 0.4], 1.8, 0.12, CRIM2); // the inner membrane down to the body (laid on the back of the arm bone, was through it)
   seg(g, S0, E, 0.7, 0.7, SC); seg(g, E, W, 0.55, 0.55, SC); // the arm bones
   put(g, box(0.75, 0.75, 0.75), SC3, E); put(g, box(0.7, 0.7, 0.7), SC3, W);
-  put(g, box(0.3, 0.3, 0.8), LAVA, W);
+  [-1, 1].forEach((s) => put(g, box(0.3, 0.3, 0.06), LAVA, [W[0], W[1], s * 0.37])); // lava on both faces of the wrist (was a bar stuck through it)
   jag(g, W, [0.1 * sd, 1, 0], 1.1, 0.3); // wrist talon
   jag(g, E, [-0.3 * sd, 1, 0], 0.7, 0.24);
   WTIP[sd] = { g, p: tips[1] };

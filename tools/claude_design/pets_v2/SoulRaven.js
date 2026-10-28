@@ -62,7 +62,7 @@ for (let r = 0; r < 4; r++) for (let k = -2; k <= 2; k++) { // ragged breast fea
 // the ribcage + soul heart
 put(root, box(1.4, 1.8, 0.4), INK2, [0, 3.9, -1.15], [-0.3, 0, 0]);
 put(root, box(0.8, 0.8, 0.8), SOUL, [0, 3.9, -1.3], [0, Math.PI / 4, 0]);
-put(root, box(0.38, 0.38, 0.38), SOUL2, [0.08, 3.98, -1.68], [0, Math.PI / 4, 0]);
+put(root, box(0.24, 0.24, 0.24), SOUL2, [0.3, 3.865, -1.62], [0, Math.PI / 4, 0]); // (peeks out BETWEEN the ribs, beside the sternum - it was stuck through the sternum)
 bar(root, [0, 4.7, -1.95], [0, 3.15, -1.5], 0.18, 0.18, BONE); // sternum
 for (let k = 0; k < 4; k++) {
   const y = 4.5 - k * 0.38, w = 0.85 - k * 0.07, z0 = -1.89 + k * 0.11;
@@ -98,7 +98,7 @@ const tail = joint('Tail', [0, 2.3, 1.7], { type: 'move', axis: [0, 1, 0], amp: 
 for (let k = -3; k <= 3; k++) {
   const dir = [k * 0.22, -0.45 + Math.abs(k) * 0.04, 1];
   const len = 3.2 - Math.abs(k) * 0.22;
-  const base = [k * 0.14, 2.3, 1.65];
+  const base = [k * 0.14, 2.3 + (Math.abs(k) % 2) * 0.1, 1.65]; // (odd feathers a layer up, shingled: neighbours crossed)
   const d = V(...dir).normalize();
   ragged(tail, base, dir, len, 0.42, Math.abs(k) % 2 ? INK : INK3, [0, 1, 0.3]);
   if (k % 2 === 0) flame(tail, [base[0] + d.x * len * 0.95, base[1] + d.y * len * 0.95, base[2] + d.z * len * 0.95], [d.x * 0.5, 1, d.z * 0.5], 0.32);
@@ -109,28 +109,29 @@ const HC = [0, 6.0, -1.25];
 put(head, box(1.8, 1.6, 1.7), INK, [0, 6.0, -0.85]); // the head under the mask
 put(head, box(1.7, 1.45, 0.7), BONE, [0, 6.05, -1.85]); // skull mask
 put(head, box(1.3, 0.3, 0.6), BONE, [0, 6.85, -1.65]); // dome
-put(head, box(1.9, 0.3, 0.5), BONE2, [0, 6.5, -2.12]); // heavy brow ridge
+put(head, box(1.64, 0.3, 0.5), BONE2, [0, 6.5, -2.12]); // heavy brow ridge (1.64: inside the mask's width - it stuck out through both sides)
 [-1, 1].forEach((sd) => {
   // eye sockets: deep, slanted, burning with soul fire, a flame licking out
   put(head, box(0.55, 0.38, 0.1), DARK, [sd * 0.45, 6.1, -2.22], [0, 0, -sd * 0.3]);
   put(head, box(0.4, 0.13, 0.08), SOUL, [sd * 0.45, 6.07, -2.27], [0, 0, -sd * 0.3]);
   put(head, box(0.14, 0.08, 0.06), SOUL2, [sd * 0.4, 6.07, -2.31]);
-  bar(head, [sd * 0.55, 6.2, -2.25], [sd * 0.75, 6.75, -2.15], 0.14, 0.14, SOUL, 0).rotateZ(Math.PI / 4);
+  bar(head, [sd * 0.55, 6.12, -2.34], [sd * 0.78, 6.75, -2.52], 0.14, 0.14, SOUL, 0).rotateZ(Math.PI / 4); // (licks up IN FRONT of the brow - it ran straight up through it)
   put(head, box(0.6, 0.16, 0.4), BONE2, [sd * 0.45, 6.33, -2.2], [0, 0, sd * 0.4]); // angry brow
-  put(head, box(0.18, 0.4, 0.6), BONE2, [sd * 0.8, 5.65, -1.9]); // cheekbone
+  put(head, box(0.18, 0.4, 0.6), BONE2, [sd * 0.8, 5.65, -1.93]); // cheekbone (its front was flush with the mask's)
   put(head, box(0.06, 0.06, 0.35), DARK, [sd * 0.16, 5.98, -2.75]); // nasal slit
 });
 // the long hooked beak: stepped bone blocks, gaping, a soul glow inside, a glowing crack
 const bk = [[0, 5.95, -2.1], [0, 5.88, -3.0], [0, 5.75, -3.8], [0, 5.42, -4.3], [0, 5.12, -4.35]];
 for (let i = 0; i < bk.length - 1; i++) bar(head, bk[i], bk[i + 1], 0.75 - i * 0.16, 0.6 - i * 0.12, i % 2 ? BONE2 : BONE);
 put(head, box(0.5, 0.18, 1.5), BONE2, [0, 5.42, -2.85], [0.3, 0, 0]); // lower beak, gaping
-put(head, box(0.42, 0.08, 1.3), SOUL3, [0, 5.6, -2.75], [0.15, 0, 0]); // soul glow in the gape
+put(head, box(0.42, 0.08, 1.3), SOUL3, [0, 5.55, -2.75], [0.15, 0, 0]); // soul glow in the gape (under the beak now, not cut into it)
 bar(head, [0.12, 6.2, -2.4], [0.05, 6.05, -3.1], 0.05, 0.05, SOUL3, 0);
 for (let k = -2; k <= 2; k++) put(head, slope(0.08, 0.2, 0.1), BONE2, [k * 0.11, 5.55, -2.4 - Math.abs(k) * 0.05], [-Math.PI / 2, 0, 0]); // little teeth
 // the ragged hood: long feathers swept back from the crown, violet edges, a soul-fire crest
 for (let r = 0; r < 2; r++) for (let k = -3; k <= 3; k++) {
   const a = k * 0.38;
-  ragged(head, [Math.sin(a) * (0.75 + r * 0.15), HC[1] + 0.85 - r * 0.35, HC[2] - 0.2 + r * 0.3 + Math.abs(k) * 0.08], [Math.sin(a) * 0.55, 0.35 - r * 0.35, 1], 1.7 - Math.abs(k) * 0.1, 0.36, r ? VIO : (k % 2 ? INK3 : INK), [Math.sin(a) * 0.5, 1, 0]);
+  // (the lower violet row starts further back, nearer the head's back face: it ran a long way buried in the head)
+  ragged(head, [Math.sin(a) * (0.75 + r * 0.15), HC[1] + 0.85 - r * 0.35, HC[2] - 0.2 + r * 0.9 + Math.abs(k) * 0.08], [Math.sin(a) * 0.55, 0.35 - r * 0.35, 1], 1.7 - Math.abs(k) * 0.1 - r * 0.6, 0.36, r ? VIO : (k % 2 ? INK3 : INK), [Math.sin(a) * 0.5, 1, 0]);
 }
 flame(head, [0, HC[1] + 1.05, HC[2] - 0.1], [0, 1, 0.5], 0.5);
 // ---- HUGE TATTERED WINGS raised like a reaper's cloak, primaries burning to soul flame, a scythe at the wrist
@@ -158,7 +159,9 @@ const wingTip = {};
     const d = V(...dir).normalize();
     const base = [wr[0] - k * 0.22, wr[1] - k * 0.08, wr[2] + k * 0.06];
     ragged(g, base, dir, len * 0.75, 0.6, k % 2 ? INK : INK2, [0, 0.15, -1]);
-    ragged(g, [base[0] + d.x * len * 0.6, base[1] + d.y * len * 0.6, base[2] + d.z * len * 0.6], dir, len * 0.45, 0.5, k % 2 ? VIO : VIO2, [0, 0.15, -1]);
+    // the violet burning tip: a layer BEHIND its feather (shingled), not in the same plane overlapping its split tips
+    const nb = V(0, 0.15, -1).sub(d.clone().multiplyScalar(V(0, 0.15, -1).dot(d))).normalize().multiplyScalar(-0.09);
+    ragged(g, [base[0] + d.x * len * 0.6 + nb.x, base[1] + d.y * len * 0.6 + nb.y, base[2] + d.z * len * 0.6 + nb.z], dir, len * 0.45, 0.5, k % 2 ? VIO : VIO2, [0, 0.15, -1]);
     plank(g, [base[0] + d.x * len * 0.3, base[1] + d.y * len * 0.3, base[2] + d.z * len * 0.3 - 0.09], dir, len * 0.68, 0.07, 0.05, SOUL3, [0, 0.15, -1]);
     const tip = [base[0] + d.x * len * 1.03, base[1] + d.y * len * 1.03, base[2] + d.z * len * 1.03];
     if (k % 2 === 0) flame(g, tip, [d.x * 0.5, 0.9, d.z], 0.36);
@@ -167,7 +170,7 @@ const wingTip = {};
   // long ragged secondaries hanging from the forearm like a torn cloak
   for (let k = 0; k < 6; k++) {
     const u = (k + 0.5) / 6;
-    const base = [wr[0] * u * 0.95, 0.35 + 0.6 * Math.sin(u * Math.PI), wr[2] * u + 0.3];
+    const base = [wr[0] * u * 0.95, 0.35 + 0.6 * Math.sin(u * Math.PI), wr[2] * u + 0.52]; // (a layer behind the coverts: it was in the middle row's plane)
     ragged(g, base, [0.12, -1, 0.35], 2.6 - k * 0.12, 0.46, k % 2 ? INK : INK2, [0, 0.2, -1]);
     if (k % 2 === 0) flame(g, [base[0] + 0.3, base[1] - 2.4 + k * 0.1, base[2] + 0.85], [0.1, -0.2, 0.5], 0.24);
   }
@@ -189,7 +192,7 @@ for (let k = 0; k < 3; k++) {
   const p = [Math.cos(a) * R, y, 0.2 + Math.sin(a) * R];
   ORB.push(p);
   put(orb, box(0.66, 0.66, 0.66), SOUL, p, [0, a, 0]);
-  put(orb, box(0.32, 0.32, 0.32), SOUL2, [p[0] + Math.cos(a) * 0.25, p[1], p[2] + Math.sin(a) * 0.25], [0, a, 0]);
+  put(orb, box(0.32, 0.32, 0.32), SOUL2, [p[0] + Math.cos(a) * 0.27, p[1], p[2] + Math.sin(a) * 0.27], [0, a, 0]);
   bar(orb, [p[0], p[1] + 0.3, p[2]], [p[0] + Math.cos(a + 1.6) * 0.3, p[1] + 0.95, p[2] + Math.sin(a + 1.6) * 0.3], 0.3, 0.3, SOUL, 0).rotateZ(Math.PI / 4);
   [-1, 1].forEach((s2) => put(orb, box(0.1, 0.08, 0.06), DARK, [p[0] - Math.sin(a) * 0.12 * s2 + Math.cos(a) * 0.34, p[1] + 0.08, p[2] + Math.cos(a) * 0.12 * s2 + Math.sin(a) * 0.34], [0, -a, 0]));
 }

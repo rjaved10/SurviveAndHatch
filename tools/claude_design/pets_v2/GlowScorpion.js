@@ -44,21 +44,22 @@ put(root, slope(2.4, 0.4, 0.4), CH3, [0, 2.65, -3.5]);
 [-1, 1].forEach((sd) => {
   for (let k = 0; k < 3; k++) spire(root, CH2, [sd * (0.55 + k * 0.38), 2.8 - k * 0.15, -2.3 + k * 0.25], 0.3, 0.8 - k * 0.12, [sd * (0.3 + k * 0.3), 1, 0.35], 3);
   put(root, box(0.07, 0.07, 1.4), GA, [sd * 0.75, 2.87, -2.5]);
-  put(root, box(0.9, 0.07, 0.07), GA, [sd * 1.0, 2.52, -2.0]);
+  put(root, box(0.26, 0.07, 0.07), GA, [sd * 1.33, 2.525, -2.0]); // (on the shield beside the crown plate, was half inside it)
 });
 spire(root, CH2, [0, 2.8, -2.0], 0.36, 1.0, [0, 1, 0.4], 3);
 for (let i = 0; i < 7; i++) {
   const z = -1.45 + i * 0.68, w = 1.55 + Math.sin((i + 1) / 8 * Math.PI) * 0.35, y = 1.75 + Math.sin((i + 1) / 8 * Math.PI) * 0.15;
   put(root, box(w * 1.8, 1.4, 0.62), i % 2 ? CH : CH2, [0, y, z]);
-  put(root, box(w * 1.9, 0.3, 0.74), i % 2 ? CH3 : CH, [0, y + 0.8, z], [0.14, 0, 0]); // top plate
-  put(root, box(w * 1.95, 0.12, 0.2), BRZ, [0, y + 0.74, z + 0.34], [0.14, 0, 0]); // bronze rim
-  put(root, box(w * 1.7, 0.07, 0.1), GA, [0, y + 0.6, z + 0.42]); // radiation seam between plates
+  const tpl = new T.Group(); tpl.position.set(0, y + 0.8, z); tpl.rotation.x = 0.14; root.add(tpl);
+  put(tpl, box(w * 1.9, 0.3, 0.74), i % 2 ? CH3 : CH, [0, 0, 0]); // top plate
+  if (i > 0) put(tpl, box(w * 1.86, 0.12, 0.08), BRZ, [0, 0.11, -0.39]); // bronze rim ON the plate's raised front lip (was a bar through it, under the next plate)
+  put(root, box(w * 1.7, 0.07, 0.1), GA, [0, y + 0.6, z + 0.34]); // radiation seam in the gap between plates (was inside the next one)
   [-1, 1].forEach((sd) => {
-    spire(root, CH2, [sd * w * 0.62, y + 0.9, z], 0.26, 0.55 + (i % 2) * 0.25, [sd * 0.25, 1, 0.3], 3);
+    spire(root, CH2, [sd * w * 0.62, y + 0.93, z], 0.26, 0.55 + (i % 2) * 0.25, [sd * 0.25, 1, 0.3], 3);
     put(root, box(0.42, 0.5, 0.56), CH3, [sd * w * 0.95, y + 0.2, z], [0, 0, sd * -0.6]); // side plates
-    if (i % 2 === 0) put(root, box(0.16, 0.16, 0.16), GA, [sd * w * 1.08, y + 0.25, z - 0.1], [0, 0, Math.PI / 4]);
+    if (i % 2 === 0) put(root, box(0.16, 0.16, 0.16), GA, [sd * (w * 0.95 + 0.31), y + 0.2, z - 0.1], [0, 0, Math.PI / 4]); // (ON the plate's face, was half inside it)
   });
-  spire(root, i % 2 ? CH2 : BRZ2, [0, y + 0.9, z], 0.3, 0.75, [0, 1, 0.4], 3); // spine
+  spire(root, i % 2 ? CH2 : BRZ2, [0, y + 0.93, z], 0.3, 0.75, [0, 1, 0.4], 3); // spine (spikes sit ON the plate, were sunk in it)
 }
 put(root, box(2.4, 0.4, 4.6), CH2, [0, 1.0, 0.6]); // belly
 // ================= FACE: burning slit eyes, bead-eyes, dripping chelicerae =================
@@ -113,10 +114,13 @@ const leg = (L, sd, z, k) => {
   put(L, box(0.66, 0.66, 0.66), CH3, knee);
   spire(L, CH2, add(knee, [0, 0.3, 0]), 0.2, 0.5, [sd * 0.2, 1, 0.1], 3);
   put(L, box(0.16, 0.16, 0.16), GA, add(knee, [sd * 0.34, -0.08, -0.2]), [0, 0, Math.PI / 4]);
-  seg(L, knee, ank, 0.5, 0.45, CH);
-  put(L, box(0.24, 0.8, 0.34), BRZ2, add(knee, [sd * 0.38, -0.65, -0.05]), [0, 0, sd * 0.42]); // shin plate
+  // (the shin now ends just inside the knee + ankle blocks, its plate sits on it, the glow band is a collar round the
+  // ankle block - they used to run through each other)
+  const sv = V(ank[0] - knee[0], ank[1] - knee[1], ank[2] - knee[2]), sl = sv.length(); sv.normalize();
+  seg(L, add(knee, [sv.x, sv.y, sv.z], 0.33 - 0.05 + 0.1125), add(ank, [sv.x, sv.y, sv.z], -(0.21 - 0.05 + 0.1125)), 0.5, 0.45, CH);
+  put(L, box(0.24, 0.8, 0.34), BRZ2, add(knee, [sd * 0.6, -0.58, -0.05]), [0, 0, sd * 0.42]); // shin plate
   put(L, box(0.42, 0.42, 0.42), CH3, ank);
-  band(L, ank, foot, 0.12, 0.44, GA);
+  band(L, ank, foot, 0, 0.48, GA); // a glowing collar round the ankle block
   const dd = V(foot[0] - ank[0], foot[1] - ank[1], foot[2] - ank[2]);
   spire(L, CH2, ank, 0.34, dd.length(), [dd.x, dd.y, dd.z], 4);
 };
@@ -130,12 +134,15 @@ const leg = (L, sd, z, k) => {
 const TJ = [0, 1.95, 2.55];
 const tail = joint('Tail', TJ, { type: 'move', axis: [1, 0, 0], amp: 0.06, speed: 1.2 });
 const TP = [[0, 2.0, 2.75], [0, 2.85, 3.75], [0, 4.25, 4.25], [0, 5.65, 3.95], [0, 6.6, 3.05], [0, 6.95, 1.85]];
+// (each knuckle is turned along the tail and a bit shorter, the bar between ends just inside the two knuckles: the
+// square knuckles + bars used to stick through each other at every bend)
+const TR = (i) => 0.62 - i * 0.04, TD = (i) => { const a = TP[Math.max(0, i - 1)], b = TP[Math.min(TP.length - 1, i + 1)]; return V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); };
 TP.forEach((p, i) => {
-  const r = 0.62 - i * 0.04;
-  put(tail, box(r * 2.2, r * 2.1, r * 2.2), i % 2 ? CH : CH3, p);
+  const r = TR(i);
+  put(tail, box(r * 2.2, r * 2.1, r * 1.7), i % 2 ? CH : CH3, p).quaternion.setFromUnitVectors(V(0, 0, 1), TD(i));
   if (i < TP.length - 1) {
-    const n = TP[i + 1];
-    seg(tail, p, n, r * 1.8, r * 1.8, CH2);
+    const n = TP[i + 1], dv = V(n[0] - p[0], n[1] - p[1], n[2] - p[2]).normalize(), d3 = [dv.x, dv.y, dv.z];
+    seg(tail, add(p, d3, r * 0.85 + r * 0.9 - 0.05), add(n, d3, -(TR(i + 1) * 0.85 + r * 0.9 - 0.05)), r * 1.8, r * 1.8, CH2);
     band(tail, p, n, 0.5, r * 1.95, GA);
     const out = V(0, n[2] - p[2], -(n[1] - p[1])).normalize().negate();
     spire(tail, CH2, add(p, [out.x, out.y, out.z], r * 1.0), 0.28, 0.65, [out.x, out.y, out.z], 3);
@@ -148,9 +155,11 @@ put(tail, box(1.25, 1.25, 1.4), GA, SC);
 put(tail, box(0.75, 0.75, 0.6), GA2, add(SC, [0, 0, -0.55]));
 for (let k = 0; k < 6; k++) {
   const a = (k / 6) * Math.PI * 2 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
-  const A = add(SC, [c * 0.45, s * 0.45, 0.78]), B = add(SC, [c * 0.8, s * 0.8, 0.05]), Cc = add(SC, [c * 0.4, s * 0.4, -0.78]);
+  // (the cage bars run round OUTSIDE the core now - they used to dive through its corners)
+  const A = add(SC, [c * 0.4, s * 0.4, 0.95]), B = add(SC, [c * 0.85, s * 0.85, 0.78]), B2 = add(SC, [c * 0.85, s * 0.85, -0.78]), Cc = add(SC, [c * 0.55, s * 0.55, -0.98]);
   seg(tail, A, B, 0.14, 0.14, CH2);
-  seg(tail, B, Cc, 0.14, 0.14, CH2);
+  seg(tail, B, B2, 0.14, 0.14, CH2);
+  seg(tail, B2, Cc, 0.14, 0.14, CH2);
 }
 put(tail, box(0.9, 0.9, 0.6), CH, add(SC, [0, 0.1, 0.9]));
 const BB = [add(SC, [0, -0.15, -0.7]), add(SC, [0, -0.5, -1.35]), add(SC, [0, -1.25, -1.6]), add(SC, [0, -1.85, -1.3])];

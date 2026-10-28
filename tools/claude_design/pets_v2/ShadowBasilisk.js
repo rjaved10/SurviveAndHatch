@@ -26,16 +26,19 @@ const spire = (parent, mat, p, w, h, dir, n) => {
   }
   return g;
 };
-const seg = (parent, a, b, w, h, mat) => {
+// ext (optional): how far past each end it runs, x its thickness (default 0.25)
+const seg = (parent, a, b, w, h, mat, ext) => {
   const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const m = put(parent, box(w, h, d.length() + Math.min(w, h) * 0.5), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+  const m = put(parent, box(w, h, d.length() + Math.min(w, h) * 2 * (ext ?? 0.25)), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
   m.quaternion.setFromUnitVectors(V(0, 0, 1), d.normalize());
   return m;
 };
-// a black blade with a longer thin violet glowing core
+// a black blade whose violet glowing core burns out of its tip (the core used to sit wholly INSIDE the blade - unseen,
+// its base face fighting the blade's - now it grows out of the blade's end, a little narrower)
 const blade = (parent, base, dir, len, w) => {
-  spire(parent, BLK, base, w, len, dir, 3);
-  spire(parent, VIO3, base, w * 0.3, len * 0.75, dir, 2);
+  spire(parent, BLK, base, w, len * 0.82, dir, 3);
+  const D = V(dir[0], dir[1], dir[2]).normalize();
+  spire(parent, VIO3, add(base, [D.x, D.y, D.z], len * 0.8), w * 0.28, len * 0.2, dir, 1);
 };
 // ================= BODY: heavy low lizard torso =================
 put(root, box(2.7, 1.9, 3.6), GRN, [0, 1.8, 0.35]);
@@ -45,12 +48,13 @@ for (let k = 0; k < 5; k++) put(root, box(1.7 - Math.abs(k - 2) * 0.12, 0.08, 0.
 put(root, box(2.0, 0.14, 3.4), GRN2, [0, 2.8, 0.2]); // darker back
 for (let k = 0; k < 6; k++) {
   const z = -1.4 + k * 0.62;
-  [-1, 1].forEach((sd) => put(root, box(0.7, 0.1, 0.32), k % 2 ? GRN3 : MOSS, [sd * 0.55, 2.82, z], [0, sd * 0.5, sd * -0.2])); // scale chevrons
+  [-1, 1].forEach((sd) => put(root, box(0.7, 0.1, 0.32), k % 2 ? GRN3 : MOSS, [sd * 0.55, 2.86, z], [0, sd * 0.5, sd * -0.2])); // scale chevrons
   blade(root, [0, 2.85, z], [0, 1, 0.45], 0.95 - Math.abs(k - 2) * 0.1, 0.42);
 }
 [-1, 1].forEach((sd) => {
   const pts = [[1.37, 2.15, -0.9], [1.37, 1.75, -0.3], [1.37, 2.15, 0.3], [1.37, 1.7, 0.9], [1.37, 2.0, 1.5]].map((p) => [sd * p[0], p[1], p[2]]);
-  for (let i = 1; i < pts.length; i++) seg(root, pts[i - 1], pts[i], 0.08, 0.1, i % 2 ? VIO : VIO3);
+  // (alternate cracks a hair further out: where two met, their faces fought)
+  for (let i = 1; i < pts.length; i++) seg(root, add(pts[i - 1], [sd * (i % 2) * 0.025, 0, 0]), add(pts[i], [sd * (i % 2) * 0.025, 0, 0]), 0.08, 0.1, i % 2 ? VIO : VIO3);
   pts.forEach((p) => put(root, box(0.16, 0.16, 0.16), VIO2, p, [0, 0, Math.PI / 4]));
   put(root, box(0.9, 0.3, 1.2), GRN2, [sd * 1.15, 2.85, -1.2], [0, 0, -sd * 0.5]); // shoulder scute
   for (let k = 0; k < 3; k++) blade(root, [sd * (1.35 + k * 0.05), 2.95 - k * 0.08, -1.55 + k * 0.38], [sd * 0.9, 0.9, 0.3], 0.62 - k * 0.1, 0.26);
@@ -65,7 +69,14 @@ for (let i = 0; i <= 22; i++) {
 }
 for (let i = 0; i < coil.length - 1; i++) {
   const u = i / (coil.length - 1), w = 1.3 - u * 0.48;
-  seg(root, coil[i], coil[i + 1], w, w, i % 4 === 1 ? BLK2 : i % 4 === 3 ? GRN3 : GRN);
+  // (one green coil, each block only running a short way into the next - they used to run half a block deep into each
+  // other, every other one a different colour, and their sides fought - with the black / dark-green rings now as bands
+  // round it, a little bigger, turned with it)
+  seg(root, coil[i], coil[i + 1], w, w, GRN, 0.08);
+  if (i % 2) {
+    const r = seg(root, coil[i], coil[i + 1], w + 0.05, w + 0.05, i % 4 === 1 ? BLK2 : GRN3, 0);
+    r.scale.z = 0.86;
+  }
   if (i > 1 && i % 3 === 0) {
     blade(root, add(coil[i], [0, w * 0.45, 0]), [coil[i][0] * 0.25, 1, (coil[i][2] - CC[2]) * 0.25], 0.55, 0.26);
     put(root, box(0.3, 0.07, 0.3), VIO3, add(coil[i], [coil[i][0] * 0.2, w * 0.52, (coil[i][2] - CC[2]) * 0.2]));
@@ -82,8 +93,9 @@ const TT = tp[3];
 for (let k = 0; k < 3; k++) put(tail, box(0.5 - k * 0.08, 0.32, 0.5 - k * 0.08), k % 2 ? BLK2 : BLK, add(TT, [0, 0.1 + k * 0.24, -0.08 * k])); // rattle
 [[0, 1, -0.3], [0.9, 0.55, -0.15], [-0.9, 0.55, -0.15]].forEach((d, k) => {
   const b = add(TT, [0, 0.55, -0.2]);
-  spire(tail, BLK, b, k ? 0.36 : 0.48, k ? 0.8 : 1.15, d, 3); // spade blades
-  spire(tail, VIO, b, k ? 0.16 : 0.22, k ? 0.7 : 1.0, d, 2);
+  spire(tail, BLK, b, k ? 0.36 : 0.48, (k ? 0.8 : 1.15) * 0.85, d, 3); // spade blades
+  const D = V(...d).normalize(), sl = k ? 0.8 : 1.15; // (the glow core was hidden inside: now it burns out of the tip)
+  spire(tail, VIO, add(b, [D.x, D.y, D.z], sl * 0.83), k ? 0.1 : 0.14, sl * 0.17, d, 1);
 });
 // ================= NECK: a thick S-bend, belly scutes on the throat, blades down its back =================
 const NP = [[0, 2.2, -1.5], [0, 3.15, -1.85], [0, 4.15, -2.05], [0, 4.85, -2.55]];
@@ -119,11 +131,11 @@ seg(head, [0, 4.5, -3.6], [0, 4.38, -4.75], 0.12, 0.08, TONG); // forked tongue
   spire(head, BONE, [sd * 0.38, 4.62, -4.5], 0.2, 0.62, [-sd * 0.05, -1, -0.12], 3); // huge front fangs
   // a petrifying reptile eye on the skull side under a black horned lid
   put(head, box(0.06, 0.46, 0.56), DARK, [sd * 0.86, 5.15, -3.55]);
-  put(head, box(0.07, 0.38, 0.44), EYE, [sd * 0.88, 5.14, -3.55]);
-  put(head, box(0.08, 0.34, 0.08), DARK, [sd * 0.9, 5.14, -3.55]);
+  put(head, box(0.07, 0.38, 0.44), EYE, [sd * 0.905, 5.14, -3.55]); // (eye + pupil laid on, not sunk through each other)
+  put(head, box(0.08, 0.34, 0.08), DARK, [sd * 0.945, 5.14, -3.55]);
   put(head, box(0.26, 0.2, 0.7), BLK, [sd * 0.86, 5.44, -3.55], [0.15, 0, sd * 0.25]);
   spire(head, BLK, [sd * 0.85, 5.5, -3.4], 0.2, 0.5, [sd * 0.7, 0.35, 0.6], 3); // brow horn
-  for (let k = 0; k < 3; k++) spire(head, BLK2, [sd * 0.85, 4.75 - k * 0.2, -2.55 - k * 0.08], 0.22, 0.55 - k * 0.1, [sd, -0.25 - k * 0.2, 0.5], 3);
+  for (let k = 0; k < 3; k++) spire(head, BLK2, [sd * 0.9, 4.75 - k * 0.2, -2.7 - k * 0.08], 0.22, 0.55 - k * 0.1, [sd, -0.25 - k * 0.2, 0.08], 3); // (set further forward + aimed less far back: they stabbed through the frill)
   put(head, box(0.12, 0.5, 0.7), GRN3, [sd * 0.88, 4.7, -2.7]); // cheek scales
   // the CROWN: a big horn curling up from each side of the brow
   const hp = [[sd * 0.5, 5.5, -3.2], [sd * 0.8, 5.95, -3.12], [sd * 1.0, 6.5, -2.92], [sd * 0.92, 6.88, -2.78]];
@@ -160,12 +172,14 @@ for (let i = 0; i < NS; i++) {
   seg(fg, [s.d[0] * s.L * 0.3, s.d[1] * s.L * 0.3, -0.12], [s.d[0] * s.L * 0.9, s.d[1] * s.L * 0.9, -0.14 - 0.05 * s.L * 0.9], 0.06, 0.06, VIO);
   if (i === NS - 1) continue;
   const t = spines[i + 1], am = (s.a + t.a) / 2, Lm = (s.L + t.L) / 2;
-  const mem = (r0, r1, w, mt) => put(fg, box(w, r1 - r0, 0.08), mt, [Math.sin(am) * (r0 + r1) / 2, Math.cos(am) * (r0 + r1) / 2, -0.03 * (r0 + r1)], [0, 0, -am]);
-  mem(0.55, 1.25, 0.3, i % 2 ? GRN2 : GRN3);
-  mem(1.2, Lm * 0.92, 0.55, i % 2 ? GRN3 : GRN2);
+  // (neighbouring membranes on alternate layers, shingled: they overlapped edge to edge in one plane and flickered)
+  const ml = i % 2 ? 0.09 : 0; // (behind the spines' glow lines)
+  const mem = (r0, r1, w, mt) => put(fg, box(w, r1 - r0, 0.08), mt, [Math.sin(am) * (r0 + r1) / 2, Math.cos(am) * (r0 + r1) / 2, -0.03 * (r0 + r1) + ml], [0, 0, -am]);
+  mem(0.55, 1.25, 0.22, i % 2 ? GRN2 : GRN3); // (a little narrower: they ran deep into the spines either side)
+  mem(1.2, Lm * 0.92, 0.48, i % 2 ? GRN3 : GRN2);
   put(fg, box(0.5, 0.08, 0.1), VIO3, [Math.sin(am) * Lm * 0.93, Math.cos(am) * Lm * 0.93, -0.05 * Lm], [0, 0, -am]); // violet fire rim
   if (i % 2 === 0) { // a glowing false eye painted on the membrane
-    const e = [Math.sin(am) * Lm * 0.7, Math.cos(am) * Lm * 0.7, -0.14];
+    const e = [Math.sin(am) * Lm * 0.7, Math.cos(am) * Lm * 0.7, -0.14 + ml]; // (moved with its membrane's layer)
     put(fg, box(0.4, 0.4, 0.05), VIO, e, [0, 0, Math.PI / 4]);
     put(fg, box(0.26, 0.26, 0.05), BLK, add(e, [0, 0, -0.03]), [0, 0, Math.PI / 4]);
     put(fg, box(0.06, 0.24, 0.05), VIO2, add(e, [0, 0, -0.06]));
@@ -184,7 +198,7 @@ fg.updateMatrixWorld(true);
     const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), top, { type: 'leg', phase: sd });
     put(L, box(0.75, 0.8, 1.0), GRN3, [sd * 1.55, 1.75, z]); // 1.93 out: proud of the 1.35 body side
     seg(L, [sd * 1.7, 1.65, z], elb, 0.75, 0.7, GRN);
-    put(L, box(0.75, 0.75, 0.75), GRN3, elb);
+    put(L, box(0.86, 0.84, 0.86), GRN3, elb); // (a knee block wrapping the leg ends - it was the same size and their sides crossed)
     seg(L, elb, ank, 0.62, 0.62, GRN);
     spire(L, BLK, add(elb, [sd * 0.3, 0.2, 0.1]), 0.24, 0.5, [sd * 0.8, 0.6, 0.6], 3); // elbow spur
     put(L, box(0.72, 0.12, 0.72), BLK2, add(ank, [0, 0.4, 0]));

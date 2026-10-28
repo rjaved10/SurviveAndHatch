@@ -30,25 +30,53 @@ const segY = (parent, a, b, w, h, mat, dy) => { // an upright block from a to b 
   m.rotation.set(-Math.asin(dyy / len), Math.atan2(dx, dz), 0);
   return m;
 };
-// a stepped block shard from p along dir, with an optional glowing vein
+// the local z axis seg() gives a block from a to b (so slabs can be laid ON its faces)
+const zAx = (a, b) => { const z = V(0, 0, 1).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize())); return [z.x, z.y, z.z]; };
+// segN = seg with its d side facing nr (a finger bone turned flat to its membrane); onFaces = a thin slab laid on BOTH
+// d faces of such a block from a to b, `off` out from its middle (nr omitted = seg()'s own twist)
+const segN = (parent, a, b, w, d, mat, nr) => {
+  const m = seg(parent, a, b, w, d, mat);
+  if (!nr) return m;
+  const y = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+  const z = V(...nr).sub(y.clone().multiplyScalar(V(...nr).dot(y))).normalize(), x = y.clone().cross(z);
+  m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  return m;
+};
+const onFaces = (parent, a, b, off, w, d, mat, nr) => {
+  let z = zAx(a, b);
+  if (nr) { const y = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), zz = V(...nr).sub(y.clone().multiplyScalar(V(...nr).dot(y))).normalize(); z = [zz.x, zz.y, zz.z]; }
+  [1, -1].forEach((s) => segN(parent, add(a, z, s * off), add(b, z, s * off), w, d, mat, z));
+};
+// a stepped block shard from p along dir, with an optional glowing vein (laid on both faces of its base block - it
+// used to be one fin stuck through both blocks)
 const shard = (parent, p, dir, len, w, mat, glow) => {
   const d = nrm(dir);
   seg(parent, p, add(p, d, len * 0.6), w, w * 0.6, mat);
   seg(parent, add(p, d, len * 0.55), add(p, d, len), w * 0.5, w * 0.35, mat);
-  if (glow) seg(parent, p, add(p, d, len * 0.7), w * 0.3, w * 0.7, glow);
+  if (glow) onFaces(parent, p, add(p, d, len * 0.5), w * 0.3 + 0.012, w * 0.3, 0.04, glow);
 };
-// a stepped membrane panel: the triangle o-a-b filled with two thin blocks (narrow near o, wide near a-b)
-const panel = (parent, o, a, b, th, mat, mat2) => {
+// a stepped membrane panel: the triangle o-a-b filled with thin stepped blocks (narrow near o, wide near a-b). Each
+// step follows the triangle's own two sides and pokes past a side by at most ova / ovb (0.1 = still inside the finger
+// bone along that side) - the old two big blocks stuck out through the bones and into the next panel. Steps abut
+// (no shared faces to flicker).
+const panel = (parent, o, a, b, th, mat, mat2, ova, ovb, umax) => {
+  ova = ova ?? 0.1; ovb = ovb ?? 0.1;
   const m = lerp(a, b, 0.5);
   const Y = V(m[0] - o[0], m[1] - o[1], m[2] - o[2]); const L = Y.length(); Y.normalize();
-  const X = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const W = X.length();
+  const X = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   X.sub(Y.clone().multiplyScalar(X.dot(Y))).normalize();
   const Z = new T.Vector3().crossVectors(X, Y).normalize();
   const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
-  [[0.1, 0.58, 0.42], [0.55, 0.97, 0.88]].forEach(([u0, u1, ws], k) => {
-    const c = lerp(o, m, (u0 + u1) / 2);
-    put(parent, box(W * ws, L * (u1 - u0), th), k ? mat : (mat2 || mat), c).quaternion.copy(q);
-  });
+  const p2 = (p) => { const v = V(p[0] - o[0], p[1] - o[1], p[2] - o[2]); return [v.dot(X), v.dot(Y)]; };
+  const [ax, ay] = p2(a), [bx, by] = p2(b);
+  const xl = (y) => ax * y / ay, xr = (y) => bx * y / by;
+  const U = [0.1, 0.27, 0.43, 0.58, 0.73, 0.86, 0.97].map((u) => u * (umax || 0.97) / 0.97);
+  for (let k = 0; k < U.length - 1; k++) {
+    const y0 = U[k] * L, y1 = U[k + 1] * L, ym = (y0 + y1) / 2;
+    const x0 = Math.max(xl(ym), xl(y0) - ova), x1 = Math.min(xr(ym), xr(y0) + ovb);
+    const c = [o[0] + X.x * (x0 + x1) / 2 + Y.x * ym, o[1] + X.y * (x0 + x1) / 2 + Y.y * ym, o[2] + X.z * (x0 + x1) / 2 + Y.z * ym];
+    put(parent, box(x1 - x0, y1 - y0, th), ym > 0.56 * L ? mat : (mat2 || mat), c).quaternion.copy(q);
+  }
   return Z;
 };
 // ================= BODY: tipped up, stepping from hips to chest =================
@@ -57,7 +85,7 @@ put(root, box(2.6, 2.4, 2.2), VO3, [0, 4.0, 0.05]);
 put(root, box(2.5, 2.6, 2.0), VO, [0, 4.6, -1.0]);
 put(root, box(2.0, 0.3, 3.4), VO2, [0, 5.35, -0.2]); // darker back
 [-1, 1].forEach((sd) => {
-  [[4.9, -1.0], [4.2, -0.6], [4.4, 0.4], [3.6, 0.6]].forEach(([y, z], k) => put(root, box(0.2, 0.9, 1.0), k % 2 ? PLATE : PLATE2, [sd * (k < 2 ? 1.3 : 1.35), y, z]));
+  [[4.9, -1.0], [4.2, -0.6], [4.4, 0.4], [3.6, 0.6]].forEach(([y, z], k) => put(root, box(0.2, 0.9, 1.0), k % 2 ? PLATE : PLATE2, [sd * (1.3 + k * 0.03), y, z])); // (each a little further out: overlapping plates' faces fought)
   seg(root, [sd * 1.43, 5.3, -1.4], [sd * 1.43, 4.5, -0.8], 0.08, 0.1, UV); // ultraviolet veins
   seg(root, [sd * 1.43, 4.5, -0.8], [sd * 1.43, 3.8, 0.2], 0.08, 0.1, UV);
   seg(root, [sd * 1.08, 3.8, 0.6], [sd * 1.08, 3.0, 1.4], 0.08, 0.1, UV);
@@ -68,7 +96,7 @@ const RF = [0, 4.6, -2.05];
 put(root, box(1.3, 2.3, 0.2), VO2, [RF[0], RF[1], RF[2] + 0.08]);
 put(root, box(0.7, 1.95, 0.14), UV, [RF[0], RF[1], RF[2] - 0.02]);
 put(root, box(0.34, 1.5, 0.1), UV2, [RF[0], RF[1], RF[2] - 0.08]);
-put(root, box(0.08, 1.8, 0.08), STAR, [RF[0], RF[1], RF[2] - 0.12]);
+put(root, box(0.08, 1.4, 0.08), STAR, [RF[0], RF[1], RF[2] - 0.12]); // (shorter than the violet core it sits on, was through its ends)
 [[0.1, 0.35], [-0.12, -0.2], [0.06, -0.55], [-0.06, 0.62]].forEach(([x, y]) => put(root, box(0.14, 0.14, 0.08), STAR, [RF[0] + x, RF[1] + y, RF[2] - 0.15], [0, 0, Math.PI / 4]));
 [-1, 1].forEach((sd) => {
   for (let k = 0; k < 4; k++) put(root, slope(0.14, 0.12, 0.4 - Math.abs(k - 1.5) * 0.05), BONE, [RF[0] + sd * 0.45, RF[1] + 0.75 - k * 0.5, RF[2] - 0.05], [0, -sd * Math.PI / 2, 0]);
@@ -92,7 +120,7 @@ put(head, box(1.4, 1.2, 1.9), VO, [0, 7.15, -3.45]);
 put(head, box(1.2, 0.2, 1.7), VO2, [0, 7.82, -3.4]);
 segY(head, [0, 7.05, -4.2], [0, 6.9, -5.2], 0.85, 0.65, VO3); // long snout, stepping down
 segY(head, [0, 6.95, -5.0], [0, 6.85, -5.45], 0.55, 0.45, VO3);
-put(head, box(0.5, 0.18, 1.2), PLATE, [0, 7.35, -4.65], [-0.12, 0, 0]); // snout ridge plate
+put(head, box(0.5, 0.18, 0.8), PLATE, [0, 7.33, -4.85], [-0.12, 0, 0]); // snout ridge plate (stops at the void eye, was run into it)
 put(head, slope(0.3, 0.3, 0.45), BONE, [0, 6.75, -5.75], [-Math.PI / 2 - 0.3, 0, 0]); // beak hook
 [-1, 1].forEach((sd) => {
   put(head, box(0.16, 0.06, 0.25), DARK, [sd * 0.15, 7.0, -5.45], [0, 0, -sd * 0.5]);
@@ -101,7 +129,7 @@ put(head, slope(0.3, 0.3, 0.45), BONE, [0, 6.75, -5.75], [-Math.PI / 2 - 0.3, 0,
   [[7.35, -4.05, 0.42], [7.4, -3.55, 0.34], [7.35, -3.05, 0.26]].forEach(([y, z, l]) => {
     put(head, box(0.06, 0.2, l + 0.1), DARK, [sd * 0.71, y, z]);
     put(head, box(0.06, 0.09, l), ICE, [sd * 0.74, y, z], [-sd * 0.25, 0, 0]);
-    put(head, box(0.16, 0.12, l + 0.1), PLATE2, [sd * 0.68, y + 0.17, z], [sd * 0.25, 0, 0]);
+    put(head, box(0.16, 0.12, l + 0.1), PLATE2, [sd * 0.73, y + 0.17, z], [sd * 0.25, 0, 0]); // (out of the skull side, was half inside it)
   });
   // crescent horns hooking back, with a gold inlay
   const hp = [[sd * 0.45, 7.85, -3.1], [sd * 0.7, 8.25, -2.45], [sd * 0.95, 8.3, -1.6], [sd * 0.95, 7.85, -0.85], [sd * 0.7, 7.3, -0.6]];
@@ -114,7 +142,7 @@ put(head, slope(0.3, 0.3, 0.45), BONE, [0, 6.75, -5.75], [-Math.PI / 2 - 0.3, 0,
 put(head, box(0.7, 0.85, 0.2), DARK, [0, 7.6, -4.33]);
 put(head, box(0.5, 0.7, 0.12), GOLD, [0, 7.58, -4.4]);
 put(head, box(0.26, 0.5, 0.1), GOLD2, [0, 7.56, -4.44]);
-put(head, box(0.08, 0.6, 0.08), HOLE, [0, 7.56, -4.48]);
+put(head, box(0.08, 0.46, 0.04), HOLE, [0, 7.56, -4.505]); // (a slit ON the iris, was through it)
 put(head, box(0.08, 0.08, 0.06), STAR, [0.12, 7.8, -4.5]);
 [-1, 1].forEach((sd) => put(head, box(0.18, 0.8, 0.2), PLATE2, [sd * 0.3, 7.65, -4.4], [0, 0, sd * 0.45]));
 put(head, box(0.85, 0.16, 0.3), PLATE2, [0, 8.05, -4.35]); // brow bar
@@ -160,26 +188,30 @@ const WTIP = {};
   put(W, box(0.8, 0.8, 0.8), PLATE, E);
   shard(W, E, [sd * 0.3, 1, -0.4], 0.8, 0.3, BONE, UV); // elbow spur
   seg(W, E, Wr, 0.65, 0.65, VO);
-  seg(W, lerp(E, Wr, 0.15), lerp(E, Wr, 0.75), 0.3, 0.85, PLATE2); // forearm plate
-  seg(W, lerp(E, Wr, 0.2), lerp(E, Wr, 0.7), 0.08, 0.95, UV);
+  onFaces(W, lerp(E, Wr, 0.15), lerp(E, Wr, 0.75), 0.365, 0.3, 0.12, PLATE2); // forearm plates ON both faces (were one
+  onFaces(W, lerp(E, Wr, 0.2), lerp(E, Wr, 0.7), 0.435, 0.08, 0.04, UV); //   fin through the bone, the glow through both)
   put(W, box(0.85, 0.75, 0.85), VO3, Wr);
   [-1, 0, 1].forEach((c) => put(W, slope(0.18, 0.2, 0.55), CLAW, [Wr[0] + c * 0.25, 0.4, Wr[2] - 0.6], [0.5, -c * 0.3, 0]));
   shard(W, [Wr[0] - sd * 0.3, 0.95, Wr[2] - 0.3], [-sd * 0.4, 0.5, -1], 0.65, 0.2, BONE, null); // thumb
-  tips.forEach((t) => {
-    seg(W, Wr, t, 0.28, 0.28, VO2);
-    shard(W, t, nrm([t[0] - Wr[0], t[1] - Wr[1], t[2] - Wr[2]]), 0.6, 0.2, CLAW, null);
-    seg(W, lerp(Wr, t, 0.25), lerp(Wr, t, 0.9), 0.08, 0.32, UV);
-  });
   const pts = [...tips, att];
+  // each finger bone is turned flat to the membrane on both sides of it, its glow vein laid on the bone's two faces
+  // (the vein was a fin stuck through the bone, poking out into the membrane)
+  const triN = (a, b) => V(a[0] - Wr[0], a[1] - Wr[1], a[2] - Wr[2]).cross(V(b[0] - Wr[0], b[1] - Wr[1], b[2] - Wr[2])).normalize();
+  tips.forEach((t, j) => {
+    const nb = (j > 0 ? triN(pts[j - 1], t) : V()).add(triN(t, pts[j + 1])).normalize(), nr = [nb.x, nb.y, nb.z];
+    segN(W, Wr, t, 0.28, 0.28, VO2, nr);
+    shard(W, t, nrm([t[0] - Wr[0], t[1] - Wr[1], t[2] - Wr[2]]), 0.6, 0.2, CLAW, null);
+    onFaces(W, lerp(Wr, t, 0.25), lerp(Wr, t, 0.9), 0.15, 0.08, 0.04, UV, nr);
+  });
   for (let i = 0; i < pts.length - 1; i++) {
-    const n = panel(W, Wr, pts[i], pts[i + 1], 0.1, i % 2 ? MEMB : MEMB2, i % 2 ? MEMB2 : MEMB);
+    const n = panel(W, Wr, pts[i], pts[i + 1], 0.1, i % 2 ? MEMB : MEMB2, i % 2 ? MEMB2 : MEMB, 0.1, i === pts.length - 2 ? 0 : 0.1);
     [0.5, 0.78].forEach((u, k) => { // stars scattered on both faces of the membrane
       const c = lerp(Wr, lerp(pts[i], pts[i + 1], 0.3 + k * 0.4), u);
       [1, -1].forEach((s2) => put(W, box(0.16, 0.16, 0.04), STAR, [c[0] + n.x * 0.07 * s2, c[1] + n.y * 0.07 * s2, c[2] + n.z * 0.07 * s2]).quaternion.setFromUnitVectors(V(0, 0, 1), n));
     });
   }
-  panel(W, Wr, Sh, E, 0.1, MEMB2); // the web from shoulder down to the flank
-  panel(W, Wr, att, Sh, 0.1, MEMB, MEMB2);
+  panel(W, Wr, Sh, E, 0.1, MEMB2, null, 0, 0.25); // the web from shoulder down to the flank
+  panel(W, Wr, att, Sh, 0.1, MEMB, MEMB2, 0, 0, 0.88); // (stops just short of the flank: it ran through the flank plates)
   WTIP[sd] = tips[1];
 });
 // ================= TAIL: a whip of blocks ending in a three-point star blade =================

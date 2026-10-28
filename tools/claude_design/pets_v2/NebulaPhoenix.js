@@ -13,10 +13,15 @@ const GOLD = S(0xc89a3a), GOLD2 = S(0x8e6a26), DARK = P(0x050210);
 const GP = G(0xff3ad0), GG = G(0xffd34a), GW = G(0xfff3fb), GV = G(0x8a4bff);
 // block helpers: bar = a square block from a to b; tip = a slope spike from p pointing along dir;
 // slitEye = a strong pet's narrow glowing slit under a heavy brow slab (sd = side, the slit slants down to the middle)
-const bar = (parent, a, b, w, mat, h) => {
+// (nr, optional: which way the bar's flat h side faces, so a fan of feathers lies flat in one plane and can be layered
+// instead of every feather twisting a random way and cutting through its neighbours)
+const bar = (parent, a, b, w, mat, h, nr) => {
   const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const m = put(parent, box(w, d.length(), h ?? w), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
-  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  const y = d.normalize();
+  if (!nr) { m.quaternion.setFromUnitVectors(V(0, 1, 0), y); return m; }
+  const z = V(...nr).sub(y.clone().multiplyScalar(V(...nr).dot(y))).normalize(), x = y.clone().cross(z);
+  m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
   return m;
 };
 const tip = (parent, p, dir, len, w, mat, h) => {
@@ -33,12 +38,18 @@ const slitEye = (parent, x, y, z, sd, glow, brow, s) => {
   put(parent, box(0.78 * s, 0.2 * s, 0.3), brow, [x + sd * 0.02, y + 0.22 * s, z + 0.05], [0, 0, sd * 0.42]);
 };
 const along = (a, d, s) => { const v = V(d[0], d[1], d[2]).normalize(); return [a[0] + v.x * s, a[1] + v.y * s, a[2] + v.z * s]; };
-// a flame-feather: a flat plume bar, a glowing magenta core bar, a gold star slope at the tip
-const feather = (parent, base, dir, len, wid, mat, star) => {
+// a flame-feather: a flat plume bar, a glowing magenta core laid on BOTH its faces (was one thicker glow bar stuck
+// through the plume), a gold star slope growing out of the tip (was sunk deep into the plume)
+const feather = (parent, base0, dir, len, wid, mat, star, nr, lay) => {
+  const base = nr ? along(base0, nr, lay || 0) : base0; // (lay: stacked this far along the fan's face normal)
   const e = along(base, dir, len);
-  bar(parent, base, e, wid, mat, 0.12);
-  bar(parent, along(base, dir, len * 0.12), along(base, dir, len * 0.85), wid * 0.35, GP, 0.17);
-  if (star) tip(parent, along(base, dir, len * 0.9), dir, 0.55, 0.2, GG);
+  const m = bar(parent, base, along(base, dir, len * 0.92), wid, mat, 0.12, nr);
+  const n = V(0, 0, 1).applyQuaternion(m.quaternion); // the plume's flat face
+  [-1, 1].forEach((s) => {
+    const o = (p) => [p[0] + n.x * s * 0.07, p[1] + n.y * s * 0.07, p[2] + n.z * s * 0.07];
+    bar(parent, o(along(base, dir, len * 0.12)), o(along(base, dir, len * 0.85)), wid * 0.35, GP, 0.04, nr);
+  });
+  if (star) tip(parent, along(base, dir, len * 0.88), dir, 0.55, 0.2, GG);
   return e;
 };
 const star4 = (parent, p, r, mat, ry) => { // a four-point star of crossing blocks + a diamond heart
@@ -48,7 +59,7 @@ const star4 = (parent, p, r, mat, ry) => { // a four-point star of crossing bloc
 };
 // ---- BODY: upright, indigo, a magenta breast of slope plumes, gold belt
 put(root, box(1.7, 2.3, 1.7), IND, [0, 4.7, 0.3], [-0.28, 0, 0]);
-put(root, box(1.4, 1.6, 1.9), IND3, [0, 4.6, 0.35], [-0.28, 0, 0]);
+put(root, box(1.4, 1.6, 1.8), IND3, [0, 4.6, 0.2], [-0.28, 0, 0]); // (only shows at the front now - it stuck out front + back)
 put(root, box(1.3, 1.9, 0.3), MAG2, [0, 4.75, -0.5], [-0.28, 0, 0]); // breast
 for (let r = 0; r < 3; r++) for (let k = -1; k <= 1; k++) { // breast plumes: slopes pointing down, rows overlapping
   tip(root, [k * 0.38, 5.45 - r * 0.55, -0.82 + r * 0.16], [0, -1, -0.28], 0.7, 0.34, (k + r) % 2 ? IND3 : MAG, 0.12);
@@ -61,8 +72,10 @@ const NK = [[0, 5.5, -0.15], [0, 6.25, -0.15], [0, 6.95, -0.5], [0, 7.45, -0.95]
 for (let i = 0; i < NK.length - 1; i++) {
   const w = 0.95 - i * 0.07;
   bar(root, NK[i], NK[i + 1], w, i % 2 ? IND3 : IND);
-  if (i > 0) put(root, box(w + 0.02, w + 0.02, w + 0.02), IND, NK[i]);
-  if (i === 1 || i === 3) put(root, box(w + 0.14, 0.16, w + 0.14), GOLD, NK[i]);
+  // knuckle + gold collar turned to the neck's direction there (they sat square while the neck tilted, so it cut through them)
+  const nd = i > 0 ? V(NK[i + 1][0] - NK[i - 1][0], NK[i + 1][1] - NK[i - 1][1], NK[i + 1][2] - NK[i - 1][2]).normalize() : null;
+  if (i > 0) put(root, box(w + 0.02, w + 0.02, w + 0.02), IND, NK[i]).quaternion.setFromUnitVectors(V(0, 1, 0), nd);
+  if (i === 1 || i === 3) put(root, box(w + 0.14, 0.16, w + 0.14), GOLD, NK[i]).quaternion.setFromUnitVectors(V(0, 1, 0), nd);
   tip(root, [0, NK[i][1] + 0.25, NK[i][2] + 0.35], [0, 0.4, 1], 0.7, 0.22, i % 2 ? IND3 : MAG);
 }
 // ---- HEAD: narrow armoured skull, spear beak gaping on star-fire, slit eyes + a third eye, flame plumes
@@ -101,14 +114,15 @@ const WT = {};
   put(W, box(0.5, 0.5, 0.5), GOLD, el);
   put(W, box(0.44, 0.44, 0.44), GOLD, wr);
   tip(W, el, [sd * 0.6, 0.2, -0.8], 0.6, 0.2, GOLD2);
+  const WN = [sd * 0.4, 0.13, -0.9]; // the wing's face (its feathers lie flat in it, neighbours shingled on alternate layers)
   for (let k = 0; k < 7; k++) { // primaries from the wrist, flaring up and back like flames
     const a = k / 6;
-    const tp = feather(W, [wr[0] - sd * a * 0.2, wr[1] - a * 0.6, wr[2] + a * 0.3], [sd * (0.1 + a * 1.0), 1 - a * 0.6, 0.3 + a * 0.2], 3.6 - Math.abs(a - 0.3) * 1.4, 0.72, k % 2 ? IND : IND3, true);
+    const tp = feather(W, [wr[0] - sd * a * 0.2, wr[1] - a * 0.6, wr[2] + a * 0.3], [sd * (0.1 + a * 1.0), 1 - a * 0.6, 0.3 + a * 0.2], 3.6 - Math.abs(a - 0.3) * 1.4, 0.72, k % 2 ? IND : IND3, true, WN, k % 2 ? 0.14 : -0.14);
     if (k === 1) WT[sd] = tp;
   }
   for (let k = 0; k < 6; k++) { // secondaries from the forearm
     const u = (k + 0.5) / 6;
-    feather(W, [sh[0] + (wr[0] - sh[0]) * u, sh[1] + (wr[1] - sh[1]) * u, sh[2] + (wr[2] - sh[2]) * u + 0.15], [sd * 1.0, -0.15 + u * 0.35, 0.45], 1.7 + u * 1.3, 0.66, k % 2 ? MAG2 : IND, k % 2 === 0);
+    feather(W, [sh[0] + (wr[0] - sh[0]) * u, sh[1] + (wr[1] - sh[1]) * u, sh[2] + (wr[2] - sh[2]) * u + 0.15], [sd * 1.0, -0.15 + u * 0.35, 0.45], 1.7 + u * 1.3, 0.66, k % 2 ? MAG2 : IND, k % 2 === 0, WN, k % 2 ? -0.42 : -0.7);
   }
   for (let k = 0; k < 6; k++) { // coverts
     const u = (k + 0.3) / 6;
@@ -138,8 +152,13 @@ const TT = [];
   const pts = [[k * 0.15, 4.0, 1.4], [k * 0.45, 3.85 + a * 0.1, 1.4 + Ln * 0.35], [k * 0.75, 3.95 - a * 0.25, 1.4 + Ln * 0.7], [k * 0.95, 4.4 - a * 0.45, 1.4 + Ln]];
   for (let i = 0; i < pts.length - 1; i++) {
     bar(tail, pts[i], pts[i + 1], 0.55 - i * 0.14, k % 2 ? IND3 : IND, 0.3 - i * 0.06);
-    bar(tail, [pts[i][0], pts[i][1] + 0.15, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + 0.12, pts[i + 1][2]], 0.12, k % 2 ? GV : GP);
-    if (i > 0) bar(tail, pts[i], along(pts[i], [k * 0.3, -0.25, 1], 1.0), 0.32, k % 2 ? MAG2 : IND3, 0.08);
+    const up = (0.3 - i * 0.06) / 2 + 0.04; // (the glow line laid ON the plume's top - it was half sunk through it)
+    bar(tail, [pts[i][0], pts[i][1] + up, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + up, pts[i + 1][2]], 0.12, k % 2 ? GV : GP);
+    if (i > 0) { // side plume: hangs UNDER its own segment (it rose through the glow line on a down-sloping segment)
+      const dv = V(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]).normalize();
+      const b0 = [pts[i][0], pts[i][1] - (0.3 - i * 0.06) / 2 + 0.02, pts[i][2]];
+      bar(tail, b0, along(b0, [dv.x + k * 0.3, dv.y - 0.25, dv.z], 1.0), 0.32, k % 2 ? MAG2 : IND3, 0.08);
+    }
   }
   star4(tail, pts[3], 0.42, GG, 0.4 * k);
   if (k === 0) TT.push(pts[3]);

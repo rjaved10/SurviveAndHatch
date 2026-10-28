@@ -31,11 +31,13 @@ put(root, box(2.6, 0.2, 4.6), FUR2, [0, 1.95, 0.35]);
 [-1, 1].forEach((sd) => {
   for (let k = 0; k < 10; k++) {
     const z = -1.95 + k * 0.48, w = sd * (z < -0.4 ? 1.78 : z < 1.15 ? 1.68 : 1.58);
-    put(root, box(0.3, 1.25 + (k % 3) * 0.15, 0.52), [FUR2, FUR3, FUR][k % 3], [w, 2.35 - (k % 3) * 0.08, z]);
-    put(root, box(0.2, 0.9, 0.4), [FUR3, FUR, FUR2][k % 3], [w * 1.02, 3.3, z + 0.2]); // a second layer higher up
+    // (every other block 0.04 further out: neighbours overlap a little and their outer faces were in one plane)
+    put(root, box(0.3, 1.25 + (k % 3) * 0.15, 0.54), [FUR2, FUR3, FUR][k % 3], [w + sd * (k % 2) * 0.04, 2.35 - (k % 3) * 0.08, z]);
+    // a second layer higher up (not under the saddle any more: there it was stuck through the blanket + gold hem)
+    if (z + 0.2 < -0.7 || z + 0.2 > 1.5) put(root, box(0.2, 0.9, 0.4), [FUR3, FUR, FUR2][k % 3], [w * 1.02 + sd * (k % 2) * 0.04, 3.3, z + 0.2]);
   }
 });
-for (let k = 0; k < 6; k++) put(root, box(0.5, 1.1 + (k % 2) * 0.2, 0.3), k % 2 ? FUR2 : FUR3, [-1.25 + k * 0.5, 2.4, 2.75]); // back fringe
+for (let k = 0; k < 6; k++) put(root, box(0.5, 1.1 + (k % 2) * 0.2, 0.3), k % 2 ? FUR2 : FUR3, [-1.25 + k * 0.5, 2.4, 2.83]); // back fringe (sunk less deep into the hips)
 // mohawk: stepped brown blocks from the brow down the neck, white frosty tips
 [[-2.55, 5.6, 0.75], [-2.05, 5.55, 0.7], [-1.55, 5.4, 0.62], [-1.05, 5.25, 0.52], [-0.6, 5.0, 0.42]].forEach(([z, y, h], i) => {
   put(root, box(0.55, h, 0.45), i % 2 ? FUR3 : FUR2, [0, y, z], [-0.25, 0, 0]);
@@ -94,7 +96,7 @@ put(head, box(2.3, 0.42, 0.55), FUR2, [0, 5.15, -3.55]); // heavy shaggy brow
 [-0.8, -0.3, 0.2, 0.7].forEach((x, i) => put(head, box(0.42, 0.3 + (i % 2) * 0.1, 0.3), FUR3, [x + 0.05, 5.0, -3.82])); // brow fringe
 put(head, box(2.36, 0.14, 0.1), GOLD, [0, 5.42, -3.86]); // gold brow band
 put(head, box(0.32, 0.32, 0.32), ICEG, [0, 5.58, -3.9], [Math.PI / 4, 0, Math.PI / 4]);
-put(head, box(0.3, 0.14, 0.14), GOLD2, [0, 5.42, -3.92]);
+put(head, box(0.3, 0.18, 0.14), GOLD2, [0, 5.42, -3.92]); // (0.18: its top + bottom were in the band's planes)
 [-1, 1].forEach((sd) => {
   put(head, box(0.62, 0.4, 0.06), SOCK, [sd * 0.5, 4.55, -3.72]); // deep eye socket
   put(head, box(0.3, 0.28, 0.06), ICEG, [sd * 0.4, 4.53, -3.755]); // glowing iris, tucked in

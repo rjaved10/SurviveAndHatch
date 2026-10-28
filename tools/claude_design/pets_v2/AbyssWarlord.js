@@ -43,12 +43,15 @@ put(root, box(3.1, 0.12, 3.1), GLD2, [0, 5.95, 1.4]);
 // ---- THE ROYAL CAPE: deep purple panels draped over the back + down behind, gold trim, tattered hem
 const hem = [];
 [-3, -2, -1, 1, 2, 3].forEach((k) => {
-  const x = k * 0.62 - Math.sign(k) * 0.2, m = k % 2 ? ROY : ROY2;
-  const top = [x * 1.0, 6.5, -0.3], mid = [x * 1.08, 6.5, 2.9], bot = [x * 1.2, 1.6 + Math.abs(k) * 0.25, 3.35];
+  // (neighbouring panels overlap, so every other one lies a layer further out - shingled - instead of in one plane)
+  const x = k * 0.62 - Math.sign(k) * 0.2, m = k % 2 ? ROY : ROY2, ly = (k % 2 ? 0.16 : 0);
+  const top = [x * 1.0, 6.5 + ly, -0.3], mid = [x * 1.08, 6.5 + ly, 2.9 + ly], bot = [x * 1.2, 1.6 + Math.abs(k) * 0.25, 3.35 + ly];
   bar(root, top, mid, 0.95, 0.14, m);
-  bar(root, mid, bot, 0.95, 0.14, m);
+  const pm = bar(root, mid, bot, 0.95, 0.14, m);
   put(root, slope(0.95, 0.14, 0.7 + (k % 2 ? 0.3 : 0)), m, [bot[0], bot[1] - 0.3, bot[2]], [-Math.PI / 2, 0, 0]); // tattered hem point
-  put(root, box(0.97, 0.18, 0.18), GLD, [bot[0], bot[1] + 0.35, bot[2] + 0.02]);
+  // gold hem trim: a band round the panel, turned with it (it sat square and the slanted panel cut through it)
+  const dn = V(mid[0] - bot[0], mid[1] - bot[1], mid[2] - bot[2]).normalize();
+  put(root, box(0.99, 0.18, 0.2), GLD, [bot[0] + dn.x * 0.35, bot[1] + dn.y * 0.35, bot[2] + dn.z * 0.35]).quaternion.copy(pm.quaternion);
   hem.push(bot);
 });
 put(root, box(4.2, 0.3, 0.3), GLD, [0, 6.75, -0.35]); // the gold clasp bar across the shoulders
@@ -59,7 +62,7 @@ put(root, box(4.2, 0.3, 0.3), GLD, [0, 6.75, -0.35]); // the gold clasp bar acro
   put(root, box(1.45, 0.18, 1.95), GLD2, [sd * 2.3, 6.15, -1.3], [0, 0, -sd * 0.35]);
   const SK = [sd * 2.55, 7.15, -1.85];
   put(root, box(1.0, 0.9, 1.0), BONE, SK);
-  put(root, box(0.8, 0.35, 0.6), BONE2, [SK[0], SK[1] - 0.55, SK[2] - 0.2]); // skull jaw
+  put(root, box(0.8, 0.35, 0.6), BONE2, [SK[0], SK[1] - 0.55, SK[2] - 0.23]); // skull jaw (a hair forward: its face fought the skull's)
   [-1, 1].forEach((s2) => {
     put(root, box(0.3, 0.22, 0.1), DARK, [SK[0] + s2 * 0.22, SK[1] + 0.05, SK[2] - 0.52], [0, 0, s2 * 0.3]);
     put(root, box(0.2, 0.08, 0.06), CRIM, [SK[0] + s2 * 0.22, SK[1] + 0.03, SK[2] - 0.57], [0, 0, s2 * 0.3]);
@@ -74,8 +77,10 @@ for (let k = 0; k < 14; k++) {
   const c = [0, 5.6, -2.3], r0 = 1.3, len = 1.7 + (k % 2) * 0.5;
   const s = [Math.cos(a) * r0, c[1] + Math.sin(a) * r0 * 0.95, c[2]];
   const e = [s[0] + Math.cos(a) * len * 0.75, s[1] + Math.sin(a) * len * 0.7 + 0.3, c[2] + 1.4];
-  bar(root, s, e, 0.42, 0.42, k % 2 ? FUR3 : FUR2);
-  point(root, e, [e[0] - s[0], e[1] - s[1], e[2] - s[2]], 0.3, 0.7, CRIM);
+  // (the crimson tip grows out of the tendril's end - it was centred on the end, half buried in it; same overall length)
+  const dd = V(e[0] - s[0], e[1] - s[1], e[2] - s[2]).normalize(), e2 = [e[0] - dd.x * 0.3, e[1] - dd.y * 0.3, e[2] - dd.z * 0.3];
+  bar(root, s, e2, 0.42, 0.42, k % 2 ? FUR3 : FUR2);
+  point(root, [e2[0] + dd.x * 0.3, e2[1] + dd.y * 0.3, e2[2] + dd.z * 0.3], [dd.x, dd.y, dd.z], 0.3, 0.7, CRIM);
 }
 // ---- LEGS: shoulder / haunch blocks standing PROUD of the body (BLOCK_GUIDE rule 8), pivoting from their top;
 // black-iron gauntlets with violet runes, long black slope claws
@@ -142,9 +147,15 @@ put(head, box(1.8, 0.3, 1.6), GLD, [0, 6.6, -3.3]);
 // ---- THE FLOATING SWORD-CROWN: a ring of fallen enemies' swords, blades down, turning above it
 const FC = [0, 9.6, -1.2];
 const crown = joint('SwordCrown', FC, { type: 'move', axis: [0, 1, 0], amp: 0, speed: 0, spin: 0.7 });
+// the ring: 16 gold bars corner to corner, each sword hanging AT a corner (the bars stop at its blade - they used to
+// run straight through the blades)
 for (let k = 0; k < 16; k++) {
-  const a = (k / 16) * Math.PI * 2;
-  put(crown, box(0.16, 0.16, 0.9), GLD, [Math.cos(a) * 2.2, FC[1], FC[2] + Math.sin(a) * 2.2], [0, -a, 0]);
+  const a0 = (k / 16) * Math.PI * 2, a1 = ((k + 1) / 16) * Math.PI * 2;
+  const P0 = V(Math.cos(a0) * 2.2, FC[1], FC[2] + Math.sin(a0) * 2.2), P1 = V(Math.cos(a1) * 2.2, FC[1], FC[2] + Math.sin(a1) * 2.2);
+  const d = P1.clone().sub(P0), L = d.length(), t0 = k % 2 ? 0.04 : -0.02, t1 = k % 2 ? -0.02 : 0.04; // (sword at even corners)
+  const len = L - t0 - t1, mid = P0.clone().add(d.clone().normalize().multiplyScalar(t0 + len / 2));
+  const m = put(crown, box(0.16, 0.16, len), GLD, [mid.x, mid.y, mid.z]);
+  m.quaternion.setFromUnitVectors(V(0, 0, 1), d.normalize());
 }
 for (let k = 0; k < 8; k++) {
   const a = (k / 8) * Math.PI * 2, p = [Math.cos(a) * 2.2, FC[1], FC[2] + Math.sin(a) * 2.2];

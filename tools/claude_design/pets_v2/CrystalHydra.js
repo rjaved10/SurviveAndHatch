@@ -38,7 +38,7 @@ const plank = (parent, base, dir, len, wid, th, mat, upv) => {
 };
 const dia = (parent, p, s, mat) => put(parent, box(s, s, s), mat, p, [Math.PI / 4, 0, Math.PI / 4]);
 // ---- BODY: a long, low, stepped serpent torso, violet belly plates
-const SEG = [[-2.0, 2.55, 2.5, 2.1, 1.4, OBS3], [-0.8, 2.7, 3.0, 2.4, 1.5, OBS], [0.6, 2.6, 3.0, 2.3, 1.5, OBS3], [1.85, 2.4, 2.6, 2.0, 1.3, OBS], [2.85, 2.2, 2.0, 1.7, 1.0, OBS3]];
+const SEG = [[-2.0, 2.57, 2.5, 2.06, 1.4, OBS3], [-0.8, 2.7, 3.0, 2.4, 1.5, OBS], [0.6, 2.6, 2.94, 2.3, 1.5, OBS3], [1.85, 2.4, 2.6, 2.0, 1.3, OBS], [2.85, 2.2, 2.0, 1.7, 1.0, OBS3]];
 SEG.forEach(([z, y, w, h, d, m], i) => {
   put(root, box(w, h, d), m, [0, y, z]);
   put(root, box(w * 0.7, 0.16, d * 0.85), BELLY, [0, y - h / 2 - 0.05, z]);
@@ -73,7 +73,7 @@ SEG.forEach(([z, y, w, h], i) => {
     const hx = sd * (fb === 'F' ? 1.75 : 1.6);
     const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [hx, 3.0, z], { type: 'leg', phase: fb === 'F' ? sd : -sd });
     const el = [sd * 2.75, 2.0, z + (fb === 'F' ? -0.3 : 0.35)], ft = [sd * 2.6, 0.45, z + (fb === 'F' ? -0.6 : 0.1)];
-    put(L, box(1.0, 1.2, 1.3), OBS3, [hx, 2.4, z]);
+    put(L, box(1.0, 1.2, 1.36), OBS3, [hx, 2.4, z]); // (1.36 deep: at 1.3 its front + back faces fought the hips')
     bar(L, [hx, 2.3, z], el, 0.95, 0.95, OBS);
     put(L, box(1.0, 1.0, 1.0), OBS2, el);
     put(L, box(0.5, 0.8, 0.95), CRY, [el[0] + sd * 0.45, el[1] + 0.1, el[2]], [0, 0, sd * 0.4]); // crystal elbow plate
@@ -125,7 +125,7 @@ heads.forEach((d) => {
   put(H, box(0.7, 0.36, 0.55), OBS3, [0, 0.08, -1.78], [0.22, 0, 0]); // snout tip
   xtal(H, [0, 0.25, -1.85], [0, 1, -0.25], 0.6, 0.18, CRY3, GC); // nose horn
   put(H, box(0.8, 0.24, 1.35), OBS2, [0, -0.6, -0.85], [-0.38, 0, 0]); // lower jaw, open
-  put(H, box(0.62, 0.1, 1.15), GM, [0, -0.3, -0.85], [-0.18, 0, 0]); // magenta throat glow
+  put(H, box(0.62, 0.1, 1.15), GM, [0, -0.34, -0.85], [-0.18, 0, 0]); // magenta throat glow (a little lower: it cut into the snout)
   put(H, box(0.5, 0.5, 0.12), GM, [0, -0.15, -0.25]);
   [-1, 1].forEach((sd) => {
     // eye: dark socket, narrow glowing cyan gem slit, a hot pupil, a crystal brow plate jutting over it
@@ -144,7 +144,8 @@ heads.forEach((d) => {
     xtal(H, [sd * 0.45, 0.6, 0.1], [sd * 0.45, 0.65, 1], 1.45, 0.3, HORN, GC);
   });
   // RAZOR CRYSTAL CREST: blades fanning back over the skull, glowing cores
-  for (let k = 0; k < 4; k++) xtal(H, [0, 0.62 - k * 0.05, -0.35 + k * 0.32], [0, 1, 0.7 + k * 0.15], 1.3 - k * 0.15, 0.3, k % 2 ? CRY2 : CRY, k < 3 ? GC : null);
+  // (every blade rises from inside the skull plate - the back ones started under it and cut through it)
+  for (let k = 0; k < 4; k++) xtal(H, [0, 0.6, -0.35 + k * 0.32], [0, 1, 0.7 + k * 0.15], 1.3 - k * 0.15, 0.3, k % 2 ? CRY2 : CRY, k < 3 ? GC : null);
   if (d.name === 'Head2') { // the alpha head: a jagged crown of extra crystal horns
     [-1, 1].forEach((sd) => {
       xtal(H, [sd * 0.32, 0.65, -0.35], [sd * 0.35, 1, 0.15], 1.35, 0.28, CRY3, GM);
@@ -172,7 +173,9 @@ heads.forEach((d) => {
     plank(W, [wr[0], wr[1], wr[2] + k * 0.03], dir, len * 0.75, 0.7 - k * 0.04, 0.14, k % 2 ? CRY2 : CRY, up);
     const d = V(...dir).normalize();
     plank(W, [wr[0] + d.x * len * 0.72, wr[1] + d.y * len * 0.72, wr[2] + d.z * len * 0.72 + k * 0.03], dir, len * 0.28, 0.36, 0.12, k % 2 ? CRY : CRY3, up); // stepped tip
-    plank(W, [wr[0], wr[1], wr[2] + k * 0.03 - 0.1], dir, len * 0.8, 0.1, 0.06, k % 2 ? GM : GC, up); // glowing spine
+    // glowing spine: laid ON the blade's face (was offset along z, half sunk through the blade at a slant)
+    const nv = V(...up).sub(d.clone().multiplyScalar(V(...up).dot(d))).normalize().multiplyScalar(0.09);
+    plank(W, [wr[0] + nv.x, wr[1] + nv.y, wr[2] + k * 0.03 + nv.z], dir, len * 0.8, 0.1, 0.06, k % 2 ? GM : GC, up);
   }
   for (let k = 0; k < 3; k++) plank(W, [sh[0] + sd * 0.4 * k, sh[1] + 0.3 * k, sh[2] + 0.2 * k], [sd * 0.5, -0.1 - k * 0.1, 1], 1.9 - k * 0.3, 0.4, 0.12, CRY3, [0, 1, 0]); // trailing blades
 });
@@ -181,10 +184,13 @@ const orbit = joint('Orbit', [0, 3.0, 0.4], { type: 'move', axis: [0, 1, 0], amp
 for (let k = 0; k < 5; k++) {
   const a = (k / 5) * Math.PI * 2 + 0.4, R = 4.6, y = 4.9 + (k % 2) * 0.8;
   const p = [Math.cos(a) * R, y, 0.4 + Math.sin(a) * R];
-  put(orbit, box(0.4, 1.0, 0.4), k % 2 ? CRY2 : CRY, p, [0, Math.PI / 4, 0]);
-  dia(orbit, [p[0], p[1] + 0.55, p[2]], 0.3, k % 2 ? CRY2 : CRY);
-  dia(orbit, [p[0], p[1] - 0.55, p[2]], 0.3, k % 2 ? CRY2 : CRY);
-  put(orbit, box(0.22, 1.5, 0.22), k % 2 ? GM : GC, p, [0, Math.PI / 4, 0]);
+  // (the glowing core shows as a short glow block at each END of the crystal, under its diamond cap - it used to be
+  // one glow rod stuck straight through the crystal and both caps)
+  put(orbit, box(0.4, 0.84, 0.4), k % 2 ? CRY2 : CRY, p, [0, Math.PI / 4, 0]);
+  [-1, 1].forEach((s) => {
+    put(orbit, box(0.22, 0.22, 0.22), k % 2 ? GM : GC, [p[0], p[1] + s * 0.48, p[2]], [0, Math.PI / 4, 0]);
+    dia(orbit, [p[0], p[1] + s * 0.73, p[2]], 0.3, k % 2 ? CRY2 : CRY);
+  });
 }
 // ---- VFX: crackling lightning off the alpha head's crown (lit), crystal sparks spitting from the side jaws,
 // a violet aura round the body, glitter off every crystal, stars swirling round the tail mace

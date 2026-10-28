@@ -33,9 +33,13 @@ const slitEye = (parent, x, y, z, sd, glow, brow, s) => {
 };
 // a jagged obsidian spike with a molten root
 const jag = (parent, at, dir, len, w) => {
-  tip(parent, at, dir, len, w, OBS2);
-  tip(parent, at, dir, len * 0.45, w * 1.25, OBS3);
-  put(parent, box(w * 0.9, w * 0.5, w * 0.9), LAVA, at);
+  // (the spike grows out of the middle of its collar instead of filling it from the base: the two shared most of a
+  // block; the collar starts a hair further back so their base faces no longer fight)
+  const d = V(...dir).normalize(), o = (k) => [at[0] + d.x * k, at[1] + d.y * k, at[2] + d.z * k];
+  tip(parent, o(len * 0.2), dir, len * 0.8, w, OBS2);
+  tip(parent, o(-0.04), dir, len * 0.45, w * 1.25, OBS3);
+  // the molten root: a glowing plate under the collar's base, turned with it (it was a square block the collar cut across)
+  put(parent, box(w * 1.4, w * 1.4, 0.08), LAVA, o(-0.1)).quaternion.setFromUnitVectors(V(0, 0, -1), d);
 };
 const crackBars = (parent, pts, w) => { for (let i = 1; i < pts.length; i++) bar(parent, pts[i - 1], pts[i], w, LAVA, w * 1.6); };
 // ---- BODY: a heavy barrel, raised armoured hump, armour bands cracked with magma
@@ -49,7 +53,8 @@ put(root, box(2.8, 0.4, 2.2), OBS3, [0, 5.0, -0.75]);
   put(root, box(3.0, 0.4, 0.85), M, [0, 4.4, z]);
 });
 [-1, 1].forEach((sd) => {
-  [[0.6, 1.83], [1.6, 1.83], [-0.75, 1.68]].forEach(([z, x], i) => crackBars(root, [[sd * x, 2.2, z - 0.1], [sd * x, 2.75, z + 0.2], [sd * x, 3.3, z - 0.15], [sd * x, 3.85, z + 0.12]].map((p) => [p[0] + sd * 0.03, p[1] + (i === 2 ? 0.4 : 0), p[2]]), 0.09));
+  // (the crack under the pauldron stops below it - its top zig ran up inside the pauldron)
+  [[0.6, 1.83], [1.6, 1.83], [-0.75, 1.68]].forEach(([z, x], i) => crackBars(root, [[sd * x, 2.2, z - 0.1], [sd * x, 2.75, z + 0.2], [sd * x, 3.3, z - 0.15], [sd * x, 3.85, z + 0.12]].slice(0, i === 2 ? 3 : 4).map((p) => [p[0] + sd * 0.03, p[1] + (i === 2 ? 0.4 : 0), p[2]]), 0.09));
   // heavy stepped pauldrons, each with a fan of spikes
   put(root, box(1.0, 1.0, 1.8), OBS, [sd * 1.75, 3.7, -1.0], [0, 0, -sd * 0.3]);
   put(root, box(1.05, 0.2, 1.85), OBS2, [sd * 1.85, 3.15, -1.0], [0, 0, -sd * 0.35]);
@@ -75,7 +80,7 @@ put(tail, box(0.94, 0.12, 0.99), LAVA, [TC[0], TC[1] + 0.1, TC[2]]);
     const x = sd * 1.6;
     const L = joint('Leg' + fb + (sd < 0 ? 'N' : 'P'), [x, 3.0, z], { type: 'leg', phase: sd });
     put(L, box(1.2, 1.5, 1.4), HIDE, [x, 2.25, z]); // thigh / shoulder (stands proud of the barrel)
-    put(L, box(1.05, 1.3, 1.1), HIDE, [x, 1.1, z - 0.05]);
+    put(L, box(1.05, 1.2, 1.1), HIDE, [x, 1.15, z - 0.05]); // (shin ends inside the greave - it poked out below it)
     put(L, box(1.2, 0.9, 1.25), OBS, [x, 0.95, z - 0.05]); // greave
     put(L, box(1.3, 0.14, 1.35), OBS3, [x, 1.45, z - 0.05]);
     [-0.35, 0, 0.35].forEach((dx) => put(L, box(0.1, 0.45, 0.06), LAVA, [x + dx, 0.95, z - 0.7]));
@@ -115,12 +120,12 @@ for (let i = 0; i < HP.length - 1; i++) {
   const w = 0.95 - i * 0.25;
   bar(head, HP[i], HP[i + 1], w, OBS);
   if (i > 0) put(head, box(w + 0.08, w * 0.6, w + 0.08), OBS2, HP[i]);
-  bar(head, [HP[i][0], HP[i][1], HP[i][2] - w * 0.5 - 0.02], [HP[i + 1][0], HP[i + 1][1], HP[i + 1][2] - w * 0.4 - 0.02], 0.1, LAVA, 0.08);
+  bar(head, [HP[i][0], HP[i][1], HP[i][2] - w * 0.5 - 0.04], [HP[i + 1][0], HP[i + 1][1], HP[i + 1][2] - w * 0.4 - 0.04], 0.1, LAVA, 0.08); // (laid on the horn's face, less deep)
 }
 const HT = HP[HP.length - 1];
 tip(head, HT, [0, 0.65, 0.75], 0.5, 0.26, CORE);
 put(head, box(0.3, 0.3, 0.3), LAVA2, HT);
-put(head, box(1.05, 0.25, 1.05), OBS2, [0, 3.35, -5.05]); // horn root ring
+put(head, box(1.05, 0.25, 1.05), OBS2, [0, 3.35, -5.05]).quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 0.7, -0.5).normalize()); // horn root ring (turned with the horn - it sat square across it)
 bar(head, [0, 3.85, -4.3], [0, 4.4, -4.4], 0.5, OBS3); // second horn behind it
 tip(head, [0, 4.4, -4.4], [0, 1, 0.3], 0.4, 0.34, OBS3);
 put(head, box(0.18, 0.18, 0.18), LAVA2, [0, 4.75, -4.3]);

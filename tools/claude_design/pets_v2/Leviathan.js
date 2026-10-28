@@ -32,26 +32,30 @@ const segY = (parent, a, b, w, h, mat, dy) => { // an upright block from a to b 
   return m;
 };
 // a thin block filling the quad a0-a1 (one edge) to b0-b1 (the other edge)
-const quad = (parent, a0, a1, b0, b1, th, mat) => {
+const quad = (parent, a0, a1, b0, b1, th, mat, wk, hk, off) => { // (wk, hk: width / height factors, off: laid off along its face)
   const A = lerp(a0, a1, 0.5), B = lerp(b0, b1, 0.5);
   const X = V(B[0] - A[0], B[1] - A[1], B[2] - A[2]); const W = X.length(); X.normalize();
   const H0 = V(a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]), H1 = V(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2]);
   const Y = H0.clone().add(H1); const H = Y.length() / 2;
   Y.sub(X.clone().multiplyScalar(Y.dot(X))).normalize();
   const Z = new T.Vector3().crossVectors(X, Y).normalize();
-  const m = put(parent, box(W * 1.04, H * 0.9, th), mat, lerp(A, B, 0.5));
+  const Z0 = new T.Vector3().crossVectors(X, Y).normalize();
+  const m = put(parent, box(W * (wk || 1.04), H * (hk || 0.9), th), mat, add(lerp(A, B, 0.5), [Z0.x, Z0.y, Z0.z], off || 0));
   m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
   return m;
 };
-// a stepped membrane fan triangle o-a-b (narrow near o, wide near a-b)
-const panel = (parent, o, a, b, th, mat, mat2) => {
+// a stepped membrane fan triangle o-a-b (narrow near o, wide near a-b); off = how far it is laid off the rays' plane
+// along its face (neighbours on opposite faces of the bone rays - they used to sit in the rays' plane, every panel
+// cutting through its two rays and the next panel)
+// (the inner step is 0.03 thicker: the two steps overlap a little and their faces were in one plane)
+const panel = (parent, o, a, b, th, mat, mat2, off) => {
   const m = lerp(a, b, 0.5);
   const Y = V(m[0] - o[0], m[1] - o[1], m[2] - o[2]); const L = Y.length(); Y.normalize();
   const X = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const W = X.length();
   X.sub(Y.clone().multiplyScalar(X.dot(Y))).normalize();
   const Z = new T.Vector3().crossVectors(X, Y).normalize();
   const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Y, Z));
-  [[0.1, 0.58, 0.42], [0.55, 0.97, 0.88]].forEach(([u0, u1, ws], k) => put(parent, box(W * ws, L * (u1 - u0), th), k ? mat : (mat2 || mat), lerp(o, m, (u0 + u1) / 2)).quaternion.copy(q));
+  [[0.1, 0.58, 0.42], [0.55, 0.97, 0.88]].forEach(([u0, u1, ws], k) => put(parent, box(W * ws, L * (u1 - u0), th + (k ? 0 : 0.03)), k ? mat : (mat2 || mat), add(lerp(o, m, (u0 + u1) / 2), [Z.x, Z.y, Z.z], off || 0)).quaternion.copy(q));
 };
 const frame = (parent, at, rot) => { // a local frame (the head is built in its own tipped space)
   const g = new T.Group();
@@ -78,12 +82,17 @@ const RB = (i) => 1.2 - 0.72 * (i / (BP.length - 1)); // body half-size along th
 for (let i = 0; i < BP.length - 1; i++) {
   const r = (RB(i) + RB(i + 1)) / 2;
   segY(root, BP[i], BP[i + 1], r * 2, r * 2, i % 2 ? HIDE : HIDE3);
-  segY(root, BP[i], BP[i + 1], r * 1.4, r * 0.35, BELLY, -r * 0.9); // pale belly stripe
+  // pale belly stripe: same outer face as before, but only sunk 0.05 into the body (was shoved deep into it)
+  const tb = r * 0.075 + 0.05;
+  segY(root, BP[i], BP[i + 1], r * 1.4, tb, BELLY, -(r * 1.075 - tb / 2)); // pale belly stripe
   segY(root, BP[i], BP[i + 1], r * 1.1, r * 0.3, HIDE2, r * 0.92); // darker back strip
 }
 for (let i = 1; i < BP.length - 1; i++) {
-  const { side, up } = frameAt(BP, i), r = RB(i);
-  put(root, box(r * 1.9, r * 1.9, r * 1.9), HIDE, BP[i], [0, Math.atan2(side[2], -side[0]) || 0, 0]); // knuckle block
+  const { side, up, t } = frameAt(BP, i), r = RB(i);
+  // knuckle block, now tipped along the body like the blocks it joins (it only turned, so on the steep humps its
+  // corners stuck out through them) and 1.94 not 1.9 (its faces lay in the body blocks' planes)
+  const kn = put(root, box(r * 1.94, r * 1.94, r * 1.94), HIDE, BP[i]);
+  kn.rotation.order = 'YXZ'; kn.rotation.set(-Math.asin(t[1]), Math.atan2(t[0], t[2]), 0);
   [-1, 1].forEach((sd) => { // photophores
     put(root, box(0.2, 0.2, 0.2), GS, add(add(BP[i], side, sd * (r * 1.0 + 0.04)), up, -r * 0.3), [Math.PI / 4, 0, Math.PI / 4]);
     if (i % 3 === 0) put(root, box(0.14, 0.14, 0.14), GS2, add(add(BP[i], side, sd * (r * 0.98 + 0.04)), up, -r * 0.65));
@@ -101,17 +110,27 @@ for (let i = 1; i < BP.length - 1; i++) {
 });
 // the webbed DORSAL SAIL: bone spines with glowing tips, stepped membrane panels between
 const SP = [];
+// (the spines lean less - they followed the body's up all the way, so in the dips between humps neighbouring spines
+// leant into each other and crossed in an X; the one in the first dip, a hair from its neighbour, is gone)
 for (let i = 2; i < BP.length - 1; i += 2) {
+  if (i === 8) continue;
   const { up } = frameAt(BP, i), r = RB(i);
   const len = 1.7 - 0.8 * (i / BP.length) + (i % 4 ? 0 : 0.3);
-  const base = add(BP[i], up, r * 0.85), tip = add(add(base, up, len), [0, 0, 0.35]);
+  const lean = nrm([up[0], up[1] + 2.5, up[2]]);
+  const base = add(BP[i], up, r * 0.85), tip = add(add(base, lean, len), [0, 0, 0.35]);
   SP.push([base, tip]);
   seg(root, base, tip, 0.18, 0.18, BONE2);
-  seg(root, tip, add(tip, nrm([up[0], up[1], up[2] + 0.4]), 0.35), 0.14, 0.14, GS);
+  seg(root, tip, add(tip, nrm([lean[0], lean[1], lean[2] + 0.4]), 0.35), 0.14, 0.14, GS);
 }
 for (let k = 0; k < SP.length - 1; k++) {
-  quad(root, SP[k][0], SP[k][1], SP[k + 1][0], SP[k + 1][1], 0.1, k % 2 ? MEM : MEM2);
-  seg(root, lerp(SP[k][0], SP[k][1], 0.55), lerp(SP[k + 1][0], SP[k + 1][1], 0.55), 0.08, 0.14, GS);
+  // (the sail webbing: 3 stepped strips laid on alternate faces of the spines, the glowing vein laid on the web - one
+  // long rectangle in the spines' plane stuck out through both spines and the next panel, the vein crossed them all)
+  const A_ = (u) => lerp(SP[k][0], SP[k][1], u), B_ = (u) => lerp(SP[k + 1][0], SP[k + 1][1], u), zs = k % 2 ? 1 : -1;
+  for (let j = 0; j < 4; j++) {
+    const u0 = 0.14 + j * 0.2, u1 = u0 + 0.2; // (from the back strip's top up: it used to start inside it)
+    quad(root, A_(u0), A_(u1), B_(u0), B_(u1), 0.1, k % 2 ? MEM : MEM2, 0.94, 1.0, zs * 0.13);
+  }
+  quad(root, A_(0.52), A_(0.58), B_(0.52), B_(0.58), 0.08, GS, 0.9, 1.0, zs * 0.21);
 }
 // ================= TAIL + crescent FLUKE =================
 const TJ = BP[BP.length - 1];
@@ -127,8 +146,8 @@ put(tail, box(0.55, 0.55, 0.6), HIDE3, TT);
 const fl = frame(tail, TT, [0, 0.55, 0]);
 [-1, 1].forEach((sd) => { // the fluke: two swept lobes of stepped panels, a bone edge, a glowing rim
   const a = [0, 0, 0], b = [sd * 1.7, 1.15, 0.9], c = [sd * 1.25, 0.05, 1.3], d = [sd * 0.4, -0.2, 0.55];
-  panel(fl, a, b, c, 0.12, MEM, MEM2);
-  panel(fl, a, c, d, 0.12, MEM2);
+  panel(fl, a, b, c, 0.12, MEM, MEM2, 0.13); // (laid behind the bone edge, was through it)
+  panel(fl, a, c, d, 0.12, MEM2, null, 0.13);
   seg(fl, a, b, 0.22, 0.16, BONE2);
   seg(fl, b, c, 0.1, 0.1, GS);
 });
@@ -179,7 +198,7 @@ put(hd, box(0.95, 0.07, 1.8), GS, [0, -0.2, -1.4], [0.06, 0, 0]);
   tips.forEach((t, k) => {
     seg(hd, fb, t, 0.18, 0.18, BONE);
     seg(hd, t, add(t, nrm([t[0] - fb[0], t[1] - fb[1], t[2] - fb[2]]), 0.35), 0.12, 0.12, GS);
-    if (k < tips.length - 1) panel(hd, fb, t, tips[k + 1], 0.08, k % 2 ? MEM : MEM2);
+    if (k < tips.length - 1) panel(hd, fb, t, tips[k + 1], 0.08, k % 2 ? MEM : MEM2, null, k % 2 ? 0.12 : -0.12); // (alternate faces of the spines)
   });
   // back-swept block horns with a gold band
   const hp = [[sd * 0.55, 0.85, 0.2], [sd * 0.75, 1.35, 0.9], [sd * 0.85, 1.7, 1.8], [sd * 0.7, 1.75, 2.6]];
@@ -209,8 +228,11 @@ put(hd, box(0.6, 0.1, 0.14), GOLD, [0, 0.9, -0.82], [-0.2, 0, 0]);
     seg(g, R0, t, 0.2, 0.2, BONE);
     seg(g, t, add(t, nrm([t[0] - R0[0], t[1] - R0[1], 0]), 0.45), 0.12, 0.12, GS);
     if (k < tips.length - 1) {
-      panel(g, R0, t, tips[k + 1], 0.1, k % 2 ? MEM : MEM2);
-      seg(g, lerp(R0, t, 0.72), lerp(R0, tips[k + 1], 0.72), 0.08, 0.16, GS);
+      // (webbing laid BEHIND the rays, shingled - every other panel one layer further back - with its glowing rib on
+      // its front face: rays, webbing and ribs all used to share one plane and cut through each other)
+      const zl = (k % 2) * 0.1;
+      panel(g, R0, t, tips[k + 1], 0.1, k % 2 ? MEM : MEM2, null, 0.13 + zl);
+      seg(g, add(lerp(R0, t, 0.72), [0, 0, 0.06 + zl]), add(lerp(R0, tips[k + 1], 0.72), [0, 0, 0.06 + zl]), 0.08, 0.1, GS);
     }
   });
   put(g, box(0.8, 0.8, 0.8), HIDE3, R0);

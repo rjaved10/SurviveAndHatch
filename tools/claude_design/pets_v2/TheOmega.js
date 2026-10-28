@@ -58,8 +58,8 @@ const gem = (parent, at, n, r) => { // a molten diamond inlay (red, white-hot he
   const g = frame(parent, at);
   g.quaternion.setFromUnitVectors(V(0, 0, 1), V(n[0], n[1], n[2]).normalize());
   put(g, box(r * 1.5, r * 1.5, 0.16), ARM3, [0, 0, -0.04], [0, 0, Math.PI / 4]);
-  put(g, box(r, r, 0.16), GR, [0, 0, 0.02], [0, 0, Math.PI / 4]);
-  put(g, box(r * 0.4, r * 0.4, 0.16), GW, [0, 0, 0.05], [0, 0, Math.PI / 4]);
+  put(g, box(r, r, 0.06), GR, [0, 0, 0.05], [0, 0, Math.PI / 4]); // (thin layers stacked ON the setting, were
+  put(g, box(r * 0.4, r * 0.4, 0.04), GW, [0, 0, 0.09], [0, 0, Math.PI / 4]); // three thick blocks inside each other)
   return g;
 };
 // ================= BODY: a hunched, stepped armour torso leaning forward =================
@@ -70,13 +70,18 @@ for (let i = 0; i < hull.length - 1; i++) { // each band a block (and a narrower
   const [y0, w0, f0, b0, z0] = hull[i], [y1, w1, f1, b1, z1] = hull[i + 1];
   const w = Math.max(w0, w1) * 0.95, f = Math.max(f0, f1) * 0.95, b = Math.max(b0, b1) * 0.95, zc = (z0 + z1) / 2 + (b - f) / 2;
   put(root, box(w * 2, y1 - y0 + 0.02, f + b), i % 2 ? ARM : ARM2, [0, (y0 + y1) / 2, zc]);
-  put(root, box(w * 2 - 0.5, y1 - y0 + 0.04, f + b + 0.3), ARM, [0, (y0 + y1) / 2, zc]);
+  // the rounded-corner block as a front + a back block, each sunk 0.05 into the band from its own side (was one block
+  // stuck straight through the band, poking out top + bottom too)
+  // (no front block on the top three bands: it ran through the chest plates that cover them)
+  [-1, 1].forEach((s) => { if (s > 0 || i < 4) put(root, box(w * 2 - 0.5, y1 - y0, 0.2), ARM, [0, (y0 + y1) / 2, zc + s * ((f + b) / 2 + 0.05)]); });
 }
 // V chest plates meeting at a ridge, molten seams under them
 [-1, 1].forEach((sd) => {
-  put(root, box(1.7, 1.2, 0.34), ARM2, [sd * 0.9, 6.75, -2.0], [0.22, sd * 0.32, sd * 0.3]);
-  put(root, box(1.45, 0.14, 0.12), GR, [sd * 0.9, 6.15, -2.12], [0.22, sd * 0.32, sd * 0.3]);
-  crack(root, [[sd * 0.5, 7.2, -2.2], [sd * 0.95, 6.95, -2.2], [sd * 1.2, 7.1, -2.08], [sd * 1.55, 6.75, -1.95]], 0.08, true);
+  // (plates, seams + cracks 0.1 further forward: the torso's corner blocks ran through the plates)
+  const pf = frame(root, [sd * 0.9, 6.75, -2.1], [0.22, sd * 0.32, sd * 0.3]);
+  put(pf, box(1.7, 1.2, 0.34), ARM2, [0, 0, 0]);
+  put(pf, box(0.95, 0.14, 0.06), GR, [sd * 0.27, -0.6, -0.18]); // (a thin seam ON the plate's lower edge, shorter: was sunk in it + crossing the core's prongs)
+  crack(root, [[sd * 0.5, 7.2, -2.3], [sd * 0.95, 6.95, -2.3], [sd * 1.2, 7.1, -2.18], [sd * 1.55, 6.75, -2.05]], 0.08, true);
 });
 // THE OMEGA CORE socket: a black hexagon block frame with four prongs, the crystal FLOATS in front of it
 const CORE = [0, 5.4, -2.4];
@@ -104,8 +109,9 @@ for (let i = 1; i < 4; i++) {
 [-1, 1].forEach((sd) => { // heavy stepped pauldrons with a fan of spikes + glowing trim
   put(root, box(1.8, 1.0, 2.0), ARM2, [sd * 2.4, 7.35, -0.45], [0, 0, -sd * 0.35]);
   put(root, box(1.3, 0.5, 1.6), ARM2, [sd * 2.25, 7.85, -0.45], [0, 0, -sd * 0.35]);
-  put(root, box(1.9, 0.2, 2.1), ARM3, [sd * 2.55, 6.85, -0.45], [0, 0, -sd * 0.45]);
-  put(root, box(1.8, 0.07, 0.08), GR, [sd * 2.52, 6.88, -1.52], [0, 0, -sd * 0.45]);
+  // the trim lip: same tilt as the pauldron, laid right under it (was tilted differently, cutting across its bottom)
+  put(root, box(1.9, 0.2, 2.1), ARM3, [sd * 2.48, 6.72, -0.45], [0, 0, -sd * 0.35]);
+  put(root, box(1.2, 0.07, 0.08), GR, [sd * 2.48, 6.72, -1.52], [0, 0, -sd * 0.35]);
   gem(root, [sd * 2.45, 7.4, -1.47], [sd * 0.35, 0.25, -1], 0.36);
   for (let k = 0; k < 4; k++) {
     const len = 1.25 - k * 0.15, b = [sd * (2.5 + k * 0.1), 7.95 - k * 0.12, -0.95 + k * 0.38], d = [sd * 0.75, 1, 0.15 + k * 0.12];
@@ -149,7 +155,7 @@ put(hd, box(1.4, 0.7, 2.1), ARM, [0, 0.12, -1.35]); // upper snout, stepping dow
 put(hd, box(1.0, 0.55, 0.8), ARM, [0, 0.12, -2.6]);
 tip(hd, [0, 0.12, -3.0], [0, -0.2, -1], 0.35, 0.8, ARM, 0.5);
 put(hd, box(1.8, 0.32, 1.1), ARM3, [0, 0.82, -0.6], [-0.12, 0, 0]); // brow ridge
-put(hd, box(0.6, 0.2, 2.0), ARM2, [0, 0.55, -1.75]); // snout ridge plate
+put(hd, box(0.6, 0.2, 1.62), ARM2, [0, 0.55, -1.94]); // snout ridge plate (ends at the forehead crystal, was through it)
 tip(hd, [0, 0.4, -2.65], [0, 1, -0.45], 0.7, 0.36, ARM3); // nose horn
 tip(hd, [0, 0.6, -1.85], [0, 1, -0.1], 0.45, 0.26, ARM3);
 crack(hd, [[0, 0.68, -2.3], [0.12, 0.68, -1.6], [-0.1, 0.68, -1.0], [0.1, 0.98, -0.5]], 0.08, true);
@@ -167,7 +173,7 @@ put(hd, box(0.8, 0.3, 0.6), ARM3, jp(1.9, 0, -0.3), [JA, 0, 0]); // chin plate
 tip(hd, jp(2.0, 0, -0.35), [0, -0.6, -1], 0.5, 0.26, ARM3); // chin spike
 put(hd, box(1.0, 0.8, 0.5), GO, [0, -0.3, -0.85]); // the burning throat
 put(hd, box(0.5, 0.4, 0.3), GW, [0, -0.3, -1.05]);
-put(hd, box(1.0, 0.08, 1.8), GR, [0, -0.22, -1.45]); // palate
+put(hd, box(1.0, 0.08, 1.17), GR, [0, -0.22, -1.765]); // palate (ends at the throat glow, was run through it)
 [-1, 1].forEach((sd) => {
   for (let k = 0; k < 6; k++) { // rows of fangs (big at the front)
     const z = -0.6 - k * 0.36, x = sd * (0.55 - k * 0.02), big = k === 5 || k === 2;
@@ -177,25 +183,29 @@ put(hd, box(1.0, 0.08, 1.8), GR, [0, -0.22, -1.45]); // palate
   // SIX EYES: three narrow glowing slits a side climbing back up the brow, each under an angry plate
   [[0.62, 0.42, -1.0, 1.0], [0.92, 0.6, -0.86, 0.8], [1.15, 0.78, -0.7, 0.62]].forEach(([x, y, z, s]) => {
     put(hd, box(0.7 * s, 0.32 * s, 0.1), DK, [sd * x, y, z - 0.02], [0, -sd * 0.35, sd * 0.32]);
-    put(hd, box(0.58 * s, 0.14 * s, 0.1), GR, [sd * x, y - 0.01, z - 0.06], [0, -sd * 0.35, sd * 0.32]);
-    put(hd, box(0.28 * s, 0.07 * s, 0.08), GW, [sd * (x - 0.06), y - 0.02, z - 0.1], [0, -sd * 0.35, sd * 0.32]);
+    put(hd, box(0.58 * s, 0.14 * s, 0.05), GR, [sd * x, y - 0.01, z - 0.085], [0, -sd * 0.35, sd * 0.32]); // (thin layers ON the socket)
+    put(hd, box(0.28 * s, 0.07 * s, 0.04), GW, [sd * (x - 0.06), y - 0.02, z - 0.12], [0, -sd * 0.35, sd * 0.32]);
     put(hd, box(0.85 * s, 0.16, 0.36), ARM2, [sd * x, y + 0.24 * s, z], [0, -sd * 0.35, sd * 0.48]); // angry lid plate
   });
   for (let k = 0; k < 3; k++) tip(hd, [sd * 1.15, 0.0 - k * 0.28, 0.15 + k * 0.2], [sd * 0.9, -0.15 - k * 0.2, 0.8], 1.05 - k * 0.22, 0.32, k === 0 ? ARM3 : ARM2); // cheek blades
   crack(hd, [[sd * 1.18, 0.45, -0.3], [sd * 1.18, 0.15, 0.25], [sd * 1.18, -0.15, 0.55]], 0.07, true);
   // THE CROWN OF HORNS: great horns (molten bands, white-hot tips), side horns, jaw horns
-  const h1 = [[sd * 0.65, 0.9, 0.0], [sd * 1.15, 1.6, 0.35], [sd * 1.55, 2.45, 0.9], [sd * 1.6, 3.15, 1.75]];
+  const h1 = [[sd * 0.65, 1.1, 0.0], [sd * 1.15, 1.6, 0.35], [sd * 1.55, 2.45, 0.9], [sd * 1.6, 3.15, 1.75]];
   for (let i = 0; i < h1.length - 1; i++) {
     const w = 0.7 - i * 0.18;
     bar(hd, h1[i], h1[i + 1], w, ARM3);
-    if (i > 0) { put(hd, box(w + 0.06, w + 0.06, w + 0.06), ARM3, h1[i]); bar(hd, [h1[i][0], h1[i][1] - 0.05, h1[i][2]], [h1[i][0], h1[i][1] + 0.05, h1[i][2]], w + 0.12, GR); }
+    if (i > 0) { // knuckle + molten ring turned ALONG the horn (were square to the world, cutting across it)
+      const d = V(...h1[i + 1]).sub(V(...h1[i - 1])).normalize(), at = (k) => [h1[i][0] + d.x * k, h1[i][1] + d.y * k, h1[i][2] + d.z * k];
+      bar(hd, at(-(w + 0.06) / 2), at((w + 0.06) / 2), w + 0.2, ARM3);
+      bar(hd, at(-0.05), at(0.05), w + 0.28, GR);
+    }
     tip(hd, h1[i + 1], [sd * 0.6, 0.2, -0.6], 0.45 - i * 0.08, 0.16, ARM2); // jagged barbs
   }
   tip(hd, h1[3], [sd * 0.05, 0.4, 1], 0.45, 0.18, GW);
   const h2 = [[sd * 1.05, 0.45, 0.35], [sd * 1.75, 0.75, 0.6], [sd * 2.45, 1.35, 0.9], [sd * 2.75, 2.1, 1.35]];
-  for (let i = 0; i < h2.length - 1; i++) { bar(hd, h2[i], h2[i + 1], 0.5 - i * 0.13, ARM3); if (i === 1) put(hd, box(0.45, 0.45, 0.12), GR, h2[2]); }
+  for (let i = 0; i < h2.length - 1; i++) { bar(hd, h2[i], h2[i + 1], 0.5 - i * 0.13, ARM3); if (i === 1) { const d = V(...h2[2]).sub(V(...h2[1])).normalize().multiplyScalar(0.06); bar(hd, [h2[2][0] - d.x, h2[2][1] - d.y, h2[2][2] - d.z], [h2[2][0] + d.x, h2[2][1] + d.y, h2[2][2] + d.z], 0.45, GR); } } // (a band round the horn, was a flat slab across it)
   tip(hd, h2[3], [sd * 0.3, 1, 0.5], 0.35, 0.14, GW);
-  const h3 = [[sd * 0.95, -0.25, 0.55], [sd * 1.35, -0.55, 1.1], [sd * 1.5, -1.0, 1.55]];
+  const h3 = [[sd * 0.95, -0.25, 0.55], [sd * 1.35, -0.55, 1.1], [sd * 1.52, -0.95, 1.4]]; // (a touch shorter: its end was stuck in the chest)
   bar(hd, h3[0], h3[1], 0.36, ARM2); bar(hd, h3[1], h3[2], 0.24, ARM2);
   tip(hd, h3[2], [0, -1, 0.5], 0.3, 0.16, ARM2);
 });
@@ -223,7 +233,7 @@ put(hd, box(0.12, 0.22, 0.14), GW, [0, 0.62, -1.04], [0, 0, Math.PI / 4]);
   [-1.5, -0.5, 0.5, 1.5].forEach((k) => {
     const b = [sd * 3.1 + k * 0.24, 4.2 - Math.abs(k) * 0.05, -3.0];
     tip(A, b, [k * 0.3, -0.5, -1], 1.05 - Math.abs(k) * 0.1, 0.22, ARM3);
-    put(A, box(0.14, 0.14, 0.14), GR, b);
+    put(A, box(0.14, 0.14, 0.14), GR, [b[0], b[1] + 0.16, b[2] - 0.05]); // (on the knuckle above the talon, was half inside the hand)
   });
   tip(A, [sd * 2.6, 4.45, -2.6], [-sd * 0.8, -0.3, -0.6], 0.6, 0.2, ARM3); // thumb claw
 });
@@ -259,21 +269,29 @@ const tp = [];
 TK.forEach((p, i) => { tp.push(p); if (i < TK.length - 1) tp.push([(p[0] + TK[i + 1][0]) / 2, (p[1] + TK[i + 1][1]) / 2, (p[2] + TK[i + 1][2]) / 2]); });
 for (let i = 0; i < tp.length - 1; i++) {
   const r = 0.9 - (0.7 * i) / (tp.length - 1);
-  bar(tail, tp[i], tp[i + 1], r * 1.8, i % 2 ? ARM2 : ARM);
-  if (i > 0) put(tail, box(r * 1.75, r * 1.75, r * 1.75), ARM, tp[i]);
+  // the bars end just inside the knuckles (they ran right through them); each knuckle is turned along the tail and a
+  // bit bigger than the bars so it caps both bar ends (was square to the world: the turned bars poked out its sides)
+  const hk = (j) => (j > 0 && j < tp.length - 1 ? (0.9 - (0.7 * j) / (tp.length - 1)) * 0.5 + 0.01 : 0);
+  const bd = V(tp[i + 1][0] - tp[i][0], tp[i + 1][1] - tp[i][1], tp[i + 1][2] - tp[i][2]).normalize();
+  const ba = [tp[i][0] + bd.x * hk(i), tp[i][1] + bd.y * hk(i), tp[i][2] + bd.z * hk(i)];
+  const bb = [tp[i + 1][0] - bd.x * hk(i + 1), tp[i + 1][1] - bd.y * hk(i + 1), tp[i + 1][2] - bd.z * hk(i + 1)];
+  bar(tail, ba, bb, r * 1.8, i % 2 ? ARM2 : ARM);
+  const kd = i > 0 ? V(tp[i + 1][0] - tp[i - 1][0], tp[i + 1][1] - tp[i - 1][1], tp[i + 1][2] - tp[i - 1][2]).normalize() : null;
+  const along = (k) => [[tp[i][0] - kd.x * k, tp[i][1] - kd.y * k, tp[i][2] - kd.z * k], [tp[i][0] + kd.x * k, tp[i][1] + kd.y * k, tp[i][2] + kd.z * k]];
+  if (i > 0) bar(tail, ...along(r * 0.5 + 0.06), r * 1.8 + 0.14, ARM);
   if (i % 2 === 1) {
     const len = 0.85 - i * 0.04;
     tip(tail, [tp[i][0], tp[i][1] + r * 0.8, tp[i][2]], [0, 1, 0.35], len, 0.34, ARM3);
     tip(tail, [tp[i][0], tp[i][1] + r * 0.8 + len * 0.7, tp[i][2] + len * 0.25], [0, 1, 0.35], len * 0.32, 0.12, GR);
   }
-  if (i % 3 === 1) put(tail, box(r * 1.9, 0.12, r * 1.9), GR, tp[i]);
+  if (i % 3 === 1) bar(tail, ...along(0.06), r * 1.8 + 0.22, GR); // molten band round the knuckle
 }
 const TT = tp[tp.length - 1];
 for (let i = 0; i < 9; i++) { // the crescent blade: stepped blocks along an arc, a glowing edge
   const a = -0.45 + (i / 8) * (Math.PI + 0.9), s = 1 - Math.abs(i - 4) * 0.14;
   const c = [TT[0] + Math.cos(a) * 1.2 * 0.8, TT[1] + 0.3 + Math.sin(a) * 1.2, TT[2] - Math.cos(a) * 1.2 * 0.6];
   put(tail, box(0.55 * s + 0.12, 0.45, 0.24), ARM3, c, [0, 0.95, a + Math.PI / 2]);
-  put(tail, box(0.45 * s + 0.1, 0.12, 0.3), GR, [TT[0] + Math.cos(a) * 1.42 * 0.8, TT[1] + 0.3 + Math.sin(a) * 1.42, TT[2] - Math.cos(a) * 1.42 * 0.6], [0, 0.95, a + Math.PI / 2]);
+  put(tail, box(0.45 * s + 0.1, 0.12, 0.2), GR, [TT[0] + Math.cos(a) * 1.47 * 0.8, TT[1] + 0.3 + Math.sin(a) * 1.47, TT[2] - Math.cos(a) * 1.47 * 0.6], [0, 0.95, a + Math.PI / 2]);
 }
 put(tail, box(0.8, 0.8, 0.8), ARM2, TT, [0.785, 0.785, 0]);
 // ================= FOUR ENORMOUS TATTERED WINGS =================
@@ -282,7 +300,7 @@ const wing = (name, sd, sh, rot, sc, motion) => {
   const g = new T.Group(); g.rotation.set(rot[0], sd * rot[1], sd * rot[2]); g.scale.setScalar(sc); w.add(g);
   const X = (p) => [sd * p[0], p[1], p[2]];
   const S0 = X([0, 0, 0]), E = X([2.1, 1.9, 0]), W = X([4.2, 3.2, 0]);
-  const tipsW = [[7.3, 3.7, 0], [7.0, 1.1, 0], [6.0, -1.1, 0], [4.3, -2.5, 0], [2.2, -2.8, 0]].map(X);
+  const TW = [[7.3, 3.7, 0], [7.0, 1.1, 0], [6.0, -1.1, 0], [4.3, -2.5, 0], [2.2, -2.8, 0]], tipsW = TW.map(X);
   const notch = (a, b, k) => [(a[0] + b[0]) / 2 * 0.78 + W[0] * 0.22, (a[1] + b[1]) / 2 * 0.78 + W[1] * 0.22 - 0.1 * k, 0];
   for (let i = 0; i < tipsW.length - 1; i++) {
     const n = notch(tipsW[i], tipsW[i + 1], i % 2);
@@ -296,7 +314,7 @@ const wing = (name, sd, sh, rot, sc, motion) => {
   tri(g, S0, E, W, MEM2); tri(g, S0, W, tipsW[4], MEM); tri(g, S0, tipsW[4], X([0.6, -1.9, 0]), MEM2);
   bar(g, S0, E, 0.7, ARM); bar(g, E, W, 0.55, ARM);
   put(g, box(0.75, 0.75, 0.75), ARM2, E); put(g, box(0.7, 0.7, 0.7), ARM2, W);
-  put(g, box(0.36, 0.36, 0.84), GR, W);
+  [-1, 1].forEach((s) => put(g, box(0.36, 0.36, 0.06), GR, [W[0], W[1], s * 0.365])); // glow caps on the wrist (was one bar through it)
   tip(g, W, [sd * 0.25, 1, 0], 1.1, 0.36, ARM3); // wrist talon
   tip(g, E, [-sd * 0.25, 1, 0], 0.75, 0.3, ARM3);
   tip(g, X([1.05, 0.95, 0]), [-sd * 0.3, 1, 0], 0.5, 0.22, ARM3);
@@ -305,12 +323,36 @@ const wing = (name, sd, sh, rot, sc, motion) => {
     bar(g, W, t, 0.24, ARM);
     tip(g, t, [t[0] - W[0], t[1] - W[1], 0], 0.7, 0.2, ARM3);
   });
-  const vein = (pts, mat) => [0.09, -0.09].forEach((z) => { for (let i = 0; i < pts.length - 1; i++) bar(g, X([pts[i][0], pts[i][1], z]), X([pts[i + 1][0], pts[i + 1][1], z]), 0.11, mat || GR, 0.06); });
+  // glowing veins laid on both faces of the membrane, SPLIT where they meet a bone (they ran straight through the
+  // finger bones + knuckles): each vein segment is cut into the stretches that stay clear of every bone
+  const BONES = [[[0, 0], [2.1, 1.9], 0.35], [[2.1, 1.9], [4.2, 3.2], 0.28], [[2.1, 1.9], [2.1, 1.9], 0.53], [[4.2, 3.2], [4.2, 3.2], 0.5]]
+    .concat(TW.map((t) => [[4.2, 3.2], t, 0.12]));
+  const segD = (q, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    const u = L2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L2)) : 0;
+    return Math.hypot(q[0] - a[0] - dx * u, q[1] - a[1] - dy * u);
+  };
+  const vein = (pts, mat, zz) => [zz || 0.072, -(zz || 0.072)].forEach((z) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], at = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), N = 48;
+      let u0 = null;
+      for (let j = 0; j <= N; j++) {
+        const free = BONES.every(([p0, p1, r]) => segD(at(j / N), p0, p1) > r + 0.1);
+        if (free && u0 === null) u0 = j / N;
+        if ((!free || j === N) && u0 !== null) {
+          const u1 = free ? 1 : (j - 1) / N;
+          if ((u1 - u0) * len > 0.15) { const p = at(u0), q = at(u1); bar(g, X([p[0], p[1], z]), X([q[0], q[1], z]), 0.11, mat || GR, 0.06); }
+          u0 = null;
+        }
+      }
+    }
+  });
   vein([[0.9, 0.4], [1.9, 0.0], [2.7, 0.5], [3.5, -0.4], [4.4, 0.0], [5.3, -0.9]]);
   vein([[3.2, 1.9], [3.9, 1.3], [4.7, 1.7], [5.6, 1.1], [6.3, 1.6]]);
   vein([[1.3, -0.8], [1.9, -1.5], [2.7, -1.2], [3.1, -2.0]]);
-  vein([[4.4, 0.0], [4.6, -0.9], [4.3, -1.5]], GW);
-  [[5.4, 2.4, 0.4], [3.6, -1.2, 0.34], [2.2, -0.3, 0.3]].forEach(([x, y, r]) => [0.09, -0.09].forEach((z) => put(g, box(r, r, 0.04), GO, X([x, y, z]), [0, 0, Math.PI / 4])));
+  vein([[4.47, -0.16], [4.6, -0.9], [4.3, -1.5]], GW); // (starts just off the red vein, was laid over its end)
+  [[5.4, 2.4, 0.4], [3.6, -1.2, 0.34], [2.2, -0.3, 0.3]].forEach(([x, y, r]) => [0.062, -0.062].forEach((z) => put(g, box(r, r, 0.04), GO, X([x, y, z]), [0, 0, Math.PI / 4])));
 };
 wing('WingN', -1, [-1.15, 7.55, 0.95], [0.12, -0.5, 0.05], 1.15, { type: 'wing', sd: -1 });
 wing('WingP', 1, [1.15, 7.55, 0.95], [0.12, -0.5, 0.05], 1.15, { type: 'wing', sd: 1 });
@@ -322,21 +364,24 @@ const HN = V(0, -0.22, -1).normalize();
 const halo = joint('Halo', HLC, { type: 'move', axis: [0, +HN.y.toFixed(4), +HN.z.toFixed(4)], spin: 1.0 });
 const hf = frame(halo, HLC);
 hf.quaternion.setFromUnitVectors(V(0, 0, 1), HN); // local XY = the ring's plane
-const ringB = (r, w, mat, n) => { for (let k = 0; k < n; k++) { const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2; bar(hf, [Math.cos(a0) * r, Math.sin(a0) * r, 0], [Math.cos(a1) * r, Math.sin(a1) * r, 0], w, mat); } };
-ringB(1.3, 0.2, GR, 16); ringB(1.52, 0.09, GW, 16); ringB(1.08, 0.09, GO, 12);
-for (let k = 0; k < 12; k++) put(hf, box(0.26, 0.26, 0.26), k % 2 ? GW : ARM3, [Math.cos(k * Math.PI / 6 + 0.26) * 1.3, Math.sin(k * Math.PI / 6 + 0.26) * 1.3, 0], [0, 0, Math.PI / 4]);
+// (the rings now sit in a layer BEHIND the swords - the hilts + pommels rest on the red ring, the white ring runs behind
+// the crossguards - they used to run straight through the hilts; the beads are slabs on the red ring's face between
+// the swords instead of cubes threaded on it)
+const ringB = (r, w, mat, n, z) => { for (let k = 0; k < n; k++) { const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2; bar(hf, [Math.cos(a0) * r, Math.sin(a0) * r, z], [Math.cos(a1) * r, Math.sin(a1) * r, z], w, mat); } };
+ringB(1.3, 0.2, GR, 16, -0.15); ringB(1.62, 0.09, GW, 16, -0.1); ringB(1.17, 0.09, GO, 12, -0.15);
+for (let k = 0; k < 10; k++) put(hf, box(0.26, 0.26, 0.06), k % 2 ? GW : ARM3, [Math.cos((k + 0.5) * Math.PI / 5) * 1.3, Math.sin((k + 0.5) * Math.PI / 5) * 1.3, -0.03], [0, 0, Math.PI / 4]);
 for (let k = 0; k < 10; k++) {
   const a = (k / 10) * Math.PI * 2;
   const s = frame(hf, [0, 0, 0], [0, 0, a - Math.PI / 2]); // local +Y points outward along this sword
   const Ls = k % 2 ? 1.15 : 1.55;
   put(s, box(0.55, 0.12, 0.14), ARM2, [0, 1.62, 0]); // crossguard
-  put(s, box(0.1, 0.07, 0.16), GR, [0, 1.62, -0.1]);
-  put(s, box(0.14, 0.26, 0.14), ARM3, [0, 1.44, 0]); // hilt
+  put(s, box(0.1, 0.07, 0.04), GR, [0, 1.62, 0.08]);
+  put(s, box(0.14, 0.26, 0.12), ARM3, [0, 1.44, 0]); // hilt (thinner than the guard: their faces fought)
   put(s, box(0.16, 0.16, 0.16), GR, [0, 1.28, 0], [0, 0, Math.PI / 4]); // pommel
   put(s, box(0.36, Ls, 0.1), ARM3, [0, 1.68 + Ls * 0.5, 0]); // blade
-  put(s, box(0.12, Ls * 0.85, 0.14), GR, [0, 1.7 + Ls * 0.45, 0]); // glowing fuller
+  [-1, 1].forEach((f) => put(s, box(0.12, Ls * 0.8, 0.04), GR, [0, 1.7 + Ls * 0.42, f * 0.06])); // glowing fuller, laid on both faces (was one bar through the blade)
   tip(s, [0, 1.68 + Ls, 0], [0, 1, 0], 0.4, 0.36, ARM3, 0.1);
-  put(s, box(0.1, 0.2, 0.12), GW, [0, 1.75 + Ls, 0]);
+  [-1, 1].forEach((f) => put(s, box(0.1, 0.12, 0.04), GW, [0, 1.6 + Ls, f * 0.06])); // (on the blade faces, was through the tip)
 }
 // ================= ORBITING RED ENERGY SHARDS (a second ring, tilted, spinning the other way) =================
 const EC = [0, 5.6, 0.2];

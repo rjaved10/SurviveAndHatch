@@ -35,15 +35,17 @@ const constellation = (parent, pts) => pts.forEach((p, i) => {
   put(parent, box(i % 2 ? 0.14 : 0.18, i % 2 ? 0.14 : 0.18, 0.14), STAR, p, [0, 0, Math.PI / 4]);
   if (i) seg(parent, pts[i - 1], p, 0.04, 0.04, VIO);
 });
-// a jagged crystal shard: a crystal spire with a longer glowing core spire
+// a jagged crystal shard: a crystal spire with a glowing core tip sunk into its top block (the core used to be a
+// second spire the whole length inside it, their bottom faces fighting)
 const shard = (parent, at, dir, len, w, k) => {
   spire(parent, k % 2 ? CRY : CRY2, at, w, len, dir, 3);
-  spire(parent, k % 3 === 0 ? MAG : CYN, at, w * 0.4, len * 1.1, dir, 2);
+  const d = V(dir[0], dir[1], dir[2]).normalize();
+  spire(parent, k % 3 === 0 ? MAG : CYN, [at[0] + d.x * (len - 0.03), at[1] + d.y * (len - 0.03), at[2] + d.z * (len - 0.03)], w * 0.2, len * 0.13, dir, 1);
 };
 // ---- BODY: chest / barrel / hips, a darker belly
 put(root, box(2.0, 2.1, 1.6), HIDE, [0, 3.4, -1.0]);
 put(root, box(1.9, 1.8, 1.6), HIDE, [0, 3.25, 0.5]);
-put(root, box(2.0, 2.0, 1.2), HIDE3, [0, 3.35, 1.7]);
+put(root, box(2.0, 1.96, 1.2), HIDE3, [0, 3.37, 1.7]); // (bottom 0.04 up: it shared the barrel's bottom face)
 put(root, box(1.4, 0.2, 3.4), HIDE2, [0, 2.36, 0.4]);
 // nebula rifts across the hide
 [-1, 1].forEach((sd) => {
@@ -54,10 +56,10 @@ put(root, box(1.4, 0.2, 3.4), HIDE2, [0, 2.36, 0.4]);
 });
 // STAR-FORGED BARDING
 put(root, box(2.1, 0.35, 1.7), BARD, [0, 4.3, 0.45]);
-put(root, box(2.1, 0.3, 1.0), BARD2, [0, 4.45, 1.7]);
+put(root, box(2.06, 0.3, 1.0), BARD2, [0, 4.45, 1.7]);
 [-1, 1].forEach((sd) => {
   put(root, box(0.12, 1.1, 1.7), BARD, [sd * 1.01, 3.55, 0.45]);
-  put(root, box(0.16, 0.14, 1.75), BARD2, [sd * 1.03, 4.1, 0.45]);
+  put(root, box(0.16, 0.14, 1.75), BARD2, [sd * 1.05, 4.1, 0.45]);
   constellation(root, [[sd * 1.08, 3.75, -0.1], [sd * 1.08, 3.4, 0.25], [sd * 1.08, 3.6, 0.65], [sd * 1.08, 3.2, 0.95], [sd * 1.08, 3.15, 0.45]]);
   put(root, box(0.55, 0.55, 1.1), BARD, [sd * 0.95, 4.3, -1.1], [0, 0, -sd * 0.4]); // pauldron
   for (let k = 0; k < 3; k++) spire(root, BARD2, [sd * (1.05 + k * 0.04), 4.45 - k * 0.07, -1.45 + k * 0.32], 0.24, 0.7 - k * 0.12, [sd * 0.7, 1, 0.3], 3);
@@ -71,8 +73,8 @@ seg(root, [0, 4.0, -1.2], [0, 5.0, -1.85], 1.2, 1.3, HIDE);
 for (let k = 0; k < 3; k++) put(root, box(1.0 - k * 0.08, 0.14, 0.55), BARD2, [0, 3.95 + k * 0.38, -2.0 - k * 0.1], [0.75, 0, 0]); // throat plates
 for (let k = 0; k < 7; k++) {
   const u = k / 6, p = [0, 4.35 + u * 1.2, -0.85 - u * 1.0];
-  shard(root, p, [0, 0.7, 1], 1.3 - u * 0.25, 0.4, k);
-  [-1, 1].forEach((sd) => shard(root, [sd * 0.3, p[1] - 0.15, p[2] + 0.1], [sd * 0.8, 0.5, 0.9], 0.9 - u * 0.2, 0.28, k + 1));
+  shard(root, p, [0, 0.7, 1], 1.3 - u * 0.25, 0.4 + (k % 2) * 0.04, k); // (neighbours alternate widths: their sides were flush)
+  [-1, 1].forEach((sd) => shard(root, [sd * 0.3, p[1] - 0.15, p[2] + 0.1], [sd * 0.8, 0.5, 0.9], 0.9 - u * 0.2, 0.28 + (k % 2) * 0.03, k + 1));
 }
 // ---- LEGS: long armoured legs (inside the body width), star-gem knee plates, hooves ringed in cyan fire
 [[-1.25, 'F'], [1.6, 'B']].forEach(([z, fb]) => {
@@ -84,7 +86,7 @@ for (let k = 0; k < 7; k++) {
     put(L, box(0.5, 0.45, 0.2), BARD, [x, 1.55, z - 0.28]);
     put(L, box(0.16, 0.16, 0.1), CYN, [x, 1.55, z - 0.42], [0, 0, Math.PI / 4]);
     spire(L, BARD2, [x, 1.7, z - 0.35], 0.14, 0.35, [0, 0.6, -1], 2);
-    put(L, box(0.58, 0.12, 0.58), CYN, [x, 0.55, z]);
+    put(L, box(0.58, 0.12, 0.58), CYN, [x, 0.47, z]); // (between shin + hoof, was round the shin and floating over the hoof)
     put(L, box(0.62, 0.42, 0.66), HOOF, [x, 0.21, z - 0.02]);
     spire(L, CRY2, [x, 0.6, z + 0.2], 0.16, 0.4, [sd * 0.3, -0.2, 1], 2);
   });
@@ -93,7 +95,7 @@ for (let k = 0; k < 7; k++) {
 const tail = joint('Tail', [0, 3.75, 2.05], { type: 'move', axis: [0, 1, 0], amp: 0.22, speed: 1.6 });
 const tp = [[0, 3.75, 2.2], [0, 3.6, 2.7], [0, 2.85, 3.1], [0, 1.9, 3.15]];
 for (let i = 0; i < 3; i++) seg(tail, tp[i], tp[i + 1], 0.55 - i * 0.1, 0.55 - i * 0.1, HIDE2);
-tp.forEach((p, i) => { if (i) [-1, 0, 1].forEach((sd) => shard(tail, p, [sd * 0.6, -0.5, 0.8], 0.95 - i * 0.06, 0.3, i + sd + 2)); });
+tp.forEach((p, i) => { if (i) [-1, 0, 1].forEach((sd) => shard(tail, p, [sd * 0.6, -0.5, 0.8], 0.95 - i * 0.06, 0.3 + (i % 2) * 0.03, i + sd + 2)); });
 // ---- HEAD: long armoured skull, snarling fanged muzzle, slit eyes, the star-crystal horn
 const head = joint('Head', [0, 5.0, -1.95], { type: 'move', axis: [1, 0, 0], amp: 0.05, speed: 1.3 });
 const HC = [0, 5.35, -2.35];
@@ -122,10 +124,10 @@ const H0 = [0, 5.85, -2.85], HD = V(0, 1, -0.75).normalize(), HL = 2.6;
 spire(head, MAG, H0, 0.55, HL, [HD.x, HD.y, HD.z], 6);
 const side = V(1, 0, 0), up2 = new T.Vector3().crossVectors(HD, side).normalize();
 for (let i = 1; i < 12; i++) {
-  const u = i / 14, r = 0.3 * (1 - u) + 0.04, a = u * Math.PI * 6;
+  const u = i / 14, r = 0.3 * (1 - u) + 0.07, a = u * Math.PI * 6; // (a little further out: it was sunk into the horn)
   put(head, box(0.12, 0.12, 0.12), CRY, [H0[0] + HD.x * HL * u + Math.cos(a) * r * side.x + Math.sin(a) * r * up2.x, H0[1] + HD.y * HL * u + Math.cos(a) * r * side.y + Math.sin(a) * r * up2.y, H0[2] + HD.z * HL * u + Math.cos(a) * r * side.z + Math.sin(a) * r * up2.z], [a, 0, 0]);
 }
-spire(head, BARD2, H0, 0.7, 0.22, [HD.x, HD.y, HD.z], 1);
+spire(head, BARD2, [H0[0] + HD.x * 0.03, H0[1] + HD.y * 0.03, H0[2] + HD.z * 0.03], 0.7, 0.22, [HD.x, HD.y, HD.z], 1); // (a collar, not flush with the horn's base)
 const HT = [H0[0] + HD.x * HL, H0[1] + HD.y * HL, H0[2] + HD.z * HL];
 put(head, box(0.2, 0.2, 0.2), STAR, HT, DIA);
 // ---- THE ORBIT: dark planets + star shards on a tilted ring
@@ -140,8 +142,14 @@ const PL = [];
 [[0, 0.42, PLN, MAG], [2.1, 0.3, PLN2, CYN], [4.2, 0.36, PLN, CYN]].forEach(([a, r, m, gm], i) => {
   const p = tilt([Math.cos(a) * OR, OC[1], OC[2] + Math.sin(a) * OR]);
   PL.push(p);
-  put(orbit, box(r * 1.8, r * 1.8, r * 1.8), m, p, [0.3 * i, 0.5, 0.2]);
-  put(orbit, box(r * 3.2, 0.08, r * 3.2), gm, p, [0.4, 0.3 * i + 0.8, 0.3]);
+  // the planet's glowing ring is a square frame ROUND it (was one slab straight through the planet); the planet is
+  // turned square to its ring
+  const pg = new T.Group(); pg.position.set(...loc(orbit, p)); pg.rotation.set(0.4, 0.3 * i + 0.8, 0.3); orbit.add(pg);
+  put(pg, box(r * 1.8, r * 1.8, r * 1.8), m, [0, 0, 0]);
+  [-1, 1].forEach((s) => {
+    put(pg, box(r * 3.2, 0.08, r * 0.72), gm, [0, 0, s * r * 1.24]);
+    put(pg, box(r * 0.72, 0.08, r * 1.76), gm, [s * r * 1.24, 0, 0]);
+  });
 });
 [1.05, 3.15, 5.25].forEach((a) => {
   const p = tilt([Math.cos(a) * OR, OC[1], OC[2] + Math.sin(a) * OR]);

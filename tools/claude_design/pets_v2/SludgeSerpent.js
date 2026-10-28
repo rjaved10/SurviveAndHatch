@@ -57,18 +57,20 @@ put(root, box(5.4, 0.36, 6.6), SL2, [0, 0.18, 0.3]);
 put(root, box(5.6, 0.08, 4.6), GL, [0, 0.38, 0.3]);
 put(root, box(4.6, 0.08, 5.6), GL, [0, 0.38, 0.3]);
 [[2.35, 0.08], [3.0, 0.06]].forEach(([R, th]) => [-1, 1].forEach((s) => {
-  put(root, box(R * 2, th, th), GV, [0, 0.44, 0.3 + s * R * 0.92]);
-  put(root, box(th, th, R * 1.84), GV, [s * R, 0.44, 0.3]);
+  put(root, box(R * 2, 0.05, th), GV, [0, 0.43, 0.3 + s * R * 0.92]); // (thin lines laid on the surface, under the puddles + coils)
+  put(root, box(th, 0.05, R * 1.84), GV, [s * R, 0.43, 0.3]);
 }));
 [[1.9, -2.3, 0.3], [-2.3, -1.7, 0.24], [2.6, 1.6, 0.34], [-2.5, 2.1, 0.28], [0.4, 3.0, 0.22]].forEach(([x, z, r]) => {
-  put(root, box(r * 1.6, r * 1.4, r * 1.6), GL2, [x, 0.45, z], [0, 0.6, 0]); // bursting bubbles
-  put(root, box(r * 2.6, 0.04, r * 2.6), GL, [x, 0.44, z], [0, 0.2, 0]);
+  put(root, box(r * 1.6, r * 1.4, r * 1.6), GL2, [x, 0.445 + r * 0.7, z], [0, 0.6, 0]); // bursting bubbles (sitting ON their puddle - was stuck through it)
+  put(root, box(r * 2.6, 0.04, r * 2.6), GL, [x, 0.445, z], [0, 0.2, 0]);
 });
 // ================= THE COILS: two great rings of blocks, rusted bands, spines, ochre plates, acid drips =================
-[[2.0, 0.9, 1.5, 1.3, 16, SL], [1.35, 2.05, 1.3, 1.12, 12, SL3]].forEach(([R, y, w, h, n, mt], j) => {
+// (the coils rest ON the glowing pool surface - they were sunk straight through it - and every other block is a hair
+// bigger so neighbours' tops / sides no longer fight in one plane)
+[[2.0, 1.12, 1.5, 1.3, 16, SL], [1.35, 2.17, 1.3, 1.12, 12, SL3]].forEach(([R, y, w0, h0, n, mt], j) => {
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + j * 0.3, c = [Math.cos(a) * R, y, 0.35 + Math.sin(a) * R];
-    const L = 2 * Math.PI * R / n + 0.25;
+    const L = 2 * Math.PI * R / n + 0.25, w = w0 + (k % 2) * 0.06, h = h0 + (k % 2) * 0.06;
     put(root, box(w, h, L), k % 2 ? mt : SL2, c, [0, -a, 0]);
     if (k % 3 === 0) {
       put(root, box(w + 0.12, h + 0.12, 0.2), k % 2 ? RUST : RUST2, c, [0, -a, 0]);
@@ -91,13 +93,14 @@ for (let i = 1; i < NK.length; i++) spire(root, RUST, add(NK[i], [0, 0.1, 0.6]),
   const h = joint(sd < 0 ? 'HoodN' : 'HoodP', [sd * 0.2, 5.3, -0.2], { type: 'move', axis: [0, 1, 0], amp: 0.05, speed: 1.2, phase: sd });
   for (let r = 0; r < 10; r++) {
     const y = 3.0 + r * 0.55, w = 0.4 + 1.95 * Math.sin(Math.PI * (r + 0.6) / 10.6);
-    put(h, box(w, 0.6, 0.5), r % 2 ? SL2 : SL, [sd * (0.35 + w / 2), y, -0.05]);
-    put(h, box(w - 0.25, 0.6, 0.1), SL3, [sd * (0.35 + w / 2), y, -0.33]);
+    const x0 = 0.35 + (r % 2) * 0.03, dd = (r % 2) * 0.04; // (alternate rows a hair deeper: no fighting faces)
+    put(h, box(w, 0.6, 0.5 + dd), r % 2 ? SL2 : SL, [sd * (x0 + w / 2), y, -0.05]);
+    put(h, box(w - 0.25, 0.56, 0.1 + dd), SL3, [sd * (x0 + w / 2), y, -0.33]);
   }
   [[1.6, 5.9, 1.0], [1.3, 4.3, 0.72]].forEach(([x, y, s]) => {
-    put(h, box(s, s, 0.08), RUST, [sd * x, y, -0.41]);
-    put(h, box(s * 0.78, s * 0.78, 0.08), GL, [sd * x, y, -0.44], [0, 0, Math.PI / 4]);
-    put(h, box(s * 0.14, s * 0.85, 0.08), DARK, [sd * x, y, -0.48]);
+    put(h, box(s, s, 0.08), RUST, [sd * x, y, -0.45]); // (false-eyes laid ON the violet seam - it ran through the frame)
+    put(h, box(s * 0.78, s * 0.78, 0.08), GL, [sd * x, y, -0.48], [0, 0, Math.PI / 4]);
+    put(h, box(s * 0.14, s * 0.85, 0.08), DARK, [sd * x, y, -0.52]);
   });
   seg(h, [sd * 0.5, 7.3, -0.42], [sd * 1.75, 5.6, -0.42], 0.08, 0.08, GV); // violet seams down the hood
   seg(h, [sd * 1.75, 5.6, -0.42], [sd * 0.75, 3.0, -0.42], 0.08, 0.08, GV);

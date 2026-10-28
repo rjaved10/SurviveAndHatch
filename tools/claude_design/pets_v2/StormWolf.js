@@ -54,7 +54,7 @@ put(root, box(1.6, 1.4, 1.0), FUR, [0, 2.6, 1.3]);
 put(root, box(1.4, 0.14, 1.3), FUR2, [0, 3.74, -1.0]);
 put(root, box(1.1, 0.14, 2.2), FUR2, [0, 3.29, 0.75]);
 put(root, box(1.0, 0.14, 2.6), BELLY, [0, 1.95, 0.2]);
-put(root, box(1.2, 0.9, 0.12), BELLY, [0, 2.35, -1.74]);
+put(root, box(1.24, 0.9, 0.12), BELLY, [0, 2.35, -1.74]);
 put(root, box(1.2, 1.0, 0.8), FUR, [0, 3.15, -1.85], [-0.4, 0, 0]); // neck
 // hackles: shards down the spine, tallest at the shoulders
 for (let k = 0; k < 9; k++) {
@@ -75,13 +75,13 @@ for (let k = 0; k < 9; k++) {
   spire(root, IRON2, [sd * 1.08, 3.5, -1.3], 0.26, 0.75, [sd * 0.8, 1, 0.3], 3);
   spire(root, IRON2, [sd * 1.1, 3.48, -0.85], 0.2, 0.55, [sd * 0.8, 1, 0.3], 3);
 });
-put(root, box(1.2, 1.0, 0.14), IRON, [0, 2.65, -1.82]);
+put(root, box(1.16, 1.0, 0.14), IRON, [0, 2.65, -1.82]); // (a hair narrower than the neck + bib: their sides were flush)
 zig(root, [0, 3.1, -1.9], [0, 2.2, -1.9], 3, 0.15, [1, 0, 0], VIO, 0.08);
 // ---- LEGS: shoulder / haunch blocks proud of the body, iron greaves, electric veins, black claws
 [-1, 1].forEach((sd) => {
   const x = sd * 0.72;
   const F = joint(sd < 0 ? 'LegFN' : 'LegFP', [x, 2.9, -1.2], { type: 'leg', phase: sd });
-  put(F, box(0.55, 0.9, 0.75), FUR3, [x, 2.45, -1.2]); // shoulder: 1.0 out, the chest is 0.9
+  put(F, box(0.55, 0.94, 0.75), FUR3, [x, 2.43, -1.2]); // shoulder: 1.0 out, the chest is 0.9 (bottom just below the chest's)
   put(F, box(0.42, 1.0, 0.42), FUR, [x, 1.55, -1.3]);
   put(F, box(0.48, 0.42, 0.48), IRON, [x, 0.85, -1.35]);
   put(F, box(0.36, 0.62, 0.36), FUR, [x, 0.5, -1.38]);
@@ -90,8 +90,8 @@ zig(root, [0, 3.1, -1.9], [0, 2.2, -1.9], 3, 0.15, [1, 0, 0], VIO, 0.08);
   zig(F, [x + sd * 0.24, 2.0, -1.25], [x + sd * 0.23, 1.1, -1.35], 3, 0.07, [0, 0, 1], ELEC, 0.05);
   const xb = sd * 0.75;
   const B = joint(sd < 0 ? 'LegBN' : 'LegBP', [xb, 3.2, 1.35], { type: 'leg', phase: -sd });
-  put(B, box(0.58, 1.3, 1.0), FUR3, [xb, 2.55, 1.35]); // haunch: 1.04 out, the hips are 0.8
-  put(B, box(0.66, 0.4, 0.9), IRON, [xb, 2.95, 1.35]);
+  put(B, box(0.58, 1.34, 1.0), FUR3, [xb, 2.53, 1.35]); // haunch: 1.04 out, the hips are 0.8 (bottom just below the hips')
+  put(B, box(0.66, 0.4, 1.04), IRON, [xb, 2.95, 1.35]); // (wraps the haunch, was cut through by it)
   zig(B, [xb + sd * 0.34, 3.0, 0.95], [xb + sd * 0.34, 2.9, 1.75], 3, 0.08, [0, 1, 0], VIO, 0.05);
   put(B, box(0.4, 0.95, 0.4), FUR, [xb, 1.55, 1.72]);
   put(B, box(0.34, 1.0, 0.34), FUR, [xb, 0.62, 1.55]);
@@ -102,12 +102,16 @@ zig(root, [0, 3.1, -1.9], [0, 2.2, -1.9], 3, 0.15, [1, 0, 0], VIO, 0.08);
   [-0.14, 0, 0.14].forEach((c) => spire(B, CLAW, [xb + c, 0.12, 1.15], 0.1, 0.28, [0, -0.4, -1], 2));
 });
 // ---- TAIL: a zig-zag lightning bolt of blocks with a violet core stripe + shard fur
+const add3 = (p, v, k) => [p[0] + v.x * k, p[1] + v.y * k, p[2] + v.z * k];
 const tail = joint('Tail', [0, 2.75, 2.1], { type: 'move', axis: [0, 1, 0], amp: 0.3, speed: 2.4 });
 const tb = [[0, 2.8, 1.75], [0, 3.35, 2.75], [0, 3.05, 3.15], [0, 3.85, 3.75], [0, 3.55, 4.05], [0, 4.4, 4.6]];
 for (let i = 0; i < tb.length - 1; i++) {
   const w = 0.5 - i * 0.06;
-  seg(tail, tb[i], tb[i + 1], w, w, FUR2);
-  seg(tail, tb[i], tb[i + 1], w * 0.35, w + 0.08, VIO);
+  const m = seg(tail, tb[i], tb[i + 1], w, w, FUR2);
+  // the violet core stripe: thin slabs laid on the bolt's top + bottom faces (was one fin stuck through the bolt)
+  const up = V(0, 1, 0).applyQuaternion(m.quaternion), o = w / 2 + 0.01;
+  const t0 = i ? tb[i] : tb[0].map((v, j) => v + (tb[1][j] - v) * 0.35); // (the first starts clear of the hips + hackles)
+  [-1, 1].forEach((s) => seg(tail, add3(t0, up, s * o), add3(tb[i + 1], up, s * o), w * 0.35, 0.04, VIO));
 }
 for (let i = 1; i < tb.length; i++) [-1, 1].forEach((sd) => spire(tail, FUR3, tb[i], 0.22, 0.65 - i * 0.06, [sd * 0.8, 0.3, 0.6], 3));
 spire(tail, ELEC, tb[5], 0.26, 0.6, [0, 0.85, 0.6], 3);
@@ -119,7 +123,7 @@ put(head, slope(0.6, 0.25, 0.8), FUR2, [0, 3.37, -3.42]); // snout ridge
 put(head, box(0.32, 0.2, 0.16), DARK, [0, 3.15, -3.97]); // nose
 put(head, box(0.62, 0.2, 0.9), FUR2, [0, 2.48, -3.3], [-0.3, 0, 0]); // dropped jaw
 put(head, box(0.5, 0.1, 0.75), VIO, [0, 2.68, -3.2]); // storm light in the jaws
-put(head, box(0.34, 0.24, 0.2), WHT, [0, 2.76, -2.95]);
+put(head, box(0.34, 0.24, 0.2), WHT, [0, 2.76, -2.97]);
 [-1, 1].forEach((sd) => {
   for (let k = 0; k < 3; k++) {
     spire(head, FANG, [sd * (0.28 - k * 0.04), 2.78, -3.2 - k * 0.25], k ? 0.09 : 0.13, k ? 0.26 : 0.42, [0, -1, -0.1], 2);
@@ -153,12 +157,20 @@ for (let k = 0; k < 3; k++) {
   const a = (k / 3) * Math.PI * 2 + 0.5;
   const p = [Math.cos(a) * 2.7, OC[1] + 1.1 + (k === 1 ? 0.3 : 0), OC[2] + Math.sin(a) * 2.7];
   OP.push(p);
-  put(orbs, box(0.55, 0.55, 0.55), VIO, p, DIA);
-  put(orbs, box(0.4, 0.4, 0.4), WHT, p);
-  put(orbs, box(0.75, 0.1, 0.75), IRON2, p, [0, k, 0]); // a storm-iron cage band
-  for (let j = 0; j < 4; j++) { const b = (j / 4) * Math.PI * 2; spire(orbs, ELEC, p, 0.12, 0.6, [Math.cos(b), j % 2 ? 0.6 : -0.6, Math.sin(b)], 2); }
+  // (the white core shows as glowing squares ON the orb's faces - it was a cube whose corners stuck out through them;
+  // the iron band is turned with the orb so it rings it; the sparks grow out of its surface, not its middle)
+  const og = new T.Group(); og.position.set(...loc(orbs, p)); og.rotation.set(...DIA); orbs.add(og);
+  put(og, box(0.55, 0.55, 0.55), VIO, [0, 0, 0]);
+  [[0.04, 0.1, 0.2], [0.2, 0.04, 0.2], [0.2, 0.1, 0.04]].forEach((sz, ax) => [-1, 1].forEach((s) => {
+    const q = [0, ax === 1 ? 0 : 0.12, 0]; q[ax] = s * 0.285; put(og, box(...sz), WHT, q); // (the side ones above the band)
+  }));
+  put(og, box(0.62, 0.1, 0.62), IRON2, [0, 0, 0]); // a storm-iron cage band
+  for (let j = 0; j < 4; j++) { const b = (j / 4) * Math.PI * 2, d = V(Math.cos(b), j % 2 ? 0.6 : -0.6, Math.sin(b)).normalize(); spire(orbs, ELEC, add3(p, d, 0.3), 0.12, 0.3, [d.x, d.y, d.z], 2); }
 }
-for (let k = 0; k < 3; k++) zig(orbs, OP[k], OP[(k + 1) % 3], 6, 0.22, [0, 1, 0], ELEC, 0.06);
+for (let k = 0; k < 3; k++) { // (the bolts start at the orbs' surfaces, not their middles)
+  const a = OP[k], b = OP[(k + 1) % 3], d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+  zig(orbs, add3(a, d, 0.25), add3(b, d, -0.25), 6, 0.22, [0, 1, 0], ELEC, 0.06);
+}
 // ---- VFX
 fx('Head', [0, 4.4, -2.0], 'lightning', { rate: 12, color: 0xb04bff, color2: 0x7ff4ff, light: 5 });
 fx('Tail', [0, 4.9, 4.9], 'lightning', { rate: 10, color: 0x7ff4ff, color2: 0xffffff });

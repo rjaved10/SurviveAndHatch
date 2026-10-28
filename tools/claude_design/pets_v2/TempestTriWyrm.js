@@ -21,6 +21,16 @@ const bar = (parent, a, b, w, h, mat, ext) => {
   m.quaternion.setFromUnitVectors(V(0, 0, 1), d.normalize());
   return m;
 };
+// a flat bar from a to b whose thickness t faces n (a clean basis, so bones / veins lie flat on a membrane instead of
+// twisting a random way through it)
+const slab = (parent, a, b, w, t, mat, ext, n) => {
+  const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const m = put(parent, box(w, t, d.length() + (ext ?? 0.15)), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+  const z = d.clone().normalize(), N = V(...n);
+  const y = N.sub(z.clone().multiplyScalar(N.dot(z))).normalize(), x = y.clone().cross(z);
+  m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+  return m;
+};
 // a SPIRE: n stacked blocks shrinking along dir from base p (a stepped brick taper: spikes, horns, claws); glowing tip
 const spire = (parent, mat, p, w, h, dir, n, tip) => {
   const g = new T.Group(); const q = loc(parent, p);
@@ -32,7 +42,8 @@ const spire = (parent, mat, p, w, h, dir, n, tip) => {
     const m = new T.Mesh(box(w * (1 - i / k), h / k + 0.02, w * (1 - i / k)), mat);
     m.position.set(0, (i + 0.5) * h / k, 0); g.add(m);
   }
-  if (tip) { const m = new T.Mesh(box(w * 0.32, h * 0.3, w * 0.32), tip); m.position.set(0, h * 0.9, 0); g.add(m); }
+  // (the glow tip is narrower than the top block it grows from - same width made their faces fight)
+  if (tip) { const m = new T.Mesh(box(w * 0.24, h * 0.3, w * 0.24), tip); m.position.set(0, h * 0.9, 0); g.add(m); }
   return g;
 };
 // ---- BODY: a stepped armoured warrior torso   [centre y, height, width, front depth, back depth, mat]
@@ -40,9 +51,9 @@ const BODY = [
   [3.0, 0.75, 2.5, 0.85, 1.25, SKIN2], // under the hips
   [3.7, 0.85, 3.3, 1.1, 1.55, SKIN], // heavy hips
   [4.45, 0.8, 2.7, 0.95, 1.3, SKIN3], // pinched waist
-  [5.2, 0.8, 3.2, 1.15, 1.3, SKIN], // lower ribs
-  [6.05, 0.95, 4.0, 1.4, 1.3, SKIN], // broad chest
-  [6.9, 0.85, 4.6, 1.4, 1.35, SKIN3], // shoulders - widest
+  [5.2, 0.8, 3.2, 1.15, 1.33, SKIN], // lower ribs
+  [6.05, 0.95, 4.0, 1.4, 1.28, SKIN], // broad chest
+  [6.9, 0.85, 4.6, 1.43, 1.35, SKIN3], // shoulders - widest  (depths nudged: no coplanar faces between rows)
   [7.5, 0.5, 3.4, 1.1, 1.25, SKIN], // collar
   [7.9, 0.45, 2.3, 0.85, 0.95, SKIN2], // neck base
 ];
@@ -50,7 +61,7 @@ const at = (y) => BODY.filter((b) => Math.abs(y - b[0]) <= b[1] / 2).sort((a, b)
 const backAt = (y) => at(y)[4];
 BODY.forEach(([y, h, w, f, b, m]) => {
   put(root, box(w, h + 0.06, f + b), m, [0, y, (b - f) / 2]);
-  put(root, box(w * 0.62, h * 0.7, 0.12), SKIN2, [0, y, b + 0.03]); // the darker back saddle
+  if (y > 4) put(root, box(w * 0.62, h * 0.7, 0.12), SKIN2, [0, y, b + 0.03]); // the darker back saddle (not on the hips: the tail rises out there)
 });
 // V chest plates meeting at a ridge, a lit seam under each, the storm gem between them
 [-1, 1].forEach((sd) => {
@@ -68,13 +79,18 @@ for (let i = 0; i < 5; i++) {
   put(root, box(0.08, 0.42, 0.1), GLOW, [0, y, fz - 0.06]);
 }
 // rib bands round the flanks + zig-zag lightning cracks down every side block
+const memZ = (x) => 0.75 - Math.tan(0.35) * (x - 1.15);
 [-1, 1].forEach((sd) => {
   [[5.95, 0], [5.45, 0.1], [5.05, 0.15]].forEach(([y, dz]) => {
-    const b = at(y);
-    put(root, box(0.2, 0.24, (b[3] + b[4]) * 0.7), SKIN2, [sd * (b[2] / 2 + 0.04), y, (b[4] - b[3]) / 2 + dz]);
+    const b = at(y), x = b[2] / 2 + 0.04, zc = (b[4] - b[3]) / 2 + dz, hd = (b[3] + b[4]) * 0.35;
+    const zm = memZ(x);
+    // (split where the wing membrane leaves the flank - it was cut straight through the band)
+    const segs = y > 5.6 && zm > zc - hd && zm < zc + hd ? [[zc - hd, zm - 0.13], [zm + 0.13, zc + hd]] : [[zc - hd, zc + hd]];
+    segs.forEach(([z0, z1]) => put(root, box(0.2, 0.24, z1 - z0), SKIN2, [sd * x, y, (z0 + z1) / 2]));
   });
   BODY.slice(1, 6).forEach(([y, h, w, f, b]) => {
-    const x = sd * (w / 2 + 0.03), zc = (b - f) / 2 + 0.35;
+    // (the chest + shoulder cracks sit further forward, clear of the wing membrane that leaves the flank there)
+    const x = sd * (w / 2 + 0.03), zc = (b - f) / 2 + 0.35 - (y > 5.6 ? 0.5 : 0);
     const p = [[x, y + h * 0.42, zc - 0.25], [x, y + h * 0.05, zc + 0.3], [x, y - h * 0.15, zc - 0.05], [x, y - h * 0.45, zc + 0.35]];
     for (let i = 0; i < p.length - 1; i++) bar(root, p[i], p[i + 1], 0.08, 0.1, GLOW, 0.06);
   });
@@ -96,10 +112,10 @@ for (let k = 0; k < 9; k++) {
 }
 // back: overlapping dorsal plates down the spine, a spike on each, glow notches
 for (let i = 0; i < 7; i++) {
-  const y = 7.4 - i * 0.7, z = backAt(y) + 0.08;
+  const y = 7.4 - i * 0.7, z = backAt(y) + 0.25; // (laid ON the saddle - was pushed through it)
   put(root, box(1.2 - i * 0.06, 0.5, 0.26), i % 2 ? SKIN3 : SKIN2, [0, y, z], [-0.35, 0, 0]);
   spire(root, i % 2 ? SKIN : SKIN2, [0, y + 0.1, z + 0.05], 0.38, 1.05 - i * 0.07, [0, 0.55, 1], 3, i < 4 ? GLOW : null);
-  if (i < 6) put(root, box(0.1, 0.1, 0.3), GLOW, [0, y - 0.35, backAt(y - 0.35) + 0.12]);
+  if (i < 6) put(root, box(0.1, 0.1, 0.3), GLOW, [0, y - 0.35, backAt(y - 0.35) + (y - 0.35 > 4 ? 0.22 : 0.12)]);
 }
 // a belt of heavy hip plates
 [-1, 1].forEach((sd) => put(root, box(1.0, 0.7, 0.3), SKIN2, [sd * 0.8, 3.6, -1.22], [0.15, -sd * 0.3, 0]));
@@ -120,7 +136,7 @@ for (let i = 0; i < 7; i++) {
   put(root, box(1.3, 0.5, 1.8), SKIN2, [xf, 0.25, -0.1]); // foot
   put(root, box(1.1, 0.12, 1.2), BELLY, [xf, 0.53, -0.25]);
   [-1, 0, 1].forEach((c) => {
-    put(root, box(0.36, 0.4, 0.5), SKIN, [xf + c * 0.4, 0.2, -1.15]); // toes
+    put(root, box(0.36, 0.38, 0.5), SKIN, [xf + c * 0.4, 0.2, -1.15]); // toes (a hair off the floor: no fighting faces with the foot)
     spire(root, CLAW, [xf + c * 0.4, 0.22, -1.38], 0.26, 0.6, [0, -0.3, -1], 3);
   });
   spire(root, CLAW, [xf, 0.3, 0.8], 0.2, 0.45, [0, -0.2, 1], 3); // dew claw
@@ -141,8 +157,9 @@ const TT = tp[tp.length - 1];
 put(tail, box(0.6, 0.6, 0.6), SKIN2, TT, DIA);
 const BOLT = [TT, [0, TT[1] + 1.0, TT[2] + 0.35], [0, TT[1] + 0.75, TT[2] + 0.95], [0, TT[1] + 2.0, TT[2] + 1.6]];
 for (let i = 0; i < BOLT.length - 1; i++) {
-  bar(tail, BOLT[i], BOLT[i + 1], 0.24, 0.5, SKIN2, 0.2); // a dark setting behind
-  bar(tail, BOLT[i], BOLT[i + 1], 0.32, 0.36, GLOW, 0.3);
+  // a dark setting with the glowing bolt laid on both its faces (the glow bar was stuck through the setting)
+  slab(tail, BOLT[i], BOLT[i + 1], 0.5, 0.24, SKIN2, 0.2, [1, 0, 0]);
+  [-1, 1].forEach((s) => slab(tail, [s * 0.14, BOLT[i][1], BOLT[i][2]], [s * 0.14, BOLT[i + 1][1], BOLT[i + 1][2]], 0.36, 0.06, GLOW, 0.1, [1, 0, 0]));
 }
 [-1, 1].forEach((sd) => spire(tail, SKIN2, TT, 0.26, 0.8, [sd * 0.9, -0.2, 0.5], 3, GLOW));
 // ---- THREE NECKS + DETAILED HEADS (each its own joint at its neck base, exactly the original's pivots)
@@ -236,6 +253,13 @@ const WS = 1.45;
   poly.push(Pt(0.2, -1.2));
   // membrane: scanline rows of thin slabs (a stepped brick edge), two-tone bands
   const RH = 0.4;
+  // the membrane starts just inside the flank / pauldron it grows from (it ran on through the body and out through
+  // the pauldron, the rib band and the lightning cracks)
+  const rootX = (y) => {
+    const yw = 7.3 + y;
+    if (yw > 6.3) return (2.9 - 1.15) / Math.cos(0.35);
+    return (Math.max(at(yw - RH / 2)[2], at(yw + RH / 2)[2]) / 2 - 0.15 - 1.15) / Math.cos(0.35);
+  };
   let row = 0;
   for (let y = -4.4 + RH / 2; y < 4.4; y += RH, row++) {
     const xs = [];
@@ -245,7 +269,7 @@ const WS = 1.45;
     }
     xs.sort((p, q) => p - q);
     for (let i = 0; i + 1 < xs.length; i += 2) {
-      const x0 = Math.max(xs[i], 0.3), x1 = xs[i + 1];
+      const x0 = Math.max(xs[i], 0.3, rootX(y)), x1 = xs[i + 1];
       if (x1 - x0 > 0.2) put(g, box(x1 - x0, RH, 0.1), row % 2 ? MEM2 : MEM, [(x0 + x1) / 2, y, 0]);
     }
   }
@@ -253,13 +277,48 @@ const WS = 1.45;
   bar(g, sh, el, 0.44, 0.44, SKIN, 0.3); bar(g, el, wr, 0.38, 0.38, SKIN, 0.3);
   put(g, box(0.56, 0.56, 0.56), SKIN2, el, DIA); put(g, box(0.52, 0.52, 0.52), SKIN2, wr, DIA);
   spire(g, CLAW, wr, 0.26, 0.7, [0.2, 1, 0], 3); // wrist talon
+  // finger bones: a flat bone laid on EACH face of the membrane (was one bone stuck straight through the slabs), and
+  // the lightning veins are thin slabs laid on the membrane faces UNDER them (they used to cut through the bones):
+  // layers: membrane |z| < 0.05, bones 0.05..0.09, veins 0.04..0.065 on the membrane, stepping UP over each bone they
+  // meet (a short bridge 0.083..0.108 laid on the bone) so the lightning still reads unbroken over the bones
+  const ZN = [0, 0, 1], BZ = 0.07, VZ = 0.0525, VB = 0.0955;
   tips.forEach((t) => {
-    bar(g, wr, t, 0.18, 0.2, SKIN2, 0.1);
+    [BZ, -BZ].forEach((z) => slab(g, [wr[0], wr[1], z], [t[0], t[1], z], 0.2, 0.04, SKIN2, 0.1, ZN));
     spire(g, CLAW, t, 0.18, 0.5, [t[0] - wr[0], t[1] - wr[1], 0], 3);
   });
+  // what the veins must not run into: [a, b, half width] (the thick arm bones + knuckles - the veins stop short)
+  const OBST = [[sh, el, 0.22], [el, wr, 0.19], [el, el, 0.4], [wr, wr, 0.38]];
+  const FING = tips.map((t) => [wr, t]);
+  const dSeg = (p, [a, b]) => {
+    const ab = [b[0] - a[0], b[1] - a[1]], L = ab[0] * ab[0] + ab[1] * ab[1];
+    const u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / L)) : 0;
+    return Math.hypot(p[0] - a[0] - ab[0] * u, p[1] - a[1] - ab[1] * u);
+  };
   const vein = (pts) => { // zig-zag lightning, front + back
     for (let i = 0; i < pts.length - 1; i++) {
-      [0.08, -0.08].forEach((z) => bar(g, [pts[i][0] * WS, pts[i][1] * WS, z], [pts[i + 1][0] * WS, pts[i + 1][1] * WS, z], 0.1, 0.09, GLOW, 0.06));
+      const A = [pts[i][0] * WS, pts[i][1] * WS], B = [pts[i + 1][0] * WS, pts[i + 1][1] * WS];
+      const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / 0.02);
+      const at = (u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+      const low = [], high = [];
+      for (let k = 0; k <= n; k++) {
+        const q = at(k / n), ok = OBST.every((o) => dSeg(q, o) > o[2] + 0.12), df = Math.min(...FING.map((f) => dSeg(q, f)));
+        low.push(ok && df > 0.07); // on the membrane (its ends tuck under the bone it meets)
+        high.push(ok && df < 0.16); // the bridge over a bone
+      }
+      const runs = (flag, z0, minL, joinExt) => {
+        let k0 = -1;
+        for (let k = 0; k <= n + 1; k++) {
+          if (k <= n && flag[k]) { if (k0 < 0) k0 = k; continue; }
+          if (k0 >= 0 && (k - 1 - k0) / n * L > minL) {
+            const P0 = at(k0 / n), P1 = at((k - 1) / n);
+            const ext = joinExt * ((k0 === 0 ? 1 : 0) + (k - 1 === n ? 1 : 0)); // (only the zig-zag joins overlap)
+            [z0, -z0].forEach((z) => slab(g, [P0[0], P0[1], z], [P1[0], P1[1], z], 0.1, 0.025, GLOW, ext, ZN));
+          }
+          k0 = -1;
+        }
+      };
+      runs(low, VZ, 0.05, 0.03);
+      runs(high, VB, 0.05, 0);
     }
   };
   vein([[0.9, 0.5], [1.7, 0.0], [2.4, 0.5], [3.2, -0.4], [3.9, 0.0], [5.0, -0.9]]);

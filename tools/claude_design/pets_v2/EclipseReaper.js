@@ -42,7 +42,7 @@ const sleeve = (A, sh, wr, w1, w2) => {
   bar(A, sh, mid, w1, ROBE);
   bar(A, mid, wr, w2, ROBE3);
   const d = nv([wr[0] - sh[0], wr[1] - sh[1], wr[2] - sh[2]]);
-  bar(A, add(wr, d, -0.12), add(wr, d, 0.0), w2 + 0.1, GOLD);
+  bar(A, add(wr, d, -0.12), add(wr, d, 0.03), w2 + 0.1, GOLD); // (runs 0.03 past the sleeve's end: the two ends were in one plane)
   [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => tip(A, add(wr, [a * w2 * 0.35, b * w2 * 0.35, 0]), [d[0] + a * 0.2, d[1] - 0.5, d[2]], 0.45, 0.18, ROBE2));
 };
 // a skeletal claw: palm + four long bony finger bars ending in slope talons
@@ -58,12 +58,12 @@ const claw = (A, at, dir, spread) => {
 };
 // ================= TORSO: tall, regal, robed =================
 put(root, box(2.8, 2.3, 2.0), ROBE, [0, 6.1, 0.0]); // chest
-put(root, box(2.4, 0.5, 1.7), ROBE, [0, 7.35, 0.05]); // shoulders step
+[-1, 1].forEach((sd) => put(root, box(0.5, 0.5, 1.7), ROBE, [sd * 0.95, 7.35, 0.05])); // shoulders step, either side of the hood (one block ran through the hood)
 put(root, box(2.1, 1.7, 1.7), ROBE3, [0, 4.85, 0.12]); // waist
 [-1, 1].forEach((sd) => { // gold-edged robe front panels
   put(root, box(0.8, 2.4, 0.12), LIN, [sd * 0.5, 5.6, -1.05]);
-  put(root, box(0.1, 2.4, 0.1), GOLD, [sd * 0.92, 5.6, -1.12]);
-  put(root, box(0.1, 2.4, 0.1), GOLD, [sd * 0.1, 5.6, -1.12]);
+  put(root, box(0.1, 2.44, 0.1), GOLD, [sd * 0.92, 5.6, -1.12]); // (2.44: ends were in the panel's planes)
+  put(root, box(0.1, 2.44, 0.1), GOLD, [sd * 0.1, 5.6, -1.12]);
 });
 for (let k = 0; k < 3; k++) put(root, box(0.24, 0.24, 0.1), GOLD, [0, 6.5 - k * 0.6, -1.14], [0, 0, Math.PI / 4]); // gold sun studs
 put(root, box(2.3, 0.3, 1.9), GOLD2, [0, 4.35, 0.12]); // belt
@@ -74,7 +74,7 @@ for (let k = 0; k < 9; k++) { // the high collar: a fan of gold sun-ray slopes b
 }
 // pauldrons: stepped dark cowls, gold trim, three ray spikes
 [-1, 1].forEach((sd) => {
-  put(root, box(1.2, 0.7, 1.6), ROBE3, [sd * 1.45, 6.85, 0.0], [0, 0, -sd * 0.3]);
+  put(root, box(1.2, 0.7, 1.64), ROBE3, [sd * 1.45, 6.85, 0.0], [0, 0, -sd * 0.3]); // (1.64: its front was in the shoulders' front plane)
   put(root, box(0.9, 0.35, 1.3), ROBE3, [sd * 1.35, 7.3, 0.0], [0, 0, -sd * 0.3]);
   put(root, box(1.25, 0.12, 1.65), GOLD, [sd * 1.5, 6.5, 0.0], [0, 0, -sd * 0.3]);
   [[-0.45, 0.8], [0.05, 1.0], [0.5, 0.75]].forEach(([z, l]) => tip(root, [sd * 1.75, 7.1, z], [sd * 0.9, 0.7, 0.1], l, 0.24, GOLD2));
@@ -82,7 +82,7 @@ for (let k = 0; k < 9; k++) { // the high collar: a fan of gold sun-ray slopes b
 // the eclipse orb cradled before its chest (black sun, gold corona)
 const ORB = [0, 5.05, -2.0];
 put(root, box(0.85, 0.85, 0.85), VOID, ORB, [0.6, 0.785, 0]);
-put(root, box(0.95, 0.95, 0.1), GG, add(ORB, [0, 0, 0.12]), [0, 0, Math.PI / 4]);
+put(root, box(0.95, 0.95, 0.1), GG, add(ORB, [0, 0, 0.5]), [0, 0, Math.PI / 4]); // the corona disc set just behind the black sun (it cut through it)
 for (let k = 0; k < 8; k++) {
   const a = (k / 8) * Math.PI * 2;
   tip(root, add(ORB, [Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0]), [Math.cos(a), Math.sin(a), 0], k % 2 ? 0.3 : 0.5, 0.14, GG);
@@ -91,7 +91,7 @@ for (let k = 0; k < 8; k++) {
 const HC = [0, 7.6, -0.2];
 const head = joint('Head', [0, 7.0, -0.1], { type: 'move', axis: [0, 1, 0], amp: 0.08, speed: 0.7 });
 put(head, box(1.9, 2.1, 1.9), ROBE3, HC);
-put(head, box(1.6, 0.4, 1.6), ROBE3, add(HC, [0, 1.15, 0.1]));
+put(head, box(1.6, 0.14, 1.6), ROBE3, add(HC, [0, 1.29, 0.1])); // the hood's top step, now a cap ON the gold crown band (the band was round the middle of it)
 bar(head, add(HC, [0, 1.2, 0.4]), add(HC, [0, 1.45, 1.2]), 0.9, ROBE3); // drooping hood peak
 bar(head, add(HC, [0, 1.45, 1.2]), add(HC, [0, 1.0, 1.75]), 0.5, ROBE3);
 tip(head, add(HC, [0, 1.0, 1.75]), [0, -1, 0.4], 0.5, 0.36, ROBE3);
@@ -112,7 +112,7 @@ put(head, box(1.25, 1.55, 0.1), VOID, add(HC, [0, -0.05, -0.92]));
 put(head, box(0.34, 0.34, 0.05), GG, add(HC, [0, -0.35, -1.0]), [0, 0, Math.PI / 4]);
 put(head, box(0.22, 0.22, 0.05), VOID, add(HC, [0, -0.35, -1.04]), [0, 0, Math.PI / 4]);
 // the sun crown: a gold band round the hood, ray slopes, a silver crescent at the brow
-put(head, box(1.75, 0.2, 1.75), GOLD, add(HC, [0, 1.15, 0.1]));
+put(head, box(1.75, 0.2, 1.75), GOLD, add(HC, [0, 1.13, 0.1]));
 for (let k = 0; k < 7; k++) {
   const a = -1.3 + k * (2.6 / 6);
   tip(head, add(HC, [Math.sin(a) * 0.8, 1.2, 0.1 - Math.cos(a) * 0.8]), [Math.sin(a) * 0.4, 1, -Math.cos(a) * 0.4], k === 3 ? 0.9 : 0.55, 0.18, k % 2 ? GOLD2 : GOLD);
@@ -133,17 +133,24 @@ const ringBars = (r, n, w, mat, dz) => {
 };
 ringBars(1.85, 16, 0.24, GG, 0);
 ringBars(2.05, 16, 0.1, GW, 0);
-ringBars(2.95, 20, 0.1, GG, 0.1);
+// the outer corona ring is broken where the gold rune diamonds sit, its ends sunk into them (it ran through them)
+const RUA = (k) => (k / 6) * Math.PI * 2 + 0.26;
+for (let k = 0; k < 20; k++) {
+  let a0 = (k / 20) * Math.PI * 2; const a1 = ((k + 1) / 20) * Math.PI * 2;
+  const P2 = (a) => add(HL, [Math.cos(a) * 2.95, Math.sin(a) * 2.95, 0.1]);
+  for (let j = 0; j < 6; j++) { const a = RUA(j); if (a > a0 && a < a1) { bar(halo, P2(a0), P2(a - 0.03), 0.1, GG); a0 = a + 0.03; } }
+  bar(halo, P2(a0), P2(a1), 0.1, GG);
+}
 let FLARE = null;
 for (let k = 0; k < 20; k++) {
   const a = (k / 20) * Math.PI * 2;
   const len = [1.1, 0.6, 0.85, 0.5][k % 4];
-  const p = add(HL, [Math.cos(a) * 2.0, Math.sin(a) * 2.0, 0]);
+  const p = add(HL, [Math.cos(a) * 2.08, Math.sin(a) * 2.08, 0]); // (rooted on the white ring, was through it)
   tip(halo, p, [Math.cos(a), Math.sin(a), 0], len, 0.3, k % 2 ? GW : GG, 0.12);
   if (k === 5) FLARE = add(p, [Math.cos(a) * len, Math.sin(a) * len, 0]);
 }
 for (let k = 0; k < 6; k++) { // gold rune diamonds on the outer ring
-  const a = (k / 6) * Math.PI * 2 + 0.26;
+  const a = RUA(k);
   put(halo, box(0.28, 0.28, 0.2), GOLD, add(HL, [Math.cos(a) * 2.95, Math.sin(a) * 2.95, 0.1]), [0, 0, Math.PI / 4]);
 }
 // ================= FOUR ARMS =================
@@ -156,15 +163,18 @@ put(AP, box(0.22, 7.6, 0.22), ROBE2, [2.55, 6.2, -1.25]); // the staff
 [3.2, 5.0, 7.6, 9.2].forEach((y, k) => put(AP, box(0.32, 0.12, 0.32), k % 2 ? GOLD : SILV, [2.55, y, -1.25]));
 tip(AP, [2.55, 2.4, -1.25], [0, -1, 0], 0.6, 0.2, GOLD2); // butt spike
 const ST = [2.55, 10.0, -1.25];
-put(AP, box(0.16, 0.8, 0.8), GOLD, ST, [Math.PI / 4, 0, 0]); // sun disc at the head
-put(AP, box(0.2, 0.5, 0.5), GG, ST, [Math.PI / 4, 0, 0]);
+put(AP, box(0.2, 0.8, 0.8), GOLD, ST, [Math.PI / 4, 0, 0]); // sun disc at the head (0.2 thick: its faces were in the moon blade's side planes)
+put(AP, box(0.24, 0.5, 0.5), GG, ST, [Math.PI / 4, 0, 0]);
 const arc = (cy, cz, R, a0, a1, n, w0, w1, mat, edge, sgn) => { // a blade of stepped bars along an arc in the YZ plane
   const pts = [];
   for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); pts.push([2.55, cy + R * Math.sin(a), cz - sgn * R * Math.cos(a)]); }
   for (let i = 0; i < n; i++) {
     const w = w0 + (w1 - w0) * (i / (n - 1));
     bar(AP, pts[i], pts[i + 1], 0.16, mat, w);
-    if (edge) bar(AP, pts[i], pts[i + 1], 0.2, edge, 0.1);
+    // the glowing edge now a rim along the blade's OUTER edge (was a wider glow bar through the middle of the blade)
+    const am = a0 + (a1 - a0) * ((i + 0.5) / n), rr = [0, Math.sin(am) * w / 2, -sgn * Math.cos(am) * w / 2];
+    const dd = nv([pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]]);
+    if (edge) bar(AP, add(add(pts[i], rr), dd, -0.03), add(add(pts[i + 1], rr), dd, 0.03), 0.12, edge, 0.1); // (0.03 past the blade block's ends: their end faces were in one plane)
   }
   return pts;
 };
@@ -187,9 +197,9 @@ claw(AN, [-2.65, 8.35, -0.85], [-0.2, 1, -0.4], [1, 0, 0]);
 const tail = joint('Tail', [0, 4.55, 0.15], { type: 'move', axis: [0, 1, 0], amp: 0.14, speed: 1.0 });
 const TP = [[0, 4.55, 0.15], [0, 3.55, 0.35], [0.25, 2.65, 0.85], [0.15, 2.05, 1.7], [-0.25, 1.85, 2.65], [-0.5, 2.1, 3.5], [-0.35, 2.6, 4.1]];
 for (let i = 0; i < TP.length - 1; i++) {
-  const w = 2.1 - i * 0.32;
+  const w = 2.04 - i * 0.32; // (2.04: the top block's sides were in the waist's side planes)
   bar(tail, TP[i], TP[i + 1], w, i % 2 ? ROBE2 : ROBE);
-  if (i > 0) put(tail, box(w * 0.95, w * 0.95, w * 0.95), ROBE, TP[i]);
+  if (i > 0) put(tail, box(w * 0.95, w * 0.95, w * 0.95), ROBE, TP[i]).quaternion.setFromUnitVectors(V(0, 1, 0), V(TP[i + 1][0] - TP[i - 1][0], TP[i + 1][1] - TP[i - 1][1], TP[i + 1][2] - TP[i - 1][2]).normalize()); // knuckle, turned along the tail like the bars it joins (square-on, its corners stuck out through them)
   if (i % 2 === 1) { const d = nv([TP[i + 1][0] - TP[i - 1][0], TP[i + 1][1] - TP[i - 1][1], TP[i + 1][2] - TP[i - 1][2]]); bar(tail, add(TP[i], d, -0.07), add(TP[i], d, 0.07), w + 0.08, GOLD2); }
   if (i < 4) [-1, 1].forEach((sd) => tip(tail, add(TP[i], [sd * w * 0.42, -w * 0.25, 0]), [sd * 0.35, -1, 0.5], 0.9 - i * 0.12, 0.4, i % 2 ? ROBE2 : LIN, 0.12)); // ragged robe strips
 }

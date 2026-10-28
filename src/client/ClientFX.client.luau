@@ -761,6 +761,18 @@ local function eggHatch(info)
 		return
 	end
 	local def = Config.GetPetDef(info.Pet)
+	-- (owner: "when hatching pets the pet is white like the color isn't loading fast enough": its textures were only
+	-- fetched when the pet popped out - fetch them NOW, during the ~2 s of wobble + crack, so it comes out in colour)
+	task.spawn(function()
+		local p3 = ReplicatedStorage:FindFirstChild("V17Assets")
+		p3 = p3 and p3:FindFirstChild("Pets3D")
+		local tmpl = p3 and info.Pet and p3:FindFirstChild("Pet_" .. string.gsub(info.Pet, " ", ""))
+		if tmpl then
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(tmpl:GetDescendants())
+			end)
+		end
+	end)
 	local rar = def and def.Rarity or "Common"
 	local rc = Config.RarityColors[rar] or Color3.new(1, 1, 1)
 	local best = Config.RarityOrder[rar] or 1

@@ -351,8 +351,16 @@ return function(Ctx)
 		lastDur[plr] = st.Dur
 		-- the closest egg carrier in front of you (asked when you click and again when the hit lands, so a
 		-- carrier running away / a bit of lag doesn't make a clean hit miss)
+		-- (owner: "hits at high speed do not work": positions reach the server a moment late, so at 100+ studs/s
+		-- someone right next to you on your screen is 30+ studs off here - the reach grows with how fast you both go,
+		-- ~0.3 s of travel, and a fast pass beside you counts even if they're a little behind you)
+		local function flatSpeed(r)
+			local v = r.AssemblyLinearVelocity
+			return Vector2.new(v.X, v.Z).Magnitude
+		end
 		local function target(me, now)
-			local best, bd = nil, REACH
+			local best, bestD = nil, math.huge
+			local mySpeed = flatSpeed(me)
 			for _, other in ipairs(Players:GetPlayers()) do
 				local r = other ~= plr and rootOf(other)
 				-- (owner: "make it so u can smack anyone anywhere besides safe zone" - not only egg carriers)
@@ -360,9 +368,18 @@ return function(Ctx)
 					local off = (r.Position - me.Position) * Vector3.new(1, 0, 1)
 					local d = off.Magnitude
 					local hum = other.Character:FindFirstChildOfClass("Humanoid")
-					local facing = d < 3 or me.CFrame.LookVector:Dot(off.Unit) > 0
-					if d < bd and facing and math.abs(r.Position.Y - me.Position.Y) < 8 and hum and hum.Health > 0 then
-						best, bd = other, d
+					local fast = math.max(mySpeed, flatSpeed(r))
+					local reach = REACH + math.min(fast * 0.3, 45)
+					local facing = d < 3 or fast > 40 or me.CFrame.LookVector:Dot(off.Unit) > 0
+					if
+						d < reach
+						and d < bestD
+						and facing
+						and math.abs(r.Position.Y - me.Position.Y) < 8
+						and hum
+						and hum.Health > 0
+					then
+						best, bestD = other, d
 					end
 				end
 			end

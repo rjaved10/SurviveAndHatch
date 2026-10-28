@@ -6081,7 +6081,11 @@ do
 			Lighting.ColorShift_Top = Color3.fromRGB(235, 220, 255)
 			Lighting.ExposureCompensation = baseExposure + 0.25
 			atm.Density, atm.Haze, atm.Glare = 0.18, 0, 0
-			atm.Color = Color3.fromRGB(120, 90, 170)
+			-- (the void's colour never sits still: violet -> magenta -> crimson -> back, ~24 s round)
+			local u = (os.clock() / 24) % 1
+			local V, M, K = Color3.fromRGB(120, 70, 200), Color3.fromRGB(200, 60, 170), Color3.fromRGB(170, 40, 80)
+			atm.Color = u < 1 / 3 and V:Lerp(M, u * 3) or u < 2 / 3 and M:Lerp(K, u * 3 - 1) or K:Lerp(V, u * 3 - 2)
+			atm.Density = 0.28
 			grade.TintColor, grade.Saturation = Color3.fromRGB(245, 238, 255), 0.08
 			shadowLit = true
 		elseif shadowLit then

@@ -1921,7 +1921,175 @@ function arenaOff()
 	bloom.Enabled = false
 end
 -- every frame: the lava heaves, the cracks pulse, now and then a volcano erupts or a lava bubble pops
+-- THE FINAL BOSS's SKY (owner: "the atmosphere should look crazy since its the last boss"): everything here is far
+-- above / below / outside the fight - a giant swirling VOID VORTEX under the arena, AURORA ribbons rippling across the
+-- sky, void embers rising out of the abyss, SHOOTING STARS, and giant LIGHTNING cracking in the distance (a flash +
+-- thunder). The sky's colour itself cycles violet -> magenta -> crimson (ClientFX, the Shadow fight lighting).
+local function voidSky(F)
+	local folder = F.ArenaFolder or fxFolder
+	local c = F.Center
+	local VIO, MAG, CRIM, CYAN =
+		Color3.fromRGB(150, 60, 255),
+		Color3.fromRGB(255, 50, 200),
+		Color3.fromRGB(255, 40, 80),
+		Color3.fromRGB(60, 220, 255)
+	-- the VORTEX: rings + spiral arms of glowing blocks deep below, the whole thing turning
+	local vortex = Instance.new("Model")
+	vortex.Name = "VoidVortex"
+	local core = fxPart({
+		Parent = vortex,
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(2, 120, 120),
+		CFrame = CFrame.new(c + Vector3.new(0, -260, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(8, 0, 16),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	for i, r in ipairs({ 90, 150, 220, 300 }) do
+		local seg = 40 + i * 12
+		for k = 0, seg - 1 do
+			local a = k / seg * math.pi * 2
+			if k % 3 ~= 0 then
+				fxPart({
+					Parent = vortex,
+					Size = Vector3.new(2 * math.pi * r / seg * 0.8, 3, 5),
+					CFrame = CFrame.new(c + Vector3.new(math.cos(a) * r, -230 + i * 18, math.sin(a) * r))
+						* CFrame.Angles(0, -a + math.pi / 2, 0),
+					Color = i % 2 == 0 and MAG or VIO,
+					Transparency = 0.15,
+				})
+			end
+		end
+	end
+	for arm = 0, 3 do
+		for k = 0, 26 do
+			local a = arm * math.pi / 2 + k * 0.22
+			local r = 60 + k * 9
+			fxPart({
+				Parent = vortex,
+				Size = Vector3.one * (7 - k * 0.15),
+				CFrame = CFrame.new(c + Vector3.new(math.cos(a) * r, -215 + k * 1.5, math.sin(a) * r))
+					* CFrame.Angles(0.4, a, 0.3),
+				Color = k % 3 == 0 and CYAN or (arm % 2 == 0 and VIO or MAG),
+				Transparency = 0.1,
+			})
+		end
+	end
+	vortex.PrimaryPart = core
+	vortex.Parent = folder
+	local vortexBase = vortex:GetPivot()
+	-- AURORA: wide glowing ribbons (beams) high over the void, rippling
+	local sky = fxPart({
+		Parent = folder,
+		Size = Vector3.one,
+		CFrame = CFrame.new(c + Vector3.new(0, 170, 0)),
+		Transparency = 1,
+	})
+	local auroras = {}
+	for i = 1, 5 do
+		local z = -260 + i * 95
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(-420, i % 2 * 30, z)
+		a0.Parent = sky
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(420, (i + 1) % 2 * 30, z + 60)
+		a1.Parent = sky
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.Segments = 40
+		b.Width0, b.Width1 = 70, 110
+		b.FaceCamera = false
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, i % 2 == 0 and VIO or CYAN),
+			ColorSequenceKeypoint.new(0.5, MAG),
+			ColorSequenceKeypoint.new(1, i % 2 == 0 and CYAN or VIO),
+		})
+		b.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.2, 0.45),
+			NumberSequenceKeypoint.new(0.8, 0.45),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		b.Parent = sky
+		table.insert(auroras, { Beam = b, Phase = i * 1.3 })
+	end
+	-- EMBERS rising out of the abyss all round the arena + SHOOTING STARS streaking across the sky
+	local ember = fxPart({
+		Parent = folder,
+		Size = Vector3.new(520, 1, 520),
+		CFrame = CFrame.new(c + Vector3.new(0, -70, 0)),
+		Transparency = 1,
+	})
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = SPARK_TEX
+	pe.Color = ColorSequence.new(VIO, MAG)
+	pe.LightEmission = 1
+	pe.Rate = 70
+	pe.Lifetime = NumberRange.new(6, 9)
+	pe.Speed = NumberRange.new(10, 22)
+	pe.EmissionDirection = Enum.NormalId.Top
+	pe.SpreadAngle = Vector2.new(12, 12)
+	pe.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.2, 2.6),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	pe.Transparency = NumberSequence.new(0.1, 1)
+	pe.Parent = ember
+	local starSrc = fxPart({
+		Parent = folder,
+		Size = Vector3.new(700, 1, 700),
+		CFrame = CFrame.new(c + Vector3.new(0, 230, 0)),
+		Transparency = 1,
+	})
+	local st = Instance.new("ParticleEmitter")
+	st.Texture = SPARK_TEX
+	st.Color = ColorSequence.new(Color3.new(1, 1, 1), CYAN)
+	st.LightEmission = 1
+	st.Rate = 4
+	st.Lifetime = NumberRange.new(1.4, 2)
+	st.Speed = NumberRange.new(180, 260)
+	st.EmissionDirection = Enum.NormalId.Right
+	st.SpreadAngle = Vector2.new(10, 25)
+	st.Orientation = Enum.ParticleOrientation.VelocityParallel
+	st.Squash = NumberSequence.new(-2.5)
+	st.Size = NumberSequence.new(4, 0)
+	st.Parent = starSrc
+	-- the tick: the vortex turns, the auroras ripple, lightning now and then
+	local nextBolt = 0
+	F.SkyTick = function(tsec)
+		vortex:PivotTo(CFrame.new(vortexBase.Position) * CFrame.Angles(0, tsec * 0.25, 0) * vortexBase.Rotation)
+		for _, au in ipairs(auroras) do
+			au.Beam.CurveSize0 = 90 * math.sin(tsec * 0.6 + au.Phase)
+			au.Beam.CurveSize1 = -90 * math.cos(tsec * 0.45 + au.Phase)
+		end
+		if tsec > nextBolt then
+			nextBolt = tsec + math.random(25, 50) / 10
+			local a, d = math.random() * math.pi * 2, math.random(240, 420)
+			local p = c + Vector3.new(math.cos(a) * d, 240, math.sin(a) * d)
+			local col = ({ VIO, MAG, CYAN, Color3.new(1, 1, 1) })[math.random(1, 4)]
+			for _ = 1, 9 do -- a jagged bolt from the sky down into the void
+				local q = p + Vector3.new(math.random(-30, 30), -math.random(35, 55), math.random(-30, 30))
+				local seg = fxPart({
+					Parent = folder,
+					Size = Vector3.new(3, 3, (q - p).Magnitude),
+					CFrame = CFrame.lookAt((p + q) / 2, q),
+					Color = col,
+				})
+				tween(seg, 0.4, { Transparency = 1 })
+				Debris:AddItem(seg, 0.45)
+				p = q
+			end
+			screenFlash(col, 0.18)
+			sfx({ "Thunder", 0.5 })
+		end
+	end
+end
 local function arenaTick(F, tsec)
+	if F.SkyTick then
+		F.SkyTick(tsec)
+	end
 	if F.Lava then
 		F.LavaGlow.Transparency = (F.GlowBase or 0.7) + 0.12 * math.sin(tsec * 1.7) * (F.GlowBase and 0.4 or 1)
 	end
@@ -3931,6 +4099,9 @@ local function startFight(key, center, st, t0)
 	SoundFX.Music("RaidMusic" .. key, 1)
 	buildArena(Fight)
 	meshArena(Fight)
+	if key == "Shadow" then
+		voidSky(Fight)
+	end
 	-- THE INTRO: low shot as it rises out of the lava -> close on its face as it roars -> back to you
 	if rig and now() - t0 < 1 then
 		cinematic(3.1 + extra, function(t, rg)

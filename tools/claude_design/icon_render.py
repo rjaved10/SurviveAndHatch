@@ -69,12 +69,21 @@ rad = (mx - mn).length / 2
 d = Vector((math.sin(YAW) * math.cos(PITCH), -math.cos(YAW) * math.cos(PITCH), math.sin(PITCH)))
 cam_data = bpy.data.cameras.new("cam")
 cam_data.type = "ORTHO"
+cam_data.clip_end = max(1000.0, rad * 20) # (big things - arenas - were clipped away)
 cam_data.ortho_scale = max(rad * 1.6, (mx - mn).z * 1.08) # (tall things - weapons - fit their full height)
 cam = bpy.data.objects.new("cam", cam_data)
 sc.collection.objects.link(cam)
 cam.location = ctr + d * (rad * 6)
 cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
 sc.camera = cam
+# PLAYER'S-EYE VIEW (env PERSP="x,y,z,lx,ly,lz" in DESIGN coords - y up, the model faces -Z): a perspective camera at
+# x,y,z looking at lx,ly,lz (design (x, y, z) = Blender (x, -z, y) after the FBX import) - for arenas / big scenes
+if os.environ.get("PERSP"):
+    v = [float(t) for t in os.environ["PERSP"].split(",")]
+    cam_data.type = "PERSP"
+    cam_data.lens = float(os.environ.get("LENS", "18"))
+    cam.location = Vector((v[0], -v[2], v[1]))
+    cam.rotation_euler = (Vector((v[3], -v[5], v[4])) - cam.location).to_track_quat("-Z", "Y").to_euler()
 # lights: key from the front-left-top, fill, rim
 for name, dirv, energy in (("key", (-0.6, -0.8, 0.9), 4.0), ("fill", (0.9, -0.4, 0.3), 1.5), ("rim", (0.2, 1.0, 0.6), 2.5)):
     ld = bpy.data.lights.new(name, "SUN")

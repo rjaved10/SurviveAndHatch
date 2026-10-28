@@ -13,7 +13,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
-V2 = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "NewPets", "v2")
+# (2026-10-28: the photos come from the FULL-RESOLUTION bakes in NewPets/game - pets_v2/ship.sh, 1024 - was NewPets/v2 at 512)
+V2 = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "NewPets", "game")
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 UPLOAD = os.path.join(PROJ, "tools", "roblox_upload.py")
 OUT = os.path.join(PROJ, "src", "shared", "PetIcons.luau")

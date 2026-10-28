@@ -431,6 +431,16 @@ function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
 	m:ScaleTo(EggVisual.BaseScale * size.Scale * (scaleMul or 1))
 	m:SetAttribute("EggKey", eggKey)
 	m:SetAttribute("Size", sizeKey or "Small")
+	-- its PHOTO (EggIcons, tools/claude_design/egg_icons.py - owner: "replace the new egg renders ... wherever there
+	-- on the ui"): a plain egg carries it as "Icon", and ClientUI's viewport() shows the photo instead of the live model
+	-- (a mutated egg keeps its 3D look - the photo is the plain one)
+	if not mutKey then
+		local okI, icons = pcall(require, ReplicatedStorage:FindFirstChild("EggIcons") or Instance.new("Folder"))
+		local id = okI and type(icons) == "table" and icons[eggKey]
+		if id then
+			m:SetAttribute("Icon", id)
+		end
+	end
 	EggVisual.Dress(m, eggKey, mutKey)
 	EggVisual.DesignFX(m)
 	return m

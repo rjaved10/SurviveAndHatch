@@ -300,6 +300,29 @@ local function modelIcon(face: GuiObject, key: string, props: { [string]: any })
 	if not ok or not m then
 		return nil
 	end
+	-- a model with a PHOTO (EggIcons / PetIcons "Icon" attribute): the photo instead of the live model, like ClientUI
+	local photo = m:GetAttribute("Icon")
+	if not photo and key == "hud_pets" then
+		local okP, PetIcons = pcall(require, game:GetService("ReplicatedStorage"):WaitForChild("PetIcons"))
+		photo = okP and PetIcons[Config.Eggs.Meadow.Pets[1].Name] or nil
+	end
+	if photo then
+		local img = new("ImageLabel", {
+			Name = "ModelIcon",
+			BackgroundTransparency = 1,
+			Image = photo,
+			ScaleType = Enum.ScaleType.Fit,
+			ZIndex = 3,
+			Parent = face,
+		})
+		for k, v in pairs(props) do
+			pcall(function()
+				(img :: any)[k] = v
+			end)
+		end
+		m:Destroy()
+		return img :: any
+	end
 	local vp = new("ViewportFrame", {
 		Name = "ModelIcon",
 		BackgroundTransparency = 1,

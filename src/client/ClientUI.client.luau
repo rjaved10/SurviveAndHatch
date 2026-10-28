@@ -13740,7 +13740,8 @@ task.spawn(function()
 				end
 			end
 		end
-		holder.Visible = me ~= nil and not inPen
+		-- (and in a boss fight: the boss's health bar sits right where the stage bar is - they overlapped)
+		holder.Visible = me ~= nil and not inPen and not player:GetAttribute("InBoss")
 		if not holder.Visible then
 			return
 		end

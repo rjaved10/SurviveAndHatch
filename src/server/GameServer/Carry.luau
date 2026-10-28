@@ -77,13 +77,17 @@ return function(Ctx)
 			if not e.Model or not e.Model.Parent then
 				-- (eggs 2+ ride in a pack on your BACK, a bit smaller - a tower of 3 in front hid you)
 				local onBack = i > 1
+				-- (owner 2026-10-28: "i was holding a crazy big egg while running and it was small" + "only big eggs
+				-- ontop of head": a GIANT PET egg in your arms is its full nest size now, lifted OVER YOUR HEAD like a
+				-- trophy - in front it hid you, which is why it used to be shrunk to CarryShrink). Other eggs: as before
+				local overhead = not onBack and (Config.EggSizes[e.SizeKey or ""] or {}).Giant == true
 				local m, eroot = EggVisual.BuildWelded(
 					e.EggKey,
 					e.SizeKey,
 					-- (the egg in your arms = its full nest size - owner: "keep it 100"; the backpack ones stay small)
 					(onBack and 0.62 * 0.7 or 1)
 						* EggVisual.KGScale(e.EggKey, e.SizeKey, e.EggKG, e.EggF)
-						* ((Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
+						* (overhead and 1 or (Config.EggSizes[e.SizeKey or ""] or {}).CarryShrink or 1),
 					e.SecretMut
 				)
 				m.Name = "CarriedEgg"
@@ -101,6 +105,8 @@ return function(Ctx)
 					local bx = SPOTS[i - 1] or 0
 					local back = (chest.Size.Z or 1) / 2
 					w.C0 = CFrame.new(bx, 0.75 + ext.Y * 0.25, back + 0.6)
+				elseif overhead then
+					w.C0 = CFrame.new(0, chest.Size.Y / 2 + 1.8 + ext.Y / 2, 0)
 				elseif chest == root then
 					w.C0 = CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
 				else

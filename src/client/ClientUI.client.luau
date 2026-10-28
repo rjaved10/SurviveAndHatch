@@ -10483,7 +10483,7 @@ end)();
 		local r = if isTouch
 			then cam:ScreenPointToRay(screen.X, screen.Y)
 			else cam:ViewportPointToRay(screen.X, screen.Y)
-		ray.FilterDescendantsInstances = { player.Character :: Instance }
+		ray.FilterDescendantsInstances = { player.Character :: Instance, workspace:FindFirstChild("PenPets") } -- (through pets)
 		local hit = workspace:Raycast(r.Origin, r.Direction * 500, ray)
 		if not hit then
 			return
@@ -10540,7 +10540,7 @@ end)();
 		if not (c and s and root) or not inMyPen() then
 			return
 		end
-		ray.FilterDescendantsInstances = { player.Character :: Instance }
+		ray.FilterDescendantsInstances = { player.Character :: Instance, workspace:FindFirstChild("PenPets") } -- (through pets)
 		local at = root.Position + root.CFrame.LookVector * 3 -- (just in front of you)
 		local hit = workspace:Raycast(at + Vector3.new(0, 4, 0), Vector3.new(0, -20, 0), ray)
 		if not hit then
@@ -10659,7 +10659,14 @@ end)();
 			return
 		end
 		showDots(pen)
-		ray.FilterDescendantsInstances = { player.Character :: Instance, workspace.CurrentCamera }
+		-- (owner: "placing big eggs in pen is not smooth because if pets are blocking it it wont place": the aim ray
+		-- stopped on a big pet's body instead of reaching the floor - it passes through pets now)
+		local skip = { player.Character :: Instance, workspace.CurrentCamera }
+		local penPets = workspace:FindFirstChild("PenPets")
+		if penPets then
+			table.insert(skip, penPets)
+		end
+		ray.FilterDescendantsInstances = skip
 		local hit
 		if phone then
 			hit = pending and { Position = pending } or nil

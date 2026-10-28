@@ -566,6 +566,7 @@ return function(Ctx)
 		end
 		local mult = incomeMult(plr, d) * (potionOn(d, "Cash") and 2 or 1)
 		income *= mult
+		plr:SetAttribute("IncomeMult", mult) -- (the My Pets cards show the same real pay as the pen tags - ClientUI)
 		-- (each pet's tag shows what it REALLY earns - VIP, pen level, rebirths, boosts included. Owner: "dog gives 67
 		-- im getting 624" - the tag showed its base pay)
 		for _, e in ipairs(shown) do

@@ -11264,7 +11264,8 @@ local panelApi = {}
 		end,
 	})
 	local function petIncome(p, def)
-		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
+		-- (what it REALLY earns, like its pen tag: VIP, pen level, rebirths, boosts - owner: "this dont match the pet")
+		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power) * (player:GetAttribute("IncomeMult") or 1)
 	end
 	local function petsRefresh()
 		if not data then
@@ -11398,6 +11399,11 @@ local panelApi = {}
 		petsEmpty.Visible = #list == 0
 	end
 	pets.Refresh = petsRefresh
+	player:GetAttributeChangedSignal("IncomeMult"):Connect(function()
+		if openPanel == "Pets" then
+			petsRefresh()
+		end
+	end)
 	table.insert(syncHooks, function()
 		if openPanel == "Pets" then
 			petsRefresh()

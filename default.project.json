@@ -23,6 +23,9 @@
       "GateData": {
         "$path": "src/shared/GateData.luau"
       },
+      "ArenaData": {
+        "$path": "src/shared/ArenaData.luau"
+      },
       "ArchData": {
         "$path": "src/shared/ArchData.luau"
       },

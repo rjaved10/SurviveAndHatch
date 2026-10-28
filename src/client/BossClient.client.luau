@@ -1672,6 +1672,45 @@ local ARENAS = {} -- [bossKey] = its own arena builder (the Volcano: the lava is
 ARENAS.Jungle = buildSwampArena
 ARENAS.Crystal = buildCrystalArena
 ARENAS.Shadow = buildVoidArena
+-- THE BLOCK-BUILT ARENAS (owner-approved 2026-10-28: tools/claude_design/arenas/make_arenas.py -> SHMeshTemplates.
+-- Arena_<Key> Body + GlowBody, piece centres in ArenaData): the stud-style arena replaces the drawn scenery round the
+-- fight - the drawn arena's own parts are hidden on your screen except the floor CRACKS the attacks light up (their
+-- effects - volcano bursts, sparks - keep playing). The server's floor + wall are untouched; the meshes never collide.
+local ArenaData = require(ReplicatedStorage:WaitForChild("ArenaData"))
+local function meshArena(F)
+	local data = ArenaData[F.Key]
+	local folder = F.ArenaFolder or fxFolder:FindFirstChild("Arena")
+	if not data or not folder then
+		return
+	end
+	local pieces = {}
+	for piece in pairs(data) do
+		local mp = SHMeshes.get("Arena_" .. F.Key, piece)
+		if not mp then
+			return -- (not installed in this place yet: keep the drawn arena)
+		end
+		pieces[piece] = mp
+	end
+	local keep = {}
+	for _, cr in ipairs(F.Cracks or {}) do
+		if typeof(cr) == "Instance" then
+			keep[cr] = true
+		end
+	end
+	for _, p in ipairs(folder:GetDescendants()) do
+		if p:IsA("BasePart") and not keep[p] then
+			p.LocalTransparencyModifier = 1
+		end
+	end
+	-- (the meshes load turned half round, like the gates: the design's front faces the right way at centre c)
+	local base = CFrame.new(F.Center)
+	for piece, mp in pairs(pieces) do
+		local c = data[piece]
+		mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+		mp.CFrame = base * CFrame.new(-c.X, c.Y, -c.Z)
+		mp.Parent = folder
+	end
+end
 local function buildArena(F)
 	if ARENAS[F.Key] then
 		return ARENAS[F.Key](F)
@@ -3897,6 +3936,7 @@ local function startFight(key, center, st, t0)
 	setAnim("Intro", nil, t0 + extra)
 	SoundFX.Music("RaidMusic" .. key, 1)
 	buildArena(Fight)
+	meshArena(Fight)
 	-- THE INTRO: low shot as it rises out of the lava -> close on its face as it roars -> back to you
 	if rig and now() - t0 < 1 then
 		cinematic(3.1 + extra, function(t, rg)

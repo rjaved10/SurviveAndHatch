@@ -41,6 +41,7 @@ for s in ["Meadow", "Desert", "Frozen", "Volcano", "Storm", "Cosmic", "Jungle", 
     GROUPS.append(("CP_" + s, "Checkpoints/" + s, {}))
 for s in ["Volcano", "Jungle", "Crystal", "Shadow"]:
     GROUPS.append(("Gate_" + s, "Props/Gate_" + s, {}))  # (the block-built boss gates - gates/make_gates.py)
+    GROUPS.append(("Arena_" + s, "Props/Arena_" + s, {}))  # (the block-built boss arenas - arenas/make_arenas.py)
 for i, t in enumerate(["Satchel", "Sack", "Explorer", "Jetpack", "Dragon"]):
     GROUPS.append(("Pack_%d" % (i + 1), "Gear/" + t, {}))
 

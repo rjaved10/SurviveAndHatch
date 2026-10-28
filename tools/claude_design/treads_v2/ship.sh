@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bash tools/claude_design/treads_v2/ship.sh [NN ...]   (treads_v2/Lv<NN>.js -> V17Assets.TreadKits.Lv<N>)
-# export -> sa_bake (--tex 1024 --studs 7) -> upload (sa_upload.txt, retries 429) -> studio_tread_Lv<N>.luau
+# export -> sa_bake (--tex 1024 --studs 1: GOLEM-STYLE, 1 stud per real stud - owner 2026-10-28 "i need whatever u did for the golem") -> upload (sa_upload.txt, retries 429) -> studio_tread_Lv<N>.luau
 # (served on 127.0.0.1:8765 for Studio Edit)
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
@@ -10,7 +10,7 @@ for k in $L; do
   d="$O/Lv$k"; w="$(cygpath -w "$d")"; n=$((10#$k))
   node "$HERE/pet_export.js" "$HERE/treads_v2/Lv$k.js" "$HERE/vendor/three.r128.min.js" "$w" > /dev/null || { echo "Lv$k EXPORT FAILED"; continue; }
   rm -f "$d"/tex_*.png "$d"/nrm_*.png
-  "$B" -b -P "$HERE/sa_bake.py" -- "$w" --tex 1024 --studs 7 2>&1 | grep -qE "^DONE" || { echo "Lv$k BAKE FAILED"; continue; }
+  "$B" -b -P "$HERE/sa_bake.py" -- "$w" --tex 1024 --studs 1 2>&1 | grep -qE "^DONE" || { echo "Lv$k BAKE FAILED"; continue; }
   ok=0
   for t in 1 2 3 4 5; do
     (cd "$d" && python "$HERE/../roblox_upload.py" pet.fbx tex_*.png nrm_*.png > sa_upload.txt 2> sa_upload_err.txt)

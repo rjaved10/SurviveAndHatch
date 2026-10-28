@@ -5097,6 +5097,11 @@ local function refreshDoors()
 				local function hide(inst)
 					if inst:IsA("BasePart") then
 						inst.LocalTransparencyModifier = beat and 1 or 0
+						-- (hidden = not there: you don't trip over the invisible dais either)
+						if inst:GetAttribute("PadSolid") == nil then
+							inst:SetAttribute("PadSolid", inst.CanCollide)
+						end
+						inst.CanCollide = inst:GetAttribute("PadSolid") and not beat
 					elseif
 						inst:IsA("ParticleEmitter")
 						or inst:IsA("Light")
@@ -5129,7 +5134,10 @@ local function refreshDoors()
 					if p:GetAttribute("WasSolid") == nil then
 						p:SetAttribute("WasSolid", p.CanCollide)
 					end
-					p.CanCollide = p:GetAttribute("WasSolid") and not pass
+					-- (a hidden pad piece stays walk-through - see the circle hiding above)
+					p.CanCollide = p:GetAttribute("WasSolid")
+						and not pass
+						and not (dd.HidCircle and p:GetAttribute("PadSolid") ~= nil)
 				end
 			end
 		end

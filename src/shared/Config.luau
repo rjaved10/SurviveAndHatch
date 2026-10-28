@@ -680,7 +680,7 @@ Config.StageEggOrder = {
 	"Wasteland",
 	"Shadow",
 }
-Config.LimitedEggOrder = { "Thunderstorm", "Secret" }
+Config.LimitedEggOrder = { "Thunderstorm" } -- (the Secret Egg is out of the game - owner 2026-10-27; its pets stay defined so old saves still load)
 Config.Eggs = {
 	Meadow = {
 		Tier = 1,
@@ -4123,7 +4123,7 @@ Config.NightGrowMult = 30 -- (night: pen eggs HATCH this x faster for everyone i
 
 -- secret egg event (also startable from the admin panel)
 
-Config.SecretEggNightChance = 0.25 -- each night reset: chance a SECRET EGG appears in a stage's nest (~1 in 4 nights = every ~20 min, like Steal an Egg - owner 2026-10-18; was 1%)
+Config.SecretEggNightChance = 0 -- (owner 2026-10-27: "just remove secret egg from the game income is wayy to much"; was 0.25) -- each night reset: chance a SECRET EGG appears in a stage's nest (~1 in 4 nights = every ~20 min, like Steal an Egg - owner 2026-10-18; was 1%)
 Config.SecretMinStage = 10 -- only Crystal / Wasteland / Shadow, like the giant Secret Pet eggs (owner 2026-10-27: "secret eggs cannot be spawning in jungle there rates per hour are crazy"; was 3)
 -- SECRET PET EGG (EggSizes.SecretPet): after each night, this chance that one spawns at a random moment
 -- SecretPetDelay seconds into the day, in a free nest of one of SecretPetStages - announced to the whole server

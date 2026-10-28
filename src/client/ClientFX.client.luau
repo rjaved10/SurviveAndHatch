@@ -6010,7 +6010,8 @@ do
 		local dt = math.min(now - last, 0.1)
 		last = now
 		local server = workspace:GetServerTimeNow()
-		local night = GameState:GetAttribute("Night") == true
+		-- (the SHADOW KING's arena floats in the void: always full night up there - stars, no blue sky)
+		local night = GameState:GetAttribute("Night") == true or player:GetAttribute("InBoss") == "Shadow"
 		local dayLen = GameState:GetAttribute("DayLength") or Config.DayLength
 		local left = (GameState:GetAttribute("DayEnds") or server) - server
 		local p = math.clamp(1 - left / dayLen, 0, 1)

@@ -378,7 +378,11 @@ return function(Ctx)
 		end
 		task.wait(st.HitAt) -- (the hit lands when the weapon comes round)
 		local me = rootOf(plr)
-		if not me or not inStage(me) or workspace:GetAttribute("Resetting") then
+		if not me or not inStage(me) then
+			return
+		end
+		-- (the night's egg reset stops player-vs-player swings - but not a boss fight: it carries on through the night)
+		if workspace:GetAttribute("Resetting") and not plr:GetAttribute("InBoss") then
 			return
 		end
 		-- a BOSS next to you (a boss gate fight - GameServer BossFights): the swing hits it

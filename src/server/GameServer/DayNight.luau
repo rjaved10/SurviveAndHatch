@@ -104,7 +104,9 @@ return function(Ctx)
 		local function sweep()
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
-				if r and r.Position.Z < Config.SafeZoneZ then
+				-- (owner: "boss glitches when night time comes": a boss fight carries on through the night - its
+				-- fighters aren't sent home; BossFights puts them back by the gate when it ends)
+				if r and r.Position.Z < Config.SafeZoneZ and not plr:GetAttribute("InBoss") then
 					plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 3) -- (anti-cheat: the game moved them)
 					plr.Character:PivotTo(Ctx.spawnCFrame(plr))
 				end
@@ -127,7 +129,7 @@ return function(Ctx)
 						local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 						local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 						local was = lastPos[plr]
-						if r and hum and was then
+						if r and hum and was and not plr:GetAttribute("InBoss") then
 							local canRun = math.max(hum.WalkSpeed, 16) * CHECK * 2 + 30 -- (generous)
 							-- (a move the GAME made - the raid GO! button, a fling - isn't a snap: it sets ACGrace)
 							local gameMoved = (plr:GetAttribute("ACGrace") or 0) > workspace:GetServerTimeNow()

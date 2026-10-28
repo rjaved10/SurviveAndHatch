@@ -2984,6 +2984,11 @@ local function onPlayerAdded(plr)
 	if Ctx.Bat and Ctx.Bat.refresh then
 		pcall(Ctx.Bat.refresh, plr)
 	end
+	-- (and your TRAIL - owner: "i put a trail on and it unequiped by itself when i joined": it was put on when your
+	-- character spawned, before the save loaded, so it found no trail and skipped it)
+	pcall(applyTrail, plr)
+	pcall(applyStats, plr, true) -- (your walk speed / jump / name tag from the loaded save, same race)
+	pcall(updateTag, plr)
 	refreshPen(plr)
 	PenEggsApi.refresh(plr)
 	if plr.Character then

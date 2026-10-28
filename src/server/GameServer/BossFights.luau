@@ -1420,12 +1420,22 @@ return function(Ctx)
 						if
 							r
 							and not fighterOf[plr]
-							and not beaten(plr, key) -- (owner: beaten = the pad is gone for you; walking there does nothing)
 							and flat(r.Position - c).Magnitude < 12.5
 							and r.Position.Y > c.Y
 							and r.Position.Y - c.Y < 7
 						then
-							if os.clock() > (circleCool[plr] or 0) then
+							if beaten(plr, key) then
+								-- (fight-once - owner: "never rejoin": no rematch, even with friends; say so instead of
+								-- the pad silently doing nothing)
+								if os.clock() > (circleCool[plr] or 0) then
+									circleCool[plr] = os.clock() + 8
+									notify(
+										plr,
+										"🏆 You already beat the " .. B.Cfg.Name .. "! Each boss is fought once.",
+										"hint"
+									)
+								end
+							elseif os.clock() > (circleCool[plr] or 0) then
 								circleCool[plr] = os.clock() + 3
 								API.join(plr, key)
 							end

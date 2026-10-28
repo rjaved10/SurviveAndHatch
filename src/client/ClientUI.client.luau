@@ -7163,19 +7163,18 @@ end)();
 			l:FindFirstChildOfClass("UIStroke").Transparency = t
 		end
 	end
-	-- EVENT CARDS (owner 2026-10-28: "can u make that message more appealing and when 2 eggs spawn it should stack" +
-	-- "these are overlapping" - the see-through band let shop signs show through it): each game event is its own SOLID
-	-- card - a dark face with the event's rarity colour round it (a glow ring + its stripe down the left), a big icon
-	-- badge, the headline (the rarity word shimmering in its colours) and the rest underneath - the depth stack (shadow,
-	-- face gradient, top gloss, one outline). New cards pop in at the TOP of a stack under the stage bar; the others
-	-- slide down; each leaves after 7 s; at most 3 at once.
-	local CARD_W, CARD_H = 600, 86
+	-- EVENT BANDS (owner 2026-10-28: "can u make that message more appealing and when 2 eggs spawn it should stack" ->
+	-- "keep it like the same backround as before just text more appealing"): each game event is its own copy of the
+	-- see-through stage band (dark strip fading out at both ends), stacked - the newest on top, the others slide down,
+	-- each leaves after 7 s, at most 3. The TEXT: the event's icon big, the headline in chunky white with a thick ink
+	-- outline and the rarity word in its own shimmering colours, the rest underneath in gold.
+	local BAND_H = 92
 	local stack = new("Frame", {
-		Name = "EventCards",
-		Size = UDim2.fromOffset(CARD_W, 0),
+		Name = "EventBands",
+		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 150),
+		Position = UDim2.new(0.5, 0, 0, 155),
 		BackgroundTransparency = 1,
 		ZIndex = 20,
 		Parent = gui,
@@ -7184,17 +7183,9 @@ end)();
 			FillDirection = Enum.FillDirection.Vertical,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 6),
 		}),
 	})
-	local stackScale = new("UIScale", { Parent = stack })
-	local function fitStack()
-		local cam = workspace.CurrentCamera
-		local w = cam and cam.ViewportSize.X or 1000
-		stackScale.Scale = math.clamp((w - 40) / CARD_W, 0.55, 1) -- (phones: the whole stack shrinks to fit)
-	end
-	fitStack()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitStack)
 	local cards, cardOrder = {}, 0
 	local function dropCard(c)
 		if c.Gone then
@@ -7205,9 +7196,8 @@ end)();
 		if i then
 			table.remove(cards, i)
 		end
-		TweenService:Create(c.Group, TweenInfo.new(0.25), { GroupTransparency = 1 }):Play()
-		TweenService:Create(c.Scale, TweenInfo.new(0.25), { Scale = 0.85 }):Play()
-		task.delay(0.26, function()
+		TweenService:Create(c.Group, TweenInfo.new(0.3), { GroupTransparency = 1 }):Play()
+		task.delay(0.31, function()
 			c.Holder:Destroy()
 		end)
 	end
@@ -7221,16 +7211,15 @@ end)();
 		-- "💎 A SECRET PET EGG spawned in Crystal! It hatches ..." -> icon, headline, the rest
 		local icon, body = string.match(str, "^(%S+)%s+(.*)$")
 		if not icon or string.find(icon, "^[%w%p]") then
-			icon, body = "🥚", str
+			icon, body = "", str
 		end
 		local cut = string.find(body, "!", 1, true)
 		local title = cut and string.sub(body, 1, cut) or body
 		local sub = cut and (string.gsub(string.sub(body, cut + 1), "^%s+", "")) or ""
-		local rarity, pre, word, post = splitRarity(title)
-		local rc = rarity and Config.RarityColors[rarity] or Color3.fromRGB(255, 210, 70)
+		local rarity, pre, _, post = splitRarity(title)
 		cardOrder -= 1 -- (newest on top)
 		local holder = new("Frame", {
-			Size = UDim2.fromOffset(CARD_W, CARD_H + 6),
+			Size = UDim2.new(1, 0, 0, BAND_H),
 			BackgroundTransparency = 1,
 			LayoutOrder = cardOrder,
 			ZIndex = 20,
@@ -7238,183 +7227,147 @@ end)();
 		})
 		local group = new("CanvasGroup", {
 			Size = UDim2.fromScale(1, 1),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundTransparency = 1,
 			GroupTransparency = 1,
 			ZIndex = 20,
 			Parent = holder,
 		})
-		local scale = new("UIScale", { Scale = 0.6, Parent = group })
-		-- 1) shadow (the face colour darkened + a little blue), 4 px down
+		-- the band: the same see-through dark strip as before, fading out at both ends
 		new("Frame", {
-			Size = UDim2.new(1, -8, 0, CARD_H),
-			Position = UDim2.fromOffset(4, 6),
-			BackgroundColor3 = Color3.fromRGB(8, 8, 22),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.fromRGB(16, 24, 38),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
 			ZIndex = 20,
 			Parent = group,
-		}, { corner(16) })
-		-- 2) the face: dark, light at the top -> darker at the bottom, the rarity colour as its outline
-		local face = new("Frame", {
-			Size = UDim2.new(1, -8, 0, CARD_H),
-			Position = UDim2.fromOffset(4, 0),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			ZIndex = 21,
-			Parent = group,
 		}, {
-			corner(16),
-			new("UIGradient", {
-				Color = ColorSequence.new(Color3.fromRGB(44, 38, 66), Color3.fromRGB(24, 20, 38)),
-				Rotation = 90,
-			}),
-			new("UIStroke", { Color = rc, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
-		})
-		-- its rarity glow along the left edge (the colour fading into the card)
-		new("Frame", {
-			Size = UDim2.new(0.5, 0, 1, 0),
-			BackgroundColor3 = rc,
-			ZIndex = 21,
-			Parent = face,
-		}, {
-			corner(16),
 			new("UIGradient", {
 				Transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0, 0.55),
-					NumberSequenceKeypoint.new(0.6, 0.92),
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.12, 0.25),
+					NumberSequenceKeypoint.new(0.88, 0.25),
 					NumberSequenceKeypoint.new(1, 1),
 				}),
 			}),
 		})
-		-- 3) the top gloss
-		new("Frame", {
-			Size = UDim2.new(1, -24, 0, 10),
-			Position = UDim2.fromOffset(12, 5),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.88,
-			ZIndex = 22,
-			Parent = face,
-		}, { corner(5) })
-		-- the icon badge: a round tile in the rarity colour, the event's emoji big in it
-		local badge = new("Frame", {
-			Size = UDim2.fromOffset(62, 62),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0),
-			BackgroundColor3 = rc,
-			ZIndex = 23,
-			Parent = face,
-		}, {
-			corner(31),
-			new("UIGradient", {
-				Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 160)),
-				Rotation = 90,
-			}),
-			new("UIStroke", { Color = INK, Thickness = 3 }),
-		})
-		new("TextLabel", {
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 1,
-			Text = icon,
-			TextScaled = true,
-			ZIndex = 24,
-			Parent = badge,
-		}, {
-			new("UIPadding", {
-				PaddingTop = UDim.new(0, 8),
-				PaddingBottom = UDim.new(0, 8),
-				PaddingLeft = UDim.new(0, 8),
-				PaddingRight = UDim.new(0, 8),
-			}),
-		})
-		-- the headline (rarity word in its own shimmering colours) + the rest underneath
-		local textX = 88
+		-- the headline row: icon + words, centred; shrinks to fit narrow screens
 		local row = new("Frame", {
-			Size = UDim2.new(1, -textX - 14, 0, 40),
-			Position = UDim2.fromOffset(textX, sub ~= "" and 8 or 23),
+			Size = UDim2.new(0.86, 0, 0, 50),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, sub ~= "" and 4 or 21),
 			BackgroundTransparency = 1,
-			ZIndex = 23,
-			Parent = face,
-		}, {
-			new("UIListLayout", {
-				FillDirection = Enum.FillDirection.Horizontal,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				Padding = UDim.new(0, 8),
-			}),
+			ZIndex = 21,
+			Parent = group,
 		})
-		local rowFitScale = new("UIScale", { Parent = row })
-		local function word(t, order, grad)
+		local fit = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundTransparency = 1,
+			ZIndex = 21,
+			Parent = row,
+		})
+		local layout = new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 10),
+			Parent = fit,
+		})
+		local fitScale = new("UIScale", { Parent = fit })
+		local function word(t, order, grad, size)
 			if t == "" then
 				return
 			end
 			local l = new("TextLabel", {
-				Size = UDim2.fromOffset(0, 40),
+				Size = UDim2.fromOffset(0, 50),
 				AutomaticSize = Enum.AutomaticSize.X,
 				BackgroundTransparency = 1,
 				FontFace = EVT_FONT,
-				TextSize = 34,
+				TextSize = size or 44,
 				TextColor3 = Color3.new(1, 1, 1),
 				Text = t,
 				LayoutOrder = order,
-				ZIndex = 24,
-				Parent = row,
-			}, { new("UIStroke", { Color = INK, Thickness = 3.4 }) })
+				ZIndex = 22,
+				Parent = fit,
+			}, { new("UIStroke", { Color = INK, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round }) })
 			l.FontFace = EVT_FONT
 			if grad then
 				grad.Parent = l
-			else
+			else -- (bright white at the top, a cool light grey at the bottom: chunky + readable)
 				new("UIGradient", {
-					Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 212)),
+					Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 215, 235)),
 					Rotation = 90,
 					Parent = l,
 				})
 			end
+			return l
+		end
+		if icon ~= "" then
+			word(icon, 0, nil, 46)
 		end
 		if rarity then
 			local g = Config.RarityGradient[rarity]
 			local wg = Instance.new("UIGradient")
-			local kps = {}
-			for i, col in ipairs(g) do
-				table.insert(kps, ColorSequenceKeypoint.new((i - 1) / math.max(1, #g - 1), col))
+			if rarity == "Secret" then -- (a hard split: the top half white, the bottom grey)
+				wg.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, g[1]),
+					ColorSequenceKeypoint.new(0.52, g[2]),
+					ColorSequenceKeypoint.new(0.53, g[3]),
+					ColorSequenceKeypoint.new(1, g[3]),
+				})
+				wg.Rotation = 90
+			else
+				local kps = {}
+				for i, col in ipairs(g) do
+					table.insert(kps, ColorSequenceKeypoint.new((i - 1) / math.max(1, #g - 1), col))
+				end
+				wg.Color = ColorSequence.new(kps)
+				wg.Rotation = #g > 2 and 0 or 90
 			end
-			wg.Color = ColorSequence.new(kps)
-			wg.Rotation = #g > 2 and 0 or 90
 			game:GetService("CollectionService"):AddTag(wg, "RarityShimmer")
 			word((string.gsub(pre, "%s+$", "")), 1)
-			word(string.upper(rarity), 2, wg)
+			word(string.upper(rarity), 2, wg, 50) -- (the rarity word a size bigger)
 			word((string.gsub(post, "^%s+", "")), 3)
 		else
 			word(title, 1)
 		end
 		if sub ~= "" then
 			local s = new("TextLabel", {
-				Size = UDim2.new(1, -textX - 14, 0, 26),
-				Position = UDim2.fromOffset(textX, 50),
+				Size = UDim2.new(0.86, 0, 0, 30),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 56),
 				BackgroundTransparency = 1,
 				FontFace = EVT_FONT,
 				TextScaled = true,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Color3.fromRGB(255, 226, 120),
+				TextColor3 = Color3.new(1, 1, 1),
 				Text = sub,
-				ZIndex = 24,
-				Parent = face,
+				ZIndex = 22,
+				Parent = group,
 			}, {
-				new("UITextSizeConstraint", { MaxTextSize = 22 }),
-				new("UIStroke", { Color = INK, Thickness = 2.2 }),
+				new("UITextSizeConstraint", { MaxTextSize = 27 }),
+				new("UIStroke", { Color = INK, Thickness = 2.8, LineJoinMode = Enum.LineJoinMode.Round }),
+				new("UIGradient", { -- (gold, light to deep)
+					Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 186, 40)),
+					Rotation = 90,
+				}),
 			})
 			s.FontFace = EVT_FONT
 		end
-		task.defer(function() -- (a long headline shrinks to fit its line)
-			local need = row:FindFirstChildOfClass("UIListLayout").AbsoluteContentSize.X
-			local w = row.AbsoluteSize.X
-			rowFitScale.Scale = (need > w and need > 0) and (w / need) or 1
-		end)
-		local c = { Holder = holder, Group = group, Scale = scale, Text = str }
+		local c = { Holder = holder, Group = group, Text = str }
 		table.insert(cards, 1, c)
 		while #cards > 3 do
 			dropCard(cards[#cards])
 		end
+		-- in: fades up while the row pops from small
+		fitScale.Scale = 0.6
 		TweenService:Create(group, TweenInfo.new(0.2), { GroupTransparency = 0 }):Play()
-		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		task.defer(function()
+			local need, w = layout.AbsoluteContentSize.X, row.AbsoluteSize.X
+			local target = (need > w and need > 0) and (w / need) or 1
+			TweenService:Create(fitScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = target }):Play()
+		end)
 		SoundFX.Play("Notify")
 		task.delay(7, dropCard, c)
 	end

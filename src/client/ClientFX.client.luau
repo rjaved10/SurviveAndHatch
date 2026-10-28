@@ -727,9 +727,12 @@ local function fitPet(m: Model, def, kg: number, area: BasePart?): (number, numb
 		-- GIANT PETS (88-wide pens): past 55% of the pen's narrow side from its centre = shrunk just enough to fit
 		-- (45% squashed 10M and 60M kg giants to the same size; ^0.75 keeps most of a giant's size - owner, "make pet
 		-- size more dont top it out" - and the biggest hang a few studs over the fence, like long tails do)
-		local cap = 0.55 * math.min(area.Size.X, area.Size.Z)
+		-- (2026-10-28, owner: "u see how big the pen is all of them are just clutered together": giants up to 55% let
+		-- one pet fill the pen, and big pets may only roam its middle - they all piled up there. Now past 20% of the
+		-- narrow side they grow much more slowly (^0.3): a 10x-bigger giant is still clearly the biggest, ~60% across)
+		local cap = 0.2 * math.min(area.Size.X, area.Size.Z)
 		if reach > cap then
-			local k = cap * (reach / cap) ^ 0.75 / reach
+			local k = cap * (reach / cap) ^ 0.3 / reach
 			pcall(function()
 				m:ScaleTo(m:GetScale() * k)
 			end)
@@ -6258,6 +6261,12 @@ task.spawn(function()
 			for _, d in ipairs(m:GetDescendants()) do
 				if d:IsA("BillboardGui") and d.Name == "PetTag" then
 					d.Enabled = tagsOn and not hide
+					-- (owner: "make it so ur able to see the rarity from anywhere like in ur pen": YOUR pets' tags draw
+					-- over everything - big pets in front used to cover them - and from across the pen; other pens'
+					-- tags stay normal, so the screen isn't a wall of labels)
+					local own = m:GetAttribute("PenName") == mine
+					d.AlwaysOnTop = own
+					d.MaxDistance = own and 220 or 75
 				end
 			end
 		end

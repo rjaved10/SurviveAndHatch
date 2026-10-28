@@ -1706,7 +1706,7 @@ do
 	local HOLD = 1.1
 	local holding, holdT0, firing = false, 0, false
 	local function ready()
-		return data and (data.Speed or 0) >= Config.RebirthNeed(data.Rebirths)
+		return data and (player:GetAttribute("Speed") or data.Speed or 0) >= Config.RebirthNeed(data.Rebirths)
 	end
 
 	-- ---------------------------------------------------------------- THE REBIRTH MOMENT
@@ -2004,7 +2004,7 @@ do
 				s.Color = (nextR and nextR.At == c.At) and WHITE or INKK
 			end
 		end
-		local sp = data.Speed or 0
+		local sp = player:GetAttribute("Speed") or data.Speed or 0 -- (the speed you see: pets' perks included - GameServer effSpeed)
 		local need = Config.RebirthNeed(r)
 		local frac = math.clamp(sp / need, 0, 1)
 		fill.Size = UDim2.fromScale(math.max(frac, 0.1), 1)

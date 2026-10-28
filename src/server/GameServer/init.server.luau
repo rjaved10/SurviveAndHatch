@@ -1738,7 +1738,9 @@ RebirthFn.OnServerInvoke = function(plr)
 		return false
 	end
 	local need = Config.RebirthNeed(d.Rebirths)
-	if (d.Speed or 0) < need then
+	-- (owner: "tester has 14 mill speed it says 3 mill on rebirth menu": rebirth counts the SAME speed you see - your
+	-- treadmill speed + your pets' Speed perks (effSpeed), not the treadmill part alone)
+	if effSpeed(plr) < need then
 		return false, "You need " .. Format(Config.ShowSpeed(need, d.Rebirths)) .. " Speed to rebirth!"
 	end
 	if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then

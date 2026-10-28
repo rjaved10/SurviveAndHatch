@@ -10932,17 +10932,68 @@ local panelApi = {}
 	local OpenFn = Remotes:WaitForChild("OpenEgg", 20)
 	local GrowAllFn = Remotes:WaitForChild("GrowAll", 20)
 	local BuySlotFn = Remotes:WaitForChild("BuySlot", 20)
-	-- (owner: "what about the buttons"): the panels' buttons are the Index's chunky UIKit buttons (shadow, gradient,
-	-- lift, one outline) like the Claude Design mockup; same handles as button3D (Base, Face, Label, SetText)
+	-- the panels' buttons, exactly the Claude Design mockup's (owner: "button does not look like that"): a bright
+	-- top-to-bottom gradient, a thick dark 3D edge under it, ink border, rounded 8, chunky rounded font with a thick
+	-- outline. Hover grows, press dips. Same handles as button3D (Base, Face, Label, SetText)
+	local MOCK_BTN = {
+		green = { Color3.fromRGB(138, 242, 58), Color3.fromRGB(63, 184, 26), Color3.fromRGB(31, 90, 12) },
+		red = { Color3.fromRGB(255, 90, 74), Color3.fromRGB(212, 32, 32), Color3.fromRGB(90, 10, 16) },
+		orange = { Color3.fromRGB(255, 178, 74), Color3.fromRGB(240, 122, 30), Color3.fromRGB(106, 50, 8) },
+	}
 	local function kitButton(props)
-		local b = UIKit.button(props)
-		b.Base = b.Holder
-		b.SetText = function(t)
-			if b.Label then
-				b.Label.Text = t
-			end
-		end
-		return b
+		local pal = MOCK_BTN[props.Color == RED and "red" or props.Color == ORANGE and "orange" or "green"]
+		local holder = new("Frame", {
+			Name = props.Name or "Button",
+			Size = props.Size,
+			Position = props.Position or UDim2.new(),
+			AnchorPoint = props.AnchorPoint or Vector2.zero,
+			BackgroundTransparency = 1,
+			LayoutOrder = props.LayoutOrder or 0,
+			Parent = props.Parent,
+		})
+		local edge = math.clamp(math.floor((props.Size.Y.Offset > 0 and props.Size.Y.Offset or 40) / 10), 3, 5)
+		new("Frame", { -- the dark 3D edge under the button
+			Name = "Shadow",
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, edge),
+			BackgroundColor3 = pal[3],
+			Parent = holder,
+		}, { new("UICorner", { CornerRadius = UDim.new(0, 8) }), UIKit.border(UIKit.INK, 3) })
+		local face = new("TextButton", {
+			Name = "Face",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = WHITE,
+			AutoButtonColor = false,
+			Text = "",
+			Parent = holder,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			UIKit.border(UIKit.INK, 3),
+			new("UIGradient", { Color = ColorSequence.new(pal[1], pal[2]), Rotation = 90 }),
+		})
+		local lbl = new("TextLabel", {
+			Name = "Label",
+			Size = UDim2.new(1, -12, 0.74, 0),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Font = BODY, -- (FredokaOne: the mockup's round chunky letters)
+			Text = props.Text or "",
+			TextColor3 = WHITE,
+			TextScaled = true,
+			Parent = face,
+		}, { new("UIStroke", { Color = UIKit.INK, Thickness = 2, LineJoinMode = Enum.LineJoinMode.Round }) })
+		UIKit.press(face, holder, props.OnClick)
+		UIKit.touchHit(holder, face, props.OnClick)
+		return {
+			Holder = holder,
+			Base = holder,
+			Face = face,
+			Label = lbl,
+			SetText = function(t)
+				lbl.Text = t
+			end,
+		}
 	end
 	local PANEL_W = 380
 	local openPanel = nil

@@ -11943,6 +11943,22 @@ end)();
 				press = 0.8 + 0.2 * u + 0.12 * math.sin(u * math.pi) -- spring back, overshooting a little
 			end
 			local sc = (pulseOn[i] and k or 1) * press * (sign and sign:GetAttribute("Hovered") and 1.08 or 1)
+			-- (owner: "the button should be green when u can afford it": the white price panel turns green while you
+			-- can buy it, back to white when you can't)
+			if sign then
+				local can = pulseOn[i] == true
+				for _, d in ipairs(sign:GetDescendants()) do
+					if d.Name == "BuyButton" and d:IsA("GuiObject") and d:GetAttribute("Affordable") ~= can then
+						d:SetAttribute("Affordable", can)
+						local g = d:FindFirstChildOfClass("UIGradient")
+						if g then
+							g.Color = can
+									and ColorSequence.new(Color3.fromRGB(120, 240, 90), Color3.fromRGB(40, 170, 50))
+								or ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 205, 215))
+						end
+					end
+				end
+			end
 			if sign and sc ~= 1 then
 				for _, d in ipairs(sign:GetDescendants()) do
 					if d.Name == "BuyButton" and d:IsA("GuiObject") then

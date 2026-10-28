@@ -2974,6 +2974,16 @@ local function onPlayerAdded(plr)
 		end
 	end
 	sync(plr)
+	-- (owner: "it says i already beat it but i cant go through it": the Boss_<Key> flags that open your gates were only
+	-- sent 3 s after joining - before a slow save load finished - so they went out as "not beaten" and stayed that way)
+	if Ctx.BossFights then
+		Ctx.BossFights.syncAttrs(plr)
+	end
+	-- (same race for your WEAPON - owner: "it says i have a normal bat but a void scythe equipped": the tool was
+	-- handed out when your character spawned, before the save loaded, so it was always the plain Bat: swap it now)
+	if Ctx.Bat and Ctx.Bat.refresh then
+		pcall(Ctx.Bat.refresh, plr)
+	end
 	refreshPen(plr)
 	PenEggsApi.refresh(plr)
 	if plr.Character then

@@ -7168,7 +7168,7 @@ end)();
 	-- see-through stage band (dark strip fading out at both ends), stacked - the newest on top, the others slide down,
 	-- each leaves after 7 s, at most 3. The TEXT: the event's icon big, the headline in chunky white with a thick ink
 	-- outline and the rarity word in its own shimmering colours, the rest underneath in gold.
-	local BAND_H = 92
+	local BAND_H = 62 -- (owner: "it blocks half of the screen" - was 92)
 	local stack = new("Frame", {
 		Name = "EventBands",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -7183,7 +7183,7 @@ end)();
 			FillDirection = Enum.FillDirection.Vertical,
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 6),
+			Padding = UDim.new(0, 4),
 		}),
 	})
 	local cards, cardOrder = {}, 0
@@ -7252,9 +7252,9 @@ end)();
 		})
 		-- the headline row: icon + words, centred; shrinks to fit narrow screens
 		local row = new("Frame", {
-			Size = UDim2.new(0.86, 0, 0, 50),
+			Size = UDim2.new(0.7, 0, 0, 34),
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, sub ~= "" and 4 or 21),
+			Position = UDim2.new(0.5, 0, 0, sub ~= "" and 3 or 14),
 			BackgroundTransparency = 1,
 			ZIndex = 21,
 			Parent = group,
@@ -7272,7 +7272,7 @@ end)();
 			HorizontalAlignment = Enum.HorizontalAlignment.Center,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
 			SortOrder = Enum.SortOrder.LayoutOrder,
-			Padding = UDim.new(0, 10),
+			Padding = UDim.new(0, 7),
 			Parent = fit,
 		})
 		local fitScale = new("UIScale", { Parent = fit })
@@ -7281,17 +7281,17 @@ end)();
 				return
 			end
 			local l = new("TextLabel", {
-				Size = UDim2.fromOffset(0, 50),
+				Size = UDim2.fromOffset(0, 34),
 				AutomaticSize = Enum.AutomaticSize.X,
 				BackgroundTransparency = 1,
 				FontFace = EVT_FONT,
-				TextSize = size or 44,
+				TextSize = size or 30,
 				TextColor3 = Color3.new(1, 1, 1),
 				Text = t,
 				LayoutOrder = order,
 				ZIndex = 22,
 				Parent = fit,
-			}, { new("UIStroke", { Color = INK, Thickness = 4, LineJoinMode = Enum.LineJoinMode.Round }) })
+			}, { new("UIStroke", { Color = INK, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Round }) })
 			l.FontFace = EVT_FONT
 			if grad then
 				grad.Parent = l
@@ -7305,7 +7305,7 @@ end)();
 			return l
 		end
 		if icon ~= "" then
-			word(icon, 0, nil, 46)
+			word(icon, 0, nil, 31)
 		end
 		if rarity then
 			local g = Config.RarityGradient[rarity]
@@ -7328,16 +7328,16 @@ end)();
 			end
 			game:GetService("CollectionService"):AddTag(wg, "RarityShimmer")
 			word((string.gsub(pre, "%s+$", "")), 1)
-			word(string.upper(rarity), 2, wg, 50) -- (the rarity word a size bigger)
+			word(string.upper(rarity), 2, wg, 34) -- (the rarity word a size bigger)
 			word((string.gsub(post, "^%s+", "")), 3)
 		else
 			word(title, 1)
 		end
 		if sub ~= "" then
 			local s = new("TextLabel", {
-				Size = UDim2.new(0.86, 0, 0, 30),
+				Size = UDim2.new(0.7, 0, 0, 22),
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 56),
+				Position = UDim2.new(0.5, 0, 0, 37),
 				BackgroundTransparency = 1,
 				FontFace = EVT_FONT,
 				TextScaled = true,
@@ -7346,8 +7346,8 @@ end)();
 				ZIndex = 22,
 				Parent = group,
 			}, {
-				new("UITextSizeConstraint", { MaxTextSize = 27 }),
-				new("UIStroke", { Color = INK, Thickness = 2.8, LineJoinMode = Enum.LineJoinMode.Round }),
+				new("UITextSizeConstraint", { MaxTextSize = 19 }),
+				new("UIStroke", { Color = INK, Thickness = 2.2, LineJoinMode = Enum.LineJoinMode.Round }),
 				new("UIGradient", { -- (gold, light to deep)
 					Color = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 186, 40)),
 					Rotation = 90,

@@ -4676,9 +4676,12 @@ local function buildDoor(gate)
 	-- THE BLOCK-BUILT GATES (owner-approved 2026-10-25, tools/claude_design/bosses/Arch_<Key>.js): Body + GlowBody = the
 	-- frame (stays), Door + GlowDoor = the door (crumbles once you've beaten it). Templates: SHMeshTemplates.Gate_<Key>;
 	-- without them, the old part-built door below.
+	-- (owner 2026-10-28: "this gate should be replaced by the arch, all the gates": no separate gate - the stage's own
+	-- entrance ARCH is the gate; a glowing SEAL in the boss's colour fills its opening + its name over it)
+	local ARCH = true
 	local gd = GateData[key]
 	local meshes = {}
-	if gd then
+	if gd and not ARCH then
 		for _, piece in ipairs({ "Body", "GlowBody", "Door", "GlowDoor" }) do
 			local mp = gd[piece] and SHMeshes.get("Gate_" .. key, piece)
 			if mp then
@@ -4689,7 +4692,7 @@ local function buildDoor(gate)
 	local meshed = meshes.Body ~= nil and meshes.Door ~= nil
 	local W = HALF * 2 - 52 -- (the door's width + height: the rubble when it opens)
 	local H = 66
-	if not meshed then
+	if not meshed and not ARCH then
 		-- the two towers: stacked, stepped rock with lava seams, a brazier on top
 		for _, sd in ipairs({ -1, 1 }) do
 			local x = sd * (HALF - 13)
@@ -4758,7 +4761,7 @@ local function buildDoor(gate)
 		end
 	end
 	-- its name over the door
-	local signY = meshed and (gd.Body.Y + meshes.Body.Size.Y / 2 + 12) or 96 -- (over the top of the gate)
+	local signY = ARCH and 84 or meshed and (gd.Body.Y + meshes.Body.Size.Y / 2 + 12) or 96 -- (over the top of the gate)
 	local sign = doorPart(fixed, Vector3.new(1, 1, 1), CFrame.new(0, signY, gz - 6), rock)
 	sign.Transparency, sign.CanCollide = 1, false
 	local bb = Instance.new("BillboardGui")
@@ -4819,9 +4822,21 @@ local function buildDoor(gate)
 		seal.Transparency = 1
 		seal.Parent = fixed
 	end
+	-- THE ARCH SEAL: a see-through glowing sheet across the arch's opening (~176 wide), banded, in the boss's colour -
+	-- the "Door": it shatters + fades when you've beaten it (setOpen)
+	if ARCH then
+		local sheet = doorPart(door, Vector3.new(176, 62, 1), CFrame.new(0, 31, gz), lava, nil, true)
+		sheet.Transparency = 0.72 -- (see the stage through it)
+		sheet.CanCollide = false
+		for i = 1, 5 do
+			local band = doorPart(door, Vector3.new(176, 1.2, 1.4), CFrame.new(0, i * 11, gz), lava, nil, true)
+			band.Transparency = 0.15
+			band.CanCollide = false
+		end
+	end
 	-- THE FACE (owner: "that does not look like the dinosaur face"): the boss's REAL head - the same meshes as the
-	-- rigged boss - as a giant sculpture bursting out of the door, jaws open, roaring at you
-	local rd = RigData[key]
+	-- rigged boss - as a giant sculpture bursting out of the door, jaws open, roaring at you (not on the arch seal)
+	local rd = not ARCH and RigData[key] or nil
 	local rigs = ReplicatedStorage:FindFirstChild("BossRigs") or ReplicatedStorage:WaitForChild("BossRigs", 30)
 	local src = rigs and rigs:FindFirstChild(key)
 	if rd and src then

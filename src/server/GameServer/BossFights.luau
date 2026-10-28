@@ -116,7 +116,10 @@ return function(Ctx)
 			-- beat it, then it crumbles open). It stands just on this side of the next stage's checkpoint. Here: only the
 			-- SUMMONING CIRCLE in front of it - step in to start the fight; everyone standing in it joins.
 			-- (the FINAL boss - the Shadow King - guards the front of Shadow itself, like the others guard theirs)
-			local gz = gateSt.Z0 + 26 -- (the Shadow King's too: at the FRONT of Shadow, locking it - owner: "shouldn't it be at the front")
+			-- (owner 2026-10-28: "this gate should be replaced by the arch, all the gates": the boss gate IS the stage's
+			-- own entrance arch now - MapParts.<Stage>.Dressing.Gate stands at Z0 - 4 - sealed in its opening; it used
+			-- to be a separate giant gate 26 studs in front of it, and the two overlapped. The summoning pad: in front.)
+			local gz = gateSt.Z0 - 4
 			local g = Instance.new("Model")
 			g.Name = key
 			g:SetAttribute("Boss", key)

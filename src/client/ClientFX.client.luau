@@ -2985,8 +2985,10 @@ task.spawn(function()
 
 	local function groundPoint(area, inset)
 		local half = area.Size / 2
-		local ix = math.min(inset or 0, half.X * 0.6)
-		local iz = math.min(inset or 0, half.Z * 0.6)
+		-- (owner 2026-10-28: "all of them are just clutered together" - giants were kept to the middle 40% of the pen;
+		-- now every pet may roam at least 75% of it, a giant's tail / wings hanging over the fence is fine)
+		local ix = math.min(inset or 0, half.X * 0.25)
+		local iz = math.min(inset or 0, half.Z * 0.25)
 		return (area.CFrame * CFrame.new(
 			rng:NextNumber(-half.X + ix, half.X - ix),
 			-half.Y,
@@ -3002,7 +3004,7 @@ task.spawn(function()
 		local half = area.Size / 2
 		local r = p.Radius or 0
 		local lp = area.CFrame:PointToObjectSpace(p.Pos)
-		local ix, iz = math.min(r, half.X * 0.6), math.min(r, half.Z * 0.6) -- (always 40% of the pen to roam)
+		local ix, iz = math.min(r, half.X * 0.25), math.min(r, half.Z * 0.25) -- (always 75% of the pen to roam)
 		local x = math.clamp(lp.X, -half.X + ix, half.X - ix)
 		local z = math.clamp(lp.Z, -half.Z + iz, half.Z - iz)
 		-- room left before its body touches a wall (tricks that move it - zoomies, swoops - stay inside this)

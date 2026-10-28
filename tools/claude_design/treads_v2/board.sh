@@ -9,7 +9,7 @@ for k in $L; do
   d="$O/P$k"; w="$(cygpath -w "$d")"
   node "$HERE/pet_export.js" "$HERE/treads_v2/Lv${k}_preview.js" "$HERE/vendor/three.r128.min.js" "$w" | tail -1
   rm -f "$d"/tex_*.png "$d"/nrm_*.png
-  "$B" -b -P "$HERE/sa_bake.py" -- "$w" --tex 512 --studs 7 2>&1 | grep -qE "^DONE" || echo "BAKE FAILED $k"
+  "$B" -b -P "$HERE/sa_bake.py" -- "$w" --tex 1024 --studs 7 2>&1 | grep -qE "^DONE" || echo "BAKE FAILED $k"
   "$B" -b -P "$HERE/icon_render.py" -- "$w" "$w\icon.png" 500 32 20 > /dev/null 2>&1
 done
 python "$HERE/treads_v2/board.py" "$O"

@@ -10932,12 +10932,24 @@ local panelApi = {}
 	local OpenFn = Remotes:WaitForChild("OpenEgg", 20)
 	local GrowAllFn = Remotes:WaitForChild("GrowAll", 20)
 	local BuySlotFn = Remotes:WaitForChild("BuySlot", 20)
+	-- (owner: "what about the buttons"): the panels' buttons are the Index's chunky UIKit buttons (shadow, gradient,
+	-- lift, one outline) like the Claude Design mockup; same handles as button3D (Base, Face, Label, SetText)
+	local function kitButton(props)
+		local b = UIKit.button(props)
+		b.Base = b.Holder
+		b.SetText = function(t)
+			if b.Label then
+				b.Label.Text = t
+			end
+		end
+		return b
+	end
 	local PANEL_W = 380
 	local openPanel = nil
 	local panels = {}
 	-- the panels end just ABOVE the HUD's bottom-right rows (raid / forecast / night timer), never on top
 	-- of them, and get shorter on small screens instead of running off the top
-	local PANEL_H = 440
+	local PANEL_H = 430 -- (owner: "make it shorter so it doesn't intefer with the leaderboard" - 540 reached it)
 	local panelBottom = UDim.new(0.58, PANEL_H / 2) -- (until measured)
 	local PANEL_MIN_H = 400 -- (below this the panel is scaled down whole)
 	local function fitPanels()
@@ -10988,7 +11000,8 @@ local panelApi = {}
 			Size = UDim2.new(0, PANEL_W, 0, PANEL_H),
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(UDim.new(1, 20), panelBottom),
-			BackgroundColor3 = UIKit.BODY,
+			BackgroundColor3 = Color3.fromRGB(54, 66, 30), -- (the Index's see-through olive - Claude Design mockup)
+			BackgroundTransparency = 0.22,
 			Visible = false,
 			Parent = gui,
 		}, { UIKit.corner(UIKit.RADIUS + 2), UIKit.border(UIKit.INK, 4) })
@@ -11044,8 +11057,8 @@ local panelApi = {}
 			Text = "",
 			TextSize = 16,
 			TextScaled = false,
-			BackgroundColor3 = UIKit.INSET,
-			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(26, 30, 14),
+			BackgroundTransparency = 0.15,
 			TextColor3 = Color3.fromRGB(125, 255, 122),
 			Parent = sub,
 		}, {
@@ -11056,8 +11069,8 @@ local panelApi = {}
 		local list = new("ScrollingFrame", {
 			Size = UDim2.new(1, -16, 1, -(BAR + 60)),
 			Position = UDim2.fromOffset(8, BAR + 54),
-			BackgroundColor3 = UIKit.INSET,
-			BackgroundTransparency = 0.15,
+			BackgroundColor3 = Color3.fromRGB(34, 42, 18),
+			BackgroundTransparency = 0.45,
 			BorderSizePixel = 0,
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -11206,7 +11219,7 @@ local panelApi = {}
 	end)
 	-- "Place All": puts every egg waiting in your egg bag onto the pen floor so it starts growing
 	-- (only shows when there IS something waiting; the count says how many)
-	local placeBtn = button3D({
+	local placeBtn = kitButton({
 		Size = UDim2.fromOffset(150, 36),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
@@ -11225,6 +11238,45 @@ local panelApi = {}
 	})
 	new("UITextSizeConstraint", { MaxTextSize = 18, Parent = placeBtn.Label })
 	local growInfo = grow.Chip
+	-- HATCH ALL (Claude Design mockup): every ready egg, one after another
+	grow.List.Size = UDim2.new(1, -16, 1, -178)
+	local hatching = false
+	local hatchAll = kitButton({
+		Size = UDim2.new(1, -20, 0, 50),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Color = GREEN,
+		Text = "Hatch All",
+		Parent = grow.Frame,
+		OnClick = function()
+			if hatching or not (OpenFn and data) then
+				return
+			end
+			local now = workspace:GetServerTimeNow()
+			local ready = {}
+			for _, e in ipairs(data.PenEggs or {}) do
+				if e.Ready <= now then
+					table.insert(ready, e.Id)
+				end
+			end
+			if #ready == 0 then
+				toast("No eggs are ready yet!", "warn")
+				return
+			end
+			hatching = true
+			task.spawn(function()
+				for _, id in ipairs(ready) do
+					local ok, msg = OpenFn:InvokeServer(id)
+					if not ok and msg then
+						toast(msg, "warn")
+						break
+					end
+					task.wait(0.5)
+				end
+				hatching = false
+			end)
+		end,
+	})
 	-- nothing growing: a friendly empty card instead of a blank panel
 	local growEmpty = label({
 		Size = UDim2.new(1, -8, 0, 90),
@@ -11250,46 +11302,52 @@ local panelApi = {}
 			seen[e.Id] = true
 			local r = growRows[e.Id]
 			if not r then
-				-- the EGG CARD: its egg in a round glow, its name + KG growth, a progress bar with the time left;
-				-- ready = a gold card, a full green bar and a big HATCH! button
+				-- the EGG CARD (Claude Design mockup, owner: "build it"): a grey card, the egg on a tile in its own
+				-- colours with studs, its name + KG growth, an orange bar with the time left; ready = a gold card,
+				-- a full green bar and a big HATCH!
 				local row = new("Frame", {
-					Size = UDim2.new(1, -4, 0, 96),
+					Size = UDim2.new(1, 0, 0, 78),
 					BackgroundColor3 = WHITE,
+					BackgroundTransparency = 0.06,
 					Parent = grow.List,
-				}, { corner(14) })
+				}, { UIKit.corner() })
 				local rowStroke = stroke(INK, 3)
 				rowStroke.Parent = row
-				local rowGrad = grad(Color3.fromRGB(82, 84, 92), Color3.fromRGB(52, 54, 60), 90)
+				local rowGrad = grad(Color3.fromRGB(86, 90, 96), Color3.fromRGB(52, 54, 60), 90)
 				rowGrad.Parent = row
+				UIKit.studs(row, 0.92, 16)
+				local ecfg = Config.Eggs[e.Egg]
+				local eCol = ecfg and ecfg.Color or Color3.fromRGB(160, 200, 120)
 				local burst = new("Frame", {
-					Size = UDim2.fromOffset(76, 76),
-					Position = UDim2.fromOffset(8, 10),
+					Name = "EggTile",
+					Size = UDim2.fromOffset(60, 60),
+					Position = UDim2.fromOffset(8, 9),
 					BackgroundColor3 = WHITE,
-					BackgroundTransparency = 0.88,
 					Parent = row,
-				}, { round() })
+				}, { UIKit.corner(), UIKit.border(INK, 3) })
 				local bg = new("UIGradient", {
-					Color = ColorSequence.new(Color3.fromRGB(255, 246, 168), Color3.fromRGB(255, 184, 28)),
-					Enabled = false,
+					Color = ColorSequence.new(eCol:Lerp(WHITE, 0.35), eCol:Lerp(Color3.new(0, 0, 0), 0.25)),
+					Rotation = 90,
 					Parent = burst,
 				})
-				viewport(
-					eggPreview(e.Egg),
-					row,
-					{ Size = UDim2.fromOffset(76, 76), Position = UDim2.fromOffset(8, 10) }
-				)
+				UIKit.studs(burst, 0.86, 12)
+				viewport(eggPreview(e.Egg), burst, {
+					Size = UDim2.new(1, -4, 1, -4),
+					Position = UDim2.fromOffset(2, 2),
+					ZIndex = 2,
+				})
 				local egg = Config.Eggs[e.Egg]
 				label({
-					Size = UDim2.new(1, -104, 0, 24),
-					Position = UDim2.fromOffset(94, 6),
+					Size = UDim2.new(1, -88, 0, 22),
+					Position = UDim2.fromOffset(78, 5),
 					Text = (e.Size ~= "Small" and e.Size ~= e.Egg and (string.upper(e.Size) .. " ") or "")
 						.. (egg and egg.DisplayName or "Egg"),
 					TextXAlignment = Enum.TextXAlignment.Left,
 					Parent = row,
 				})
 				local growL = label({
-					Size = UDim2.new(1, -104, 0, 16),
-					Position = UDim2.fromOffset(94, 31),
+					Size = UDim2.new(1, -88, 0, 15),
+					Position = UDim2.fromOffset(78, 28),
 					Text = "",
 					Font = BODY,
 					TextColor3 = Color3.fromRGB(200, 205, 218),
@@ -11298,16 +11356,16 @@ local panelApi = {}
 					Parent = row,
 				})
 				local bar = new("Frame", {
-					Size = UDim2.new(1, -104, 0, 28),
-					Position = UDim2.fromOffset(94, 56),
-					BackgroundColor3 = Color3.fromRGB(26, 27, 32),
+					Size = UDim2.new(1, -88, 0, 22),
+					Position = UDim2.fromOffset(78, 48),
+					BackgroundColor3 = Color3.fromRGB(20, 22, 12),
 					Parent = row,
-				}, { corner(14), stroke(INK, 3) })
+				}, { UIKit.corner(), stroke(INK, 2) })
 				local fill = new("Frame", {
 					Size = UDim2.fromScale(0, 1),
 					BackgroundColor3 = WHITE,
 					Parent = bar,
-				}, { corner(14) })
+				}, { UIKit.corner() })
 				local fillGrad = grad(Color3.fromRGB(255, 227, 106), Color3.fromRGB(255, 157, 28), 90)
 				fillGrad.Parent = fill
 				local t = label({
@@ -11318,10 +11376,10 @@ local panelApi = {}
 					ZIndex = 3,
 					Parent = bar,
 				})
-				local open = button3D({
+				local open = kitButton({
 					Size = UDim2.fromOffset(104, 44),
-					AnchorPoint = Vector2.new(1, 1),
-					Position = UDim2.new(1, -8, 1, -8),
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0),
 					Color = GREEN,
 					Text = "HATCH!",
 					Parent = row,
@@ -11355,26 +11413,23 @@ local panelApi = {}
 			if left <= 0 then
 				r.Timer.Text = "READY!"
 				r.Open.Base.Visible = true
-				r.Bar.Size = UDim2.new(1, -216, 0, 28)
+				r.Bar.Size = UDim2.new(1, -200, 0, 22)
 				r.Fill.Size = UDim2.fromScale(1, 1)
 				r.FillGrad.Color = ColorSequence.new(Color3.fromRGB(157, 255, 122), Color3.fromRGB(47, 191, 58))
 				r.Stroke.Color = Color3.fromRGB(255, 210, 58)
-				r.Stroke.Thickness = 4
-				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(90, 74, 26), Color3.fromRGB(42, 34, 20))
-				r.Grad.Enabled = true
-				r.Burst.BackgroundTransparency = 0.1
-				r.Grad.Rotation = (os.clock() * 60) % 360
+				r.Stroke.Thickness = 3
+				r.Stroke.Transparency = 0.35 - 0.35 * math.abs(math.sin(os.clock() * 2)) -- (the gold edge glows)
+				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(120, 98, 30), Color3.fromRGB(66, 52, 18))
 			else
 				r.Timer.Text = left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s")
 				r.Open.Base.Visible = false
-				r.Bar.Size = UDim2.new(1, -104, 0, 28)
+				r.Bar.Size = UDim2.new(1, -88, 0, 22)
 				r.Fill.Size = UDim2.fromScale(math.clamp(1 - left / r.Total, 0.04, 1), 1)
 				r.FillGrad.Color = ColorSequence.new(Color3.fromRGB(255, 227, 106), Color3.fromRGB(255, 157, 28))
 				r.Stroke.Color = INK
 				r.Stroke.Thickness = 3
-				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(82, 84, 92), Color3.fromRGB(52, 54, 60))
-				r.Grad.Enabled = false
-				r.Burst.BackgroundTransparency = 0.88
+				r.Stroke.Transparency = 0
+				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(86, 90, 96), Color3.fromRGB(52, 54, 60))
 			end
 		end
 		for id, r in pairs(growRows) do
@@ -11393,6 +11448,13 @@ local panelApi = {}
 		local lucky = data.Potions and (data.Potions.Luck or 0) > os.time()
 		placeBtn.SetText("Place All (" .. waiting .. ")")
 		growEmpty.Visible = n == 0
+		local readyN = 0
+		for _, e in ipairs(data.PenEggs or {}) do
+			if e.Ready <= now then
+				readyN += 1
+			end
+		end
+		hatchAll.SetText(readyN > 0 and ("Hatch All (" .. readyN .. ")") or "Hatch All")
 		growInfo.Text = (waiting > 0 and n >= maxN) and ("Floor full " .. n .. "/" .. maxN)
 			or (n .. " / " .. maxN .. " on your floor")
 		growInfo.TextColor3 = (waiting > 0 and n >= maxN) and Color3.fromRGB(255, 140, 120)
@@ -11429,8 +11491,8 @@ local panelApi = {}
 	-- the pets as a 2-wide grid of cards (the panel's list layout is for rows)
 	pets.List:FindFirstChildOfClass("UIListLayout"):Destroy()
 	new("UIGridLayout", {
-		CellSize = UDim2.new(0.5, -6, 0, 178),
-		CellPadding = UDim2.fromOffset(10, 10),
+		CellSize = UDim2.new(1 / 3, -6, 0, 166),
+		CellPadding = UDim2.fromOffset(8, 8),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = pets.List,
 	})
@@ -11450,7 +11512,7 @@ local panelApi = {}
 		Visible = false,
 		Parent = pets.Frame,
 	})
-	local slotBtn = button3D({
+	local slotBtn = kitButton({
 		Size = UDim2.fromOffset(170, 36),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
@@ -11468,7 +11530,7 @@ local panelApi = {}
 		end,
 	})
 	new("UITextSizeConstraint", { MaxTextSize = 17, Parent = slotBtn.Label })
-	button3D({
+	kitButton({
 		Size = UDim2.new(1, -20, 0, 50),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -8),
@@ -11485,6 +11547,18 @@ local panelApi = {}
 	local function petIncome(p, def)
 		-- (what it REALLY earns, like its pen tag: VIP, pen level, rebirths, boosts - owner: "this dont match the pet")
 		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power) * (player:GetAttribute("IncomeMult") or 1)
+	end
+	local CollectionService = game:GetService("CollectionService")
+	local CARD_SHIMMER = { Legendary = true, Mythic = true, Eternal = true, Cosmic = true, Omega = true, Secret = true }
+	local function cardSeq(colors)
+		local kp = {}
+		for k, c in ipairs(colors) do
+			table.insert(kp, ColorSequenceKeypoint.new((k - 1) / math.max(1, #colors - 1), c))
+		end
+		if #kp == 1 then
+			table.insert(kp, ColorSequenceKeypoint.new(1, colors[1]))
+		end
+		return ColorSequence.new(kp)
 	end
 	local function petsRefresh()
 		if not data then
@@ -11522,84 +11596,101 @@ local panelApi = {}
 			if i > 60 then
 				break
 			end
-			-- the PET CARD: its rarity's colour fading into the dark, the pet in a soft circle, its name, rarity and
-			-- what it earns; a green edge + "IN PEN" tag when it's in your pen
+			-- the PET CARD (Claude Design mockup, owner: "build it"), in the Index tiles' look: the whole card in its
+			-- rarity's colour - the gradient rarities in their sweep, Legendary and up MOVING - studs, the pet's photo,
+			-- its name on top, the rarity word in its own colours (moving for Legendary and up), income, gender + KG
 			local rc = Config.RarityColors[e.Def.Rarity] or WHITE
+			local rg = Config.RarityGradient and Config.RarityGradient[e.Def.Rarity]
+			rg = (rg and #rg >= 2) and rg or nil
+			local moving = rg ~= nil and CARD_SHIMMER[e.Def.Rarity] == true
 			local row = new("Frame", {
 				BackgroundColor3 = WHITE,
 				LayoutOrder = i,
 				Parent = pets.List,
 			}, {
-				corner(14),
-				stroke(e.On and Color3.fromRGB(125, 255, 122) or rc, e.On and 4 or 3),
-				grad(rc:Lerp(Color3.new(0, 0, 0), 0.15), Color3.fromRGB(40, 42, 48), 90),
+				UIKit.corner(),
+				UIKit.border(e.On and Color3.fromRGB(125, 255, 122) or INK, 3),
 			})
-			new("Frame", { -- gloss
-				Size = UDim2.new(1, -16, 0, 8),
-				Position = UDim2.fromOffset(8, 5),
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.75,
+			local cg = new("UIGradient", {
+				Color = cardSeq(rg or { rc:Lerp(WHITE, 0.15), rc:Lerp(Color3.new(0, 0, 0), 0.3) }),
+				Rotation = rg and 35 or 90,
 				Parent = row,
-			}, { corner(4) })
+			})
+			if moving then
+				CollectionService:AddTag(cg, "RarityShimmer") -- (ClientFX slides every tagged gradient)
+			end
+			UIKit.studs(row, 0.88, 16)
+			local mi = Config.MutInfo(e.P.Mut)
+			UIKit.text({
+				Size = UDim2.new(1, -8, 0, 17),
+				Position = UDim2.fromOffset(4, 3),
+				Text = (mi and (mi.Icon .. " ") or "") .. e.Def.Name,
+				ZIndex = 3,
+				Parent = row,
+			})
 			local ring = new("Frame", {
-				Size = UDim2.fromOffset(84, 84),
+				Size = UDim2.new(1, -16, 0, 66),
 				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.new(0.5, 0, 0, 8),
-				BackgroundColor3 = WHITE,
-				BackgroundTransparency = 0.86,
+				Position = UDim2.new(0.5, 0, 0, 21),
+				BackgroundTransparency = 1,
+				ZIndex = 2,
 				Parent = row,
-			}, { round() })
+			})
 			if i <= 24 or PetIcons[e.Def.Name] then -- (photos are cheap: no 24-pet cap for them)
 				local m = withIcon(PetModels.Build(e.Def, 1), e.Def)
 				local cf = m:GetBoundingBox()
 				m:PivotTo(m:GetPivot() - cf.Position)
-				viewport(m, ring, { Size = UDim2.fromScale(1, 1) })
+				viewport(m, ring, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 			else
 				label({ Size = UDim2.fromScale(1, 1), Text = "🐾", NoStroke = true, Parent = ring })
 			end
+			local rw = UIKit.text({
+				Size = UDim2.new(1, -8, 0, 15),
+				Position = UDim2.fromOffset(4, 88),
+				Text = string.upper(e.Def.Rarity or ""),
+				ZIndex = 3,
+				Parent = row,
+			})
+			-- (the word in its rarity's own colours - a bit lighter on the gradient cards so it reads; still below
+			-- Legendary - owner: "they have their own text color")
+			local wc = {}
+			for k, c in ipairs(rg or { rc:Lerp(WHITE, 0.6), rc }) do
+				wc[k] = rg and c:Lerp(WHITE, 0.45) or c
+			end
+			local wg = new("UIGradient", { Color = cardSeq(wc), Rotation = (rg and #rg > 2) and 0 or 90, Parent = rw })
+			if moving then
+				CollectionService:AddTag(wg, "RarityShimmer")
+			end
+			UIKit.text({
+				Size = UDim2.new(1, -8, 0, 15),
+				Position = UDim2.fromOffset(4, 104),
+				Text = "$" .. F(e.Inc) .. "/s",
+				TextColor3 = Color3.fromRGB(141, 255, 90),
+				ZIndex = 3,
+				Parent = row,
+			})
+			UIKit.text({
+				Size = UDim2.new(1, -8, 0, 13),
+				Position = UDim2.fromOffset(4, 120),
+				Text = (e.P.Gender == "F" and "♀ " or "♂ ") .. F(e.P.KG or 1) .. " kg",
+				ZIndex = 3,
+				Parent = row,
+			})
 			if e.On then
-				label({
-					Size = UDim2.fromOffset(66, 22),
-					Position = UDim2.fromOffset(-4, -6),
+				local tag = UIKit.text({
+					Size = UDim2.fromOffset(46, 15),
+					Position = UDim2.fromOffset(3, 22), -- (in the photo's corner: on top it hid the name)
 					Text = "IN PEN",
-					TextSize = 13,
-					TextScaled = false,
-					BackgroundColor3 = GREEN,
+					BackgroundColor3 = Color3.fromRGB(73, 216, 52),
 					BackgroundTransparency = 0,
 					ZIndex = 5,
 					Parent = row,
-				}, { corner(11), stroke(INK, 2.5) })
+				})
+				UIKit.corner().Parent = tag
+				UIKit.border(INK, 2).Parent = tag
 			end
-			local mi = Config.MutInfo(e.P.Mut)
-			label({
-				Size = UDim2.new(1, -10, 0, 20),
-				Position = UDim2.fromOffset(5, 92),
-				Text = (mi and (mi.Icon .. " ") or "") .. e.Def.Name,
-				Parent = row,
-			})
-			label({
-				Size = UDim2.new(1, -10, 0, 13),
-				Position = UDim2.fromOffset(5, 112),
-				Text = string.upper(e.Def.Rarity or ""),
-				TextColor3 = rc,
-				Parent = row,
-			})
-			label({
-				Size = UDim2.new(1, -10, 0, 14),
-				Position = UDim2.fromOffset(5, 127),
-				Text = "$"
-					.. F(e.Inc)
-					.. "/s  ·  "
-					.. (e.P.Gender == "F" and "♀ " or "♂ ")
-					.. F(e.P.KG or 1)
-					.. " kg",
-				Font = BODY,
-				TextColor3 = Color3.fromRGB(184, 255, 176),
-				NoStroke = true,
-				Parent = row,
-			})
-			local eqBtn = button3D({
-				Size = UDim2.new(1, -16, 0, 30),
+			local eqBtn = kitButton({
+				Size = UDim2.new(1, -12, 0, 24),
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -6),
 				Color = e.On and RED or GREEN,
@@ -11612,8 +11703,8 @@ local panelApi = {}
 					end
 				end,
 			})
-			eqBtn.Label.TextScaled = false -- (scaled into a 30-tall button it came out tiny)
-			eqBtn.Label.TextSize = 18
+			eqBtn.Label.TextScaled = false
+			eqBtn.Label.TextSize = 15
 		end
 		petsEmpty.Visible = #list == 0
 	end

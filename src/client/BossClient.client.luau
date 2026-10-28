@@ -4326,13 +4326,13 @@ RunService.RenderStepped:Connect(function()
 				cr = buildSkeleton(F.Key)
 				if cr then
 					for _, x in ipairs(cr.Parts) do
-						x.Part.Transparency = math.max(x.Part.Transparency, 0.45)
+						x.Part.Transparency = math.max(x.Part.Transparency, 0.62) -- (clearly ghostly: "clones look nearly solid")
 						if x.Bone == "Lids" or x.Bone == "Gasp" then
 							x.Part.Transparency = 1
 						end
 					end
 					cr.Highlight.FillColor = Color3.fromRGB(40, 0, 70)
-					cr.Highlight.FillTransparency = 0.35
+					cr.Highlight.FillTransparency = 0.8
 					cr.Highlight.OutlineColor = VOID_HI
 					cr.Highlight.OutlineTransparency = 0.2
 					burst(cp + Vector3.new(0, 6, 0), VOID, 30, 30, 5, SMOKE_TEX)

@@ -5,7 +5,7 @@ the new model maker" -> "keep it the same as before i want new type every upgrad
 (TREADMILL_BRIEF.md ladder: Starter, Barn, Garden, Sport ... Divine), each its own theme, rebuilt in the block style of
 the new pets / pens (layered blocks, two-tone, slopes, glow rising with the level). Every level shares one machine
 FRAME (deck, roller, side pods, handlebars, console towers, screen housing, header) dressed by its theme's palette +
-hooks (themes_a.py levels 1-13, themes_b.py levels 14-26).
+hooks (themes_a.py levels 1-13, themes_b.py levels 14-26, themes_c.py levels 27-38 - the endgame).
 SPACE (TREADMILL_BRIEF.md, 1 design unit = 1 stud, ground y 0, the machine faces -Z):
   live BELT top y ~1.03, |x| < 2.3, z -5.4..5.4: nothing over |x| < 2.4 below y 8.4 except the console end z < -4.4
   live SCREEN 5.2 x 3.4 centred (0, 5.4, -4.6), tilted back 20 deg - its housing + frame are built round it here
@@ -168,11 +168,13 @@ sbx(root, P(0x3cc850), -1.1, 1.1, -1.5, -0.6, 0.07, 0.09);
 
 from themes_a import THEMES as TA  # noqa: E402
 from themes_b import THEMES as TB  # noqa: E402
+from themes_c import THEMES as TC  # noqa: E402
 
 # level -> (name, accent, bg, cam, js body)
 LEVELS = {}
 LEVELS.update(TA)
 LEVELS.update(TB)
+LEVELS.update(TC)  # 27-38 endgame (themes_c.py)
 
 if __name__ == "__main__":
     only = [int(a) for a in sys.argv[1:]]

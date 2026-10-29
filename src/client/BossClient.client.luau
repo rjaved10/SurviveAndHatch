@@ -6279,12 +6279,42 @@ end
 			SoundFX.Play("WindowOpen")
 		end
 	end
+	-- (owner 2026-10-29: "when i loaded in the boss fight everything was white and not loaded": the arena's textures
+	-- only loaded behind the game. Now that boss's arena + rig start downloading the moment its lobby card / JOIN
+	-- invite shows - 15 s ahead - and the fade stays black until they're in, at most 8 s)
+	local ready = {}
+	local function preloadBoss(key)
+		if ready[key] ~= nil then
+			return
+		end
+		ready[key] = false
+		task.spawn(function()
+			local list = {}
+			local tmpl = ReplicatedStorage:FindFirstChild("SHMeshTemplates")
+			local rigs = ReplicatedStorage:FindFirstChild("BossRigs")
+			for _, root in ipairs({
+				tmpl and tmpl:FindFirstChild("Arena_" .. key),
+				rigs and rigs:FindFirstChild(key),
+			}) do
+				for _, d in ipairs(root and root:GetDescendants() or {}) do
+					if d:IsA("MeshPart") or d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture") then
+						table.insert(list, d)
+					end
+				end
+			end
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(list)
+			end)
+			ready[key] = true
+		end)
+	end
 	local function showLobby(key, list, startAt)
 		local b = Config.Bosses[key]
 		if not b then
 			return
 		end
 		lobbyKey = key
+		preloadBoss(key)
 		lobbyEnds = startAt or 0
 		cardTitle.Text = string.upper(b.Name)
 		cardBar.BackgroundColor3 = b.Color or cardBar.BackgroundColor3
@@ -6439,12 +6469,21 @@ end
 			invText.Text = tostring(b) .. " is fighting the " .. bc.Name .. "!"
 			invite.Visible = true
 			SoundFX.Play("Notify")
+			preloadBoss(a)
 		elseif kind == "Rumble" then
 			openCard(false)
 			shake(1.6, 1.3)
 			sfx("Rumble", { "BossRoar", 0.6 })
 			TweenService:Create(fadeFrame, TweenInfo.new(1.1), { BackgroundTransparency = 0 }):Play()
+			local key = a or lobbyKey
+			if key then
+				preloadBoss(key)
+			end
 			task.delay(1.6, function()
+				local w0 = os.clock()
+				while key and ready[key] == false and os.clock() - w0 < 8 do
+					task.wait(0.1)
+				end
 				TweenService:Create(fadeFrame, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
 			end)
 		end

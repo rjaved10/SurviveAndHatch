@@ -38,8 +38,15 @@ for _, p in ipairs(src:GetDescendants()) do if p:IsA("MeshPart") then mesh[p.Nam
 local TEX = {%s}
 local NRM = {%s}
 local GLOW = {%s}
-local body = mesh.Body
 local dMin, dMax = %s, %s
+-- (the body comes in golem-style CHUNKS - each with its own texture: their joint box stands in for the one Body)
+local lo, hi = Vector3.one * 1e9, -Vector3.one * 1e9
+for nm, p in pairs(mesh) do
+	if not GLOW[nm] then
+		lo, hi = lo:Min(p.Position - p.Size / 2), hi:Max(p.Position + p.Size / 2)
+	end
+end
+local body = { Size = hi - lo, Position = (lo + hi) / 2 }
 local s0 = body.Size.Y / (dMax.Y - dMin.Y)
 -- (Roblox loads the FBX turned 180 degrees round Y: turn it back, then design v sits at off + v * s0)
 local R = CFrame.Angles(0, math.pi, 0)

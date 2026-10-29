@@ -5,10 +5,14 @@
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 O="$HOME/Desktop/SurviveAndHatch/Models/TreadKits/v2"
-L="$@"; [ -z "$L" ] && L="$(seq -w 1 26)"
+L="$@"; [ -z "$L" ] && L="$(seq -w 1 38)"
 for k in $L; do
   d="$O/Lv$k"; w="$(cygpath -w "$d")"; n=$((10#$k))
   node "$HERE/pet_export.js" "$HERE/treads_v2/Lv$k.js" "$HERE/vendor/three.r128.min.js" "$w" > /dev/null || { echo "Lv$k EXPORT FAILED"; continue; }
+  # (owner 2026-10-29 "treadmil bakes look bad": one Body = one 1024 texture over ~3000 sq studs - blurry close up.
+  # GOLEM-STYLE: cut the body into chunks of at most ~350 sq studs (big flat faces cut first), each its own texture)
+  rm -f "$d"/pet_whole.obj
+  SPLIT_SUB=6 SPLIT_AMAX=${AMAX:-350} python "$HERE/split_obj.py" "$d" 64 0 300 xz 1800 > /dev/null || { echo "Lv$k SPLIT FAILED"; continue; }
   rm -f "$d"/tex_*.png "$d"/nrm_*.png
   "$B" -b -P "$HERE/sa_bake.py" -- "$w" --tex 1024 --studs 1 2>&1 | grep -qE "^DONE" || { echo "Lv$k BAKE FAILED"; continue; }
   ok=0

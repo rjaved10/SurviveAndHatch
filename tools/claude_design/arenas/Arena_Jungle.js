@@ -9,6 +9,7 @@ const R = 64; // the playable radius (the server's invisible wall is at ~68)
 const roundFloor = (mat, r, n, y, th) => { for (let i = 0; i < n; i++) put(root, box(r * 2 * 0.924, th, r * 2 * 0.924), mat, [0, y - th / 2 - i * 0.04, 0], [0, (i / n) * Math.PI / 2, 0]); };
 const disc = (mat, r, y, th) => put(root, new T.CylinderGeometry(r, r, th, 64), mat, [0, y - th / 2, 0]); // (a smooth round sea / floor)
 const ringOf = (n, r, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; f(Math.cos(a) * r, Math.sin(a) * r, a, i); } };
+ZF_PAD = 0.012; // (anti-flicker: every piece grows by a slightly different hair so flush faces never share a plane - keep this line)
 // ===== THE VENOM SERPENT'S ARENA v3 - THE LOST SERPENT TEMPLE =====
 // The fight floor is the TOP OF A COLOSSAL OVERGROWN OCTAGONAL ZIGGURAT rising out of a glowing toxic swamp. A GIANT
 // STONE SERPENT lies coiled round the rim on the first ledge (its back a wall of carved jade scales with a glowing venom
@@ -52,12 +53,32 @@ const segB = (par, mat, a, b, w, h, up, side, ext, ref) => {
 };
 // an octagonal tier (a FACE toward +X/+Z/-X/-Z), apo = the distance to a face
 const oct = (mat, apo, y0, y1) => put(SEC, new T.CylinderGeometry(apo / Math.cos(Math.PI / 8), apo / Math.cos(Math.PI / 8), y1 - y0, 8), mat, [0, (y0 + y1) / 2, 0], [0, Math.PI / 8, 0]);
+// the same octagon NOTCHED for the grand stairway (|x| < hw, z > zc cut away) so the stairs run down in a clean cut
+// instead of each terrace's edge sticking up through the steps and the balustrades: three convex prisms (left, right, the middle up to zc)
+const octPoly = (apo) => { const R = apo / Math.cos(Math.PI / 8), p = []; for (let k = 0; k < 8; k++) { const f = Math.PI / 8 + k * Math.PI / 4; p.push([R * Math.sin(f), R * Math.cos(f)]); } return p; };
+const clipPoly = (poly, nx, nz, d) => { // keep nx * x + nz * z <= d
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const A = poly[i], B = poly[(i + 1) % poly.length], da = nx * A[0] + nz * A[1] - d, db = nx * B[0] + nz * B[1] - d;
+    if (da <= 0) out.push(A);
+    if ((da < 0) !== (db < 0) && da !== db) { const t = da / (da - db); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+  }
+  return out;
+};
+const prism = (mat, poly, y0, y1) => { const sh = new T.Shape(); poly.forEach((q, i) => (i ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1]))); const g = new T.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }); g.rotateX(Math.PI / 2); return put(SEC, g, mat, [0, y1, 0]); };
+const octNotch = (mat, apo, y0, y1, hw, zc) => {
+  if (zc >= apo) return oct(mat, apo, y0, y1);
+  prism(mat, clipPoly(octPoly(apo), 1, 0, -hw), y0, y1);
+  prism(mat, clipPoly(octPoly(apo), -1, 0, -hw), y0, y1);
+  bx(SEC, mat, -hw, hw, y0, y1, -apo, zc);
+};
 // TIERS: [top, bottom, apothem, material]
 const TIERS = [[-0.05, -6, 72, STONE2], [-6, -20, 94, STONE], [-20, -36, 116, STONE2], [-36, -54, 140, STONE3], [-54, -80, 168, STONE2]];
 const SWAMP_Y = -66;
 
 // ================= BODY: the floor, the temple, the swamp =================
 // ---- the FLOOR (top y = 0, r 70) + flat inlays (<= 0.2 high) ----
+ZF_PAD = 0; // (the floor inlays are layered by hand under the y 0.2 cap - no pad here)
 disc(STONE, 70, 0, 2);
 put(SEC, new T.CylinderGeometry(56, 56, 0.04, 40), STONE2, [0, 0.01, 0]);
 put(SEC, new T.CylinderGeometry(47.5, 47.5, 0.04, 40), SAND2, [0, 0.025, 0]);
@@ -72,7 +93,7 @@ ringOf(48, 53.2, (x, z, a, i) => put(SEC, box(1, 0.11, 6.8), TOX, [x, 0.06, z], 
   let t = 0.6, n = 0, last;
   while (t < turns) {
     const r = rAt(t), th = th0 + t, x = Math.cos(th) * r, z = Math.sin(th) * r, w = 1.6 + 4.2 * Math.min(1, t / (turns * 0.55));
-    put(SEC, box(w, 0.08, step + 0.5), n % 2 ? JADE : JADE2, [x, 0.07, z], [0, -th, 0]);
+    put(SEC, box(w, 0.08, step + 0.5), n % 2 ? JADE : JADE2, [x, n % 2 ? 0.07 : 0.085, z], [0, -th, 0]); // (the overlapping links alternate height: no shared top)
     if (n % 2 === 0) put(SEC, box(w * 0.42, 0.06, 1.4), n % 4 ? SAND : TOX2, [x, 0.13, z], [0, -th + Math.PI / 4, 0]);
     last = [x, z, th, w]; t += step / r; n++;
   }
@@ -85,13 +106,15 @@ ringOf(48, 53.2, (x, z, a, i) => put(SEC, box(1, 0.11, 6.8), TOX, [x, 0.06, z], 
   put(SEC, new T.CylinderGeometry(2.6, 2.6, 0.1, 16), VEN, [0, 0.14, 0]);
 }
 // glowing VENOM CRACKS running in from the rim + moss creeping over the edge
-for (let k = 0; k < 9; k++) { const a0 = (k / 9) * 6.283 + 0.25; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 4 - (j * 3) % 4, a2 = a + (j % 2 ? 0.07 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; put(SEC, box(Math.hypot(x2 - x1, z2 - z1) + 0.6, 0.12, 0.7), TOX2, [(x1 + x2) / 2, 0.08, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
-for (let k = 0; k < 26; k++) { const a = rnd() * 6.283, r = 60 + rnd() * 8; put(SEC, box(3 + rnd() * 5, 0.08, 2 + rnd() * 3), k % 2 ? MOSS : MOSS2, [Math.cos(a) * r, 0.09, Math.sin(a) * r], [0, rnd() * 3, 0]); }
+for (let k = 0; k < 9; k++) { const a0 = (k / 9) * 6.283 + 0.25; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 4 - (j * 3) % 4, a2 = a + (j % 2 ? 0.07 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; put(SEC, box(Math.hypot(x2 - x1, z2 - z1) + 0.6, 0.12, 0.7), TOX2, [(x1 + x2) / 2, 0.085, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
+for (let k = 0; k < 26; k++) { const a = rnd() * 6.283, r = 60 + rnd() * 8; put(SEC, box(3 + rnd() * 5, 0.08, 2 + rnd() * 3), k % 2 ? MOSS : MOSS2, [Math.cos(a) * r, k % 2 ? 0.09 : 0.075, Math.sin(a) * r], [0, rnd() * 3, 0]); }
+ZF_PAD = 0.012;
 
 // ---- THE ZIGGURAT: octagonal terraces stepping out + down into the swamp ----
 TIERS.forEach(([top, bot, apo, m], ti) => {
-  oct(m, apo, bot, top);
-  if (ti > 0) oct(ti % 2 ? SAND2 : STONE3, apo + 0.7, top - 2.4, top - 0.8);                                         // a carved trim band
+  const zc = 72 + 3 * (Math.floor((-1.2 - top) / 2) + 1); // (where the first step below this terrace's top starts)
+  octNotch(m, apo, bot, top, 18, ti > 0 ? zc : 1e9); // (18: the stairs + their serpent balustrades)
+  if (ti > 0) octNotch(ti % 2 ? SAND2 : STONE3, apo + 0.7, top - 2.4, top - 0.8, 18.3, zc - 0.3);                                         // a carved trim band
   for (let f = 0; f < 8; f++) {
     const deg = f * 45, g = grp(SEC, [0, 0, 0], [0, -deg * D2R, 0]);
     if (ti === 0) continue;
@@ -100,12 +123,12 @@ TIERS.forEach(([top, bot, apo, m], ti) => {
     if (!stairs && !cas && ti >= 1 && ti <= 3) [-1, 1].forEach((sd) => { const z = sd * apo * 0.24, yc = (top + bot) / 2 - 0.6; bx(g, SAND, apo - 0.4, apo + 0.5, yc - 3.4, yc + 3.4, z - 5, z + 5); bx(g, DARK, apo + 0.4, apo + 0.8, yc - 1.6, yc + 1.6, z - 3, z + 3); gem(g, (f + ti) % 2 ? TOX : VEN, 1.8, [apo + 0.9, yc, z]); });
     // moss slumped over the lip + vines down the face
     if (!stairs) for (let v = 0; v < 3; v++) { const z = (v - 1) * apo * 0.27 + ((f * 7 + ti * 3) % 5 - 2), len = 5 + ((f + v + ti) % 4) * 3; bx(g, v % 2 ? MOSS : MOSS2, apo - 3, apo + 0.7, top - 0.4, top + 0.5, z - 4, z + 4); bx(g, LEAF2, apo + 0.3, apo + 0.9, top - len, top, z - 0.6, z + 0.6); if ((v + f) % 2) gem(g, TOX2, 1.1, [apo + 0.7, top - len - 0.6, z]); }
-    if (ti === 4) for (let v = 0; v < 2; v++) bx(g, MOSS2, apo - 6, apo + 1, top - 0.3, top + 0.4, (v - 0.5) * 40 - 7, (v - 0.5) * 40 + 7);
+    if (ti === 4) for (let v = 0; v < 2; v++) { const zm = (v - 0.5) * (stairs ? 50 : 40); bx(g, MOSS2, apo - 6, apo + 1, top - 0.3, top + 0.4, zm - 7, zm + 7); } // (beside the stair's notch, not over it)
   }
 });
 // ---- THE GRAND STAIRWAY down the +Z face to the swamp (steep temple stairs, serpent balustrades) ----
 for (let k = 0; k < 34; k++) { const z0 = 72 + k * 3, top = -1.2 - k * 2; bx(SEC, k % 2 ? STONE : STONE2, -13, 13, top - 3.2, top, z0, z0 + 3.2); bx(SEC, SAND2, -13.3, 13.3, top - 0.5, top - 0.1, z0 + 2.7, z0 + 3.3); }
-bx(SEC, STONE3, -12, 12, -72, -6, 76, 168);
+segB(SEC, STONE3, [0, -5.07, 76], [0, -66.4, 168], 24, 6, -3, 0, 0); // the stair's core: a slab tilted 1.2 under the steps (a flat-topped block buried them)
 [-1, 1].forEach((sd) => {
   segB(SEC, SERP, [sd * 15.5, 0.5, 72], [sd * 15.5, -66.5, 172.5], 5, 5, 0, 0, 2);
   segB(SEC, SERP2, [sd * 15.5, 0.5, 72], [sd * 15.5, -66.5, 172.5], 3, 1.2, 3, 0, 2);
@@ -128,7 +151,7 @@ for (let k = 0; k < 18; k++) { const a = rnd() * 6.283, r = 172 + rnd() * 40, x 
 [0, 180].forEach((deg) => {
   const g = grp(SEC, [0, 0, 0], [0, -deg * D2R, 0]);
   // the spout: a stone serpent head pushing out of the T1 face
-  bx(g, SERP2, 93, 101, -15, -7, -6, 6); bx(g, SERP, 100, 106, -13, -8, -4.5, 4.5); bx(g, SERP2, 92.5, 103, -7.5, -5.5, -6.5, 6.5);
+  bx(g, SERP2, 93, 101, -15, -7, -6, 6); bx(g, SERP, 100, 106, -13, -8, -4.5, 4.5); bx(g, SERP2, 92.5, 103, -7.5, -5.35, -6.5, 6.5);
   [-1, 1].forEach((s) => { bx(g, EYE, 99, 102, -9.4, -8, s * 4.6 - 0.5, s * 4.6 + 0.5); pyr(g, IVORY, 0.7, 3.4, [104.5, -14.4, s * 2.8], true); });
   bx(g, MOUTH, 101, 106.4, -14.2, -13, -3.4, 3.4);
   // the venom: pours out of the jaw, falls to each ledge, runs across it, over the lip, down to the swamp
@@ -144,6 +167,7 @@ for (let k = 0; k < 18; k++) { const a = rnd() * 6.283, r = 172 + rnd() * 40, x 
 
 // ================= SERPENT: the giant stone serpent coiled round the rim =================
 SEC = joint('Serpent', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const HUMPS = [90, 210, 330];
 const coilY = (deg) => HUMPS.reduce((y, h) => { const d = Math.abs(((deg - h) % 360 + 540) % 360 - 180); return y + 21 * Math.exp(-(d / 17) * (d / 17)); }, 0);
 const A0 = 281, A1 = 622, NSEG = 92;
@@ -152,12 +176,12 @@ for (let i = 0; i < NSEG; i++) {
   const a = cp(i), b = cp(i + 1), t = i / NSEG;
   const w = 3 + 10 * Math.min(1, t / 0.16), h = 2.6 + 9.4 * Math.min(1, t / 0.16);
   const deg = A0 + (A1 - A0) * (i + 0.5) / NSEG;
-  segB(SEC, i % 2 ? SERP : SERP3, a, b, w, h, 0, 0, 1.6);
+  segB(SEC, i % 2 ? SERP : SERP3, a, b, w + (i % 2 ? 0 : 0.2), h + (i % 2 ? 0 : 0.2), 0, 0, 1.6); // (every other link a hair fatter: the overlaps never share a face)
   segB(SEC, SERP2, a, b, w * 0.5, 1.4, h / 2 + 0.3, 0, 0.6);                                              // the spine ridge
-  [-1, 1].forEach((sd) => segB(SEC, i % 2 ? BELLY : SAND, a, b, 0.7, h * 0.36, -h * 0.22, sd * (w / 2 + 0.2), 0.4)); // pale lower flanks
+  [-1, 1].forEach((sd) => segB(SEC, i % 2 ? BELLY : SAND, a, b, 0.7, h * 0.36, -h * 0.22, sd * (w / 2 + (i % 2 ? 0.2 : 0.32)), 0.4)); // pale lower flanks
   if (i % 2 === 0) [-1, 1].forEach((sd) => segB(SEC, SERP2, a, b, 0.5, h * 0.3, h * 0.12, sd * (w / 2 + 0.15), -1.2)); // a dark scale band
   if (i % 2 === 1 && t > 0.08) segB(SEC, i % 4 === 1 ? TOX : VEN, a, b, w * 0.26, 0.9, h / 2 + 1.1, 0, -1.6);   // the glowing venom spine
-  if (i % 7 === 3 && coilY(deg) < 4) segB(SEC, i % 2 ? MOSS : MOSS2, a, b, w * 0.8, 0.8, h / 2 + 0.6, (i % 3 - 1) * 1.5, -0.8); // moss over its back
+  if (i % 7 === 3 && coilY(deg) < 4) segB(SEC, i % 2 ? MOSS : MOSS2, a, b, w * 0.8, 0.8, h / 2 + 0.75, (i % 3 - 1) * 1.5, -0.8); // moss over its back
   if (i % 9 === 5 && coilY(deg) > 6) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; put(SEC, box(0.6, 7 + (i % 3) * 3, 0.6), LEAF2, [m[0], m[1] - h / 2 - 3 - (i % 3) * 1.5, m[2]]); gem(SEC, TOX2, 1, [m[0], m[1] - h / 2 - 7.2 - (i % 3) * 3, m[2]]); }
 }
 // the TAIL tip: a stone rattle-spike
@@ -165,6 +189,7 @@ for (let i = 0; i < NSEG; i++) {
 
 // ================= HEAD: the rearing neck, the hood, the head, the venom =================
 SEC = joint('Head', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 {
   const e = cp(NSEG), e0 = cp(NSEG - 1);
   const pts = curvePts([e0, e, [-2, 8, -100], [0, 27, -122], [0, 48, -131], [0, 70, -127]], 16);
@@ -186,9 +211,9 @@ SEC = joint('Head', [0, 0, 0], {});
     const k = (y - 4) / 31, w = Math.max(9, 36 * Math.sqrt(Math.max(0, 1 - k * k)));
     [-1, 1].forEach((sd) => {
       const g = grp(hd, [0, y, 0], [0, -sd * 0.26, 0]);
-      bx(g, ri % 2 ? SERP : SERP3, 0, sd * w, -1.55, 1.55, -2.4, 2.4);
-      bx(g, ri % 2 ? GOLD : GOLD2, sd * (w - 2.6), sd * (w + 0.5), -1.6, 1.6, -2.7, 2.7);                      // the gold rim
-      bx(g, SERP2, sd * (w * 0.3), sd * (w - 2.8), -1.4, 1.4, 2.3, 2.7);                                         // dark outer face
+      bx(g, ri % 2 ? SERP : SERP3, 0, sd * w, -1.55, 1.55, ri % 2 ? -2.4 : -2.5, ri % 2 ? 2.4 : 2.5); // (rows alternate depth: the overlapping edges never share a face)
+      bx(g, ri % 2 ? GOLD : GOLD2, sd * (w - 2.6), sd * (w + 0.5), -1.6, 1.6, ri % 2 ? -2.7 : -2.85, ri % 2 ? 2.7 : 2.85);                      // the gold rim
+      bx(g, SERP2, sd * (w * 0.3), sd * (w - 2.8), -1.4, 1.4, 2.3, 2.64);                                         // dark outer face
       if (w > 14 && (y + 25) % 6 === 0) bx(g, (y + 25) % 12 ? TOX : VEN, sd * (w * 0.45), sd * (w * 0.8), -0.5, 0.5, 2.6, 3.0); // venom bands
       if ((y + 25) % 9 === 0) gem(g, TOX2, 1.6, [sd * (w + 0.8), 0, 0]);
     });
@@ -241,6 +266,7 @@ SEC = joint('Head', [0, 0, 0], {});
 
 // ================= JUNGLE: colossal buttress-rooted trees with canopies + glowing vines =================
 SEC = joint('Jungle', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const tree = (x, z, h, s, y0) => {
   y0 = y0 ?? SWAMP_Y; const top = y0 + h, lean = (rnd() - 0.5) * 8, lz = (rnd() - 0.5) * 8;
   const P = [[x, y0 - 2, z], [x + lean * 0.2, y0 + h * 0.35, z + lz * 0.2], [x + lean * 0.6, y0 + h * 0.7, z + lz * 0.6], [x + lean, top, z + lz]];
@@ -268,6 +294,7 @@ tree(-150, -170, 150, 1.25); tree(150, -170, 150, 1.25);
 
 // ================= RUINS: brazier pillars, ruined gates, colonnade, mushrooms, flowers, fireflies =================
 SEC = joint('Ruins', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // four carved SERPENT PILLARS on the second terrace, a stone snake spiralling up each, toxic fire in a bowl on top
 [45, 135, 225, 315].forEach((deg) => {
   const [x, , z] = pol(deg, 107, 0), y0 = -20, y1 = 34;
@@ -329,6 +356,7 @@ for (let k = 0; k < 110; k++) { const a = rnd() * 6.283, r = 76 + rnd() * 230, y
 
 // ================= CLIFFS: jungle cliffs round the swamp, toxic waterfalls, the green-gold sun =================
 SEC = joint('Cliffs', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 for (let k = 0; k < 30; k++) {
   const deg = k * 12 + (k % 3) * 2, a = deg * D2R, r = 380 + (k % 4) * 22, behind = near(deg, 270, 30);
   const h = behind ? 20 + (k % 3) * 12 : 70 + ((k * 37) % 5) * 22, w = 52 + (k % 3) * 14;

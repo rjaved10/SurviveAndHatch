@@ -9,6 +9,7 @@ const R = 64; // the playable radius (the server's invisible wall is at ~68)
 const roundFloor = (mat, r, n, y, th) => { for (let i = 0; i < n; i++) put(root, box(r * 2 * 0.924, th, r * 2 * 0.924), mat, [0, y - th / 2 - i * 0.04, 0], [0, (i / n) * Math.PI / 2, 0]); };
 const disc = (mat, r, y, th) => put(root, new T.CylinderGeometry(r, r, th, 64), mat, [0, y - th / 2, 0]); // (a smooth round sea / floor)
 const ringOf = (n, r, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; f(Math.cos(a) * r, Math.sin(a) * r, a, i); } };
+ZF_PAD = 0.012; // (anti-flicker: every piece grows by a slightly different hair so flush faces never share a plane - keep this line)
 
 // ===== THE MOLTEN GUARDIAN'S ARENA v3 - THE HEART OF THE WORLD (the first boss: a giant lava dinosaur) =====
 // The fight floor is a COOLED-BASALT CAP (a honeycomb of hex column tops, glowing seams round the edge, a giant
@@ -74,6 +75,7 @@ const river = (par, M, v, t1, t0, w, steps) => {
 };
 
 // =============================== BODY: the CAP, its rim, the falls, the totems, the cone ===============================
+ZF_PAD = 0; // (the floor inlays are layered by hand - each layer's top a set height under the y 0.3 cap - so no pad here)
 // -------- the floor: dark crust disc, a glowing annulus (the seams glow toward the edge), basalt hex column tops --------
 put(SEC, new T.CylinderGeometry(R + 6, R + 6, 4, 48), BAS4, [0, -2, 0]);
 { const g = new T.RingGeometry(46, R + 6, 48, 1); g.rotateX(-Math.PI / 2); put(SEC, g, LAVA, [0, 0.03, 0]); }
@@ -102,19 +104,21 @@ put(SEC, new T.CylinderGeometry(R + 6, R + 6, 4, 48), BAS4, [0, -2, 0]);
     put(SEC, new T.CylinderGeometry(3.4, 3.4, 0.14, 3), EMB, [tx, fy + 0.03, tz], [0, -a + Math.PI / 2, 0]); // the claw
   });
 }
-// glowing CRACKS branching from the print out to the hot rim
+// glowing CRACKS branching from the print out to the hot rim (tops 0.195 / 0.21 by turns, so the overlapping ends never
+// share a plane; all under the footprint's 0.23 crust where they run into it)
 for (let k = 0; k < 9; k++) {
   const a0 = (k / 9) * 6.283 + 0.35; let r = 24, a = a0;
   for (let j = 0; j < 5; j++) {
     const r2 = r + 6 + (j * 5) % 4, a2 = a + ((j + k) % 2 ? 0.09 : -0.08);
     const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2, L = Math.hypot(x2 - x1, z2 - z1);
-    put(SEC, box(L + 0.6, 0.12, 1 - j * 0.08), j < 2 ? LAVA3 : LAVA, [(x1 + x2) / 2, 0.2, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]);
-    if (j === 2) { const b = a2 + 0.25, x3 = Math.cos(b) * (r2 + 8), z3 = Math.sin(b) * (r2 + 8), L2 = Math.hypot(x3 - x2, z3 - z2); put(SEC, box(L2, 0.12, 0.7), LAVA, [(x2 + x3) / 2, 0.19, (z2 + z3) / 2], [0, -Math.atan2(z3 - z2, x3 - x2), 0]); }
+    put(SEC, box(L + 0.6, 0.1, 1 - j * 0.08), j < 2 ? LAVA3 : LAVA, [(x1 + x2) / 2, j % 2 ? 0.16 : 0.145, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]);
+    if (j === 2) { const b = a2 + 0.25, x3 = Math.cos(b) * (r2 + 8), z3 = Math.sin(b) * (r2 + 8), L2 = Math.hypot(x3 - x2, z3 - z2); put(SEC, box(L2, 0.1, 0.7), LAVA, [(x2 + x3) / 2, 0.13, (z2 + z3) / 2], [0, -Math.atan2(z3 - z2, x3 - x2), 0]); }
     r = r2; a = a2;
   }
 }
 // a ring of bone TEETH (flat triangles) round the fight circle, pointing in
 ringOf(36, 58.5, (x, z, a, i) => put(SEC, new T.CylinderGeometry(2.4, 2.4, 0.12, 3), i % 2 ? TOOTH : BONE2, [x, 0.22, z], [0, -a + Math.PI, 0]));
+ZF_PAD = 0.012;
 
 // -------- the RIM: basalt columns standing round the edge (outside r 68), stepping down outside; gaps for the falls ----
 const FALLS = [0, 30, 90, 150, 180, 210, 270, 330];
@@ -174,6 +178,7 @@ TOTEMS.forEach((deg, ti) => {
 
 // =============================== SEA: the lava ocean, crust, obsidian spires, floating magma rocks ===============================
 SEC = joint('Sea', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 flatDisc(SEC, SEA, 900, -60, 48);
 // crust rafts + bigger crust islands (darker, the hot cracks between them)
 for (let k = 0; k < 190; k++) {
@@ -184,9 +189,9 @@ for (let k = 0; k < 190; k++) {
 for (let k = 0; k < 70; k++) {
   const a = rnd() * 6.283, d = 240 + rnd() * 520, s = 30 + rnd() * 60;
   if (near(a / D2R, 270, 14) && d < 330) continue;
-  put(SEC, box(s, 1.2, s * (0.45 + rnd() * 0.4)), k % 3 ? BAS4 : CRUST, [Math.cos(a) * d, -59.3, Math.sin(a) * d], [0, rnd() * 3, 0]);
+  put(SEC, box(s, 1.2, s * (0.45 + rnd() * 0.4)), k % 3 ? BAS4 : CRUST, [Math.cos(a) * d, -59.1 + (k % 5) * 0.11, Math.sin(a) * d], [0, rnd() * 3, 0]);
 }
-ringOf(26, 178, (x, z, a, i) => put(SEC, box(34 + (i % 3) * 8, 1.6, 20 + (i % 2) * 8), i % 2 ? CRUST : BAS4, [x, -59.4, z], [0, -a + (i % 3) * 0.3, 0]));
+ringOf(26, 178, (x, z, a, i) => put(SEC, box(34 + (i % 3) * 8, 1.6, 20 + (i % 2) * 8), i % 2 ? CRUST : BAS4, [x, -59.47 + (i % 3) * 0.13, z], [0, -a + (i % 3) * 0.3, 0])); // (tops staggered: no shared plane)
 [[40, 230], [118, 205], [160, 300], [300, 240], [345, 320], [200, 360], [70, 380], [250, 420]].forEach(([deg, d], i) => {
   const [x, , z] = polar(deg, d), s = 26 + (i % 3) * 10;
   put(SEC, box(s, 5, s * 0.8), BAS, [x, -59, z], [0, deg * D2R, 0]); put(SEC, box(s * 0.6, 4, s * 0.5), BAS2, [x + 2, -55, z - 1], [0, deg * D2R + 0.4, 0]);
@@ -199,7 +204,7 @@ ringOf(26, 178, (x, z, a, i) => put(SEC, box(34 + (i % 3) * 8, 1.6, 20 + (i % 2)
   put(SEC, new T.ConeGeometry(w * 0.5, h * 0.55, 4), OBSI2, [x + w * 0.8, -60 + h * 0.27, z + 2], [0.1, i + 1, -0.3]);
   put(SEC, new T.ConeGeometry(w * 0.4, h * 0.4, 4), OBSI, [x - w * 0.7, -60 + h * 0.2, z - 2], [-0.1, i + 2, 0.32]);
   seg(SEC, LAVA, [x + w * 0.35, -58, z + w * 0.35], [x + w * 0.12, -60 + h * 0.55, z + w * 0.12], 0.9, 0.9);
-  put(SEC, box(w * 2.4, 1.5, w * 2.4), LAVA2, [x, -59.4, z], [0, i, 0]);             // the hot ring at its foot
+  put(SEC, box(w * 2.4, 1.5, w * 2.4), LAVA2, [x, -59.2, z], [0, i, 0]);             // the hot ring at its foot
 });
 // FLOATING MAGMA ROCKS: chunks drifting up out of the eruption, glowing underneath, dripping
 [[20, 112, 46], [62, 128, 70], [112, 120, 52], [160, 108, 84], [205, 135, 60], [250, 118, 96], [292, 130, 74], [328, 112, 104], [78, 175, 120], [190, 180, 128], [345, 190, 140]].forEach(([deg, d, y], i) => {
@@ -207,7 +212,7 @@ ringOf(26, 178, (x, z, a, i) => put(SEC, box(34 + (i % 3) * 8, 1.6, 20 + (i % 2)
   bx(g, i % 2 ? BAS : BAS2, -s, s, -s * 0.5, s * 0.6, -s * 0.8, s * 0.8);
   bx(g, BAS3, -s * 0.6, s * 0.7, s * 0.6, s * 0.95, -s * 0.5, s * 0.5);
   bx(g, BAS4, -s * 0.7, s * 0.6, -s * 1.1, -s * 0.45, -s * 0.6, s * 0.6);
-  pyr(g, BAS4, s * 0.6, s * 1.6, [0, -s * 1.7, 0], true);
+  pyr(g, BAS4, s * 0.6, s * 1.6, [0, -s * 2.0, 0], true); // (hangs UNDER the glowing plate, not through it)
   bx(g, LAVA, -s * 0.5, s * 0.5, -s * 1.15, -s * 1.05, -s * 0.4, s * 0.4);            // the glowing underside
   bx(g, LAVA2, -s * 1.02, -s * 0.98, -s * 0.3, s * 0.3, -s * 0.5, s * 0.1);           // a vein
   bx(g, LAVA, s * 0.2, s * 0.6, -s * 0.2, s * 0.62, s * 0.79, s * 0.83);
@@ -216,6 +221,7 @@ ringOf(26, 178, (x, z, a, i) => put(SEC, box(34 + (i % 3) * 8, 1.6, 20 + (i % 2)
 
 // =============================== FOSSILS: colossal skeletons half-buried in the cliffs ===============================
 SEC = joint('Fossils', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // a T-rex SKULL (local: snout along +x, top up +y, origin = back of the skull's base), jaw dropped by `open`
 const skull = (par, s, open, eyeM) => {
   const g = par;
@@ -292,7 +298,7 @@ const cliff = (g, x0, x1, top, z0, z1) => {
   const hg = grp(g, [79, 92, 11], [0, Math.PI, -1.0]);                                     // the boxy head, nose down at the arena
   bx(hg, BONE, -3, 12, -4, 5, -4.6, 4.6); bx(hg, BONE2, 11, 19, -3.4, 3.4, -3.4, 3.4); bx(hg, BONE, 0, 8, 4.8, 8, -3.4, 3.4);
   [-1, 1].forEach((sd) => { bx(hg, ECL, 1, 5.5, 0, 4, sd * 4.62 - 0.3, sd * 4.62 + 0.3); gem(hg, LAVA2, 2.2, [3.2, 2, sd * 4.1]); bx(hg, ECL, 8, 11, 5, 6.6, sd * 3.42 - 0.2, sd * 3.42 + 0.2); });
-  bx(hg, ECL, 5, 19, -3.8, -2.8, -3.6, 3.6);                                                // the mouth line
+  bx(hg, ECL, 5, 19.15, -3.8, -2.8, -3.6, 3.6);                                                // the mouth line
   for (let k = 0; k < 5; k++) pyr(hg, TOOTH, 0.7, 2.2, [11 + k * 1.6, -3.6, (k % 2 ? 1 : -1) * 2.4], true);
   const sp = curvePts([[150, 10, -30], [168, 14, -10], [180, 14, 14], [186, 10, 40], [190, -8, 62], [194, -40, 70]], 13);
   spine(g, sp, 7, 3.4);
@@ -326,12 +332,25 @@ const cliff = (g, x0, x1, top, z0, z1) => {
 
 // =============================== TEMPLE: the ziggurat dino temple (-Z) and the causeway to it ===============================
 SEC = joint('Temple', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 {
   const ZC = -205, TI = [[-60, -28, 56, 46], [-28, -12, 46, 38], [-12, 2, 36, 30], [2, 15, 26, 22], [15, 26, 18, 15]];
   bx(SEC, BAS, -70, 70, -62, -58, ZC - 56, ZC + 56);
   TI.forEach(([y0, y1, hx, hz], i) => {
-    bx(SEC, i % 2 ? STONE2 : STONE, -hx, hx, y0, y1, ZC - hz, ZC + hz);
-    bx(SEC, STONE3, -hx - 0.8, hx + 0.8, y1 - 1.6, y1, ZC - hz - 0.8, ZC + hz + 0.8);           // the lip
+    // the tier, NOTCHED for the grand stair (|x| < 13): its middle stops where the stair comes up through its top, so the
+    // stair runs up in a clean cut instead of the tier's front corner sticking up through the steps and the lava
+    const zc = Math.min(ZC + hz, ZC + 70 - 3.0 * (Math.min(y1, 21.8) + 58) / 3.8);
+    if (zc >= ZC + hz) bx(SEC, i % 2 ? STONE2 : STONE, -hx, hx, y0, y1, ZC - hz, ZC + hz);
+    else {
+      [-1, 1].forEach((sd) => bx(SEC, i % 2 ? STONE2 : STONE, sd * 13, sd * hx, y0, y1, ZC - hz, ZC + hz));
+      bx(SEC, i % 2 ? STONE2 : STONE, -13, 13, y0, y1, ZC - hz, zc);
+    }
+    // the lip: a band round the top edge, its top 0.12 UNDER the tier's top (a shared top plane flickered two colours)
+    if (zc >= ZC + hz) bx(SEC, STONE3, -hx - 0.8, hx + 0.8, y1 - 1.7, y1 - 0.12, ZC - hz - 0.8, ZC + hz + 0.8);
+    else {
+      [-1, 1].forEach((sd) => bx(SEC, STONE3, sd * 13.3, sd * (hx + 0.8), y1 - 1.7, y1 - 0.12, ZC - hz - 0.8, ZC + hz + 0.8));
+      bx(SEC, STONE3, -13.3, 13.3, y1 - 1.7, y1 - 0.12, ZC - hz - 0.8, zc - 0.4);
+    }
     if (i > 0) [-1, 1].forEach((sd) => bx(SEC, LAVA, sd * hx - 0.4, sd * hx + 0.4, y0 + 3, y0 + 4.2, ZC - hz + 4, ZC + hz - 4)); // glowing bands
     bx(SEC, LAVA, -hx + 4, -15, y0 + 3, y0 + 4.2, ZC + hz - 0.4, ZC + hz + 0.4); bx(SEC, LAVA, 15, hx - 4, y0 + 3, y0 + 4.2, ZC + hz - 0.4, ZC + hz + 0.4);
     // dino-tooth crenels along the front lip
@@ -355,7 +374,7 @@ SEC = joint('Temple', [0, 0, 0], {});
   [-1, 1].forEach((sd) => {
     bx(hg, ECL, 6 * S2, 10 * S2, 5 * S2, 8.2 * S2, sd * 4.62 * S2 - 0.3, sd * 4.62 * S2 + 0.3);
     bx(hg, LAVA2, 7 * S2, 9.6 * S2, 5.6 * S2, 7 * S2, sd * 4.62 * S2 - 0.5, sd * 4.62 * S2 + 0.5);  // burning eyes
-    bx(hg, EMB, 8 * S2, 9.2 * S2, 6 * S2, 6.8 * S2, sd * 4.62 * S2 - 0.6, sd * 4.62 * S2 + 0.6);
+    bx(hg, EMB, 8 * S2, 9.2 * S2, 6 * S2, 6.8 * S2, sd * 4.62 * S2 - 0.8, sd * 4.62 * S2 + 0.8); // (0.3 proud of the eye: the anti-flicker pad can't swap them)
     for (let k = 0; k < 6; k++) pyr(hg, TOOTH, 0.8 * S2, 2.8 * S2, [11 * S2 + k * 2 * S2, 0.4 * S2, sd * 2.5 * S2], true);
     [0, 1, 2, 3].forEach((k) => put(hg, slope(2.2, 3 + k, 4 + k), STONE3, [2 * S2 - k * 1.2, 9 * S2 + k * 1.6, sd * 2.4], [0, 0, 0]));
   });
@@ -390,7 +409,7 @@ SEC = joint('Temple', [0, 0, 0], {});
 // THE CAUSEWAY: broken stepping slabs from the cap's rim down to the temple stair (one missing, one sunk)
 for (let k = 0; k < 10; k++) {
   if (k === 5) continue;
-  const z = -86 - k * 7.4, y = -6 - k * 4.8, sunk = k === 7;
+  const z = -86 - k * 7.4, y = -6 - k * 4.8 - (k >= 8 ? 1.4 : 0), sunk = k === 7; // (the last two sit lower: under the lava pouring down the stair)
   const g = grp(SEC, [0, y - (sunk ? 4 : 0), z], sunk ? [0.25, 0.2, 0.15] : [0.03 * (k % 3), 0, 0.02 * (k % 2)]);
   bx(g, k % 2 ? BAS2 : BAS3, -9, 9, -3, 0, -3.4, 3.4); bx(g, BAS4, -6, 6, -9, -3, -2.6, 2.6);
   if (k % 3 === 0) [-1, 1].forEach((sd) => { bx(g, STONE2, sd * 9 - 1.4, sd * 9 + 1.4, 0, 7, -1.4, 1.4); gem(g, LAVA2, 2.2, [sd * 9, 8.6, 0]); });
@@ -398,6 +417,7 @@ for (let k = 0; k < 10; k++) {
 
 // =============================== PEAKS: the ring of volcano peaks + THE GREAT VOLCANO ===============================
 SEC = joint('Peaks', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 {
   const PK = [[300, 360, 180, 85, 1], [330, 420, 250, 110, 1], [8, 380, 170, 90, 0], [42, 430, 230, 110, 1], [80, 360, 150, 80, 0], [118, 420, 210, 105, 1], [152, 360, 160, 80, 0], [188, 410, 240, 110, 1], [222, 370, 170, 85, 0]];
   PK.forEach(([deg, d, h, rb, erupt], i) => {
@@ -413,7 +433,7 @@ SEC = joint('Peaks', [0, 0, 0], {});
   // THE GREAT VOLCANO behind the temple (-Z): huge, lava rivers down its face, a colossal frozen eruption
   const GX = 0, GZ = -520, GH = 300;
   const M = mountain(SEC, GX, GZ, -61, GH, 250, 10, 0.17, [BAS, BAS2, BAS4, BAS, BAS3, BAS2], 0.31);
-  put(SEC, new T.CylinderGeometry(M.rt * 0.86, M.rt * 0.86, 2, 10), EMB, [GX, -61 + GH - 1, GZ], [0, 0.31, 0]);
+  put(SEC, new T.CylinderGeometry(M.rt * 0.86, M.rt * 0.86, 2, 10), EMB, [GX, -61 + GH - 0.7, GZ], [0, 0.31, 0]);
   ringOf(14, M.rt * 0.96, (x, z, a, i) => put(SEC, box(16, 10 + (i % 3) * 6, 12), i % 2 ? BAS3 : BAS4, [GX + x, -61 + GH + 2, GZ + z], [0.2, -a, 0.15]));
   [9, 0, 1, 8, 3, 6].forEach((v, j) => river(SEC, M, v, 0.99, 0.02, 7 - (j % 2) * 2, 7));
   for (let k = 0; k < 12; k++) { const p = M.ridge(k % 10, 0.15 + (k * 0.07) % 0.6, 2); put(SEC, box(22, 10, 18), k % 2 ? ASH : BAS3, p, [0.15, k, 0.1]); }
@@ -424,6 +444,7 @@ SEC = joint('Peaks', [0, 0, 0], {});
 
 // =============================== SKY: the red sun, the meteor shower, the ash plume ===============================
 SEC = joint('Sky', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 {
   // THE RED SUN: a burning disc (banded) facing the arena, a jagged corona
   const sx = -360, sy = 330, sz = -760, sr = 130, sg = grp(SEC, [sx, sy, sz], [0, Math.atan2(sx, sz) + Math.PI, 0]);

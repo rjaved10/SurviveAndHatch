@@ -1,3 +1,4 @@
+ZF_PAD = 0.012; // (anti-flicker: every piece grows by a slightly different hair so flush faces never share a plane - keep this line)
 
 // ===== THE CRYSTAL GOLEM'S ARENA v3 - THE HEART-OF-THE-WORLD GEODE CATHEDRAL =====
 // The fight floor is the TABLE OF A COLOSSAL CUT GEM (a hexagonal brilliant: star-facet inlays on the table, a faceted
@@ -61,6 +62,7 @@ const HEART = [0, 124, -205], HS = 2.0; // (the heart is drawn at 2x)
 
 // =============================== BODY: THE CUT GEM IN ITS SETTING ===============================
 // the TABLE (playable floor, top y = 0): a hexagon, corners at 30 + 60k, apothem 65.8 (covers the round r 64 floor)
+ZF_PAD = 0; // (the table's inlays are layered by hand under the y 0.3 cap: lines that cross sit at different heights)
 put(SEC, new T.CylinderGeometry(76, 76, 2, 6), FLOOR, [0, -1, 0]);
 put(SEC, new T.CylinderGeometry(54, 54, 0.08, 6), FLOOR2, [0, 0.04, 0], [0, Math.PI / 6, 0]);   // star-cut inner table, turned 30
 put(SEC, new T.CylinderGeometry(30, 30, 0.08, 6), FLOOR3, [0, 0.08, 0]);
@@ -68,19 +70,20 @@ const fline = (mat, a, b, y, w) => { const L = Math.hypot(b[0] - a[0], b[2] - a[
 for (let k = 0; k < 6; k++) {
   const ca = 30 + k * 60, ia = k * 60;                                                    // outer corner / inner (turned) corner
   fline(k % 2 ? VI : CY, polar(ia, 54, 0), polar(ca, 75, 0), 0.1, 0.9);                    // star facets
-  fline(k % 2 ? CY : VI, polar(ia, 54, 0), polar(ca - 60, 75, 0), 0.1, 0.9);
-  fline(BL, polar(ia, 54, 0), polar(ia + 60, 54, 0), 0.12, 0.8);                           // the inner table outline
+  fline(k % 2 ? CY : VI, polar(ia, 54, 0), polar(ca - 60, 75, 0), 0.115, 0.9);
+  fline(BL, polar(ia, 54, 0), polar(ia + 60, 54, 0), 0.135, 0.8);                           // the inner table outline
   fline(TE, polar(ca, 30, 0), polar(ca + 60, 30, 0), 0.14, 0.7);
-  fline(k % 2 ? BL : VI, polar(ca, 9, 0), polar(ca, 29, 0), 0.14, 0.6);                    // spokes to the heart emblem
+  fline(k % 2 ? BL : VI, polar(ca, 9, 0), polar(ca, 29, 0), 0.125, 0.6);                    // spokes to the heart emblem
   fline(VI, polar(ia, 30, 0), polar(ia, 52, 0), 0.12, 0.5);
   fline(SC, polar(ca, 75.2, 0), polar(ca + 60, 75.2, 0), 0.05, 1.6);                       // the table's bright edge
-  put(SEC, box(2.6, 0.14, 2.6), k % 2 ? MA : TE, polar(ia, 54, 0.12), [0, Math.PI / 4 - ia * D2R, 0]); // jewels at the star points
+  put(SEC, box(2.6, 0.14, 2.6), k % 2 ? MA : TE, polar(ia, 54, 0.14), [0, Math.PI / 4 - ia * D2R, 0]); // jewels at the star points
   put(SEC, box(1.8, 0.16, 1.8), CY, polar(ca, 30, 0.14), [0, Math.PI / 4, 0]);
 }
 // the HEART-CRYSTAL emblem in the middle (a hex gem inlay + a ring of chips)
 put(SEC, new T.CylinderGeometry(7, 7, 0.1, 6), MA, [0, 0.17, 0]);
 put(SEC, new T.CylinderGeometry(3.6, 3.6, 0.1, 6), VI, [0, 0.24, 0], [0, Math.PI / 6, 0]);
-ringOf(12, 11, (x, z, a, i) => put(SEC, box(1.4, 0.12, 2.6), i % 2 ? CY : TE, [x, 0.12, z], [0, -a, 0]));
+ringOf(12, 11, (x, z, a, i) => put(SEC, box(1.4, 0.12, 2.6), i % 2 ? CY : TE, [x, 0.135, z], [0, -a, 0]));
+ZF_PAD = 0.012;
 // the CROWN (faceted bevel down to the girdle), the glowing GIRDLE, the PAVILION plunging into the lake
 put(SEC, new T.CylinderGeometry(76, 88, 9, 6), GEM, [0, -6.5, 0]);
 put(SEC, new T.CylinderGeometry(88.6, 88.6, 3.4, 6), TE, [0, -12.6, 0]);
@@ -115,6 +118,7 @@ for (let k = 0; k < 18; k++) {
 
 // =============================== THE HEART OF THE WORLD (-Z, floating) ===============================
 SEC = joint('Heart', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 {
   const H = grp(SEC, HEART); H.scale.set(HS, HS, HS);
   put(H, new T.ConeGeometry(13, 24, 6), MA, [0, 12, 0]);                                    // the blazing core
@@ -155,6 +159,7 @@ SEC = joint('Heart', [0, 0, 0], {});
 
 // =============================== THE CRYSTAL CATHEDRAL: pillars + pointed arches ===============================
 SEC = joint('Cathedral', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const PR = 100, PTOP = 116, PA = (i) => 15 + i * 30, OPEN = (i) => PA(i) === 255 || PA(i) === 285;
 for (let i = 0; i < 12; i++) {
   if (OPEN(i)) continue;
@@ -162,7 +167,10 @@ for (let i = 0; i < 12; i++) {
   bx(g, ROCK2, -10, 10, -44, -32, -10, 10); bx(g, ROCK4, -8, 8, -32, -26, -8, 8);           // plinth (in the lake)
   put(g, new T.CylinderGeometry(5.5, 6.5, PTOP + 26, 6), ROCK, [0, (PTOP - 26) / 2, 0]);    // the stone core
   [[5.6, 0], [-5.6, 0], [0, 5.6], [0, -5.6]].forEach(([dx, dz], j) => xtal(g, j === 0 ? pm[0] : SOL[(i + j) % 4], [dx, -26, dz], [dx * 0.004, 1, dz * 0.004], PTOP + 18 - j * 7, 3.8, 6));
-  [-6, 34, 74].forEach((y, j) => { bx(g, j === 1 ? SETT2 : ROCK4, -8.5, 8.5, y, y + 3.4, -8.5, 8.5); });
+  // the collars: just wide enough to WRAP the four leaning crystals at their height (the old 8.5 ones were cut
+  // through - the crystals' sides stuck out of every face): widest crystal edge in the band + 0.25
+  const collar = (y) => { let m = 8.5; for (let j = 0; j < 4; j++) { const len = PTOP + 18 - j * 7, L1 = len * 0.72; [y, y + 3.4].forEach((yy) => { const t = yy + 26; if (t > len) return; const r = t < L1 ? 3.8 * (1 - 0.14 * t / L1) : 3.8 * 0.86 * (1 - (t - L1) / (len - L1)); m = Math.max(m, 5.6 + 0.0224 * t + r + 0.25); }); } return m; };
+  [-6, 34, 74].forEach((y, j) => { const hw = collar(y); bx(g, j === 1 ? SETT2 : ROCK4, -hw, hw, y, y + 3.4, -hw, hw); });
   bx(g, ROCK4, -10, 10, PTOP - 6, PTOP, -10, 10); bx(g, SETT2, -12, 12, PTOP, PTOP + 3, -12, 12);
   gem(g, i % 2 ? MA : CY, 4, [-10.6, PTOP - 3, 0]);
   cluster(g, [0, PTOP + 3, 0], [0.25, 1, 0], 26 + (i % 3) * 6, pm, i, 4);                    // a crystal finial (leans outward)
@@ -178,7 +186,7 @@ for (let i = 0; i < 12; i++) {
     const N = grand ? 10 : 6; pts.length = 0;
     for (let t = 0; t <= N; t++) { const th = (t / N) * Math.PI / 3; const along = sp - sp * Math.cos(th); pts.push([S0[0] + ux * dirSign * along, S0[1] + sp * Math.sin(th) * rise, S0[2] + uz * dirSign * along]); }
     for (let t = 0; t < N; t++) {
-      seg(SEC, t % 2 ? ROCK2 : ROCK4, pts[t], pts[t + 1], grand ? 8 : 5, grand ? 10 : 6.5);
+      seg(SEC, t % 2 ? ROCK2 : ROCK4, pts[t], pts[t + 1], (grand ? 8 : 5) + (t % 2 ? 0 : 0.2), (grand ? 10 : 6.5) + (t % 2 ? 0 : 0.2)); // (alternate stones a hair fatter: their overlaps never share a face)
       seg(SEC, i % 2 ? CY : VI, [pts[t][0] * 0.97, pts[t][1] - 2.8, pts[t][2] * 0.97], [pts[t + 1][0] * 0.97, pts[t + 1][1] - 2.8, pts[t + 1][2] * 0.97], 0.8, 0.8);
     }
     if (grand) for (let t = 1; t < N; t += 2) gem(SEC, t % 4 === 1 ? MA : CY, 4.6, [pts[t][0] * 0.95, pts[t][1] - 5, pts[t][2] * 0.95]);
@@ -191,6 +199,7 @@ for (let i = 0; i < 12; i++) {
 
 // =============================== THE VAULT: ribs, chandelier, ceiling, stalactites ===============================
 SEC = joint('Vault', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const VTOP = 196;
 for (let i = 0; i < 12; i++) {
   if (OPEN(i)) continue;
@@ -219,6 +228,7 @@ for (let k = 0; k < 34; k++) {
 
 // =============================== THE CAVERN WALLS (rock) ===============================
 SEC = joint('Walls', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const WR = 226, ROCKS = [ROCK, ROCK2, ROCK3, ROCK4];
 for (let i = 0; i < 40; i++) {
   const a = (i / 40) * Math.PI * 2, deg = i * 9, g = grp(SEC, [0, 0, 0], [0, -a, 0]);
@@ -244,6 +254,7 @@ for (let i = 0; i < 40; i++) {
 
 // =============================== THE WALL CRYSTALS (colossal clusters) ===============================
 SEC = joint('Crystals', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const GOLEMS = [20, 90, 160, 215, 325];
 for (let i = 0; i < 40; i++) {
   const deg = i * 9 + 4; if (GOLEMS.some((gd) => near(deg, gd, 9)) || near(deg, 0, 6)) continue;
@@ -262,6 +273,7 @@ for (let i = 0; i < 14; i++) {
 
 // =============================== THE CRYSTAL GOLEMS, frozen half-formed in the walls ===============================
 SEC = joint('Golems', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 GOLEMS.forEach((deg, gi) => {
   const g = grp(SEC, polar(deg, 206, -22), [0, -deg * D2R, 0]); g.scale.set(1.45, 1.45, 1.45);
   const pm = PAL[gi % PAL.length], sd = gi % 2 ? 1 : -1;                                  // sd = the side of the formed arm
@@ -301,6 +313,7 @@ GOLEMS.forEach((deg, gi) => {
 
 // =============================== THE OLD MINE: track ring on trestles, carts, camp, CRYSTAL BRIDGES ===============================
 SEC = joint('Mine', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 const TR = 150, TY = -16, BREAK = (deg) => near(deg, 240, 7);
 for (let k = 0; k < 120; k++) {                                                           // sleepers + rails
   const deg = k * 3; if (BREAK(deg)) continue;
@@ -326,7 +339,7 @@ for (let k = 0; k < 30; k++) {                                                  
 }
 // mine CARTS loaded with crystal, parked round the ring
 [40, 125, 200, 300].forEach((deg, ci) => {
-  const g = grp(SEC, polar(deg, TR, TY), [0, -deg * D2R, 0]);
+  const g = grp(SEC, polar(deg, TR, TY + 1.25), [0, -deg * D2R, 0]); // (wheels ON the rails, not through them)
   bx(g, IRON2, -4.6, 4.6, 1.4, 7.4, -5.6, 5.6); bx(g, IRON, -5, 5, 6.6, 7.8, -6, 6);
   bx(g, IRON, -5.2, 5.2, 3, 4.2, -5.9, 5.9);
   [-1, 1].forEach((a) => [-1, 1].forEach((b) => bx(g, ROCK3, a * 4 - 1.4, a * 4 + 1.4, 0, 2.8, b * 3.6 - 0.8, b * 3.6 + 0.8)));

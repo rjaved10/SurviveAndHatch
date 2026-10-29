@@ -9,6 +9,7 @@ const R = 64; // the playable radius (the server's invisible wall is at ~68)
 const roundFloor = (mat, r, n, y, th) => { for (let i = 0; i < n; i++) put(root, box(r * 2 * 0.924, th, r * 2 * 0.924), mat, [0, y - th / 2 - i * 0.04, 0], [0, (i / n) * Math.PI / 2, 0]); };
 const disc = (mat, r, y, th) => put(root, new T.CylinderGeometry(r, r, th, 64), mat, [0, y - th / 2, 0]); // (a smooth round sea / floor)
 const ringOf = (n, r, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; f(Math.cos(a) * r, Math.sin(a) * r, a, i); } };
+ZF_PAD = 0.012; // (anti-flicker: every piece grows by a slightly different hair so flush faces never share a plane - keep this line)
 
 // ===== THE SHADOW KING'S ARENA v3 - THE FINAL BOSS (owner: "its literally the last boss it should be insane") =====
 // The fight floor is the TOP OF A COLOSSAL FLOATING CROWN: a gold crown band round the rim (short jewelled points,
@@ -50,6 +51,7 @@ for (let k = 0; k < 150; k++) {
 }
 
 // ---------------- THE FLOOR (top y = 0, r 68.6) + flat inlays (<= 0.2 high) ----------------
+ZF_PAD = 0; // (the floor inlays are layered by hand under the y 0.2 cap - no pad here)
 disc(OBS, R + 4.6, 0, 2);
 ringOf(32, 58, (x, z, a, i) => { if (i % 2) put(SEC, box(9, 0.06, 11), OBS4, [x, 0.03, z], [0, -a, 0]); });   // a ring of paler slabs
 ringOf(64, 65.4, (x, z, a, i) => put(SEC, box(1.4, 0.1, 6.8), GOLD, [x, 0.05, z], [0, -a, 0]));              // gold inlay ring
@@ -57,12 +59,13 @@ ringOf(56, 50, (x, z, a, i) => put(SEC, box(0.9, 0.1, 6.2), RUNE, [x, 0.05, z], 
 ringOf(40, 36, (x, z, a, i) => put(SEC, box(0.9, 0.11, 6.2), RUNE2, [x, 0.06, z], [0, -a, 0]));
 ringOf(16, 43, (x, z, a, i) => put(SEC, box(2.4, 0.12, 2.4), i % 2 ? VOID : RUNE2, [x, 0.07, z], [0, -a + Math.PI / 4, 0]));
 ringOf(8, 24, (x, z, a, i) => put(SEC, box(16, 0.1, 0.8), RUNE, [x, 0.05, z], [0, -a, 0]));                  // spokes
-ringOf(24, 14, (x, z, a, i) => put(SEC, box(0.8, 0.1, 4), VOID, [x, 0.04, z], [0, -a, 0]));                   // inner ring
+ringOf(24, 14, (x, z, a, i) => put(SEC, box(0.8, 0.1, 3.9), VOID, [x, 0.04, z], [0, -a, 0]));  // (3.9: two of them end flush with crown points)                   // inner ring
 // the KING'S CROWN emblem in the middle (points toward the throne, -Z)
 put(SEC, box(30, 0.12, 5), RUNE2, [0, 0.07, 8], []);
 for (let k = 0; k < 5; k++) { const x = -14 + k * 7; put(SEC, box(3, 0.12, 8 + (k % 2) * 5), RUNE2, [x, 0.1, 2 - (k % 2) * 2.5], []); put(SEC, box(2.8, 0.12, 2.8), k === 2 ? EMBER : VOID, [x, 0.13, -3.4 - (k % 2) * 5], [0, Math.PI / 4, 0]); }
 // glowing CRACKS running in from the broken rim
-for (let k = 0; k < 7; k++) { const a0 = (k / 7) * 6.283 + 0.4; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 5 - (j * 3) % 5, a2 = a + (j % 2 ? 0.06 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; const L = Math.hypot(x2 - x1, z2 - z1); put(SEC, box(L + 0.6, 0.12, 0.7), VOID, [(x1 + x2) / 2, 0.06, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
+for (let k = 0; k < 7; k++) { const a0 = (k / 7) * 6.283 + 0.4; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 5 - (j * 3) % 5, a2 = a + (j % 2 ? 0.06 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; const L = Math.hypot(x2 - x1, z2 - z1); put(SEC, box(L + 0.6, 0.1, 0.7), VOID, [(x1 + x2) / 2, 0.07, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
+ZF_PAD = 0.012;
 
 // ---------------- THE CROWN BAND round the rim (r 68.6 -> 74.6, y -18 -> 3), gate gap at 270 ----------------
 const TITANS = [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5];
@@ -119,6 +122,7 @@ for (let k = 0; k < 16; k++) { const a = rnd() * 6.283, d = 10 + rnd() * 30, y =
 for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + 0.17, d = 82 + (k * 13) % 40, y = -30 - (k * 23) % 90; if ([45, 135, 225, 315].some((h) => near(a / D2R, h, 12))) continue; put(SEC, box(6 + k % 4 * 2, 4 + k % 3, 6 + k % 3 * 2), k % 2 ? OBS2 : OBS4, [Math.cos(a) * d, y, Math.sin(a) * d], [0.3 * (k % 3), a, 0.2 * (k % 2)]); if (k % 3 === 0) gem(SEC, VOID, 2.2, [Math.cos(a) * d, y - 6, Math.sin(a) * d]); }
 
 SEC = joint('Hands', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // ---------------- THE SHADOW HANDS: colossal, rising out of the void, fingers arching high over the rim and
 // clawing down onto the crown's lip (local x = out from the centre; nothing reaches inside r 68.5) ----------------
 [45, 135, 225, 315].forEach((deg, hk) => {
@@ -202,6 +206,7 @@ const titan = (deg) => {
 TITANS.forEach(titan);
 
 SEC = joint('Throne', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // ---------------- THE BROKEN BRIDGE + STAIR from the gate to the throne (-Z) ----------------
 for (let k = 0; k < 7; k++) {
   const z0 = -66 - k * 12, z1 = z0 - 12;
@@ -281,6 +286,7 @@ for (let k = 0; k < 9; k++) gem(SEC, k % 2 ? OBS2 : OBS4, 2 + (k % 3) * 1.5, [(k
 }
 
 SEC = joint('Sky', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // ---------------- COLOSSAL TAUT CHAINS: two up into the dark, two down into the galaxy ----------------
 const linkAt = (p, dir, spin, r, t, m) => {
   const g = new T.Group(); g.position.set(p[0], p[1], p[2]);
@@ -320,6 +326,7 @@ for (let k = 0; k < 16; k++) {
 });
 
 SEC = joint('Planets', [0, 0, 0], {});
+ZF_PAD = 0.03; // (far scenery, seen from 100+ studs: a bigger anti-flicker gap)
 // ---------------- SHATTERED PLANETS + MOONS (voxel shells; a cut one shows its glowing core) ----------------
 const planet = (c, Rr, v, m1, m2, cut, core, rot) => {
   const g = grp(SEC, c, rot), n = Math.ceil(Rr / v), inS = (x, y, z) => Math.hypot(x, y, z) <= Rr;

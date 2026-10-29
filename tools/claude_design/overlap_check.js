@@ -40,6 +40,11 @@ const threePath = opt('--three', path.join(__dirname, 'vendor', 'three.r128.min.
 const TOP = +opt('--top', 25), NPAIRS = +opt('--pairs', 12);
 const jsonOut = opt('--json', null), reportOut = opt('--report', null);
 const QUIET = flag('--quiet');
+// --ztol: how close two same-facing faces count as "the same plane" (default 0.004; big far scenery - arenas seen from
+//   100-250 studs - flickers with gaps a pet would never show: check those with --ztol 0.05)
+// --part: only pairs touching these pieces (comma list of joint names, e.g. Temple,Body)
+const ZTOL = +opt('--ztol', 0.004);
+const ONLY = (opt('--part', '') || '').split(',').filter(Boolean);
 global.self = global;
 const T = require(path.resolve(threePath));
 const lib = fs.readFileSync(path.join(__dirname, 'pet_lib.js'), 'utf8');
@@ -92,6 +97,9 @@ const piece = (o, idx, partOf) => {
     const v = a[i * 3 + k]; lmin[k] = Math.min(lmin[k], v); lmax[k] = Math.max(lmax[k], v); c[k] += v / n;
   }
   const planes = [], tris = [];
+  // a FLAT piece (a decal / circle / ring) has no inside: its centroid sits on its plane, so the centroid test below
+  // would pick a random side. Keep its winding normal instead (the side the renderer draws).
+  const isFlat = Math.min(lmax[0] - lmin[0], lmax[1] - lmin[1], lmax[2] - lmin[2]) < 1e-4;
   for (let t = 0; t < n; t += 3) {
     const p0 = [a[t * 3], a[t * 3 + 1], a[t * 3 + 2]], p1 = [a[t * 3 + 3], a[t * 3 + 4], a[t * 3 + 5]], p2 = [a[t * 3 + 6], a[t * 3 + 7], a[t * 3 + 8]];
     const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
@@ -100,7 +108,7 @@ const piece = (o, idx, partOf) => {
     if (L < 1e-10) continue;
     nn = nn.map((x) => x / L);
     let d = nn[0] * p0[0] + nn[1] * p0[1] + nn[2] * p0[2];
-    if (nn[0] * c[0] + nn[1] * c[1] + nn[2] * c[2] > d) { nn = nn.map((x) => -x); d = -d; } // centroid inside
+    if (!isFlat && nn[0] * c[0] + nn[1] * c[1] + nn[2] * c[2] > d) { nn = nn.map((x) => -x); d = -d; } // centroid inside
     tris.push({ p: [p0, p1, p2], n: nn, area: L / 2 });
     if (!planes.some((q) => Math.abs(q[0] - nn[0]) < 1e-5 && Math.abs(q[1] - nn[1]) < 1e-5 && Math.abs(q[2] - nn[2]) < 1e-5 && Math.abs(q[3] - d) < 1e-5)) planes.push([nn[0], nn[1], nn[2], d]);
   }
@@ -217,12 +225,14 @@ const zfight = (A, B, pts) => {
   const K = 6;
   for (const x of ta) for (const y of tb) {
     if (x.n[0] * y.n[0] + x.n[1] * y.n[1] + x.n[2] * y.n[2] < 0.9995) continue;
-    if (Math.abs(x.d - y.d) > 0.004) continue;
+    if (Math.abs(x.d - y.d) > ZTOL) continue;
     let hit = 0, tot = 0;
     for (let i = 0; i < K; i++) for (let j = 0; j < K - i; j++) {
       const s = (i + 1 / 3) / K, r = (j + 1 / 3) / K;
       const q = [0, 1, 2].map((k) => x.p[0][k] + (x.p[1][k] - x.p[0][k]) * s + (x.p[2][k] - x.p[0][k]) * r);
-      tot++; if (inTri(q, y)) { hit++; if (pts) pts.push(q); }
+      // (the point must also lie ON y's plane: two faces a hair off parallel far from the origin have near-equal d
+      // but sit apart - arenas are 100s of studs out)
+      tot++; if (Math.abs(y.n[0] * q[0] + y.n[1] * q[1] + y.n[2] * q[2] - y.d) <= ZTOL && inTri(q, y)) { hit++; if (pts) pts.push(q); }
     }
     area += x.area * hit / tot;
   }
@@ -253,7 +263,8 @@ const check = (file) => {
   const flags = [];
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const A = P[i], B = P[j];
-    if (!boxHit(A, B, 0.005)) continue;
+    if (ONLY.length && !ONLY.includes(A.part) && !ONLY.includes(B.part)) continue;
+    if (!boxHit(A, B, Math.max(0.005, ZTOL))) continue;
     const same = A.mat === B.mat;
     const glow = (A.kind === 'G') !== (B.kind === 'G');
     const w = same ? 0.15 : glow ? 1.6 : 1;

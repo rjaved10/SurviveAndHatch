@@ -875,8 +875,6 @@ local refreshers = {}
 local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
 local ShopArt = require(ReplicatedStorage:WaitForChild("ShopArt"))
 local V5 = require(ReplicatedStorage:WaitForChild("ShopV5Art"))
--- (owner: "redo ... the icons for the speed and money": block-built 3D photos - tools/claude_design/shop_icons)
-local ShopIcons = require(ReplicatedStorage:WaitForChild("ShopIcons"))
 UIKit.RAYS = V5.RAYS
 UIKit.glyph = ShopArt.new
 local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
@@ -6451,19 +6449,8 @@ end)();
 	UIKit.loop(dbl, function(t)
 		pileRays.Rotation = (t * 16) % 360
 	end)
-	local pile = ShopIcons.SpeedBoost
-			and new("ImageLabel", {
-				Size = UDim2.fromOffset(150, 150),
-				Position = UDim2.new(0, 14, 1, -146),
-				BackgroundTransparency = 1,
-				Image = ShopIcons.SpeedBoost,
-				ScaleType = Enum.ScaleType.Fit,
-				Parent = dbl,
-			})
-		or UIKit.art(
-			"shoePile",
-			{ Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl }
-		)
+	local pile =
+		UIKit.art("shoePile", { Size = UDim2.fromOffset(150, 150), Position = UDim2.new(0, 14, 1, -146), Parent = dbl })
 	if pile then
 		UIKit.bob(pile, 6, 5)
 	end
@@ -6701,7 +6688,7 @@ end)();
 		local spCard, price = UIKit.artCard({
 			Name = info.Key,
 			Bg = V5.bg_speed,
-			Icon = ShopIcons["SpeedPack" .. i] or V5["speed_" .. i], -- (block-built photos - ShopIcons)
+			Icon = V5["speed_" .. i],
 			Tint = UIKit.TILE_BLUE,
 			Title = "<font color='#68FF46'>+"
 				.. F(Config.ShowSpeed(info.Speed, player:GetAttribute("Rebirths")))
@@ -6746,7 +6733,7 @@ end)();
 				Name = info.Key,
 				Wide = true,
 				Bg = V5[c[4]],
-				Icon = ShopIcons[info.Key] or V5[c[3]],
+				Icon = V5[c[3]],
 				Tint = Color3.fromRGB(150, 80, 230),
 				Title = c[1],
 				Desc = c[2],
@@ -6773,7 +6760,7 @@ end)();
 		local cashCard, price = UIKit.artCard({
 			Name = info.Key,
 			Bg = V5.bg_money,
-			Icon = ShopIcons[info.Key] or V5["cash_" .. math.min(i, 6)],
+			Icon = V5["cash_" .. math.min(i, 6)],
 			Tint = UIKit.TILE_GREEN,
 			Title = "$" .. F(info.Base),
 			Price = info.Price,

@@ -14,9 +14,6 @@
       "EggIcons": {
         "$path": "src/shared/EggIcons.luau"
       },
-      "ShopIcons": {
-        "$path": "src/shared/ShopIcons.luau"
-      },
       "MutSkin": {
         "$path": "src/shared/MutSkin.luau"
       },

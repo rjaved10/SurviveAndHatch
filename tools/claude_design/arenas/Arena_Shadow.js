@@ -20,6 +20,9 @@ const ringOf = (n, r, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * 
 // Angles (ringOf: x = cos a * r, z = sin a * r): 270 deg = -Z = the gate / bridge / throne; 90 = +Z = the broken
 // stairway; 0 / 180 = the chains; 45 / 135 / 225 / 315 = the hands; 22.5 / 67.5 / 112.5 / 157.5 / 202.5 / 337.5 = titans.
 // Nothing inside r 68 sticks up above y 0.2 (floor inlays only).
+// (Roblox imports at most ~20k triangles per mesh: the arena is split into pieces - Body (the crown platform),
+// Hands (hands + titans), Throne (bridge, throne, eclipse), Sky (chains, stairway, islets), Planets (planets, moons, galaxy))
+let SEC = root;
 const OBS = S(0x1c1624), OBS2 = S(0x2a2236), OBS3 = S(0x120e18), OBS4 = S(0x382c4a),
   GOLD = S(0xc89a3a), GOLD2 = S(0xe8c060), GOLD3 = S(0x9a7228),
   STONE = S(0x4a4060), STONE2 = S(0x2e2840), STONE3 = S(0x5a4e72),
@@ -37,46 +40,46 @@ const seg = (par, mat, a, b, w, d) => { // a box from point a to point b (w = it
 };
 const pyr = (par, mat, r, h, p, down) => put(par, new T.ConeGeometry(r, h, 4), mat, p, [down ? Math.PI : 0, Math.PI / 4, 0]); // a square pyramid
 const gem = (par, mat, s, p) => put(par, box(s, s, s), mat, p, DIA);
-const cyl = (mat, r, y0, y1, n) => put(root, new T.CylinderGeometry(r, r, y1 - y0, n || 16), mat, [0, (y0 + y1) / 2, 0]);
+const cyl = (mat, r, y0, y1, n) => put(SEC, new T.CylinderGeometry(r, r, y1 - y0, n || 16), mat, [0, (y0 + y1) / 2, 0]);
 const near = (a, b, tol) => { let d = Math.abs(((a - b) % 360 + 540) % 360 - 180); return d < tol; };
 
 // ---------------- THE VOID: stars all round ----------------
 for (let k = 0; k < 150; k++) {
   const u = rnd() * 2 - 1, t = rnd() * 6.283, d = 430 + rnd() * 260, rr = Math.sqrt(1 - u * u); if (rr * d < 90) continue;
-  put(root, box(1, 1, 1).scale(1.2 + (k % 3) * 0.7, 1.2 + (k % 3) * 0.7, 1.2 + (k % 3) * 0.7), k % 7 === 0 ? STAR : k % 3 === 0 ? RUNE2 : k % 3 === 1 ? RUNE : VOID, [Math.cos(t) * rr * d, u * d * 0.8, Math.sin(t) * rr * d], DIA);
+  put(SEC, box(1, 1, 1).scale(1.2 + (k % 3) * 0.7, 1.2 + (k % 3) * 0.7, 1.2 + (k % 3) * 0.7), k % 7 === 0 ? STAR : k % 3 === 0 ? RUNE2 : k % 3 === 1 ? RUNE : VOID, [Math.cos(t) * rr * d, u * d * 0.8, Math.sin(t) * rr * d], DIA);
 }
 
 // ---------------- THE FLOOR (top y = 0, r 68.6) + flat inlays (<= 0.2 high) ----------------
 disc(OBS, R + 4.6, 0, 2);
-ringOf(32, 58, (x, z, a, i) => { if (i % 2) put(root, box(9, 0.06, 11), OBS4, [x, 0.03, z], [0, -a, 0]); });   // a ring of paler slabs
-ringOf(64, 65.4, (x, z, a, i) => put(root, box(1.4, 0.1, 6.8), GOLD, [x, 0.05, z], [0, -a, 0]));              // gold inlay ring
-ringOf(56, 50, (x, z, a, i) => put(root, box(0.9, 0.1, 6.2), RUNE, [x, 0.05, z], [0, -a, 0]));                 // the rune circle
-ringOf(40, 36, (x, z, a, i) => put(root, box(0.9, 0.11, 6.2), RUNE2, [x, 0.06, z], [0, -a, 0]));
-ringOf(16, 43, (x, z, a, i) => put(root, box(2.4, 0.12, 2.4), i % 2 ? VOID : RUNE2, [x, 0.07, z], [0, -a + Math.PI / 4, 0]));
-ringOf(8, 24, (x, z, a, i) => put(root, box(16, 0.1, 0.8), RUNE, [x, 0.05, z], [0, -a, 0]));                  // spokes
-ringOf(24, 14, (x, z, a, i) => put(root, box(0.8, 0.1, 4), VOID, [x, 0.04, z], [0, -a, 0]));                   // inner ring
+ringOf(32, 58, (x, z, a, i) => { if (i % 2) put(SEC, box(9, 0.06, 11), OBS4, [x, 0.03, z], [0, -a, 0]); });   // a ring of paler slabs
+ringOf(64, 65.4, (x, z, a, i) => put(SEC, box(1.4, 0.1, 6.8), GOLD, [x, 0.05, z], [0, -a, 0]));              // gold inlay ring
+ringOf(56, 50, (x, z, a, i) => put(SEC, box(0.9, 0.1, 6.2), RUNE, [x, 0.05, z], [0, -a, 0]));                 // the rune circle
+ringOf(40, 36, (x, z, a, i) => put(SEC, box(0.9, 0.11, 6.2), RUNE2, [x, 0.06, z], [0, -a, 0]));
+ringOf(16, 43, (x, z, a, i) => put(SEC, box(2.4, 0.12, 2.4), i % 2 ? VOID : RUNE2, [x, 0.07, z], [0, -a + Math.PI / 4, 0]));
+ringOf(8, 24, (x, z, a, i) => put(SEC, box(16, 0.1, 0.8), RUNE, [x, 0.05, z], [0, -a, 0]));                  // spokes
+ringOf(24, 14, (x, z, a, i) => put(SEC, box(0.8, 0.1, 4), VOID, [x, 0.04, z], [0, -a, 0]));                   // inner ring
 // the KING'S CROWN emblem in the middle (points toward the throne, -Z)
-put(root, box(30, 0.12, 5), RUNE2, [0, 0.07, 8], []);
-for (let k = 0; k < 5; k++) { const x = -14 + k * 7; put(root, box(3, 0.12, 8 + (k % 2) * 5), RUNE2, [x, 0.1, 2 - (k % 2) * 2.5], []); put(root, box(2.8, 0.12, 2.8), k === 2 ? EMBER : VOID, [x, 0.13, -3.4 - (k % 2) * 5], [0, Math.PI / 4, 0]); }
+put(SEC, box(30, 0.12, 5), RUNE2, [0, 0.07, 8], []);
+for (let k = 0; k < 5; k++) { const x = -14 + k * 7; put(SEC, box(3, 0.12, 8 + (k % 2) * 5), RUNE2, [x, 0.1, 2 - (k % 2) * 2.5], []); put(SEC, box(2.8, 0.12, 2.8), k === 2 ? EMBER : VOID, [x, 0.13, -3.4 - (k % 2) * 5], [0, Math.PI / 4, 0]); }
 // glowing CRACKS running in from the broken rim
-for (let k = 0; k < 7; k++) { const a0 = (k / 7) * 6.283 + 0.4; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 5 - (j * 3) % 5, a2 = a + (j % 2 ? 0.06 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; const L = Math.hypot(x2 - x1, z2 - z1); put(root, box(L + 0.6, 0.12, 0.7), VOID, [(x1 + x2) / 2, 0.06, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
+for (let k = 0; k < 7; k++) { const a0 = (k / 7) * 6.283 + 0.4; let r = 68, a = a0; for (let j = 0; j < 3; j++) { const r2 = r - 5 - (j * 3) % 5, a2 = a + (j % 2 ? 0.06 : -0.05); const x1 = Math.cos(a) * r, z1 = Math.sin(a) * r, x2 = Math.cos(a2) * r2, z2 = Math.sin(a2) * r2; const L = Math.hypot(x2 - x1, z2 - z1); put(SEC, box(L + 0.6, 0.12, 0.7), VOID, [(x1 + x2) / 2, 0.06, (z1 + z2) / 2], [0, -Math.atan2(z2 - z1, x2 - x1), 0]); r = r2; a = a2; } }
 
 // ---------------- THE CROWN BAND round the rim (r 68.6 -> 74.6, y -18 -> 3), gate gap at 270 ----------------
 const TITANS = [22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5];
 const GATE = 9; // (half-width of the gap, degrees)
 ringOf(48, 71.6, (x, z, a, i) => {
   const deg = a / D2R; if (near(deg, 270, GATE)) return;
-  put(root, box(6, 21, 9.9), i % 2 ? GOLD : GOLD3, [x, -7.5, z], [0, -a, 0]);
-  put(root, box(7, 1.6, 10.2), GOLD2, [x * 1.004, 3.2, z * 1.004], [0, -a, 0]);                                    // the lip
-  put(root, box(7, 1.6, 10.2), GOLD2, [x * 1.004, -17.6, z * 1.004], [0, -a, 0]);                                  // the foot
-  const g = grp(root, [0, 0, 0], [0, -a, 0]);
+  put(SEC, box(6, 21, 9.9), i % 2 ? GOLD : GOLD3, [x, -7.5, z], [0, -a, 0]);
+  put(SEC, box(7, 1.6, 10.2), GOLD2, [x * 1.004, 3.2, z * 1.004], [0, -a, 0]);                                    // the lip
+  put(SEC, box(7, 1.6, 10.2), GOLD2, [x * 1.004, -17.6, z * 1.004], [0, -a, 0]);                                  // the foot
+  const g = grp(SEC, [0, 0, 0], [0, -a, 0]);
   bx(g, OBS3, 74.4, 75.2, -12, -3, -2.6, 2.6);                                                                       // a jewel setting
   gem(g, i % 3 ? RUNE2 : VOID, 3.4, [75.4, -7.5, 0]);
 });
 // the crown's POINTS (short, jewelled; some snapped off) - every 11.25 deg, skipping the hands / chains / gate / stair
 for (let k = 0; k < 32; k++) {
   const deg = k * 11.25; if ([45, 135, 225, 315].some((h) => near(deg, h, 14)) || near(deg, 0, 5) || near(deg, 180, 5) || near(deg, 90, 5) || near(deg, 270, 18) || TITANS.some((t) => near(deg, t, 3))) continue;
-  const g = grp(root, [0, 0, 0], [0, -deg * D2R, 0]), tall = k % 2 === 0, broken = (k * 7) % 5 === 1;
+  const g = grp(SEC, [0, 0, 0], [0, -deg * D2R, 0]), tall = k % 2 === 0, broken = (k * 7) % 5 === 1;
   const h = tall ? 9 : 5;
   bx(g, GOLD, 69.2, 74, 3.8, 3.8 + h, -3.4, 3.4);
   if (broken) { put(g, box(4.4, 3, 6.4), GOLD3, [71.6, 4.6 + h, 0], [0.4, 0, 0.3]); gem(g, VOID, 2, [71.6, 10 + h, 0]); pyr(g, GOLD2, 3.6, 7, [71.6, 15 + h, 0.6]).rotation.set(0.35, 0.5, 0.25); }
@@ -85,12 +88,12 @@ for (let k = 0; k < 32; k++) {
 // the GATE: two tall crown spires flanking the gap, jewels up them, purple flame on top
 [-1, 1].forEach((sd) => {
   const x = sd * 17.5, z = -77.5;
-  bx(root, OBS3, x - 4.5, x + 4.5, -18, 52, z - 4.5, z + 4.5);
-  [-18, 3, 20, 36, 50].forEach((y) => bx(root, GOLD, x - 5.1, x + 5.1, y, y + 2, z - 5.1, z + 5.1));
-  [10, 28, 43].forEach((y) => gem(root, RUNE2, 3, [x, y, z + 4.8]));
-  bx(root, GOLD2, x - 3.4, x + 3.4, 52, 58, z - 3.4, z + 3.4);
-  pyr(root, GOLD2, 4.6, 12, [x, 64, z]);
-  gem(root, VOID, 5, [x, 75, z]); gem(root, RUNE2, 2.6, [x, 82, z]);
+  bx(SEC, OBS3, x - 4.5, x + 4.5, -18, 52, z - 4.5, z + 4.5);
+  [-18, 3, 20, 36, 50].forEach((y) => bx(SEC, GOLD, x - 5.1, x + 5.1, y, y + 2, z - 5.1, z + 5.1));
+  [10, 28, 43].forEach((y) => gem(SEC, RUNE2, 3, [x, y, z + 4.8]));
+  bx(SEC, GOLD2, x - 3.4, x + 3.4, 52, 58, z - 3.4, z + 3.4);
+  pyr(SEC, GOLD2, 4.6, 12, [x, 64, z]);
+  gem(SEC, VOID, 5, [x, 75, z]); gem(SEC, RUNE2, 2.6, [x, 82, z]);
 });
 
 // ---------------- THE ZIGGURAT under it: tiers stepping in + down, gold lips, glowing cracks ----------------
@@ -102,23 +105,24 @@ TIERS.forEach(([top, h, r, m], ti) => {
   for (let i = 0; i < 16; i++) {
     if ((i + ti) % 3) continue;
     const a = Math.PI / 2 - (i + 0.5) / 16 * Math.PI * 2, d = r * Math.cos(Math.PI / 16) + 0.12;
-    const g = grp(root, [0, 0, 0], [0, -a, 0]);
+    const g = grp(SEC, [0, 0, 0], [0, -a, 0]);
     let y = top - 3, zz = 0;
     for (let j = 0; j < 3; j++) { const L = (h - 4) / 3, t = j % 2 ? 0.35 : -0.35; put(g, box(0.3, L + 1, 0.9), j === 1 ? RUNE2 : VOID, [d, y - L / 2, zz + Math.sin(t) * L / 2], [t, 0, 0]); y -= L; zz += Math.sin(t) * L; }
   }
 });
 // the JAGGED SPIRE hanging into the void, + secondary shards + void cubes falling off it
-pyr(root, OBS3, 17, 150, [0, -132 - 75, 0], true);
-gem(root, CORE, 7, [0, -286, 0]);
-for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + 0.3, len = 50 + (k % 3) * 22; const m = put(root, new T.ConeGeometry(7, len, 4), k % 2 ? OBS : OBS2, [Math.cos(a) * 16, -96 - len / 2, Math.sin(a) * 16]); m.rotation.set(Math.PI + Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25 * -1); }
-for (let k = 0; k < 16; k++) { const a = rnd() * 6.283, d = 10 + rnd() * 30, y = -120 - rnd() * 170; gem(root, k % 3 ? VOID : RUNE2, 2 + rnd() * 3, [Math.cos(a) * d, y, Math.sin(a) * d]); }
+pyr(SEC, OBS3, 17, 150, [0, -132 - 75, 0], true);
+gem(SEC, CORE, 7, [0, -286, 0]);
+for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + 0.3, len = 50 + (k % 3) * 22; const m = put(SEC, new T.ConeGeometry(7, len, 4), k % 2 ? OBS : OBS2, [Math.cos(a) * 16, -96 - len / 2, Math.sin(a) * 16]); m.rotation.set(Math.PI + Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25 * -1); }
+for (let k = 0; k < 16; k++) { const a = rnd() * 6.283, d = 10 + rnd() * 30, y = -120 - rnd() * 170; gem(SEC, k % 3 ? VOID : RUNE2, 2 + rnd() * 3, [Math.cos(a) * d, y, Math.sin(a) * d]); }
 // broken chunks drifting off the structure
-for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + 0.17, d = 82 + (k * 13) % 40, y = -30 - (k * 23) % 90; if ([45, 135, 225, 315].some((h) => near(a / D2R, h, 12))) continue; put(root, box(6 + k % 4 * 2, 4 + k % 3, 6 + k % 3 * 2), k % 2 ? OBS2 : OBS4, [Math.cos(a) * d, y, Math.sin(a) * d], [0.3 * (k % 3), a, 0.2 * (k % 2)]); if (k % 3 === 0) gem(root, VOID, 2.2, [Math.cos(a) * d, y - 6, Math.sin(a) * d]); }
+for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + 0.17, d = 82 + (k * 13) % 40, y = -30 - (k * 23) % 90; if ([45, 135, 225, 315].some((h) => near(a / D2R, h, 12))) continue; put(SEC, box(6 + k % 4 * 2, 4 + k % 3, 6 + k % 3 * 2), k % 2 ? OBS2 : OBS4, [Math.cos(a) * d, y, Math.sin(a) * d], [0.3 * (k % 3), a, 0.2 * (k % 2)]); if (k % 3 === 0) gem(SEC, VOID, 2.2, [Math.cos(a) * d, y - 6, Math.sin(a) * d]); }
 
+SEC = joint('Hands', [0, 0, 0], {});
 // ---------------- THE SHADOW HANDS: colossal, rising out of the void, fingers arching high over the rim and
 // clawing down onto the crown's lip (local x = out from the centre; nothing reaches inside r 68.5) ----------------
 [45, 135, 225, 315].forEach((deg, hk) => {
-  const g = grp(root, [0, 0, 0], [0, -deg * D2R, 0]), sd = hk % 2 ? 1 : -1;
+  const g = grp(SEC, [0, 0, 0], [0, -deg * D2R, 0]), sd = hk % 2 ? 1 : -1;
   bx(g, HAND, 76, 92, -42, 8, -23, 23);
   bx(g, HAND2, 77.5, 91, 6, 11, -22, 22);                                          // the palm against the band
   bx(g, HAND2, 91.5, 95, -26, 6, -22, 22);                                         // the knuckle ridge (back of the hand)
@@ -150,7 +154,7 @@ for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283 + 0.17, d = 82 + (k * 13
 
 // ---------------- THE KNEELING TITANS on floating plinths, bowing in (local -x = toward the arena) ----------------
 const titan = (deg) => {
-  const a = deg * D2R, g = grp(root, [Math.cos(a) * 168, 0, Math.sin(a) * 168], [0, -a, 0]), y0 = -14;
+  const a = deg * D2R, g = grp(SEC, [Math.cos(a) * 168, 0, Math.sin(a) * 168], [0, -a, 0]), y0 = -14;
   // plinth: obsidian slab, gold trim, stepped underside + a hanging crystal
   bx(g, STONE2, -40, 26, y0 - 10, y0, -24, 24);
   bx(g, GOLD, -40.7, 26.7, y0 - 3.5, y0 - 1.5, -24.7, 24.7);
@@ -197,21 +201,22 @@ const titan = (deg) => {
 };
 TITANS.forEach(titan);
 
+SEC = joint('Throne', [0, 0, 0], {});
 // ---------------- THE BROKEN BRIDGE + STAIR from the gate to the throne (-Z) ----------------
 for (let k = 0; k < 7; k++) {
   const z0 = -66 - k * 12, z1 = z0 - 12;
   if (k === 4) continue;                                                              // (gone - fell into the void)
-  const g = grp(root, [0, k === 5 ? -16 : 0, (z0 + z1) / 2], k === 3 ? [-0.22, 0.06, 0.05] : k === 5 ? [0.35, -0.3, 0.2] : []);
+  const g = grp(SEC, [0, k === 5 ? -16 : 0, (z0 + z1) / 2], k === 3 ? [-0.22, 0.06, 0.05] : k === 5 ? [0.35, -0.3, 0.2] : []);
   bx(g, OBS2, -10, 10, -4.4, -0.4, -6, 6);
   [-1, 1].forEach((sd) => bx(g, GOLD3, sd * 10 - 0.8, sd * 10 + 0.8, -4.8, -2.4, -6.05, 6.05));
   bx(g, OBS3, -7, 7, -9, -4.3, -5, 5);
   if (k % 2 === 1 && k !== 5) [-1, 1].forEach((sd) => { bx(g, OBS3, sd * 10 - 1.4, sd * 10 + 1.4, -0.4, 7, -1.4, 1.4); bx(g, GOLD, sd * 10 - 1.9, sd * 10 + 1.9, 7, 8.4, -1.9, 1.9); put(g, box(1.8, 3, 1.8), RUNE, [sd * 10, 10, 0], []); put(g, box(1, 2.4, 1), RUNE2, [sd * 10, 12.6, 0], [0, Math.PI / 4, 0]); });
 }
-for (let k = 0; k < 9; k++) gem(root, k % 2 ? OBS2 : OBS4, 2 + (k % 3) * 1.5, [(k % 3 - 1) * 7, -20 - k * 9, -114 - (k * 5) % 12]); // (its rubble falling)
+for (let k = 0; k < 9; k++) gem(SEC, k % 2 ? OBS2 : OBS4, 2 + (k % 3) * 1.5, [(k % 3 - 1) * 7, -20 - k * 9, -114 - (k * 5) % 12]); // (its rubble falling)
 
 // ---------------- THE THRONE (-Z), gothic, on a floating dais, a crown above it ----------------
 {
-  const T0 = grp(root, [0, 0, -250]);
+  const T0 = grp(SEC, [0, 0, -250]);
   const THR = OBS3, THR2 = OBS2;
   // the dais: 3 tiers + an inverted spire, gold lip, cracks
   bx(T0, OBS, -72, 72, 8, 20, -62, 52);
@@ -269,16 +274,17 @@ for (let k = 0; k < 9; k++) gem(root, k % 2 ? OBS2 : OBS4, 2 + (k % 3) * 1.5, [(
 // ---------------- THE ECLIPSE: black sun behind the throne, saturated corona + long flares ----------------
 {
   const ez = -400, ey = 270, er = 112;
-  put(root, new T.CylinderGeometry(er, er, 4, 48), ECL, [0, ey, ez], [Math.PI / 2, 0, 0]);
-  ringOf(64, er + 4, (x, y, a, i) => put(root, box(12, 5, 3), i % 2 ? RUNE2 : RUNE, [x, ey + y, ez + 3], [0, 0, a + Math.PI / 2]));
-  ringOf(48, er + 13, (x, y, a, i) => { if (i % 2) put(root, box(5, 18 + (i % 4) * 12, 2), i % 4 === 1 ? RUNE : VOID, [x * (1 + (i % 4) * 0.07), ey + y * (1 + (i % 4) * 0.07), ez + 1], [0, 0, a + Math.PI / 2]); });
-  ringOf(12, er + 40, (x, y, a, i) => put(root, box(4, 30 + (i % 3) * 16, 2), i % 2 ? VIO : RUNE2, [x * (1 + (i % 3) * 0.12), ey + y * (1 + (i % 3) * 0.12), ez - 1], [0, 0, a + Math.PI / 2]));
+  put(SEC, new T.CylinderGeometry(er, er, 4, 48), ECL, [0, ey, ez], [Math.PI / 2, 0, 0]);
+  ringOf(64, er + 4, (x, y, a, i) => put(SEC, box(12, 5, 3), i % 2 ? RUNE2 : RUNE, [x, ey + y, ez + 3], [0, 0, a + Math.PI / 2]));
+  ringOf(48, er + 13, (x, y, a, i) => { if (i % 2) put(SEC, box(5, 18 + (i % 4) * 12, 2), i % 4 === 1 ? RUNE : VOID, [x * (1 + (i % 4) * 0.07), ey + y * (1 + (i % 4) * 0.07), ez + 1], [0, 0, a + Math.PI / 2]); });
+  ringOf(12, er + 40, (x, y, a, i) => put(SEC, box(4, 30 + (i % 3) * 16, 2), i % 2 ? VIO : RUNE2, [x * (1 + (i % 3) * 0.12), ey + y * (1 + (i % 3) * 0.12), ez - 1], [0, 0, a + Math.PI / 2]));
 }
 
+SEC = joint('Sky', [0, 0, 0], {});
 // ---------------- COLOSSAL TAUT CHAINS: two up into the dark, two down into the galaxy ----------------
 const linkAt = (p, dir, spin, r, t, m) => {
   const g = new T.Group(); g.position.set(p[0], p[1], p[2]);
-  g.quaternion.setFromUnitVectors(V(0, 1, 0), dir).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), spin)); root.add(g);
+  g.quaternion.setFromUnitVectors(V(0, 1, 0), dir).multiply(new T.Quaternion().setFromAxisAngle(V(0, 1, 0), spin)); SEC.add(g);
   [-1, 1].forEach((s) => { put(g, box(t, r * 2.6, t * 1.3), m, [s * r, 0, 0]); put(g, box(r * 2 + t, t, t * 1.3), m, [0, s * r * 1.3, 0]); });
 };
 const chainLine = (a, b, r, m1, m2) => {
@@ -290,7 +296,7 @@ const chainLine = (a, b, r, m1, m2) => {
   const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R);
   chainLine([c * 82, 4, s * 82], [c * 250, 360, s * 250], 6, CHAIN, CHAIN2);
   chainLine([c * 50, -60, s * 50], [c * 230, -330, s * 230], 6, CHAIN, CHAIN2);
-  const g = grp(root, [0, 0, 0], [0, -deg * D2R, 0]);                                  // the shackle on the band
+  const g = grp(SEC, [0, 0, 0], [0, -deg * D2R, 0]);                                  // the shackle on the band
   bx(g, GOLD3, 74.2, 82, -14, 6, -8, 8); bx(g, GOLD2, 81.5, 84, -10, 2, -6, 6); gem(g, RUNE2, 3.6, [84.4, -4, 0]);
   bx(g, GOLD3, 44, 56, -64, -54, -7, 7);                                              // (and the one under the structure)
 });
@@ -299,7 +305,7 @@ const chainLine = (a, b, r, m1, m2) => {
 for (let k = 0; k < 16; k++) {
   if (k === 9 || k === 12) continue;                                                  // missing steps
   const z = 80 + k * 6.5, y = 1 + k * 4.2, drift = k > 9 ? (k - 9) * 1.6 : 0;
-  const g = grp(root, [drift * 0.6, y - drift * 0.5, z + drift], [drift * 0.05, drift * 0.04, drift * 0.03]);
+  const g = grp(SEC, [drift * 0.6, y - drift * 0.5, z + drift], [drift * 0.05, drift * 0.04, drift * 0.03]);
   bx(g, OBS2, -8, 8, -3, 0, -3.5, 3.5); bx(g, GOLD3, -8.4, 8.4, -0.9, -0.2, 2.6, 3.7);
   if (k % 3 === 0) [-1, 1].forEach((sd) => { bx(g, OBS3, sd * 8 - 1, sd * 8 + 1, 0, 6, -1, 1); put(g, box(1.4, 2.2, 1.4), RUNE, [sd * 8, 7.4, 0], DIA); });
   if (k < 10) bx(g, OBS3, -6, 6, -9, -3, -2.5, 2.5);
@@ -308,14 +314,15 @@ for (let k = 0; k < 16; k++) {
 // ---------------- CRYSTAL ISLETS floating high round the arena ----------------
 [30, 90, 150].forEach((deg, i) => {
   const a = deg * D2R, x = Math.cos(a) * 125, z = Math.sin(a) * 125, y = 96 + (i % 3) * 18;
-  const g = grp(root, [x, y, z], [0, a, 0]);
+  const g = grp(SEC, [x, y, z], [0, a, 0]);
   bx(g, ROCK, -11, 11, -4, 3, -9, 9); bx(g, ROCK2, -7, 7, -9, -3.5, -6, 6); pyr(g, ROCK, 8, 18, [0, -18, 0], true);
   [[0, 0, 22, 4.6, RUNE], [5, 3, 14, 3.4, RUNE2], [-5, -2, 16, 3.6, VOID], [2, -5, 10, 2.6, RUNE]].forEach(([cx, cz, h, w, m]) => pyr(g, m, w, h, [cx, 3 + h / 2 - 1, cz]));
 });
 
+SEC = joint('Planets', [0, 0, 0], {});
 // ---------------- SHATTERED PLANETS + MOONS (voxel shells; a cut one shows its glowing core) ----------------
 const planet = (c, Rr, v, m1, m2, cut, core, rot) => {
-  const g = grp(root, c, rot), n = Math.ceil(Rr / v), inS = (x, y, z) => Math.hypot(x, y, z) <= Rr;
+  const g = grp(SEC, c, rot), n = Math.ceil(Rr / v), inS = (x, y, z) => Math.hypot(x, y, z) <= Rr;
   const isCut = (x, y, z) => cut && cut(x, y, z);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (let k = -n; k <= n; k++) {
     const x = i * v, y = j * v, z = k * v, d = Math.hypot(x, y, z);
@@ -333,14 +340,14 @@ const planet = (c, Rr, v, m1, m2, cut, core, rot) => {
 {
   const c = [-290, 125, -300], ux = 0.695, uz = 0.719;
   const P = planet(c, 82, 12, ROCK2, ROCK3, (x, y, z) => x * ux + z * uz > 6 && y > -12, 26);
-  for (let k = 0; k < 11; k++) { gem(root, k % 3 ? ROCK2 : (k % 2 ? RUNE2 : VOID), 16 - k * 0.8, [c[0] + ux * (50 + k * 17), c[1] + 18 + (k % 4) * 9 - k * 1.5, c[2] + uz * (50 + k * 17) + ((k % 3) - 1) * 16]); }
-  const rg = grp(root, c, [1.05, 0.7, 0.25]);
+  for (let k = 0; k < 11; k++) { gem(SEC, k % 3 ? ROCK2 : (k % 2 ? RUNE2 : VOID), 16 - k * 0.8, [c[0] + ux * (50 + k * 17), c[1] + 18 + (k % 4) * 9 - k * 1.5, c[2] + uz * (50 + k * 17) + ((k % 3) - 1) * 16]); }
+  const rg = grp(SEC, c, [1.05, 0.7, 0.25]);
   ringOf(84, 136, (x, z, a, i) => { if (i % 9 < 2) return; put(rg, box(4, 1.4, 9), i % 4 ? GOLD : RUNE, [x, (i % 3) * 0.3, z], [0, -a, 0]); });
   ringOf(64, 156, (x, z, a, i) => { if (i % 3 === 0) put(rg, box(3, 1.2, 7), i % 2 ? VOID : GOLD3, [x, 0, z], [0, -a, 0]); });
 }
 // B: a ringed moon (right, high)
 planet([250, 190, -300], 34, 7.5, ROCK3, ROCK, null, 0, [0.3, 0.4, 0]);
-{ const rg = grp(root, [250, 190, -300], [0.9, 0.3, -0.35]); ringOf(56, 56, (x, z, a, i) => put(rg, box(2, 1, 6.4), i % 2 ? RUNE2 : VOID, [x, 0, z], [0, -a, 0])); }
+{ const rg = grp(SEC, [250, 190, -300], [0.9, 0.3, -0.35]); ringOf(56, 56, (x, z, a, i) => put(rg, box(2, 1, 6.4), i % 2 ? RUNE2 : VOID, [x, 0, z], [0, -a, 0])); }
 // C: a cracked moon low behind the spawn side; D: a small moon high up
 planet([210, -70, 230], 20, 6.5, ROCK2, OBS4, (x, y, z) => y > 8 && x < 4, 10);
 planet([-190, 230, 210], 15, 5, ROCK3, ROCK2, null, 0);
@@ -348,15 +355,15 @@ planet([-190, 230, 210], 15, 5, ROCK3, ROCK2, null, 0);
 // ---------------- THE SPIRAL VOID GALAXY far below ----------------
 {
   const gy = -345;
-  put(root, new T.CylinderGeometry(14, 14, 2, 16), CORE, [0, gy, 0]);
-  ringOf(14, 22, (x, z, a, i) => gem(root, i % 2 ? RUNE2 : CORE, 5, [x, gy, z]));
+  put(SEC, new T.CylinderGeometry(14, 14, 2, 16), CORE, [0, gy, 0]);
+  ringOf(14, 22, (x, z, a, i) => gem(SEC, i % 2 ? RUNE2 : CORE, 5, [x, gy, z]));
   for (let j = 0; j < 3; j++) for (let t = 0; t < 40; t++) {
     const u = t / 40, a = j * 2.094 + u * 4.4, r = 34 + u * 300, s = 9 * (1 - u * 0.5);
     const m = u < 0.3 ? RUNE2 : u < 0.62 ? RUNE : VIO;
-    put(root, box(s, 1, s * 1.5), m, [Math.cos(a) * r, gy - rnd() * 1.5, Math.sin(a) * r], [0, -a, 0]);
+    put(SEC, box(s, 1, s * 1.5), m, [Math.cos(a) * r, gy - rnd() * 1.5, Math.sin(a) * r], [0, -a, 0]);
     const b = a + (rnd() - 0.5) * 0.25, rr = r + (rnd() - 0.5) * 34;
-    put(root, box(s * 0.45, 1, s * 0.55), u < 0.5 ? VOID : VIO, [Math.cos(b) * rr, gy - 2 - rnd() * 2, Math.sin(b) * rr], [0, -b, 0]);
+    put(SEC, box(s * 0.45, 1, s * 0.55), u < 0.5 ? VOID : VIO, [Math.cos(b) * rr, gy - 2 - rnd() * 2, Math.sin(b) * rr], [0, -b, 0]);
   }
-  for (let k = 0; k < 50; k++) { const a = rnd() * 6.283, r = 60 + rnd() * 330; put(root, box(1.4, 1.4, 1.4), k % 2 ? VOID : RUNE, [Math.cos(a) * r, gy + 2 + rnd() * 10, Math.sin(a) * r], DIA); }
+  for (let k = 0; k < 50; k++) { const a = rnd() * 6.283, r = 60 + rnd() * 330; put(SEC, box(1.4, 1.4, 1.4), k % 2 ? VOID : RUNE, [Math.cos(a) * r, gy + 2 + rnd() * 10, Math.sin(a) * r], DIA); }
 }
 // ==== MODEL END

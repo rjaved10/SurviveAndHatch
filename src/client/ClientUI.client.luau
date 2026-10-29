@@ -5746,6 +5746,16 @@ end)();
 	local eggArt
 	local EggVisualS = require(ReplicatedStorage:WaitForChild("EggVisual"))
 	local okEgg, eggModel = false, nil
+	-- (owner: "replace the egg image with the new egg image after the new bake": the egg's own photo from EggIcons -
+	-- re-rendered from every bake - wins over the shop sheet's fixed one)
+	do
+		local okI, EggIcons = pcall(require, ReplicatedStorage:WaitForChild("EggIcons"))
+		local id = okI and type(EggIcons) == "table" and EggIcons[fe.Egg]
+		if id then
+			art = table.clone(art)
+			art.Egg = id
+		end
+	end
 	if not art.Egg then
 		okEgg, eggModel = pcall(EggVisualS.Build, fe.Egg, "Small")
 	end

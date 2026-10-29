@@ -1747,7 +1747,8 @@ RebirthFn.OnServerInvoke = function(plr)
 		return false, "Bring your egg home first!"
 	end
 	d.Rebirths = (d.Rebirths or 0) + 1
-	d.Reached = {} -- (the Run Portals go dark again: reach the stages anew)
+	-- (the stages you reached STAY on the portal through a rebirth - owner: "make sure the teleport portal doesn't lock
+	-- after rebirth"; going there still needs the stage's speed again, RunPortals checks it)
 	-- (bosses are beaten FOR GOOD - owner 2026-10-24: "u only have to fight bosses once if u rebirth u dont have to fight them")
 	if Ctx.BossFights then
 		Ctx.BossFights.syncAttrs(plr)

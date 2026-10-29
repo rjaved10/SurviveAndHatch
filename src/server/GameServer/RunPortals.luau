@@ -40,10 +40,16 @@ return function(Ctx)
 		return Ctx.isCarrying and Ctx.isCarrying(plr) or false
 	end
 
-	-- the portal works once you've reached Config.PortalUnlock (this rebirth)
+	-- the portal works once you've reached Config.PortalUnlock - and STAYS open after a rebirth (owner: "make sure the
+	-- teleport portal doesn't lock after rebirth cause i already passed the volcano stage": a rebirth needs you far
+	-- past it, so 1+ rebirths = it's yours for good)
 	function API.unlocked(plr)
 		local d = Data[plr]
-		return d ~= nil and type(d.Reached) == "table" and d.Reached[Config.PortalUnlock] == true
+		return d ~= nil
+			and (
+				(tonumber(d.Rebirths) or 0) >= 1
+				or (type(d.Reached) == "table" and d.Reached[Config.PortalUnlock] == true)
+			)
 	end
 
 	-- the trip itself (every check happens here, on the server)

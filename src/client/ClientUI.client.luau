@@ -13244,7 +13244,10 @@ do
 				return
 			end
 			-- (locked until you reach Config.PortalUnlock: dark, chained, no vortex)
-			local open = data and data.Reached and data.Reached[Config.PortalUnlock] == true
+			local open = data ~= nil
+				and (
+					(tonumber(data.Rebirths) or 0) >= 1 or (data.Reached and data.Reached[Config.PortalUnlock] == true)
+				)
 			if open ~= wasOpen then
 				wasOpen = open
 				vortex.Parent = open and workspace or nil

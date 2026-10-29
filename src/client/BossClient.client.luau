@@ -5081,6 +5081,21 @@ local function doorPart(parent, size, cf, color, mat, glow)
 	p.Parent = parent
 	return p
 end
+-- the shrines' floating tops: a slow spin + a gentle bob (+-0.4 studs)
+shrineFloats = {}
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for g, f in pairs(shrineFloats) do
+		if not g.Parent or not f.Parts[1].Part.Parent then
+			shrineFloats[g] = nil
+		else
+			local cf = f.Base * CFrame.new(0, math.sin(t * 1.6) * 0.4, 0) * CFrame.Angles(0, t * 0.7, 0)
+			for _, p in ipairs(f.Parts) do
+				p.Part.CFrame = cf * p.Rel
+			end
+		end
+	end
+end)
 local function buildDoor(gate)
 	local key = gate:GetAttribute("Boss")
 	local b = Config.Bosses[key]
@@ -5357,6 +5372,31 @@ local function buildDoor(gate)
 	-- the summoning circle (the server's part) gets runes, a glow and a countdown
 	local circle = gate:FindFirstChild("Circle")
 	local label, weapon
+	-- THE SHRINE (owner: "make the shrines 10x better looking"): the boss's block-built shrine on the spot the old pad
+	-- was (SHMeshTemplates.Shrine_<Key>, centres in ShrineData) - front toward the hub; its Float pieces (the crystal /
+	-- crown on top) spin + bob (shrineSpin below). Inside the gate's Frame, so it goes when the boss is beaten.
+	if circle then
+		local okSD, ShrineData = pcall(require, ReplicatedStorage:WaitForChild("ShrineData", 10))
+		local sd = okSD and type(ShrineData) == "table" and ShrineData[key]
+		if sd then
+			local base = CFrame.new(circle.Position.X, 0, circle.Position.Z)
+			local floats = {}
+			for piece, c in pairs(sd) do
+				local mp = SHMeshes.get("Shrine_" .. key, piece)
+				if mp then
+					mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+					mp.CFrame = base * CFrame.new(-c.X, c.Y, -c.Z)
+					mp.Parent = fixed
+					if string.find(piece, "Float", 1, true) then
+						table.insert(floats, { Part = mp, Rel = base:ToObjectSpace(mp.CFrame) })
+					end
+				end
+			end
+			if #floats > 0 then
+				shrineFloats[gate] = { Base = base, Parts = floats }
+			end
+		end
+	end
 	if circle then
 		-- (owner 2026-10-29: "remove this little pad the old pad" - the dais, its rim, runes + fire are gone: the SHRINE
 		-- stands there now; only the sign over it stays)

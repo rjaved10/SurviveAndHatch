@@ -24,6 +24,26 @@ whole = os.path.join(d, "pet_whole.obj")
 if not os.path.exists(whole):
     shutil.copy(src, whole)
 
+# (a gate's door is a few HUGE flat triangles - cutting by position can't split them: with SPLIT_SUB=<studs>, every
+# studded triangle with an edge longer than that is cut in half along it, again and again, first - so big flat faces
+# fall into many small chunks too, each with its own texture. Flat cuts don't get bevelled: sa_bake bevels by angle)
+SUB = float(os.environ.get("SPLIT_SUB", "0"))
+
+
+def subdivide(tri):
+    if SUB <= 0:
+        return [tri]
+    P = [[float(x) for x in v] for v in tri]
+    L = [sum((P[(i + 1) % 3][k] - P[i][k]) ** 2 for k in range(3)) ** 0.5 for i in range(3)]
+    i = L.index(max(L))
+    if L[i] <= SUB:
+        return [tri]
+    a, b, c = P[i], P[(i + 1) % 3], P[(i + 2) % 3]
+    m = [(a[k] + b[k]) / 2 for k in range(3)]
+    f = lambda v: ["%.4f" % x for x in v]
+    return subdivide([f(a), f(m), f(c)]) + subdivide([f(m), f(b), f(c)])
+
+
 header, verts = [], []
 parts, order = {}, []
 cur, mat = None, None
@@ -36,16 +56,17 @@ for line in open(whole, encoding="utf-8"):
         mat = line[7:].strip()
     elif line.startswith("f "):
         idx = [int(t.split("/")[0]) for t in line.split()[1:4]]
-        tri = [verts[i - 1] for i in idx]
-        cx = sum(float(v[0]) for v in tri) / 3
-        cz = sum(float(v[2 if MODE == "xz" else 1]) for v in tri) / 3
-        name = cur
-        if not cur.startswith("Glow") and (cx * cx + cz * cz) ** 0.5 < NEAR:
-            name = "%sC%dx%d" % (cur, int((cx + NEAR) // CELL), int((cz + NEAR) // CELL))
-        if name not in parts:
-            parts[name] = {"base": cur, "tris": []}
-            order.append(name)
-        parts[name]["tris"].append((mat, tri))
+        tri0 = [verts[i - 1] for i in idx]
+        for tri in (subdivide(tri0) if not cur.startswith("Glow") else [tri0]):
+            cx = sum(float(v[0]) for v in tri) / 3
+            cz = sum(float(v[2 if MODE == "xz" else 1]) for v in tri) / 3
+            name = cur
+            if not cur.startswith("Glow") and (cx * cx + cz * cz) ** 0.5 < NEAR:
+                name = "%sC%dx%d" % (cur, int((cx + NEAR) // CELL), int((cz + NEAR) // CELL))
+            if name not in parts:
+                parts[name] = {"base": cur, "tris": []}
+                order.append(name)
+            parts[name]["tris"].append((mat, tri))
     elif line.startswith("mtllib"):
         header.append(line)
 

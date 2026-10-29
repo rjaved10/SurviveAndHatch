@@ -26,6 +26,9 @@
       "ArenaData": {
         "$path": "src/shared/ArenaData.luau"
       },
+      "ShrineData": {
+        "$path": "src/shared/ShrineData.luau"
+      },
       "ArchData": {
         "$path": "src/shared/ArchData.luau"
       },

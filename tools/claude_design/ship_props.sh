@@ -9,9 +9,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 D="$HOME/Desktop/SurviveAndHatch/Models/Props/${1:?props dir}"
 MODE="${2:-xz}"
-python "$HERE/split_obj.py" "$D" "${3:-64}" "${4:-160}" "${5:-300}" "$MODE" 1800 || exit 1
+python "$HERE/split_obj.py" "$D" "${3:-64}" "${4:-160}" "${5:-300}" "$MODE" 1800 || exit 1  # (env SPLIT_SUB=<studs> subdivides big flat faces first)
 rm -f "${D:?}"/tex_*.png "${D:?}"/nrm_*.png
-"$B" -b -P "$HERE/sa_bake.py" -- "$(cygpath -w "$D")" --tex 2048 --studs 1 --glowtex 1024 2>&1 | grep -qE "^DONE" || { echo "$1 BAKE FAILED"; exit 1; }
+"$B" -b -P "$HERE/sa_bake.py" -- "$(cygpath -w "$D")" --tex ${TEX:-2048} --studs 1 --glowtex 1024 2>&1 | grep -qE "^DONE" || { echo "$1 BAKE FAILED"; exit 1; }
 want=$(( $(ls "$D"/tex_*.png "$D"/nrm_*.png | wc -l) + 1 ))
 for t in 1 2 3 4 5 6 7 8 9 10; do
   (cd "$D" && python "$HERE/../roblox_upload.py" pet.fbx tex_*.png nrm_*.png > sa_upload.txt 2> sa_upload_err.txt)

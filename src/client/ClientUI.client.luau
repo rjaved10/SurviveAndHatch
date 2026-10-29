@@ -875,6 +875,7 @@ local refreshers = {}
 local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
 local ShopArt = require(ReplicatedStorage:WaitForChild("ShopArt"))
 local V5 = require(ReplicatedStorage:WaitForChild("ShopV5Art"))
+local ShopIcons = require(ReplicatedStorage:WaitForChild("ShopIcons")) -- (block-built icons: game passes only)
 UIKit.RAYS = V5.RAYS
 UIKit.glyph = ShopArt.new
 local HUDArt = require(ReplicatedStorage:WaitForChild("HUDArt"))
@@ -6733,7 +6734,7 @@ end)();
 				Name = info.Key,
 				Wide = true,
 				Bg = V5[c[4]],
-				Icon = V5[c[3]],
+				Icon = ShopIcons[info.Key] or V5[c[3]], -- (the game passes keep the block-built icons - owner)
 				Tint = Color3.fromRGB(150, 80, 230),
 				Title = c[1],
 				Desc = c[2],

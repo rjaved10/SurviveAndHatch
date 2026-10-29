@@ -4884,7 +4884,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		end
 	elseif kind == "BossHit" then
 		local mine = a == player.UserId
-		barDamage(tonumber(b) or 0) -- (the number popping off the rage bar)
+		-- (damage numbers stay over the boss only - owner: "keep the damage on the boss")
 		local p = Fight.Rig and (Fight.Rig.Root.Position + Vector3.new(0, Fight.Rig.Height * 0.5, 0)) or Fight.Center
 		popNumber(
 			p + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)),

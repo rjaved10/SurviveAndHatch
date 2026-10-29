@@ -2,7 +2,7 @@
 -- (game passes, cash packs, speed packs, and ONE speed-boost icon the shop overlays x2..x128 on).
 -- Keys match Config.PassInfo / Config.ProductInfo / Config.SpeedPackInfo; SpeedBoost = every Config.SpeedBoosts.
 return {
-	VIP = "rbxassetid://121897944743366",
+	VIP = "rbxassetid://114049328271752",
 	AutoCollect = "rbxassetid://114951937285167",
 	FastHatch = "rbxassetid://140549989753653",
 	Cash1 = "rbxassetid://128792834229155",

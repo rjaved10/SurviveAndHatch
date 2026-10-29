@@ -284,19 +284,8 @@ put(root, box(1.5, 0.4, 1.5), VEL, [0, 1.45, 0]);
 put(root, box(0.9, 0.3, 0.9), VEL, [0, 1.78, 0]);
 put(root, box(0.24, 0.7, 0.24), GOLD, [0, 2.2, 0]);
 put(root, box(0.6, 0.2, 0.24), GOLD, [0, 2.3, 0]);
-// THE DIAMOND (v2 - owner: the stacked gem read as a "tornado"): the classic diamond SHAPE facing you - a flat top,
-// wide shoulders, a point at the bottom - built in rows across the front, light facets left, dark right, a white shine
-{
-  const D = grp(root, [0, 1.45, -2.2], [0.1, 0, 0], 0.95), W = G(0xffffff), C1 = S(0xa8f4ff), C2 = S(0x5ad8ff), C3 = S(0x1e9cf0), C4 = S(0x1268c8);
-  // crown (3 rows, light) then pavilion (5 rows down to the point, darker), each row split light-left / dark-right
-  const rows = [[1.2, 0.86, C1, C2], [1.7, 0.6, C1, C2], [2.0, 0.34, C2, C3], [1.62, 0.08, C2, C3], [1.24, -0.18, C3, C4], [0.86, -0.44, C3, C4], [0.48, -0.7, C3, C4]];
-  rows.forEach(([w, y, L, Rr]) => {
-    put(D, box(w / 2, 0.26, 0.5), L, [-w / 4, y, 0]);
-    put(D, box(w / 2, 0.26, 0.5), Rr, [w / 4, y, 0]);
-  });
-  put(D, box(0.16, 0.36, 0.52), W, [-0.42, 0.72, 0], [0, 0, -0.55]);      // the shine
-  put(D, box(0.1, 0.12, 0.52), W, [-0.2, 0.86, 0]);
-}
+// (no big diamond - owner: "nah remove the diamond": just the crown, a jewel on the front of the band instead)
+put(root, box(0.44, 0.44, 0.1), RUBYG, [0, 0.56, -1.55], [0, 0, PI / 4]);
 sparkle(root, [1.25, 2.6, -1.4], 0.9, GG);
 sparkle(root, [-1.4, 2.35, -1.2], 0.6, GG);
 """

@@ -715,7 +715,7 @@ do
 		1
 	)
 	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.new(0.5, 0, 0, 30)
+	holder.Position = UDim2.new(0.5, 0, 0, 96) -- (the canvas starts above the inset: lower, so the bolt shows)
 	local pop = new("UIScale", { Parent = holder })
 	local edge = new("UIStroke", {
 		Color = UIKit.WHITE,
@@ -734,21 +734,42 @@ do
 		Parent = edge,
 	})
 	UIKit.shine(face, 1.8, 4)
-	local strikes = {} -- (no bolts flashing inside it any more: the clean x2 look)
+	local strikes = {}
+	-- FALLING BOLTS (owner: "add like little lightning bolts falling in the button animation"): small bolts drop
+	-- through the button from top to bottom, staggered, fading as they fall (clipped to the face)
+	face.ClipsDescendants = true
+	local falling = {}
+	for i = 1, 7 do
+		local img = ShopArt.new("bolt", {
+			Size = UDim2.fromOffset(16, 22),
+			ScaleType = Enum.ScaleType.Stretch,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			ImageTransparency = 0.25,
+			ZIndex = 2,
+			Parent = face,
+		})
+		table.insert(falling, {
+			I = img,
+			X = (i - 0.5) / 7 + (i % 2 == 0 and 0.03 or -0.03),
+			Off = i * 0.37,
+			Spd = 0.85 + (i % 3) * 0.2,
+			Rot = (i % 2 == 0) and 14 or -12,
+		})
+	end
 	local flash = new("Frame", { Size = UDim2.fromScale(0, 0), BackgroundTransparency = 1, Parent = face })
 	-- the bolt poking out of the top (like the x2 button's, bigger)
-	local bigBolt = ShopArt.new("bolt", {
-		Size = UDim2.fromOffset(120, 84),
+	local bigBolt = ShopArt.new("bolt", { -- (out over the left end, clear of the title)
+		Size = UDim2.fromOffset(70, 92),
 		ScaleType = Enum.ScaleType.Stretch,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -6, 0, 26),
-		Rotation = 8,
-		ZIndex = 3,
+		Position = UDim2.new(0, 4, 0.5, -10),
+		Rotation = -14,
+		ZIndex = 8,
 		Parent = holder,
 	})
 	local title = text({
-		Size = UDim2.new(1, -12, 0, 48),
-		Position = UDim2.fromOffset(6, 6),
+		Size = UDim2.new(1, -40, 0, 48),
+		Position = UDim2.fromOffset(30, 6),
 		Text = "+25K Speed",
 		TextSize = 42,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -862,7 +883,7 @@ do
 			return
 		end
 		-- a new strike every ~0.35 s, cycling through the bolts (deterministic order, never two at once)
-		if t >= nextStrike then
+		if #strikes > 0 and t >= nextStrike then -- (the redone pill has no strike bolts: an empty list crashed every frame)
 			strikeN = strikeN % #strikes + 1
 			strikes[strikeN].At = t
 			nextStrike = t + 0.35
@@ -882,7 +903,13 @@ do
 		end
 		edgeGrad.Rotation = (t * 240) % 360
 		edge.Thickness = 3 + 1.5 * (0.5 + 0.5 * math.sin(t * 10))
-		bigBolt.Rotation = 8 + 6 * math.sin(t * 7)
+		for _, f in ipairs(falling) do
+			local u = ((t * f.Spd + f.Off) % 1.3) / 1.3 -- (0 = above the top, 1 = below the bottom)
+			f.I.Position = UDim2.new(f.X, 0, -0.25 + u * 1.5, 0)
+			f.I.Rotation = f.Rot + math.sin(t * 6 + f.Off * 9) * 6
+			f.I.ImageTransparency = 0.2 + 0.7 * u
+		end
+		bigBolt.Rotation = -14 + 6 * math.sin(t * 7)
 		if t - shownAt > 0.4 then
 			pop.Scale = 1 + 0.06 * (0.5 + 0.5 * math.sin(t * 6))
 		end

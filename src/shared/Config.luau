@@ -491,7 +491,8 @@ Config.BossFight = {
 	Reach = 14, -- studs from the boss's edge your bat reaches
 	Walk = 30, -- everyone's walk speed in the arena (the same for all: dodging is the skill, not your Speed)
 	BossWalk = 14, -- how fast the boss stomps after you between attacks (studs/s)
-	JoinWindow = 8, -- seconds the gate stays open for others after the first fighter walks in
+	JoinWindow = 8, -- (old pad flow)
+	LobbyTime = 15, -- the lobby card: seconds until the fight starts (or as soon as everyone in it presses READY)
 	LateJoin = 30, -- you can still join a fight this many seconds in
 }
 -- extra admins (Roblox user ids). The game owner (group rank 255) is always admin.

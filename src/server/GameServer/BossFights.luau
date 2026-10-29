@@ -143,11 +143,30 @@ return function(Ctx)
 			circle.CFrame = CFrame.new(0, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
 			circle.Color = Color3.fromRGB(46, 32, 28)
 			circle.Material = Enum.Material.Basalt
-			circle.CanCollide, circle.CanQuery, circle.CanTouch = true, true, false
+			-- (no pad any more - owner: "remove this little pad": an invisible marker the shrine + sign stand on)
+			circle.Transparency = 1
+			circle.CanCollide, circle.CanQuery, circle.CanTouch = false, false, false
 			circle.Parent = g
+			-- THE SHRINE (owner 2026-10-29: "a new way to start a boss fight"): walk up to it and press FIGHT - E, or tap
+			-- (BossClient draws the boss's themed block shrine on the dais; this is just the prompt's anchor)
+			local shrine = anchored(Instance.new("Part"))
+			shrine.Name = "Shrine"
+			shrine.Size = Vector3.new(4, 4, 4)
+			shrine.CFrame = CFrame.new(0, 9, gz + 26)
+			shrine.Transparency = 1
+			shrine.CanCollide, shrine.CanQuery, shrine.CanTouch = false, false, false
+			shrine.Parent = g
+			local pp = Instance.new("ProximityPrompt")
+			pp.Name = "FightPrompt"
+			pp.ActionText = "FIGHT"
+			pp.ObjectText = b.Name
+			pp.KeyboardKeyCode = Enum.KeyCode.E
+			pp.HoldDuration = 0.25
+			pp.MaxActivationDistance = 18
+			pp.RequiresLineOfSight = false
+			pp.Parent = shrine
 			g.Parent = gateFolder
-			Boss[key] =
-				{ Cfg = b, Center = center, GateZ = gz, Stage = st, Circle = circle, Prompt = { ActionText = "" } }
+			Boss[key] = { Cfg = b, Center = center, GateZ = gz, Stage = st, Circle = circle, Prompt = pp }
 		end
 	end
 	arenaFolder.Parent = workspace
@@ -1266,26 +1285,47 @@ return function(Ctx)
 			}
 			B.Fight = F
 			-- the gate stays open for others for a few seconds, then everyone goes in together
-			F.StartAt = now() + BF.JoinWindow
+			F.StartAt = now() + (BF.LobbyTime or 15)
 			B.Circle:SetAttribute("StartsAt", F.StartAt) -- (the circle shows a countdown - BossClient)
-			task.delay(BF.JoinWindow, function()
-				B.Circle:SetAttribute("StartsAt", nil)
-				-- only the players still standing ON the platform go in (step off = you're out; nobody = no fight)
-				local c = B.Circle.Position
-				for p, f in pairs(F.Players) do
-					local r = rootOf(p)
-					if not r or flat(r.Position - c).Magnitude > 13.5 or math.abs(r.Position.Y - c.Y) > 8 then
-						F.Players[p] = nil
-						fighterOf[p] = nil
-						F.MaxHP -= f.Add or 0
-						F.HP = math.min(F.HP, F.MaxHP)
-						-- (no message: they were never in the fight - owner: it showed to people just walking past)
+			task.spawn(function()
+				-- THE LOBBY: until the countdown ends - or everyone in it pressed READY
+				while now() < F.StartAt do
+					task.wait(0.25)
+					local any, all = false, true
+					for _, f in pairs(F.Players) do
+						any = true
+						all = all and f.Ready == true
+					end
+					if not any then
+						break
+					end
+					if all then
+						break
 					end
 				end
+				B.Circle:SetAttribute("StartsAt", nil)
+				-- whoever left the game, died, or is carrying eggs again drops out (nobody left = no fight)
+				for p in pairs(F.Players) do
+					local r = rootOf(p)
+					local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if
+						not p.Parent
+						or not r
+						or not hum
+						or hum.Health <= 0
+						or (Ctx.isCarrying and Ctx.isCarrying(p))
+					then
+						API.leaveLobby(p, true)
+					end
+				end
+				send(F, "LobbyClosed", F.Key)
 				if next(F.Players) == nil then
 					B.Fight = nil
 					return
 				end
+				-- the gate rumbles + the screen fades (BossClient), then everyone drops into the arena
+				send(F, "Rumble", F.Key)
+				task.wait(1.4)
 				F.Started = true
 				F.EndsAt = now() + B.Cfg.Time + 3
 				for p in pairs(F.Players) do
@@ -1318,17 +1358,52 @@ return function(Ctx)
 			putIn(F, plr)
 			BossEvent:FireClient(plr, "Start", key, B.Center, state(F), now())
 		else
-			notify(
-				plr,
-				"⚔ The "
-					.. B.Cfg.Name
-					.. " fight starts in "
-					.. math.ceil(F.StartAt - now())
-					.. "s - others can join!",
-				"good"
-			)
+			API.lobby(F)
+			-- the first one in: everyone else who has unlocked this stage (and hasn't beaten it) gets a JOIN invite
+			if n == 0 then
+				for _, other in ipairs(Players:GetPlayers()) do
+					if other ~= plr and API.canJoin(other, key) then
+						BossEvent:FireClient(other, "Invite", key, plr.DisplayName, F.StartAt)
+					end
+				end
+			end
 		end
 		send(F, "State", state(F))
+	end
+	-- the lobby card on every fighter's screen: who's in + ready, and when it starts
+	function API.lobby(F)
+		local list = {}
+		for p, f in pairs(F.Players) do
+			table.insert(list, { Name = p.DisplayName, UserId = p.UserId, Ready = f.Ready == true })
+		end
+		send(F, "Lobby", F.Key, list, F.StartAt)
+	end
+	-- (owner: "only if they have that same volcano like unlocked"): the invite goes to players who've unlocked the
+	-- boss's stage (their speed reaches it), aren't in a fight and haven't beaten this boss
+	function API.canJoin(plr, key)
+		local st = Config.StageIndex[key]
+		return Data[plr] ~= nil
+			and not fighterOf[plr]
+			and not beaten(plr, key)
+			and (tonumber(plr:GetAttribute("Speed")) or 0) >= ((st and st.Speed) or 0)
+	end
+	-- out of the lobby before the fight starts (LEAVE, or dropped at the start)
+	function API.leaveLobby(plr, quiet)
+		local F = fighterOf[plr]
+		if not F or F.Started then
+			return
+		end
+		local f = F.Players[plr]
+		F.Players[plr] = nil
+		fighterOf[plr] = nil
+		if f then
+			F.MaxHP -= f.Add or 0
+			F.HP = math.min(F.HP, F.MaxHP)
+		end
+		BossEvent:FireClient(plr, "LobbyClosed", F.Key)
+		if not quiet then
+			API.lobby(F)
+		end
 	end
 
 	-- WEAPON SPECIALS (Config.WeaponSpecials): every SpecialEvery-th swing at the boss (in reach) is your weapon's
@@ -1421,32 +1496,38 @@ return function(Ctx)
 		return true
 	end
 
-	-- the SUMMONING CIRCLE: stand in it to start (or join) the fight
-	local circleCool = {}
-	task.spawn(function()
-		while true do
-			task.wait(0.3)
-			for key, B in pairs(Boss) do
-				local c = B.Circle and B.Circle.Position
-				if c then
-					for _, plr in ipairs(Players:GetPlayers()) do
-						local r = rootOf(plr)
-						if
-							r
-							and not fighterOf[plr]
-							and flat(r.Position - c).Magnitude < 12.5
-							and r.Position.Y > c.Y
-							and r.Position.Y - c.Y < 7
-						then
-							-- (beaten: the pad is hidden on your screen - BossClient - so stepping on it does nothing at
-							-- all; owner: "boss buttons still activating even though they are hidden")
-							if not beaten(plr, key) and os.clock() > (circleCool[plr] or 0) then
-								circleCool[plr] = os.clock() + 3
-								API.join(plr, key)
-							end
-						end
-					end
+	-- THE SHRINE's FIGHT prompt + the lobby card's buttons (READY / LEAVE) + the invite's JOIN
+	for key, B in pairs(Boss) do
+		B.Prompt.Triggered:Connect(function(plr)
+			if beaten(plr, key) then
+				return -- (beaten: the shrine is hidden on your screen - BossClient)
+			end
+			API.join(plr, key)
+		end)
+	end
+	BossEvent.OnServerEvent:Connect(function(plr, action, key)
+		if type(key) ~= "string" or not Boss[key] then
+			return
+		end
+		local F = fighterOf[plr]
+		if action == "Ready" then
+			if F and F.Key == key and not F.Started and F.Players[plr] then
+				F.Players[plr].Ready = true
+				API.lobby(F)
+			end
+		elseif action == "Leave" then
+			if F and F.Key == key then
+				local B = Boss[key]
+				API.leaveLobby(plr)
+				if next(F.Players) == nil and B.Fight == F and not F.Started then
+					B.Fight = nil
+					B.Circle:SetAttribute("StartsAt", nil)
 				end
+			end
+		elseif action == "Join" then
+			local B = Boss[key]
+			if B.Fight and not B.Fight.Started and API.canJoin(plr, key) then
+				API.join(plr, key)
 			end
 		end
 	end)

@@ -5327,32 +5327,11 @@ local function buildDoor(gate)
 	local circle = gate:FindFirstChild("Circle")
 	local label, weapon
 	if circle then
-		-- the dais: a glowing rim round its edge, a dark centre, runes, fire rising off the rim
-		local ring = doorPart(m, Vector3.new(1.7, 27.5, 27.5), circle.CFrame, lava, nil, true)
-		ring.Shape = Enum.PartType.Cylinder
-		ring.CanCollide, ring.Transparency = false, 0.15
-		local hole = doorPart(m, Vector3.new(1.75, 24.5, 24.5), circle.CFrame, Color3.fromRGB(40, 22, 18))
-		hole.Shape = Enum.PartType.Cylinder
-		hole.CanCollide = false
-		for i = 1, 8 do
-			local a = i / 8 * math.pi * 2
-			local p = circle.Position + Vector3.new(math.cos(a) * 9, 0.85, math.sin(a) * 9)
-			local rune = doorPart(m, Vector3.new(3, 0.3, 1), CFrame.new(p) * CFrame.Angles(0, -a, 0), lava, nil, true)
-			rune.CanCollide = false
-		end
-		local up = Instance.new("ParticleEmitter")
-		up.Texture = "rbxasset://textures/particles/fire_main.dds"
-		up.Color = ColorSequence.new(lava, Color3.fromRGB(255, 220, 110))
-		up.Size = NumberSequence.new(2, 0)
-		up.Lifetime = NumberRange.new(0.8, 1.4)
-		up.Speed = NumberRange.new(6, 12)
-		up.Rate = 30
-		up.LightEmission = 1
-		up.EmissionDirection = Enum.NormalId.Right
-		up.Parent = ring
+		-- (owner 2026-10-29: "remove this little pad the old pad" - the dais, its rim, runes + fire are gone: the SHRINE
+		-- stands there now; only the sign over it stays)
 		-- (owner: "why is the stand here in the ground" - hung off the rim, a cylinder turned on its side, its "14 up"
 		-- turned with it and laid the sign along the floor: it hangs from its own upright anchor over the circle now)
-		local anchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 7, 6)), lava) -- (low over the circle, toward you: at 14 up it sat in the door's carved mouth - owner: "the text is in the mouth")
+		local anchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 24, 0)), lava) -- (low over the circle, toward you: at 14 up it sat in the door's carved mouth - owner: "the text is in the mouth")
 		anchor.Transparency, anchor.CanCollide = 1, false
 		local lbb = Instance.new("BillboardGui")
 		lbb.Size = UDim2.fromScale(22, 4)
@@ -5366,7 +5345,7 @@ local function buildDoor(gate)
 		label.Font = Enum.Font.LuckiestGuy
 		label.TextScaled = true
 		label.TextColor3 = Color3.new(1, 1, 1)
-		label.Text = "⚔ STAND HERE TO FIGHT"
+		label.Text = "⚔ PRESS FIGHT AT THE SHRINE"
 		local ls = Instance.new("UIStroke")
 		ls.Thickness = 4
 		ls.Color = Color3.fromRGB(70, 15, 5)
@@ -5537,6 +5516,12 @@ local function refreshDoors()
 					end
 				end
 				hide(circle)
+				-- (the shrine's FIGHT prompt too: beaten = no prompt)
+				local sh = g:FindFirstChild("Shrine")
+				local fp = sh and sh:FindFirstChild("FightPrompt")
+				if fp then
+					fp.Enabled = not beat
+				end
 				for _, x in ipairs(circle:GetDescendants()) do
 					hide(x)
 				end
@@ -5598,7 +5583,7 @@ RunService.Heartbeat:Connect(function()
 			local at = d.Circle:GetAttribute("StartsAt")
 			local left = at and (at - workspace:GetServerTimeNow())
 			d.Label.Text = (left and left > 0) and ("⚔ FIGHT IN " .. math.ceil(left) .. "!")
-				or "⚔ STAND HERE TO FIGHT"
+				or "⚔ PRESS FIGHT AT THE SHRINE"
 		end
 		if d.Weapon and os.clock() > (d.WeaponAt or 0) then
 			d.WeaponAt = os.clock() + 0.5
@@ -6056,3 +6041,332 @@ do
 		end
 	end)
 end
+
+(function() -- (its own function: the script is at the 200-local limit)
+	-- ===== THE BOSS LOBBY (owner 2026-10-29: "a new way to start a boss fight" + "make sure it matches the ui already so
+	-- it doesn't look off"): press FIGHT at the shrine -> a LOBBY CARD in the game's own window style (UIKit: grey studded
+	-- body, a title bar in the boss's colour, inset panels, depth-stack buttons, one outline rule) - the boss's photo, the
+	-- recommended weapon next to yours, who's in + who's READY, READY / LEAVE and a countdown. Players who've unlocked
+	-- that stage get a JOIN invite card. At the start: the gate rumbles, the screen fades, and you drop into the arena.
+	local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
+	local lobbyGui = Instance.new("ScreenGui")
+	lobbyGui.Name = "BossLobby"
+	lobbyGui.ResetOnSpawn = false
+	lobbyGui.IgnoreGuiInset = true
+	lobbyGui.DisplayOrder = 30
+	lobbyGui.Parent = player:WaitForChild("PlayerGui")
+	local lobbyScale = Instance.new("UIScale")
+	lobbyScale.Parent = lobbyGui
+	local function lobbyRescale()
+		local v = workspace.CurrentCamera.ViewportSize
+		lobbyScale.Scale = math.clamp(math.min(v.X / 1280, v.Y / 720), 0.6, 1.15)
+	end
+	lobbyRescale()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(lobbyRescale)
+	local K = UIKit
+	local function bossPhoto(key)
+		local icons = Config.GuardianIcons or {}
+		return icons["Boss_" .. key] or icons[key]
+	end
+	-- the card
+	local card = K.new("Frame", {
+		Name = "LobbyCard",
+		Size = UDim2.fromOffset(640, 400),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundColor3 = K.BODY,
+		Visible = false,
+		Parent = lobbyGui,
+	}, { K.corner(K.RADIUS + 2), K.border(K.INK, 4) })
+	K.studs(card, 0.9, 22)
+	local cardScale = K.new("UIScale", { Parent = card })
+	local cardTop = K.new("Frame", { Size = UDim2.new(1, 0, 0, 64), BackgroundTransparency = 1, Parent = card })
+	local cardBar, cardTitle = K.titleBar(cardTop, "BOSS", Color3.fromRGB(196, 40, 70), 64)
+	K.new("Frame", {
+		Size = UDim2.new(1, 0, 0, 4),
+		Position = UDim2.fromOffset(0, 64),
+		BackgroundColor3 = K.INK,
+		BorderSizePixel = 0,
+		Parent = card,
+	})
+	K.new("Frame", {
+		Name = "Inset",
+		Size = UDim2.new(1, -20, 1, -82),
+		Position = UDim2.fromOffset(10, 74),
+		BackgroundColor3 = K.INSET,
+		BackgroundTransparency = 0.15,
+		Parent = card,
+	}, { K.corner(), K.border(K.INK, 2) })
+	-- the boss's photo in a framed tile
+	local photoTile = K.new("Frame", {
+		Size = UDim2.fromOffset(190, 190),
+		Position = UDim2.fromOffset(24, 88),
+		BackgroundColor3 = Color3.fromRGB(70, 30, 90),
+		Parent = card,
+	}, { K.corner(), K.border(K.INK, 3), K.grad(Color3.fromRGB(110, 50, 140), Color3.fromRGB(40, 16, 60)) })
+	local photo = K.new(
+		"ImageLabel",
+		{ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = photoTile }
+	)
+	local photoEmoji = K.text({
+		Size = UDim2.fromScale(0.6, 0.6),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Text = "",
+		Parent = photoTile,
+	})
+	-- weapon panel
+	local weapPanel = K.new("Frame", {
+		Size = UDim2.fromOffset(384, 74),
+		Position = UDim2.fromOffset(232, 88),
+		BackgroundColor3 = K.INSET,
+		Parent = card,
+	}, { K.corner(), K.border(K.INK, 2) })
+	local weapRec = K.text({
+		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 8),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = weapPanel,
+	})
+	local weapMine = K.text({
+		Size = UDim2.new(1, -20, 0, 26),
+		Position = UDim2.fromOffset(10, 40),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = "",
+		Parent = weapPanel,
+	})
+	-- fighters list
+	local fList = K.new("Frame", {
+		Size = UDim2.fromOffset(384, 108),
+		Position = UDim2.fromOffset(232, 172),
+		BackgroundTransparency = 1,
+		Parent = card,
+	}, {
+		K.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+	})
+	-- the buttons + countdown
+	local readyBtn, leaveBtn
+	local lobbyKey = nil
+	readyBtn = K.button({
+		Name = "Ready",
+		Size = UDim2.fromOffset(330, 70),
+		Position = UDim2.fromOffset(24, 304),
+		Color = K.GREEN,
+		Text = "READY!",
+		Parent = card,
+		OnClick = function()
+			if lobbyKey then
+				BossEvent:FireServer("Ready", lobbyKey)
+			end
+		end,
+	})
+	leaveBtn = K.button({
+		Name = "Leave",
+		Size = UDim2.fromOffset(140, 70),
+		Position = UDim2.fromOffset(366, 304),
+		Color = Color3.fromRGB(150, 152, 160),
+		Text = "LEAVE",
+		Parent = card,
+		OnClick = function()
+			if lobbyKey then
+				BossEvent:FireServer("Leave", lobbyKey)
+			end
+		end,
+	})
+	local countTile = K.new("Frame", {
+		Size = UDim2.fromOffset(92, 70),
+		Position = UDim2.fromOffset(522, 304),
+		BackgroundColor3 = K.RED,
+		Parent = card,
+	}, { K.corner(), K.border(K.INK, 3), K.grad(Color3.fromRGB(255, 80, 70), Color3.fromRGB(180, 14, 20)) })
+	local countText = K.text({
+		Size = UDim2.new(1, -12, 0.8, 0),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Text = "15",
+		Parent = countTile,
+	})
+	local lobbyEnds = 0
+	local function openCard(on)
+		if on == card.Visible then
+			return
+		end
+		card.Visible = on
+		if on then
+			cardScale.Scale = 0.55
+			TweenService:Create(cardScale, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+			SoundFX.Play("WindowOpen")
+		end
+	end
+	local function showLobby(key, list, startAt)
+		local b = Config.Bosses[key]
+		if not b then
+			return
+		end
+		lobbyKey = key
+		lobbyEnds = startAt or 0
+		cardTitle.Text = string.upper(b.Name)
+		cardBar.BackgroundColor3 = b.Color or cardBar.BackgroundColor3
+		local ph = bossPhoto(key)
+		photo.Image = ph or ""
+		photoEmoji.Text = ph and "" or (b.Icon or "⚔")
+		local rec, mine, pct = Config.BossWeaponCheck(key, myWeaponKey())
+		weapRec.Text = rec and ("⚔️ Recommended: " .. rec.Name) or ""
+		weapMine.Text = mine and ("🗡️ Yours: " .. mine.Name .. " (" .. pct .. "%)") or ""
+		weapMine.TextColor3 = (pct or 0) >= 100 and K.AMOUNT_GREEN
+			or (pct or 0) >= 70 and K.GOLD
+			or Color3.fromRGB(255, 120, 100)
+		for _, c in ipairs(fList:GetChildren()) do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+		local meReady = false
+		for i, f in ipairs(list or {}) do
+			if i > 3 then
+				break
+			end
+			local row = K.new(
+				"Frame",
+				{ Size = UDim2.new(1, 0, 0, 32), BackgroundColor3 = K.INSET, LayoutOrder = i, Parent = fList },
+				{ K.corner(), K.border(K.INK, 2) }
+			)
+			K.new("Frame", {
+				Size = UDim2.fromOffset(22, 22),
+				Position = UDim2.fromOffset(6, 5),
+				BackgroundColor3 = f.UserId == player.UserId and K.GOLD or K.SKY,
+				Parent = row,
+			}, { K.corner(11), K.border(K.INK, 2) })
+			K.text({
+				Size = UDim2.new(1, -150, 0, 22),
+				Position = UDim2.fromOffset(36, 5),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = f.UserId == player.UserId and "You" or f.Name,
+				Parent = row,
+			})
+			local st = K.text({
+				Size = UDim2.fromOffset(100, 22),
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 5),
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Text = f.Ready and "✔ READY" or "...",
+				Parent = row,
+			})
+			st.TextColor3 = f.Ready and K.AMOUNT_GREEN or Color3.fromRGB(170, 170, 180)
+			if f.UserId == player.UserId then
+				meReady = f.Ready
+			end
+		end
+		readyBtn.Label.Text = meReady and "✔ READY" or "READY!"
+		openCard(true)
+	end
+	-- the invite (top right, the same window look, smaller)
+	local invite = K.new("Frame", {
+		Name = "BossInvite",
+		Size = UDim2.fromOffset(400, 112),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 150),
+		BackgroundColor3 = K.BODY,
+		Visible = false,
+		Parent = lobbyGui,
+	}, { K.corner(K.RADIUS + 2), K.border(K.INK, 3) })
+	K.studs(invite, 0.9, 22)
+	local invPhoto = K.new("Frame", {
+		Size = UDim2.fromOffset(88, 88),
+		Position = UDim2.fromOffset(12, 12),
+		BackgroundColor3 = Color3.fromRGB(70, 30, 90),
+		Parent = invite,
+	}, {
+		K.corner(),
+		K.border(K.INK, 2),
+		K.grad(Color3.fromRGB(110, 50, 140), Color3.fromRGB(40, 16, 60)),
+	})
+	local invImg = K.new(
+		"ImageLabel",
+		{ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Parent = invPhoto }
+	)
+	local invText = K.text({
+		Size = UDim2.new(1, -124, 0, 46),
+		Position = UDim2.fromOffset(112, 8),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		Text = "",
+		Parent = invite,
+	})
+	local inviteKey, inviteEnds = nil, 0
+	K.button({
+		Name = "Join",
+		Size = UDim2.fromOffset(150, 42),
+		Position = UDim2.fromOffset(112, 60),
+		Color = K.GREEN,
+		Text = "JOIN!",
+		Parent = invite,
+		OnClick = function()
+			if inviteKey then
+				BossEvent:FireServer("Join", inviteKey)
+			end
+			invite.Visible = false
+		end,
+	})
+	K.button({
+		Name = "Dismiss",
+		Size = UDim2.fromOffset(42, 42),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 60),
+		Color = K.RED,
+		Text = "X",
+		Radius = 4,
+		Parent = invite,
+		OnClick = function()
+			invite.Visible = false
+		end,
+	})
+	-- the countdowns
+	RunService.Heartbeat:Connect(function()
+		local t = workspace:GetServerTimeNow()
+		if card.Visible then
+			countText.Text = tostring(math.max(0, math.ceil(lobbyEnds - t)))
+		end
+		if invite.Visible and t > inviteEnds then
+			invite.Visible = false
+		end
+	end)
+	-- the fade into the arena
+	local fadeFrame = K.new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		ZIndex = 50,
+		Parent = lobbyGui,
+	})
+	BossEvent.OnClientEvent:Connect(function(kind, a, b, c)
+		if kind == "Lobby" then
+			invite.Visible = false
+			showLobby(a, b, c)
+		elseif kind == "LobbyClosed" then
+			if lobbyKey == a then
+				openCard(false)
+				lobbyKey = nil
+			end
+		elseif kind == "Invite" then
+			local bc = Config.Bosses[a]
+			if not bc or card.Visible then
+				return
+			end
+			inviteKey, inviteEnds = a, (c or 0)
+			invImg.Image = bossPhoto(a) or ""
+			invText.Text = tostring(b) .. " is fighting the " .. bc.Name .. "!"
+			invite.Visible = true
+			SoundFX.Play("Notify")
+		elseif kind == "Rumble" then
+			openCard(false)
+			shake(1.6, 1.3)
+			sfx("Rumble", { "BossRoar", 0.6 })
+			TweenService:Create(fadeFrame, TweenInfo.new(1.1), { BackgroundTransparency = 0 }):Play()
+			task.delay(1.6, function()
+				TweenService:Create(fadeFrame, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+			end)
+		end
+	end)
+end)()

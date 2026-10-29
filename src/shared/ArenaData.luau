@@ -13,7 +13,15 @@ return {
 		GlowBody = Vector3.new(-0.209, 36.317, 0.033),
 	},
 	Shadow = {
-		Body = Vector3.new(-75.92, 6.653, -74.625),
+		Body = Vector3.new(-7.682, -106, 2.946),
 		GlowBody = Vector3.new(-33.214, 2.266, -9.046),
+		GlowHands = Vector3.new(0, -150.922, 0),
+		GlowPlanets = Vector3.new(-45.723, -38.384, -14.508),
+		GlowSky = Vector3.new(1.185, 74.464, 95.46),
+		GlowThrone = Vector3.new(0, 178.404, -242.55),
+		Hands = Vector3.new(0, -154.194, 0),
+		Planets = Vector3.new(-75.92, 89.065, -62.625),
+		Sky = Vector3.new(0, 15.228, 92.416),
+		Throne = Vector3.new(0, 125, -233.975),
 	},
 }

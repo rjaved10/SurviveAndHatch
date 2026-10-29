@@ -1696,8 +1696,9 @@ local function meshArena(F)
 			p.LocalTransparencyModifier = 1
 		end
 	end
-	-- (the meshes load turned half round, like the gates: the design's front faces the right way at centre c)
-	local base = CFrame.new(F.Center)
+	-- (the meshes load turned half round, like the gates; an arena is turned back so the design's -Z side - the Shadow
+	-- King's throne - lies BEYOND the boss, away from where the fighters spawn at +Z)
+	local base = CFrame.new(F.Center) * CFrame.Angles(0, math.pi, 0)
 	for piece, mp in pairs(pieces) do
 		local c = data[piece]
 		mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false

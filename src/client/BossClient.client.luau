@@ -5370,6 +5370,12 @@ local function buildDoor(gate)
 		lbb.MaxDistance = 200
 		lbb.LightInfluence = 0
 		lbb.Parent = anchor
+		-- (owner: "overlapping going on here" - an always-on-top sign over the shrine sat on top of the player: the
+		-- FIGHT prompt + the lobby card say it all now)
+		lbb.Enabled = false
+		task.defer(function()
+			lbb.Parent = nil -- (kept off the world entirely: the hide-the-shrine pass would switch it back on)
+		end)
 		label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
@@ -5402,6 +5408,9 @@ local function buildDoor(gate)
 		ws.Color = Color3.fromRGB(20, 14, 10)
 		ws.Parent = weapon
 		weapon.Parent = wbb
+		task.defer(function()
+			wbb.Parent = nil -- (the weapon check lives on the lobby card now)
+		end)
 	end
 	m.Parent = workspace
 	return {

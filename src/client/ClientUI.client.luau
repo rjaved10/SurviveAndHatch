@@ -4603,6 +4603,26 @@ end)();
 		Secret = "rbxassetid://88643902633742",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
+	-- (owner: "add the index too cause i have to go into index to load the pets": the Index's pictures - its stage
+	-- scenes, every pet + egg photo, the lattice - are fetched in the background a few seconds after you join, so they're
+	-- there before you ever open it; its 3D pet models come from the loading screen's preload)
+	task.delay(4, function()
+		local ids = { DIAMOND }
+		for _, id in pairs(ART) do
+			table.insert(ids, id)
+		end
+		for _, modName in ipairs({ "PetIcons", "EggIcons" }) do
+			local okM, m = pcall(require, ReplicatedStorage:WaitForChild(modName, 10))
+			if okM and type(m) == "table" then
+				for _, id in pairs(m) do
+					table.insert(ids, id)
+				end
+			end
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(ids)
+		end)
+	end)
 	local w = makeWindow("Index", "📖", PURPLE, UDim2.fromOffset(1060, 540))
 	w.Frame.BackgroundColor3 = OLIVE
 	-- see-through body like the reference (owner: "it has like clear backround"): the game shows faintly behind

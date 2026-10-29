@@ -741,11 +741,15 @@ do
 	face.ClipsDescendants = true
 	local falling = {}
 	for i = 1, 16 do -- (a bunch: 16 small bolts raining through it)
-		local img = ShopArt.new("bolt", {
-			Size = UDim2.fromOffset(14 + (i % 3) * 4, 20 + (i % 3) * 5),
-			ScaleType = Enum.ScaleType.Stretch,
+		-- (owner: "the bolts do not look like bolts" - the squashed bolt picture went blobby when this small: the
+		-- lightning emoji keeps a clean zig-zag at any size)
+		local img = new("TextLabel", {
+			Size = UDim2.fromOffset(20 + (i % 3) * 6, 20 + (i % 3) * 6),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			ImageTransparency = 0.25,
+			BackgroundTransparency = 1,
+			Text = "⚡",
+			TextScaled = true,
+			TextTransparency = 0.1,
 			ZIndex = 2,
 			Parent = face,
 		})
@@ -908,7 +912,7 @@ do
 			local u = ((t * f.Spd + f.Off) % 1.3) / 1.3 -- (0 = above the top, 1 = below the bottom)
 			f.I.Position = UDim2.new(f.X, 0, -0.25 + u * 1.5, 0)
 			f.I.Rotation = f.Rot + math.sin(t * 6 + f.Off * 9) * 6
-			f.I.ImageTransparency = 0.05 + 0.6 * u
+			f.I.TextTransparency = 0.35 * u * u -- (solid most of the way, fading only near the bottom)
 		end
 		bigBolt.Visible = false
 		if t - shownAt > 0.4 then

@@ -6053,7 +6053,8 @@ end)();
 				Name = "Tooltip",
 				Size = UDim2.fromOffset(250, 88),
 				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.new(0.5, 0, 0, -10),
+				-- (its bottom sits over the top of the card, like the reference: up above it, it covered the countdown)
+				Position = UDim2.new(0.5, 0, 0, 40),
 				BackgroundColor3 = Color3.fromRGB(28, 28, 34),
 				BackgroundTransparency = 0.06,
 				Visible = false,
@@ -6085,6 +6086,7 @@ end)();
 				new("UIGradient", { Color = RAINBOW, Parent = rt })
 			end
 			local tipScale = new("UIScale", { Scale = 0.6, Parent = tip })
+			local TIP_HOME = tip.Position
 			local hit = new("TextButton", {
 				Name = "Hit",
 				Size = UDim2.fromScale(1, 1),
@@ -6101,7 +6103,18 @@ end)();
 				tipOn = on
 				holder.ZIndex = on and 9 or 5 -- (above its neighbours, so the tip isn't under the next card)
 				if on then
+					-- kept INSIDE the featured card (owner: the right-most card's tip was cut off by the card's edge):
+					-- measured at full size, then slid sideways by however much it spills past either side
+					tip.Position = TIP_HOME
+					tipScale.Scale = 1
 					tip.Visible = true
+					local k = tip.AbsoluteSize.X / 250 -- (screen px per tooltip px)
+					local left = card.AbsolutePosition.X + 12 * k
+					local right = card.AbsolutePosition.X + card.AbsoluteSize.X - 12 * k
+					local x0 = tip.AbsolutePosition.X
+					local x1 = x0 + tip.AbsoluteSize.X
+					local shift = x1 > right and (right - x1) or (x0 < left and (left - x0) or 0)
+					tip.Position = TIP_HOME + UDim2.fromOffset(shift / k, 0)
 					tipScale.Scale = 0.6
 					TweenService:Create(tipScale, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 				else

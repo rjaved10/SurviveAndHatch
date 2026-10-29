@@ -5073,18 +5073,32 @@ local function buildDoor(gate)
 	-- without them, the old part-built door below.
 	-- (owner 2026-10-28: "this gate should be replaced by the arch, all the gates": no separate gate - the stage's own
 	-- entrance ARCH is the gate; a glowing SEAL in the boss's colour fills its opening + its name over it)
-	local ARCH = true
+	-- (owner, next day: "i would remove the arches, replace em with the gates" - the block gates are back, standing
+	-- where the arch was; BossFights removes that stage's arch)
+	local ARCH = false
 	local gd = GateData[key]
 	local meshes = {}
+	-- (any number of pieces: golem-style gates are cut into chunks - BodyC6x9, DoorC5x2 ... - each its own texture,
+	-- tools/claude_design/split_obj.py; a piece whose name starts Door / GlowDoor is part of the door that crumbles)
+	local function isDoor(piece)
+		return string.sub(piece, 1, 4) == "Door" or string.sub(piece, 1, 8) == "GlowDoor"
+	end
+	local hasDoor, hasFrame, gateTop = false, false, 0
 	if gd and not ARCH then
-		for _, piece in ipairs({ "Body", "GlowBody", "Door", "GlowDoor" }) do
-			local mp = gd[piece] and SHMeshes.get("Gate_" .. key, piece)
+		for piece in pairs(gd) do
+			local mp = SHMeshes.get("Gate_" .. key, piece)
 			if mp then
 				meshes[piece] = mp
+				if isDoor(piece) then
+					hasDoor = true
+				else
+					hasFrame = true
+					gateTop = math.max(gateTop, gd[piece].Y + mp.Size.Y / 2)
+				end
 			end
 		end
 	end
-	local meshed = meshes.Body ~= nil and meshes.Door ~= nil
+	local meshed = hasDoor and hasFrame
 	local W = HALF * 2 - 52 -- (the door's width + height: the rubble when it opens)
 	local H = 66
 	if not meshed and not ARCH then
@@ -5156,7 +5170,7 @@ local function buildDoor(gate)
 		end
 	end
 	-- its name over the door
-	local signY = ARCH and 84 or meshed and (gd.Body.Y + meshes.Body.Size.Y / 2 + 12) or 96 -- (over the top of the gate)
+	local signY = ARCH and 84 or meshed and (gateTop + 12) or 96 -- (over the top of the gate)
 	local sign = doorPart(fixed, Vector3.new(1, 1, 1), CFrame.new(0, signY, gz - 6), rock)
 	sign.Transparency, sign.CanCollide = 1, false
 	local bb = Instance.new("BillboardGui")
@@ -5197,12 +5211,12 @@ local function buildDoor(gate)
 		doorFront = gz
 		for piece, mp in pairs(meshes) do
 			local c = gd[piece]
-			if piece == "Door" or piece == "GlowDoor" then
+			if isDoor(piece) then
 				doorFront = math.max(doorFront, gz - c.Z + mp.Size.Z / 2)
 			end
 			mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
 			mp.CFrame = F0 * CFrame.new(-c.X, c.Y, -c.Z)
-			mp.Parent = (piece == "Door" or piece == "GlowDoor") and door or fixed
+			mp.Parent = isDoor(piece) and door or fixed
 		end
 	end
 	-- ANTI-CLIMB (owner: "make sure theres no spacing for people to just climb over the gate or go into a crevis"): the

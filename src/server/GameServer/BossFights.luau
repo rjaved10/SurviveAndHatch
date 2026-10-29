@@ -120,6 +120,17 @@ return function(Ctx)
 			-- own entrance arch now - MapParts.<Stage>.Dressing.Gate stands at Z0 - 4 - sealed in its opening; it used
 			-- to be a separate giant gate 26 studs in front of it, and the two overlapped. The summoning pad: in front.)
 			local gz = gateSt.Z0 - 4
+			-- (owner: "i would remove the arches, replace em with the gates": the block-built boss gate stands right
+			-- where the stage's entrance arch was - the arch (MapParts.<Stage>.Dressing.Gate) is removed)
+			task.spawn(function()
+				local mp = workspace:WaitForChild("MapParts", 60)
+				local st0 = mp and mp:WaitForChild(gateSt.Key, 60)
+				local dr = st0 and st0:WaitForChild("Dressing", 30)
+				local arch = dr and dr:WaitForChild("Gate", 30)
+				if arch then
+					arch:Destroy()
+				end
+			end)
 			local g = Instance.new("Model")
 			g.Name = key
 			g:SetAttribute("Boss", key)

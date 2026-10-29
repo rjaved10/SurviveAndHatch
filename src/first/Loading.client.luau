@@ -628,14 +628,34 @@ end
 -- (owner, 2026-10-25: "why is it taking so long to load" - it waited for ~5,000 pieces, half of them every pet's
 -- 3D model (2,553), and sat on the 25 s cap. Now the screen waits only for what you see at spawn - the hub, the
 -- eggs and the sky - and the pets' models load behind the game afterwards)
+-- (2026-10-29, owner: "can u like load everything before cause im seing alot of like white things and it takes a
+-- while for it to load": white = a SurfaceAppearance / photo not downloaded yet. The screen now also waits for the
+-- pen kits, every treadmill, and every pet + egg PHOTO (hotbar, shop, index); the rest - every pet model, the boss
+-- gates / arenas / shrines, the guardians - loads right behind it, most-needed first)
 local assets = ReplicatedStorage:WaitForChild("V17Assets", 20)
 collect(assets and assets:FindFirstChild("Eggs3D"))
 collect(workspace:FindFirstChild("Hub"))
 collect(game:GetService("Lighting"))
+collect(assets and assets:FindFirstChild("PenKits"))
+collect(assets and assets:FindFirstChild("TreadKits"))
+for _, modName in ipairs({ "PetIcons", "EggIcons" }) do -- (the photos: content ids, preloaded as strings)
+	local m = ReplicatedStorage:WaitForChild(modName, 10)
+	local ok, ids = pcall(require, m)
+	if ok and type(ids) == "table" then
+		for _, id in pairs(ids) do
+			if type(id) == "string" then
+				table.insert(list, id :: any)
+			end
+		end
+	end
+end
+-- and the PETS (owner: "same with pets theres a white flash"): the ones in your pen first, then every pet model
+collect(workspace:FindFirstChild("PenPets"))
+collect(assets and assets:FindFirstChild("Pets3D"))
 local CHUNK = 60
 -- (in the background: one slow asset can hold a PreloadAsync batch for a long time - the screen moves on after
 -- MAX_WAIT no matter what, and the rest keeps loading behind the game)
-local MAX_WAIT = 10
+local MAX_WAIT = 20
 local done = 0
 local finished = false
 task.spawn(function()
@@ -647,10 +667,12 @@ task.spawn(function()
 		done = math.min(i + CHUNK - 1, #list)
 	end
 	finished = true
-	-- then the pets, behind the game
-	local pets = assets and assets:FindFirstChild("Pets3D")
+	-- then, behind the game: every pet model, the boss gates / arenas / shrines, the guardians, everything else
 	list = {}
-	collect(pets)
+	collect(ReplicatedStorage:FindFirstChild("SHMeshTemplates"))
+	collect(assets and assets:FindFirstChild("Guardians"))
+	collect(assets)
+	collect(ReplicatedStorage:WaitForChild("BossRigs", 20))
 	for i = 1, #list, CHUNK do
 		pcall(function()
 			ContentProvider:PreloadAsync(table.move(list, i, math.min(i + CHUNK - 1, #list), 1, {}))

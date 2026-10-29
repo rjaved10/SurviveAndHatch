@@ -7230,6 +7230,27 @@ end)();
 			Padding = UDim.new(0, 4),
 		}),
 	})
+	-- (owner: the egg band got drawn over the stage card "Cosmic 👟 11.4B ✓") while the stage card is showing, the
+	-- bands start just under where the card really ends on screen - measured, so no screen size or scale can overlap them
+	task.spawn(function()
+		while stack.Parent do
+			local y = 155
+			local stageCard = gui:FindFirstChild("EnteringCard")
+			if stageCard and stageCard.Visible then
+				-- (owner 2026-10-29 "the stage popup message gets overlapped by the egg spawn message": Absolute* are
+				-- screen pixels but this offset is before the screen's UIScale - convert back, or on any screen under
+				-- full size the bands sat up on the card)
+				local us = gui:FindFirstChildOfClass("UIScale")
+				local px = math.max(us and us.Scale or 1, 0.01)
+				local bottom = (stageCard.AbsolutePosition.Y + stageCard.AbsoluteSize.Y - gui.AbsolutePosition.Y) / px
+				y = math.max(y, math.ceil(bottom) + 8)
+			end
+			if stack.Position.Y.Offset ~= y then
+				stack.Position = UDim2.new(0.5, 0, 0, y)
+			end
+			task.wait(0.1)
+		end
+	end)
 	local cards, cardOrder = {}, 0
 	local function dropCard(c)
 		if c.Gone then

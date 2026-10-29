@@ -717,9 +717,10 @@ do
 	holder.AnchorPoint = Vector2.new(0.5, 0)
 	holder.Position = UDim2.new(0.5, 0, 0, 96) -- (the canvas starts above the inset: lower, so the bolt shows)
 	local pop = new("UIScale", { Parent = holder })
-	local edge = new("UIStroke", {
+	local edge = new("UIStroke", { -- (owner: "no yellow outline" - kept off; the button's own dark border stays)
 		Color = UIKit.WHITE,
 		Thickness = 3,
+		Enabled = false,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = face,
 	})
@@ -902,7 +903,7 @@ do
 			end
 		end
 		edgeGrad.Rotation = (t * 240) % 360
-		edge.Thickness = 3 + 1.5 * (0.5 + 0.5 * math.sin(t * 10))
+		edge.Enabled = false
 		for _, f in ipairs(falling) do
 			local u = ((t * f.Spd + f.Off) % 1.3) / 1.3 -- (0 = above the top, 1 = below the bottom)
 			f.I.Position = UDim2.new(f.X, 0, -0.25 + u * 1.5, 0)

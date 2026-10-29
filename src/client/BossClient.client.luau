@@ -570,29 +570,57 @@ local vignette = new("ImageLabel", {
 })
 
 -- floating numbers over the boss (yours gold, your pets' green, others' white)
+-- DAMAGE NUMBERS (owner: "we need to get better like damage things" - picked the punchy numbers): chunky numbers
+-- popping out of the boss where you hit it, a thick dark outline, a quick overshoot pop and a little tilt; a CRIT is
+-- bigger, orange, with a small "CRIT" tag over it. (No big words or screen flashes over the fight any more.)
 local function popNumber(pos, text, color, big)
 	local a = fxPart({ Size = Vector3.one, CFrame = CFrame.new(pos), Transparency = 1 })
 	local bb = new("BillboardGui", {
-		Size = UDim2.fromScale(big and 9 or 6, big and 3.4 or 2.2),
+		Size = UDim2.fromScale(big and 7 or 4.6, big and 3.6 or 2),
 		AlwaysOnTop = true,
 		LightInfluence = 0,
 		Adornee = a,
 		Parent = a,
 	})
+	local holder = new(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = math.random(-12, 12), Parent = bb }
+	)
 	local t = label({
-		Size = UDim2.fromScale(1, 1),
+		Size = UDim2.fromScale(1, big and 0.66 or 1),
+		Position = UDim2.fromScale(0, big and 0.34 or 0),
 		Font = Enum.Font.LuckiestGuy,
 		Text = text,
-		TextColor3 = color,
-		Parent = bb,
+		TextColor3 = big and Color3.fromRGB(255, 140, 40) or color,
+		Parent = holder,
 	})
-	local sc = new("UIScale", { Scale = 0.4, Parent = t })
-	tween(sc, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
-	tween(a, 0.9, { CFrame = CFrame.new(pos + Vector3.new(math.random(-4, 4), 7, math.random(-4, 4))) })
-	task.delay(0.55, function()
-		tween(t, 0.35, { TextTransparency = 1 })
+	local st = t:FindFirstChildOfClass("UIStroke")
+	st.Thickness, st.Color = 3.5, Color3.fromRGB(42, 10, 16)
+	local tag
+	if big then
+		tag = label({
+			Size = UDim2.fromScale(0.6, 0.34),
+			Position = UDim2.fromScale(0.2, 0),
+			Font = Enum.Font.LuckiestGuy,
+			Text = "CRIT",
+			TextColor3 = Color3.fromRGB(255, 226, 60),
+			Parent = holder,
+		})
+		local s2 = tag:FindFirstChildOfClass("UIStroke")
+		s2.Thickness, s2.Color = 3, Color3.fromRGB(42, 10, 16)
+	end
+	local sc = new("UIScale", { Scale = 1.7, Parent = holder })
+	tween(sc, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(a, 0.8, { CFrame = CFrame.new(pos + Vector3.new(math.random(-3, 3), 5, math.random(-3, 3))) })
+	task.delay(0.5, function()
+		for _, l in ipairs({ t, tag }) do
+			if l then
+				tween(l, 0.3, { TextTransparency = 1 })
+				tween(l:FindFirstChildOfClass("UIStroke"), 0.3, { Transparency = 1 })
+			end
+		end
 	end)
-	Debris:AddItem(a, 1)
+	Debris:AddItem(a, 0.9)
 end
 
 -- ---------------------------------------------------------------- the boss rig (its guardian, big)
@@ -2323,17 +2351,19 @@ local function frontOf(rig)
 end
 
 -- ---------------------------------------------------------------- HIT FEEL: combo counter
-local combo = label({
-	Size = UDim2.fromOffset(260, 60),
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0.5, 230, 0.45, 0),
+local combo = label({ -- (small, bottom left under your health bar: "x4 COMBO")
+	Size = UDim2.fromOffset(200, 34),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 22, 1, -62),
+	TextXAlignment = Enum.TextXAlignment.Left,
 	Font = Enum.Font.LuckiestGuy,
 	Text = "",
 	TextColor3 = Color3.fromRGB(255, 226, 60),
 	Visible = false,
 	Parent = root,
 })
-combo:FindFirstChildOfClass("UIStroke").Thickness = 4
+combo:FindFirstChildOfClass("UIStroke").Thickness = 3
+combo.Parent = gui
 local comboScale = new("UIScale", { Parent = combo })
 local comboN, comboAt = 0, 0
 local function onMyHit(crit)
@@ -2344,7 +2374,7 @@ local function onMyHit(crit)
 	comboAt = os.clock()
 	if comboN >= 2 then
 		combo.Visible = true
-		combo.Text = "x" .. comboN .. (crit and " CRIT!" or " COMBO!")
+		combo.Text = "x" .. comboN .. " COMBO"
 		combo.TextColor3 = crit and Color3.fromRGB(255, 120, 60) or Color3.fromRGB(255, 226, 60)
 		comboScale.Scale = 1.5
 		tween(comboScale, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -4775,10 +4805,11 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			VoidScythe = Color3.fromRGB(150, 60, 255),
 		}
 		local col = COL[b] or Color3.fromRGB(255, 226, 60)
-		if mine then
-			bigCard(c or "SPECIAL!", col, 1.3)
-			shake(1.1, 0.35)
-			screenFlash(col, 0.25)
+		if mine then -- (the move's name pops over the boss like a damage number - no giant word + screen flash)
+			local rg = Fight.Rig
+			local at = rg and (rg.Root.Position + Vector3.new(0, rg.Height * 0.85, 0)) or Fight.Center
+			popNumber(at, tostring(c or "SPECIAL!"), col, false)
+			shake(0.6, 0.25)
 		end
 		local rig = Fight.Rig
 		local center = rig and rig.Root.Position or Fight.Center
@@ -4787,8 +4818,8 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		local floor = Vector3.new(center.X, Fight.Center.Y + 0.3, center.Z)
 		local wr = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
 		sfx({ "Explosion", 1.1 }, { "BossSlam", 1.2 })
-		if b == "Bat" then -- HOME RUN: a huge golden crack + stars
-			boom(mid, col, h * 0.5)
+		if b == "Bat" then -- HOME RUN: a golden crack + stars (smaller: it filled the screen up close)
+			boom(mid, col, h * 0.3)
 			burst(mid, Color3.new(1, 1, 1), 40, 80, 2.6)
 		elseif b == "NailBat" then -- NAIL FRENZY: three rapid red bursts
 			for i = 0, 2 do

@@ -759,7 +759,7 @@ do
 	end
 	local flash = new("Frame", { Size = UDim2.fromScale(0, 0), BackgroundTransparency = 1, Parent = face })
 	-- the bolt poking out of the top (like the x2 button's, bigger)
-	local bigBolt = ShopArt.new("bolt", { -- (out over the left end, clear of the title)
+	local bigBolt = ShopArt.new("bolt", { -- (owner: "remove the big bolt" - kept hidden; only the falling bolts)
 		Size = UDim2.fromOffset(70, 92),
 		ScaleType = Enum.ScaleType.Stretch,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -769,8 +769,8 @@ do
 		Parent = holder,
 	})
 	local title = text({
-		Size = UDim2.new(1, -40, 0, 48),
-		Position = UDim2.fromOffset(30, 6),
+		Size = UDim2.new(1, -12, 0, 48),
+		Position = UDim2.fromOffset(6, 6),
 		Text = "+25K Speed",
 		TextSize = 42,
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -910,7 +910,7 @@ do
 			f.I.Rotation = f.Rot + math.sin(t * 6 + f.Off * 9) * 6
 			f.I.ImageTransparency = 0.05 + 0.6 * u
 		end
-		bigBolt.Rotation = -14 + 6 * math.sin(t * 7)
+		bigBolt.Visible = false
 		if t - shownAt > 0.4 then
 			pop.Scale = 1 + 0.06 * (0.5 + 0.5 * math.sin(t * 6))
 		end

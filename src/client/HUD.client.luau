@@ -739,9 +739,9 @@ do
 	-- through the button from top to bottom, staggered, fading as they fall (clipped to the face)
 	face.ClipsDescendants = true
 	local falling = {}
-	for i = 1, 7 do
+	for i = 1, 16 do -- (a bunch: 16 small bolts raining through it)
 		local img = ShopArt.new("bolt", {
-			Size = UDim2.fromOffset(16, 22),
+			Size = UDim2.fromOffset(14 + (i % 3) * 4, 20 + (i % 3) * 5),
 			ScaleType = Enum.ScaleType.Stretch,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			ImageTransparency = 0.25,
@@ -750,9 +750,9 @@ do
 		})
 		table.insert(falling, {
 			I = img,
-			X = (i - 0.5) / 7 + (i % 2 == 0 and 0.03 or -0.03),
-			Off = i * 0.37,
-			Spd = 0.85 + (i % 3) * 0.2,
+			X = ((i * 7) % 16 + 0.5) / 16,
+			Off = i * 0.618,
+			Spd = 0.9 + (i % 4) * 0.22,
 			Rot = (i % 2 == 0) and 14 or -12,
 		})
 	end
@@ -907,7 +907,7 @@ do
 			local u = ((t * f.Spd + f.Off) % 1.3) / 1.3 -- (0 = above the top, 1 = below the bottom)
 			f.I.Position = UDim2.new(f.X, 0, -0.25 + u * 1.5, 0)
 			f.I.Rotation = f.Rot + math.sin(t * 6 + f.Off * 9) * 6
-			f.I.ImageTransparency = 0.2 + 0.7 * u
+			f.I.ImageTransparency = 0.05 + 0.6 * u
 		end
 		bigBolt.Rotation = -14 + 6 * math.sin(t * 7)
 		if t - shownAt > 0.4 then

@@ -511,15 +511,30 @@ do
 		2
 	)
 	-- the FLUX bolt is tall and thin; stretched 1.45x wide it gets the reference's chunky shape
-	local bolt = ShopArt.new("bolt", {
-		Size = UDim2.fromOffset(96, 68),
-		ScaleType = Enum.ScaleType.Stretch,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -4, 0, 20),
-		Rotation = 8,
-		ZIndex = 3,
-		Parent = holder,
-	})
+	-- (the block-built lightning sneaker - ShopIcons.SpeedBoost - poking out of the pill's top-left; the old bolt
+	-- if the photo isn't there)
+	local boostIcon = (require(ReplicatedStorage:WaitForChild("ShopIcons")) :: any).SpeedBoost
+	local bolt = boostIcon
+			and new("ImageLabel", {
+				Size = UDim2.fromOffset(58, 58),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, 2, 0, 6),
+				Rotation = -8,
+				BackgroundTransparency = 1,
+				Image = boostIcon,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 6,
+				Parent = holder,
+			})
+		or ShopArt.new("bolt", {
+			Size = UDim2.fromOffset(96, 68),
+			ScaleType = Enum.ScaleType.Stretch,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, -4, 0, 20),
+			Rotation = 8,
+			ZIndex = 3,
+			Parent = holder,
+		})
 	local title = text({
 		Size = UDim2.new(1, -8, 0, 32),
 		Position = UDim2.fromOffset(4, 4),

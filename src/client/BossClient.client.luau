@@ -222,103 +222,263 @@ local root = new("Frame", {
 	Parent = gui,
 })
 -- (the 1280x720 design canvas, scaled to fit - except the edges, which hug the real screen)
-local top = glass({
-	Size = UDim2.fromOffset(620, 84),
+-- ===== THE RAGE BAR HUD (owner 2026-10-28: "ui 100% needs an upgrade the fight ui boss" - picked sample B of the
+-- mock-ups, mockups/boss_hud): the boss's name in huge chunky letters with its icon, a wide SLANTED health bar in
+-- hot red/orange diagonal stripes (cut into thirds, P1 / P2 / P3 markers under the cuts - lit gold as each phase is
+-- reached), a damage number popping off the bar's end, a red hourglass TIMER pill, fighters as dark-red chips
+-- (avatar dot, name, damage dealt) and YOUR health as a big slanted segmented green bar. Every piece: a shadow 5 px
+-- below (darker + a touch blue), a top gloss strip, one thick ink outline.
+local INK_R = Color3.fromRGB(42, 10, 16)
+local INK_G = Color3.fromRGB(10, 42, 16)
+local LUCKY = Enum.Font.LuckiestGuy
+local function inkLabel(props, ink, thick)
+	local t = label(props)
+	t.Font = props.Font or LUCKY
+	local s = t:FindFirstChildOfClass("UIStroke")
+	s.Color = ink or INK_R
+	s.Thickness = thick or 3
+	return t
+end
+-- a rage bar: shadow + track (ink outline) + fill (gradient, optional diagonal stripes, a gloss strip)
+local function rageBar(parent, size, pos, anchor, fillA, fillB, stripes)
+	local holder =
+		new("Frame", { Size = size, Position = pos, AnchorPoint = anchor, BackgroundTransparency = 1, Parent = parent })
+	new("Frame", { -- shadow
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 6),
+		BackgroundColor3 = Color3.fromRGB(16, 4, 10),
+		Parent = holder,
+	}, { corner(6) })
+	local back = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(36, 10, 20),
+		ClipsDescendants = true,
+		Parent = holder,
+	}, { corner(6), new("UIStroke", { Color = INK_R, Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	local fill = new(
+		"Frame",
+		{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = back },
+		{
+			new("UIGradient", { Color = ColorSequence.new(fillA, fillB), Rotation = 90 }),
+		}
+	)
+	if stripes then -- diagonal stripes over the fill (thin slanted bars, clipped to the fill)
+		fill.ClipsDescendants = true
+		for i = 0, 34 do
+			new("Frame", {
+				Size = UDim2.fromOffset(14, 90),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0, i * 30, 0.5, 0),
+				Rotation = 35,
+				BackgroundColor3 = Color3.fromRGB(255, 150, 70),
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				ZIndex = 2,
+				Parent = fill,
+			})
+		end
+	end
+	new("Frame", { -- gloss
+		Size = UDim2.new(1, -8, 0, 7),
+		Position = UDim2.fromOffset(4, 3),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = fill,
+	}, { corner(3) })
+	return holder, back, fill
+end
+local top = new("Frame", {
+	Size = UDim2.fromOffset(860, 132),
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 14),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	BackgroundTransparency = 1,
 	Parent = root,
 })
-local bossName = label({
-	Size = UDim2.fromOffset(460, 30),
-	Position = UDim2.fromOffset(20, 8),
-	TextXAlignment = Enum.TextXAlignment.Left,
+local bossName = inkLabel({
+	Size = UDim2.fromOffset(700, 52),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 0),
 	Text = "",
 	Parent = top,
-})
-local phaseChip = new("Frame", {
-	Size = UDim2.fromOffset(116, 28),
-	Position = UDim2.fromOffset(490, 10),
-	BackgroundColor3 = Color3.fromRGB(255, 140, 40),
-	Parent = top,
-}, { corner() })
-local phaseText = label({
-	Size = UDim2.new(1, -8, 1, -6),
-	Position = UDim2.fromOffset(4, 3),
-	Text = "PHASE 1 / 3",
-	TextColor3 = Color3.fromRGB(40, 20, 10),
-	Parent = phaseChip,
-})
-phaseText:FindFirstChildOfClass("UIStroke").Enabled = false
-local hpBack, hpFill = bar(
-	top,
-	{ Size = UDim2.fromOffset(580, 22), Position = UDim2.fromOffset(20, 50) },
-	Color3.fromRGB(255, 210, 80),
-	Color3.fromRGB(255, 70, 40)
+}, INK_R, 5)
+new(
+	"UIGradient",
+	{ Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(255, 205, 215)), Rotation = 90, Parent = bossName }
 )
-for _, p in ipairs({ 0.33, 0.66 }) do
-	new("Frame", {
-		Size = UDim2.fromOffset(4, 30),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(p, 0, 0.5, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		ZIndex = 3,
-		Parent = hpBack,
-	}, { corner(2) })
+local _, hpBack, hpFill = rageBar(
+	top,
+	UDim2.fromOffset(820, 40),
+	UDim2.new(0.5, 0, 0, 58),
+	Vector2.new(0.5, 0),
+	Color3.fromRGB(255, 90, 90),
+	Color3.fromRGB(230, 40, 60),
+	true
+)
+local phaseMarks = {}
+for i, p in ipairs({ 1 / 3, 2 / 3, 1 }) do
+	if p < 1 then
+		new("Frame", { -- the cut between phases
+			Size = UDim2.fromOffset(6, 48),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(p, 0, 0.5, 0),
+			Rotation = 14,
+			BackgroundColor3 = INK_R,
+			BorderSizePixel = 0,
+			ZIndex = 6,
+			Parent = hpBack,
+		})
+	end
+	phaseMarks[i] = inkLabel({
+		Size = UDim2.fromOffset(70, 26),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0, 20 + (820 - 40) * (p - 1 / 6), 0, 104),
+		Text = "▲ P" .. i,
+		TextColor3 = Color3.fromRGB(150, 140, 150),
+		Parent = top,
+	}, INK_R, 3)
 end
-local hpPct = label({
-	Size = UDim2.fromOffset(70, 18),
+local hpPct = inkLabel({
+	Size = UDim2.fromOffset(80, 26),
 	AnchorPoint = Vector2.new(1, 0.5),
-	Position = UDim2.new(1, -8, 0.5, 0),
+	Position = UDim2.new(1, -14, 0.5, 0),
 	Text = "100%",
-	ZIndex = 4,
+	ZIndex = 7,
 	Parent = hpBack,
-})
-local timer = glass({
-	Size = UDim2.fromOffset(112, 40),
+}, INK_R, 3)
+-- (kept for the old code paths: the phase text now drives the P1 / P2 / P3 markers)
+local phaseChip = new("Frame", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = top })
+local phaseText =
+	new("TextLabel", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Text = "", Parent = phaseChip })
+phaseText:GetPropertyChangedSignal("Text"):Connect(function()
+	local n = tonumber(string.match(phaseText.Text, "(%d)")) or 1
+	for i, m in ipairs(phaseMarks) do
+		m.TextColor3 = i <= n and Color3.fromRGB(255, 214, 60) or Color3.fromRGB(150, 140, 150)
+	end
+end)
+-- the damage number that pops off the bar's end
+local barDmg = inkLabel({
+	Size = UDim2.fromOffset(180, 46),
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(1, -80, 0, 120),
+	Rotation = -6,
+	Text = "",
+	TextTransparency = 1,
+	Parent = top,
+}, Color3.fromRGB(122, 10, 42), 5)
+barDmg:FindFirstChildOfClass("UIStroke").Transparency = 1
+local barDmgN, barDmgT = 0, 0
+local function barDamage(n)
+	local now = os.clock()
+	barDmgN = (now - barDmgT < 1.2) and barDmgN + n or n -- (quick hits add up)
+	barDmgT = now
+	barDmg.Text = "-"
+		.. (barDmgN >= 1000 and string.format("%.1fK", barDmgN / 1000) or tostring(math.floor(barDmgN)))
+		.. "!"
+	barDmg.TextTransparency = 0
+	barDmg:FindFirstChildOfClass("UIStroke").Transparency = 0
+	barDmg.Size = UDim2.fromOffset(240, 60)
+	tween(barDmg, 0.2, { Size = UDim2.fromOffset(180, 46) }, Enum.EasingStyle.Back)
+	task.delay(1.1, function()
+		if os.clock() - barDmgT >= 1.05 then
+			tween(barDmg, 0.3, { TextTransparency = 1 })
+			tween(barDmg:FindFirstChildOfClass("UIStroke"), 0.3, { Transparency = 1 })
+		end
+	end)
+end
+-- the TIMER: a red pill with an hourglass
+local timer = new("Frame", {
+	Size = UDim2.fromOffset(170, 58),
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -16, 0, 18),
+	Position = UDim2.new(1, -18, 0, 16),
+	BackgroundTransparency = 1,
 	Parent = gui,
 })
-local timerText =
-	label({ Size = UDim2.new(1, -16, 1, -10), Position = UDim2.fromOffset(8, 5), Text = "⏱ 2:30", Parent = timer })
-local fighters = glass({ Size = UDim2.fromOffset(230, 150), Position = UDim2.fromOffset(16, 130), Parent = gui })
-label({
-	Size = UDim2.fromOffset(150, 20),
-	Position = UDim2.fromOffset(14, 8),
-	Text = "FIGHTERS",
-	TextColor3 = Color3.fromRGB(255, 220, 120),
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = fighters,
-})
-local fighterRows = new("Frame", {
-	Size = UDim2.new(1, -20, 1, -36),
-	Position = UDim2.fromOffset(10, 32),
+new("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	Position = UDim2.fromOffset(0, 5),
+	BackgroundColor3 = Color3.fromRGB(64, 4, 14),
+	Parent = timer,
+}, { corner() })
+local timerFace = new(
+	"Frame",
+	{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = timer },
+	{
+		corner(),
+		new(
+			"UIGradient",
+			{ Color = ColorSequence.new(Color3.fromRGB(255, 106, 90), Color3.fromRGB(176, 16, 42)), Rotation = 90 }
+		),
+		new("UIStroke", { Color = INK_R, Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+	}
+)
+new("Frame", {
+	Size = UDim2.new(1, -24, 0, 7),
+	Position = UDim2.fromOffset(12, 5),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BackgroundTransparency = 0.55,
+	Parent = timerFace,
+}, { corner() })
+label({ Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(10, 9), Text = "⏳", Parent = timerFace }):FindFirstChildOfClass(
+	"UIStroke"
+).Enabled =
+	false
+local timerText = inkLabel(
+	{ Size = UDim2.new(1, -64, 1, -14), Position = UDim2.fromOffset(54, 7), Text = "2:30", Parent = timerFace },
+	INK_R,
+	4
+)
+-- FIGHTERS: chips down the left
+local fighters = new("Frame", {
+	Size = UDim2.fromOffset(270, 230),
+	Position = UDim2.fromOffset(16, 130),
 	BackgroundTransparency = 1,
-	Parent = fighters,
-}, {
-	new("UIListLayout", { Padding = UDim.new(0, 6) }),
+	Parent = gui,
 })
-local myHP = glass({
-	Size = UDim2.fromOffset(300, 60),
+local fighterRows = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = fighters }, {
+	new("UIListLayout", { Padding = UDim.new(0, 10) }),
+})
+-- YOUR HEALTH: a big slanted segmented green bar, bottom left
+local myHP = new("Frame", {
+	Size = UDim2.fromOffset(420, 100),
 	AnchorPoint = Vector2.new(0, 1),
 	Position = UDim2.new(0, 16, 1, -96),
+	BackgroundTransparency = 1,
 	Parent = gui,
 })
-label({
-	Size = UDim2.fromOffset(30, 30),
-	Position = UDim2.fromOffset(12, 15),
-	Text = "❤",
-	TextColor3 = Color3.fromRGB(255, 80, 90),
+label({ Size = UDim2.fromOffset(38, 38), Position = UDim2.fromOffset(2, 0), Text = "❤️", Parent = myHP }):FindFirstChildOfClass(
+	"UIStroke"
+).Enabled =
+	false
+local myText = inkLabel({
+	Size = UDim2.fromOffset(140, 38),
+	Position = UDim2.fromOffset(46, 0),
+	Text = "100",
+	TextXAlignment = Enum.TextXAlignment.Left,
 	Parent = myHP,
-})
-local _, myFill = bar(
+}, INK_G, 4)
+local _, myBack, myFill = rageBar(
 	myHP,
-	{ Size = UDim2.fromOffset(200, 18), Position = UDim2.fromOffset(50, 21) },
-	Color3.fromRGB(140, 240, 110),
-	Color3.fromRGB(60, 190, 70)
+	UDim2.fromOffset(400, 46),
+	UDim2.fromOffset(0, 44),
+	Vector2.zero,
+	Color3.fromRGB(150, 255, 110),
+	Color3.fromRGB(60, 200, 60),
+	false
 )
-local myText =
-	label({ Size = UDim2.fromOffset(40, 22), Position = UDim2.fromOffset(254, 19), Text = "100", Parent = myHP })
+myBack:FindFirstChildOfClass("UIStroke").Color = INK_G
+for i = 1, 9 do -- the segments
+	new("Frame", {
+		Size = UDim2.fromOffset(4, 46),
+		Position = UDim2.new(i / 10, -2, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(30, 120, 40),
+		BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
+		ZIndex = 4,
+		Parent = myBack,
+	})
+end
 local petsBox = glass({
 	Size = UDim2.fromOffset(300, 74),
 	AnchorPoint = Vector2.new(0, 1),
@@ -3886,22 +4046,50 @@ local function showState(st)
 		if i > 4 then
 			break
 		end
-		local row = new("Frame", { Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Parent = fighterRows })
-		local col = f.UserId == player.UserId and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(120, 200, 255)
+		-- (a rage-bar chip: dark red pill, avatar dot, name, the damage dealt in gold)
+		local _ = top1
+		local row = new("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = fighterRows })
 		new("Frame", {
-			Size = UDim2.fromOffset(20, 20),
-			BackgroundColor3 = f.KO and Color3.fromRGB(110, 110, 120) or col,
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundColor3 = Color3.fromRGB(20, 4, 10),
 			Parent = row,
 		}, { corner() })
+		local face = new(
+			"Frame",
+			{ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), Parent = row },
+			{
+				corner(),
+				new(
+					"UIGradient",
+					{ Color = ColorSequence.new(Color3.fromRGB(78, 22, 44), Color3.fromRGB(42, 10, 24)), Rotation = 90 }
+				),
+				new("UIStroke", { Color = INK_R, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+			}
+		)
+		local col = f.UserId == player.UserId and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(120, 200, 255)
+		new("Frame", {
+			Size = UDim2.fromOffset(34, 34),
+			Position = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = f.KO and Color3.fromRGB(110, 110, 120) or col,
+			Parent = face,
+		}, { corner(), new("UIStroke", { Color = INK_R, Thickness = 3 }) })
 		label({
-			Size = UDim2.fromOffset(84, 18),
-			Position = UDim2.fromOffset(26, 2),
-			Text = f.UserId == player.UserId and "You" or f.Name,
+			Size = UDim2.fromOffset(130, 24),
+			Position = UDim2.fromOffset(48, 11),
+			Text = (f.KO and "💫 " or "") .. (f.UserId == player.UserId and "You" or f.Name),
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = row,
+			Parent = face,
 		})
-		local _, fl = bar(row, { Size = UDim2.fromOffset(92, 10), Position = UDim2.fromOffset(114, 6) }, col, col)
-		fl.Size = UDim2.fromScale(math.clamp(f.Dmg / top1, 0.02, 1), 1)
+		inkLabel({
+			Size = UDim2.fromOffset(76, 26),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -12, 0, 10),
+			Text = f.Dmg >= 1000 and string.format("%.1fK", f.Dmg / 1000) or tostring(math.floor(f.Dmg)),
+			TextColor3 = Color3.fromRGB(255, 214, 60),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = face,
+		}, INK_R, 3)
 	end
 end
 -- the normal HUD (menu, stats, side buttons) steps aside for the fight - the hotbar (your bat) stays
@@ -4175,7 +4363,7 @@ RunService.RenderStepped:Connect(function()
 	-- timer
 	if F.EndsAt then
 		local left = math.max(0, F.EndsAt - now())
-		timerText.Text = string.format("⏱ %d:%02d", math.floor(left / 60), math.floor(left % 60))
+		timerText.Text = string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60))
 	end
 	-- stun banner
 	local stunned = now() < F.StunUntil
@@ -4696,6 +4884,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		end
 	elseif kind == "BossHit" then
 		local mine = a == player.UserId
+		barDamage(tonumber(b) or 0) -- (the number popping off the rage bar)
 		local p = Fight.Rig and (Fight.Rig.Root.Position + Vector3.new(0, Fight.Rig.Height * 0.5, 0)) or Fight.Center
 		popNumber(
 			p + Vector3.new(math.random(-6, 6), 0, math.random(-6, 6)),

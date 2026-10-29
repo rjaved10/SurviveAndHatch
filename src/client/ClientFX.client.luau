@@ -3073,6 +3073,23 @@ task.spawn(function()
 		return best or groundPoint(p.Area, p.Radius)
 	end
 
+	local tagScales = setmetatable({}, { __mode = "k" })
+	RunService.RenderStepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		local cp = cam and cam.CFrame.Position
+		for bb, holder in pairs(tagScales) do
+			local a = bb.Adornee
+			if not bb.Parent or not a then
+				tagScales[bb] = nil
+			elseif bb.Enabled and cp then
+				local k = math.clamp(26 / math.max((a.Position - cp).Magnitude, 1), 0.35, 1)
+				local us = holder:FindFirstChildOfClass("UIScale")
+				if us and math.abs(us.Scale - k) > 0.01 then
+					us.Scale = k
+				end
+			end
+		end
+	end)
 	local function tag(model, def, income, scale, mi, kg, gender)
 		local bb = Instance.new("BillboardGui")
 		local big = math.clamp(scale / 4, 0.8, 1.1) -- labels stay readable, never huge
@@ -3097,6 +3114,18 @@ task.spawn(function()
 		bb.Name = "PetTag" -- (⚙️ Settings > Pet labels switches these)
 		bb.Enabled = player:GetAttribute("Set_PetTags") ~= false
 		bb.Adornee = model.PrimaryPart
+		-- (owner 2026-10-29: "make them smaller its visually hurting like im far away right now and i see all these
+		-- labels": the size is in screen pixels, so a tag 60 studs off was as big as one at your feet. The lines sit in
+		-- a holder that shrinks with distance - full size up close, down to 35% far off - see the tag-scale loop)
+		local holder = Instance.new("Frame")
+		holder.Name = "Lines"
+		holder.BackgroundTransparency = 1
+		holder.Size = UDim2.fromScale(1, 0.5) -- (the lines fill the top half)
+		holder.AnchorPoint = Vector2.new(0.5, 1)
+		holder.Position = UDim2.fromScale(0.5, 0.5) -- (its bottom edge = the billboard's centre = just over the head)
+		Instance.new("UIScale").Parent = holder
+		holder.Parent = bb
+		tagScales[bb] = holder
 		local function line(text, y, h, color, strokeColor, thick)
 			local l = Instance.new("TextLabel")
 			l.BackgroundTransparency = 1
@@ -3115,7 +3144,7 @@ task.spawn(function()
 			st.Color = strokeColor
 			st.LineJoinMode = Enum.LineJoinMode.Round
 			st.Parent = l
-			l.Parent = bb
+			l.Parent = holder
 		end
 		local rcol = mi and mi.Color or Config.RarityColors[def.Rarity] or Color3.new(1, 1, 1)
 		line(
@@ -3235,7 +3264,7 @@ task.spawn(function()
 		hb.Parent = model
 		-- THE SPECIAL NAME TAGS: the rarity word wears its rarity's gradient (Config.RarityGradient). Secret is
 		-- white over grey with a heavy black outline, Eternal shimmers teal -> pink -> purple
-		local first = bb:FindFirstChildOfClass("TextLabel")
+		local first = holder:FindFirstChildOfClass("TextLabel")
 		local grad = Config.RarityGradient[def.Rarity]
 		if first and not mi and grad then
 			first.TextColor3 = Color3.new(1, 1, 1)

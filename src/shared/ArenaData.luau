@@ -13,7 +13,7 @@ return {
 		GlowBody = Vector3.new(-0.209, 36.317, 0.033),
 	},
 	Shadow = {
-		Body = Vector3.new(0, 108.355, -97.5),
-		GlowBody = Vector3.new(-6.344, 61.168, 2.203),
+		Body = Vector3.new(-75.92, 6.653, -74.625),
+		GlowBody = Vector3.new(-33.214, 2.266, -9.046),
 	},
 }

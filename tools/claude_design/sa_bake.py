@@ -17,6 +17,7 @@ D = a[0]
 opt = {a[i]: a[i + 1] for i in range(1, len(a) - 1) if a[i].startswith("--")}
 TEX = int(opt.get("--tex", 1024))
 STUDS = float(opt.get("--studs", 1.0))
+GLOWTEX = int(opt.get("--glowtex", 256))  # (a scene with many glow pieces - the Shadow arena - needs a bigger glow map)
 STUD_PNG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "stud_height.png")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -124,7 +125,7 @@ for o in objs:
     for i, slot in enumerate(o.material_slots):
         o.material_slots[i].material = make_mat(slot.material)
     big = o.name in ("Body", "Hips", "Spine", "Chest", "Head", "Tail1", "Root", "Bag", "Spin") or len(objs) <= 3
-    res = 256 if glow else (TEX if big else TEX // 2)
+    res = GLOWTEX if glow else (TEX if big else TEX // 2)
     imgs = {}
     for kind in (["color"] if glow else ["color", "ao", "normal"]):
         im = bpy.data.images.new("%s_%s" % (o.name, kind), res, res)

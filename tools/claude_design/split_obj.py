@@ -64,8 +64,37 @@ def centroid(tri):
     return [sum(float(v[k]) for v in tri) / 3 for k in range(3)]
 
 
+AMAX = float(os.environ.get("SPLIT_AMAX", "1e12"))  # (max surface per studded chunk near the fight - off by default: big props get the tiled stud overlay instead, BossClient)
+FAR = float(os.environ.get("SPLIT_FAR", "300"))  # (past this, only the triangle cap applies: far scenery)
+
+
+def area(tri):
+    a = [float(x) for x in tri[0]]
+    b = [float(x) for x in tri[1]]
+    c = [float(x) for x in tri[2]]
+    u = [b[k] - a[k] for k in range(3)]
+    v = [c[k] - a[k] for k in range(3)]
+    cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    return 0.5 * (cr[0] ** 2 + cr[1] ** 2 + cr[2] ** 2) ** 0.5
+
+
+def tooBig(tris, limit):
+    if len(tris) > limit:
+        return True
+    if len(tris) < 96:  # (a handful of big triangles - a sea, a sky disc - can't get any denser by cutting)
+        return False
+    near = False
+    for _, t in tris[:64]:
+        c = centroid(t)
+        if (c[0] ** 2 + c[2] ** 2) ** 0.5 < FAR:
+            near = True
+            break
+    # (golem-like texel density: a chunk near the fight covers at most AMAX square studs of surface)
+    return near and sum(area(t) for _, t in tris) > AMAX
+
+
 def kd(name, tris, limit):
-    if len(tris) <= limit:
+    if not tooBig(tris, limit):
         return [(name, tris)]
     cs = [centroid(t[1]) for t in tris]
     ext = [max(c[k] for c in cs) - min(c[k] for c in cs) for k in range(3)]
@@ -77,7 +106,7 @@ def kd(name, tris, limit):
 
 for name in list(order):
     p = parts.get(name)
-    if not p or name.startswith("Glow") or len(p["tris"]) <= MAXT:
+    if not p or name.startswith("Glow") or not tooBig(p["tris"], MAXT):
         continue
     pieces = kd(name, p["tris"], MAXT)
     i = order.index(name)

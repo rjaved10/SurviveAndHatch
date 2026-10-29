@@ -680,7 +680,7 @@ end
 -- purchase) the pill goes and the UI comes back.
 do
 	local MarketplaceService = game:GetService("MarketplaceService")
-	local PACK = "SpeedPack3"
+	local PACK = "SpeedPack2" -- (owner 2026-10-29: "can u make it speed pack 2")
 	local SHOW_FOR = 3 -- seconds (owner: "end it after like 3 seconds after getting flung")
 	local GOLD = Color3.fromRGB(255, 220, 50)
 	local offerGui = new("ScreenGui", {
@@ -702,39 +702,24 @@ do
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	fit()
-	-- the pill
-	local holder = new("Frame", {
-		Size = UDim2.fromOffset(300, 84),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 22),
-		BackgroundTransparency = 1,
-		Parent = canvas,
-	})
+	-- THE PILL (owner: "this speed button needs to be redone" -> "no like this" [the x2 Speed button] -> "but
+	-- better"): the x2 Speed button's own look - flatButton, the same cyan, the same chunky white title + "ONLY N"
+	-- row, the bolt poking out of its top - only bigger, with a gold edge that sweeps round it, a sparkle shine
+	-- running across and a gentle pulse
+	local holder, face = flatButton(
+		"SpeedOffer",
+		UDim2.fromOffset(250, 78),
+		Color3.fromRGB(20, 215, 255),
+		Color3.fromRGB(8, 34, 70),
+		canvas,
+		1
+	)
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, 30)
 	local pop = new("UIScale", { Parent = holder })
-	new("Frame", { -- shadow
-		Size = UDim2.fromScale(1, 1),
-		Position = UDim2.fromOffset(0, 5),
-		BackgroundColor3 = Color3.fromRGB(8, 34, 90),
-		ZIndex = 1,
-		Parent = holder,
-	}, { UIKit.corner(16), UIKit.border(INK, 4) })
-	local face = new("TextButton", {
-		Name = "Face",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.WHITE,
-		AutoButtonColor = false,
-		Text = "",
-		ClipsDescendants = true,
-		ZIndex = 2,
-		Parent = holder,
-	}, {
-		UIKit.corner(16),
-		UIKit.grad(Color3.fromRGB(90, 225, 255), Color3.fromRGB(25, 110, 255)),
-	})
-	-- electric edge: a gold / white stroke whose gradient races round the pill
 	local edge = new("UIStroke", {
 		Color = UIKit.WHITE,
-		Thickness = 5,
+		Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = face,
 	})
@@ -748,69 +733,35 @@ do
 		}),
 		Parent = edge,
 	})
-	local st = UIKit.studs(face, 0.82, 12)
-	st.ZIndex = 2
-	new("Frame", { -- the lift line along the top
-		Size = UDim2.new(1, -14, 0, 8),
-		Position = UDim2.fromOffset(7, 5),
-		BackgroundColor3 = UIKit.WHITE,
-		BackgroundTransparency = 0.6,
-		ZIndex = 6,
-		Parent = face,
-	}, { UIKit.corner(4) })
-	UIKit.shine(face, 2.2, 7)
-	-- lightning bolts INSIDE the pill: each one strikes (pops in bright, flickers, fades) in turn
-	local strikes = {}
-	for i, b in ipairs({
-		{ 0.16, 0.5, 70, -18 },
-		{ 0.42, 0.45, 60, 14 },
-		{ 0.66, 0.55, 74, -10 },
-		{ 0.88, 0.48, 62, 20 },
-	}) do
-		local img = ShopArt.new("bolt", {
-			Size = UDim2.fromOffset(b[3] * 0.7, b[3]),
-			ScaleType = Enum.ScaleType.Stretch,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(b[1], b[2]),
-			Rotation = b[4],
-			ImageTransparency = 1,
-			ZIndex = 3,
-			Parent = face,
-		})
-		table.insert(strikes, { I = img, S = new("UIScale", { Parent = img }), At = -10, Phase = i })
-	end
-	local flash = new("Frame", { -- the whole pill flashes white when a bolt strikes
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = UIKit.WHITE,
-		BackgroundTransparency = 1,
-		ZIndex = 4,
-		Parent = face,
-	})
-	-- the big bolt poking out of the left side
+	UIKit.shine(face, 1.8, 4)
+	local strikes = {} -- (no bolts flashing inside it any more: the clean x2 look)
+	local flash = new("Frame", { Size = UDim2.fromScale(0, 0), BackgroundTransparency = 1, Parent = face })
+	-- the bolt poking out of the top (like the x2 button's, bigger)
 	local bigBolt = ShopArt.new("bolt", {
-		Size = UDim2.fromOffset(84, 96),
+		Size = UDim2.fromOffset(120, 84),
 		ScaleType = Enum.ScaleType.Stretch,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 6, 0.5, -4),
-		Rotation = 12,
-		ZIndex = 9,
+		Position = UDim2.new(0.5, -6, 0, 26),
+		Rotation = 8,
+		ZIndex = 3,
 		Parent = holder,
 	})
 	local title = text({
-		Size = UDim2.new(1, -40, 0, 48),
-		Position = UDim2.fromOffset(30, 6),
-		Text = "+25K SPEED",
-		TextSize = 44,
+		Size = UDim2.new(1, -12, 0, 48),
+		Position = UDim2.fromOffset(6, 6),
+		Text = "+25K Speed",
+		TextSize = 42,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 8,
-		Parent = face,
-	}, NUMBER_FONT, 3.5)
+		ZIndex = 5,
+		Parent = holder,
+	}, LABEL_FONT, 3.5)
 	local row = new("Frame", {
-		Size = UDim2.new(1, -40, 0, 24),
-		Position = UDim2.fromOffset(30, 52),
+		Size = UDim2.new(1, 0, 0, 26),
+		Position = UDim2.new(0, 0, 1, -4),
+		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
-		ZIndex = 8,
-		Parent = face,
+		ZIndex = 5,
+		Parent = holder,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -821,16 +772,15 @@ do
 		}),
 	})
 	local price = text({
-		Size = UDim2.fromOffset(0, 24),
+		Size = UDim2.fromOffset(0, 26),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = "ONLY 699",
-		TextSize = 22,
-		TextColor3 = GOLD,
+		Text = "ONLY 249",
+		TextSize = 24,
 		LayoutOrder = 1,
-		ZIndex = 8,
+		ZIndex = 5,
 		Parent = row,
-	}, NUMBER_FONT, 2.5)
-	ShopArt.new("robux", { Size = UDim2.fromOffset(22, 22), LayoutOrder = 2, ZIndex = 8, Parent = row })
+	}, LABEL_FONT, 2.5)
+	ShopArt.new("robux", { Size = UDim2.fromOffset(22, 22), LayoutOrder = 2, ZIndex = 5, Parent = row })
 	-- the real Robux price (managed pricing can change it)
 	local livePrice
 	task.spawn(function()
@@ -870,7 +820,7 @@ do
 					player:GetAttribute("Rebirths")
 				)
 			)
-			.. " SPEED"
+			.. " Speed"
 		local base = 0
 		for _, info in ipairs(Config.SpeedPackInfo) do
 			if info.Key == PACK then
@@ -931,8 +881,8 @@ do
 			end
 		end
 		edgeGrad.Rotation = (t * 240) % 360
-		edge.Thickness = 4 + 2 * (0.5 + 0.5 * math.sin(t * 10))
-		bigBolt.Rotation = 12 + 10 * math.sin(t * 9)
+		edge.Thickness = 3 + 1.5 * (0.5 + 0.5 * math.sin(t * 10))
+		bigBolt.Rotation = 8 + 6 * math.sin(t * 7)
 		if t - shownAt > 0.4 then
 			pop.Scale = 1 + 0.06 * (0.5 + 0.5 * math.sin(t * 6))
 		end

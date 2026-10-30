@@ -33,8 +33,11 @@ return function(Ctx)
 	end
 	-- (the client reads Boss_<Key> to open its gate)
 	local function syncAttrs(plr)
+		local d = Data[plr]
 		for key in pairs(Config.Bosses) do
 			plr:SetAttribute("Boss_" .. key, beaten(plr, key) or nil)
+			-- (when this boss's rematch is ready again, os.time() - the shrine's sign counts down to it)
+			plr:SetAttribute("Rematch_" .. key, d and type(d.BossRematch) == "table" and d.BossRematch[key] or nil)
 		end
 	end
 	API.syncAttrs = syncAttrs
@@ -140,7 +143,8 @@ return function(Ctx)
 			-- (a raised round stone dais you step up onto - owner: "it should only start on the platform")
 			circle.Shape = Enum.PartType.Cylinder
 			circle.Size = Vector3.new(1.6, 26, 26)
-			circle.CFrame = CFrame.new(0, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
+			-- (owner 2026-10-29: "move it out the way in the middle" - the shrine stands to the side of the path now)
+			circle.CFrame = CFrame.new(-40, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
 			circle.Color = Color3.fromRGB(46, 32, 28)
 			circle.Material = Enum.Material.Basalt
 			-- (no pad any more - owner: "remove this little pad": an invisible marker the shrine + sign stand on)
@@ -152,7 +156,7 @@ return function(Ctx)
 			local shrine = anchored(Instance.new("Part"))
 			shrine.Name = "Shrine"
 			shrine.Size = Vector3.new(4, 4, 4)
-			shrine.CFrame = CFrame.new(0, 9, gz + 26)
+			shrine.CFrame = CFrame.new(-40, 9, gz + 26)
 			shrine.Transparency = 1
 			shrine.CanCollide, shrine.CanQuery, shrine.CanTouch = false, false, false
 			shrine.Parent = g
@@ -1222,7 +1226,17 @@ return function(Ctx)
 					d.Bosses[F.Key] = true
 					d.BossKills = (d.BossKills or 0) + 1
 					syncAttrs(plr)
-					if Ctx.giveEgg then
+					if f.Rematch then
+						-- a REMATCH win: cash (CashSecs of your income), then the cooldown
+						d.BossRematch = type(d.BossRematch) == "table" and d.BossRematch or {}
+						d.BossRematch[F.Key] = os.time() + Config.BossRematch.Cooldown
+						syncAttrs(plr)
+						local inc = Ctx.potionIncomeOf and Ctx.potionIncomeOf(plr) or 0
+						local cash = math.max(1000, math.floor(inc * Config.BossRematch.CashSecs))
+						d.Coins = (d.Coins or 0) + cash
+						Ctx.sync(plr)
+						notify(plr, "💰 Rematch bonus: +$" .. Ctx.Format(cash) .. "!", "legendary")
+					elseif Ctx.giveEgg then
 						Ctx.giveEgg(plr, F.Key)
 					end
 					notify(
@@ -1259,8 +1273,13 @@ return function(Ctx)
 	function API.join(plr, key)
 		local B = Boss[key]
 		local d = Data[plr]
-		if not B or not d or fighterOf[plr] or beaten(plr, key) then -- (fight-once: no rematch till a rebirth)
+		if not B or not d or fighterOf[plr] then
 			return
+		end
+		-- (beaten before = a REMATCH: once every Config.BossRematch.Cooldown s per boss)
+		local wait = beaten(plr, key) and API.rematchWait(plr, key) or 0
+		if wait > 0 then
+			return -- (resting: the shrine's prompt + sign are hidden on your screen till it's ready - BossClient)
 		end
 		if Ctx.isCarrying and Ctx.isCarrying(plr) then
 			notify(plr, "🎒 Bank your eggs first - no eggs in a boss fight!", "hint")
@@ -1281,7 +1300,7 @@ return function(Ctx)
 				Phase = 1,
 				HP = 0,
 				MaxHP = 0,
-				Base = B.Cfg.HP * (1 + 0.25 * reb),
+				Base = B.Cfg.HP * Config.BossBalance.HPMult * (1 + Config.BossBalance.RebirthHP * reb),
 				Face = Vector3.new(0, 0, 1),
 				StunUntil = 0,
 				Pos = B.Center,
@@ -1367,7 +1386,7 @@ return function(Ctx)
 			n += 1
 		end
 		local add = F.Base * (n == 0 and 1 or 0.7)
-		F.Players[plr] = { HP = BF.PlayerHP, Dmg = 0, Pets = petsOf(plr), Add = add }
+		F.Players[plr] = { HP = BF.PlayerHP, Dmg = 0, Pets = petsOf(plr), Add = add, Rematch = beaten(plr, key) }
 		fighterOf[plr] = F
 		F.MaxHP += add
 		F.HP += add
@@ -1397,12 +1416,28 @@ return function(Ctx)
 	end
 	-- (owner: "only if they have that same volcano like unlocked"): the invite goes to players who've unlocked the
 	-- boss's stage (their speed reaches it), aren't in a fight and haven't beaten this boss
+	function API.rematchWait(plr, key)
+		local d = Data[plr]
+		local at = d and type(d.BossRematch) == "table" and d.BossRematch[key] or 0
+		return math.max(0, math.ceil(at - os.time()))
+	end
+	-- (invites + JOIN: you've unlocked the stage, and it's not a rematch still on its cooldown)
 	function API.canJoin(plr, key)
 		local st = Config.StageIndex[key]
 		return Data[plr] ~= nil
 			and not fighterOf[plr]
-			and not beaten(plr, key)
+			and (not beaten(plr, key) or API.rematchWait(plr, key) == 0)
 			and (tonumber(plr:GetAttribute("Speed")) or 0) >= ((st and st.Speed) or 0)
+	end
+	-- your hits under the stage's recommended speed are weaker (Config.BossBalance)
+	local function speedMult(plr, key)
+		local st = Config.StageIndex[key]
+		local need = (st and st.Speed) or 0
+		if need <= 0 then
+			return 1
+		end
+		local mine = tonumber(plr:GetAttribute("Speed")) or 0
+		return math.clamp(mine / need, Config.BossBalance.MinMult, 1)
 	end
 	-- out of the lobby before the fight starts (LEAVE, or dropped at the start)
 	function API.leaveLobby(plr, quiet)
@@ -1462,7 +1497,7 @@ return function(Ctx)
 			return true -- (it's roaring into the next phase / it's underground: the swing bounces off)
 		end
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
-		local base = BF.BatHit * ((w and w.Damage) or 1)
+		local base = BF.BatHit * ((w and w.Damage) or 1) * speedMult(plr, F.Key)
 		if sp then
 			send(F, "Special", plr.UserId, weaponKey, sp.Name)
 			if sp.Freeze then
@@ -1516,10 +1551,7 @@ return function(Ctx)
 	-- THE SHRINE's FIGHT prompt + the lobby card's buttons (READY / LEAVE) + the invite's JOIN
 	for key, B in pairs(Boss) do
 		B.Prompt.Triggered:Connect(function(plr)
-			if beaten(plr, key) then
-				return -- (beaten: the shrine is hidden on your screen - BossClient)
-			end
-			API.join(plr, key)
+			API.join(plr, key) -- (beaten before = a rematch: API.join checks its cooldown)
 		end)
 	end
 	BossEvent.OnServerEvent:Connect(function(plr, action, key)

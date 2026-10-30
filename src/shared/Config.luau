@@ -211,6 +211,15 @@ Config.HeatMaxStorm = 1.25 -- (a live forecast storm is already angry: heat adds
 -- joins in), and STUN windows after its big attacks = when you and your pets do real damage. Hit it with your bat.
 -- Timeline seconds are the boss's own; HP is per fighter (more fighters = more HP).
 Config.BossSoloBonus = 60 -- (seconds added to a boss's Time when you fight it alone)
+-- REMATCHES (owner 2026-10-29, a friend's idea: "fight the old bosses again for like a bonus"): a boss you've beaten
+-- stays beaten (its gate stays open) but its shrine still lets you fight it again - once every RematchCooldown
+-- seconds per boss - for a cash prize of RematchCashSecs seconds of your income. No boss egg for a rematch.
+Config.BossRematch = { Cooldown = 600, CashSecs = 300 }
+-- DIFFICULTY (owner: "make sure u can actually beat the boss with the recommended thing and if u dont its harder" +
+-- "people have the recommended weapon but its hard for them"): every boss's HP x HPMult; each rebirth adds only
+-- RebirthHP (was +25%: weapons don't grow with rebirths, so a few rebirths in even the recommended weapon lost).
+-- Under the stage's recommended SPEED your hits are weaker: damage x (your speed / recommended), at least MinMult.
+Config.BossBalance = { HPMult = 0.8, RebirthHP = 0.1, MinMult = 0.25 }
 Config.Bosses = {
 	Volcano = {
 		Name = "Molten Guardian",

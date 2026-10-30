@@ -5459,6 +5459,7 @@ local function buildDoor(gate)
 	-- the summoning circle (the server's part) gets runes, a glow and a countdown
 	local circle = gate:FindFirstChild("Circle")
 	local label, weapon
+	local shrineBB, shrineSub
 	-- THE SHRINE (owner: "make the shrines 10x better looking"): the boss's block-built shrine on the spot the old pad
 	-- was (SHMeshTemplates.Shrine_<Key>, centres in ShrineData) - front toward the hub; its Float pieces (the crystal /
 	-- crown on top) spin + bob (shrineSpin below). Inside the gate's Frame, so it goes when the boss is beaten.
@@ -5473,7 +5474,7 @@ local function buildDoor(gate)
 				if mp then
 					mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
 					mp.CFrame = base * CFrame.new(-c.X, c.Y, -c.Z)
-					mp.Parent = fixed
+					mp.Parent = m -- (not the frame: the frame fades once beaten, the shrine stays for REMATCHES)
 					if string.find(piece, "Float", 1, true) then
 						table.insert(floats, { Part = mp, Rel = base:ToObjectSpace(mp.CFrame) })
 					end
@@ -5538,6 +5539,20 @@ local function buildDoor(gate)
 		task.defer(function()
 			wbb.Parent = nil -- (the weapon check lives on the lobby card now)
 		end)
+		-- THE SHRINE SIGN (owner 2026-10-29: "put like a fight again for a reward ontop of the shrine" ... "in this
+		-- style" = the gate's name sign): the boss's name in gold, a white line under it - what it wants (speed +
+		-- weapon) before you've beaten it, FIGHT AGAIN FOR A REWARD after. In m, so it stays when the gate goes.
+		local sAnchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 19, 0)), lava)
+		sAnchor.Transparency, sAnchor.CanCollide = 1, false
+		shrineBB = bb:Clone()
+		shrineBB.Size = UDim2.fromScale(30, 6)
+		shrineBB.MaxDistance = 160
+		shrineBB.Parent = sAnchor
+		for _, l in ipairs(shrineBB:GetChildren()) do
+			if l:IsA("TextLabel") and l.Position.Y.Scale > 0.5 then
+				shrineSub = l -- (the white line under the name)
+			end
+		end
 	end
 	m.Parent = workspace
 	return {
@@ -5547,6 +5562,8 @@ local function buildDoor(gate)
 		Gate = gate,
 		Label = label,
 		Weapon = weapon,
+		ShrineBB = shrineBB,
+		ShrineSub = shrineSub,
 		Sub = sub,
 		Circle = circle,
 		Key = key,
@@ -5628,9 +5645,6 @@ local function setOpen(d, animate)
 	else
 		dropFrame()
 	end
-	if d.Label then
-		d.Label.Parent.Enabled = false
-	end
 	if d.Sub then
 		d.Sub.Text = "✔ DEFEATED - the way on is open!"
 		d.Sub.TextColor3 = Color3.fromRGB(140, 255, 120)
@@ -5659,7 +5673,8 @@ local function refreshDoors()
 		-- (owner: "this platform should not show cause i beat the boss": the summoning circle + its dais / runes /
 		-- fire / countdown vanish for you once you've beaten that boss - back again after a rebirth)
 		do
-			local beat = player:GetAttribute("Boss_" .. tostring(key)) == true
+			-- (2026-10-29 REMATCHES: beaten, the shrine + its FIGHT prompt + sign stay - only the old pad went)
+			local beat = false
 			local circle = g:FindFirstChild("Circle")
 			local dd0 = doors[key]
 			if circle and dd0 and dd0.Model and dd0.HidCircle ~= beat then
@@ -5749,7 +5764,35 @@ RunService.Heartbeat:Connect(function()
 		if d.Label and d.Circle then
 			local at = d.Circle:GetAttribute("StartsAt")
 			local left = at and (at - workspace:GetServerTimeNow())
+			local again = player:GetAttribute("Boss_" .. tostring(d.Key)) == true
+			local wait = again and math.max(0, (player:GetAttribute("Rematch_" .. tostring(d.Key)) or 0) - os.time())
+				or 0
+			-- (owner: "no dont put that little cooldown notification just put like a fight again for a reward ontop of
+			-- the shrine": beaten -> the sign says FIGHT AGAIN FOR A REWARD when it's ready; while it's resting the
+			-- sign + the FIGHT prompt just aren't there - no countdown)
+			local resting = again and wait > 0
+			if d.ShrineBB then
+				d.ShrineBB.Enabled = not resting
+			end
+			if d.ShrineSub then
+				if again then
+					d.ShrineSub.Text = "FIGHT AGAIN FOR A REWARD!"
+				else
+					local st = Config.StageIndex[d.Key]
+					local rec = Config.BossWeaponCheck(d.Key, myWeaponKey())
+					d.ShrineSub.Text = "RECOMMENDED: 👟 "
+						.. Config.Format(Config.ShowSpeed((st and st.Speed) or 0, player:GetAttribute("Rebirths")))
+						.. " SPEED"
+						.. (rec and (" · " .. string.upper(rec.Name)) or "")
+				end
+			end
+			local sh = d.Gate and d.Gate:FindFirstChild("Shrine")
+			local fp = sh and sh:FindFirstChild("FightPrompt")
+			if fp then
+				fp.Enabled = not resting
+			end
 			d.Label.Text = (left and left > 0) and ("⚔ FIGHT IN " .. math.ceil(left) .. "!")
+				or (again and "⚔ FIGHT AGAIN FOR A REWARD!")
 				or "⚔ PRESS FIGHT AT THE SHRINE"
 		end
 		if d.Weapon and os.clock() > (d.WeaponAt or 0) then
@@ -5757,16 +5800,25 @@ RunService.Heartbeat:Connect(function()
 			local rec, mine, pct = Config.BossWeaponCheck(d.Key, myWeaponKey())
 			if rec and mine then
 				local strong = pct >= 100
-				d.Weapon.Text = "⚔️ Recommended: "
+				-- (owner: "make sure it shows that u need recommended speed": the stage's speed too - under it your
+				-- hits are weaker, BossFights speedMult)
+				local st = Config.StageIndex[d.Key]
+				local need = (st and st.Speed) or 0
+				local mySpeed = tonumber(player:GetAttribute("Speed")) or 0
+				local fast = mySpeed >= need
+				local r = player:GetAttribute("Rebirths")
+				d.Weapon.Text = "⚔️ "
 					.. rec.Name
-					.. " - yours: "
-					.. mine.Name
 					.. " ("
 					.. pct
 					.. "%)"
 					.. (strong and " ✔" or "")
-				d.Weapon.TextColor3 = strong and Color3.fromRGB(140, 255, 120)
-					or pct >= 70 and Color3.fromRGB(255, 220, 90)
+					.. "   👟 "
+					.. Config.Format(Config.ShowSpeed(need, r))
+					.. " speed"
+					.. (fast and " ✔" or " ✖ weaker hits")
+				d.Weapon.TextColor3 = (strong and fast) and Color3.fromRGB(140, 255, 120)
+					or (pct >= 70 and fast) and Color3.fromRGB(255, 220, 90)
 					or Color3.fromRGB(255, 120, 100)
 			end
 		end
@@ -6469,6 +6521,21 @@ end
 		Parent = lobbyGui,
 	}, { K.corner(K.RADIUS + 2), K.border(K.INK, 3) })
 	K.studs(invite, 0.9, 22)
+	-- (owner 2026-10-29: "move the join boss thing under the leaderboard above the growing eggs hud": its bottom sits
+	-- just over the right-edge buttons - the Egg button, or the ⚙️ over it on phones - measured off the HUD)
+	invite.AnchorPoint = Vector2.new(1, 1)
+	task.spawn(function()
+		while invite.Parent do
+			local hud = player.PlayerGui:FindFirstChild("HUD4")
+			local over = hud and (hud:FindFirstChild("SettingsSlot", true) or hud:FindFirstChild("RightButtons", true))
+			if hud and hud.Enabled and over and over.AbsoluteSize.Y > 0 then
+				local px = math.max(lobbyScale.Scale, 0.01)
+				local y = (over.AbsolutePosition.Y - lobbyGui.AbsolutePosition.Y - 10) / px
+				invite.Position = UDim2.new(1, -16, 0, math.floor(math.max(y, invite.Size.Y.Offset + 60)))
+			end
+			task.wait(0.5)
+		end
+	end)
 	local invPhoto = K.new("Frame", {
 		Size = UDim2.fromOffset(88, 88),
 		Position = UDim2.fromOffset(12, 12),

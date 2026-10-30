@@ -1066,13 +1066,22 @@ local function grantEggs(plr, eggKey, count, source, sizeKey, kgMult, secretMeta
 					end)
 				end
 			end
+			-- (owner: "my friend once got a 700kg egg and it gave him 300 kg" -> "pet at least the egg"): a pet never
+			-- weighs less than the egg it came out of - its stage's base egg kg x the egg's size factor (x a giant
+			-- egg's own KG); rarer pets still roll heavier
+			local kg = rollKG(def.Rarity, sizeKey) * (kgMult or 1)
+			local st = Config.StageIndex and Config.StageIndex[eggKey]
+			if st then
+				local giantKG = Config.isGiantPetEgg(sizeKey) and (Config.EggSizes[sizeKey].KG or 1) or 1
+				kg = math.max(kg, Config.EggKGBase(st.Index) * (kgMult or 1) * giantKG)
+			end
 			local pet = {
 				Id = d.NextPetId,
 				Name = def.Name,
 				Level = 1,
 				XP = 0,
 				Mut = mut,
-				KG = math.floor(rollKG(def.Rarity, sizeKey) * (kgMult or 1) * big * 10) / 10,
+				KG = math.floor(kg * big * 10) / 10,
 				Power = power,
 				Gender = rng:NextNumber() < 0.5 and "M" or "F",
 			}

@@ -364,7 +364,12 @@ return function(Ctx)
 			for _, other in ipairs(Players:GetPlayers()) do
 				local r = other ~= plr and rootOf(other)
 				-- (owner: "make it so u can smack anyone anywhere besides safe zone" - not only egg carriers)
-				if r and inStage(r) and (immuneUntil[other] or 0) < now then
+				-- (owner 2026-10-29: "make it so u cant hit other players during a boss fight": no one in a boss fight
+				-- - lobby or arena - hits or gets hit by another player)
+				local inFight = Ctx.BossFights
+					and Ctx.BossFights.fighterOf
+					and (Ctx.BossFights.fighterOf[plr] or Ctx.BossFights.fighterOf[other])
+				if r and not inFight and inStage(r) and (immuneUntil[other] or 0) < now then
 					local off = (r.Position - me.Position) * Vector3.new(1, 0, 1)
 					local d = off.Magnitude
 					local hum = other.Character:FindFirstChildOfClass("Humanoid")

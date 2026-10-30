@@ -6591,6 +6591,10 @@ end
 		local t = workspace:GetServerTimeNow()
 		if card.Visible then
 			countText.Text = tostring(math.max(0, math.ceil(lobbyEnds - t)))
+			if lobbyEnds > 0 and t > lobbyEnds + 4 then -- (never left hanging at 0)
+				openCard(false)
+				lobbyKey = nil
+			end
 		end
 		if invite.Visible and t > inviteEnds then
 			invite.Visible = false
@@ -6613,6 +6617,10 @@ end
 				openCard(false)
 				lobbyKey = nil
 			end
+		elseif kind == "Start" then -- (you're in: no lobby card or invite left up)
+			openCard(false)
+			lobbyKey = nil
+			invite.Visible = false
 		elseif kind == "InviteClosed" then
 			if inviteKey == a then
 				invite.Visible = false

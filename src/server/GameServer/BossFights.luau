@@ -1290,6 +1290,18 @@ return function(Ctx)
 			notify(plr, "⚔ A fight is on - wait for it to finish!", "hint")
 			return
 		end
+		-- (owner 2026-10-29: "i pressed join it started the game without me ... and the ui is stuck on my screen": a
+		-- JOIN in the 1.4 s between the lobby closing and the fight starting got the lobby card - at 0 - after its
+		-- "close" had gone out, so it never closed. Joining then waits for the start and comes in as a late join)
+		if F and F.Closing and not F.Started then
+			local w0 = os.clock()
+			while not F.Started and not F.Over and os.clock() - w0 < 4 do
+				task.wait(0.1)
+			end
+			if B.Fight ~= F or not F.Started or fighterOf[plr] then
+				return
+			end
+		end
 		if not F then
 			local reb = (d.Rebirths or 0)
 			F = {
@@ -1340,6 +1352,7 @@ return function(Ctx)
 						API.leaveLobby(p, true)
 					end
 				end
+				F.Closing = true
 				send(F, "LobbyClosed", F.Key)
 				if next(F.Players) == nil then
 					B.Fight = nil

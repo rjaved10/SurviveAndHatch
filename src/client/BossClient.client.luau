@@ -351,7 +351,14 @@ local hpPct = inkLabel({
 -- (kept for the old code paths: the phase text now drives the P1 / P2 / P3 markers)
 local phaseChip = new("Frame", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Parent = top })
 local phaseText =
-	new("TextLabel", { Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Text = "", Parent = phaseChip })
+	new("TextLabel", { -- (only drives the P1/P2/P3 marks - owner: "theres little phase things in the screen": hidden)
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		Visible = false,
+		Text = "",
+		Parent = phaseChip,
+	})
 phaseText:GetPropertyChangedSignal("Text"):Connect(function()
 	local n = tonumber(string.match(phaseText.Text, "(%d)")) or 1
 	for i, m in ipairs(phaseMarks) do
@@ -4834,6 +4841,11 @@ end)
 BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 	if kind == "Start" then
 		startFight(a, b, c, d)
+	elseif kind == "Reward" then -- (a rematch win's cash, after the VICTORY card)
+		task.delay(3.4, function()
+			bigCard("💰 +$" .. Config.Format(a) .. " REMATCH BONUS!", Color3.fromRGB(120, 255, 110), 2.4)
+			SoundFX.Play("Coins")
+		end)
 	elseif not Fight then
 		return
 	elseif kind == "State" then
@@ -5460,6 +5472,11 @@ local function buildDoor(gate)
 	local circle = gate:FindFirstChild("Circle")
 	local label, weapon
 	local shrineBB, shrineSub
+	-- (the shrine + its sign in one model: in the middle till you've beaten the boss, then off to the side - the
+	-- server's SideX - for rematches; placeShrine moves it)
+	local shrineModel = Instance.new("Model")
+	shrineModel.Name = "ShrineModel"
+	shrineModel.Parent = m
 	-- THE SHRINE (owner: "make the shrines 10x better looking"): the boss's block-built shrine on the spot the old pad
 	-- was (SHMeshTemplates.Shrine_<Key>, centres in ShrineData) - front toward the hub; its Float pieces (the crystal /
 	-- crown on top) spin + bob (shrineSpin below). Inside the gate's Frame, so it goes when the boss is beaten.
@@ -5474,7 +5491,7 @@ local function buildDoor(gate)
 				if mp then
 					mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
 					mp.CFrame = base * CFrame.new(-c.X, c.Y, -c.Z)
-					mp.Parent = m -- (not the frame: the frame fades once beaten, the shrine stays for REMATCHES)
+					mp.Parent = shrineModel -- (not the frame: the frame fades once beaten, the shrine stays for REMATCHES)
 					if string.find(piece, "Float", 1, true) then
 						table.insert(floats, { Part = mp, Rel = base:ToObjectSpace(mp.CFrame) })
 					end
@@ -5542,7 +5559,7 @@ local function buildDoor(gate)
 		-- THE SHRINE SIGN (owner 2026-10-29: "put like a fight again for a reward ontop of the shrine" ... "in this
 		-- style" = the gate's name sign): the boss's name in gold, a white line under it - what it wants (speed +
 		-- weapon) before you've beaten it, FIGHT AGAIN FOR A REWARD after. In m, so it stays when the gate goes.
-		local sAnchor = doorPart(m, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 19, 0)), lava)
+		local sAnchor = doorPart(shrineModel, Vector3.one, CFrame.new(circle.Position + Vector3.new(0, 19, 0)), lava)
 		sAnchor.Transparency, sAnchor.CanCollide = 1, false
 		shrineBB = bb:Clone()
 		shrineBB.Size = UDim2.fromScale(30, 6)
@@ -5564,6 +5581,8 @@ local function buildDoor(gate)
 		Weapon = weapon,
 		ShrineBB = shrineBB,
 		ShrineSub = shrineSub,
+		ShrineModel = shrineModel,
+		ShrineX = circle and circle.Position.X or 0,
 		Sub = sub,
 		Circle = circle,
 		Key = key,
@@ -5770,13 +5789,15 @@ RunService.Heartbeat:Connect(function()
 			-- (owner: "no dont put that little cooldown notification just put like a fight again for a reward ontop of
 			-- the shrine": beaten -> the sign says FIGHT AGAIN FOR A REWARD when it's ready; while it's resting the
 			-- sign + the FIGHT prompt just aren't there - no countdown)
+			-- (owner: "put 10 min cooldown on top for people so they know": the sign stays up and counts down)
 			local resting = again and wait > 0
-			if d.ShrineBB then
-				d.ShrineBB.Enabled = not resting
-			end
 			if d.ShrineSub then
-				if again then
-					d.ShrineSub.Text = "FIGHT AGAIN FOR A REWARD!"
+				if resting then
+					d.ShrineSub.Text = string.format("FIGHT AGAIN IN %d:%02d", wait // 60, wait % 60)
+				elseif again then
+					d.ShrineSub.Text = "FIGHT AGAIN FOR A REWARD! (EVERY "
+						.. math.floor(Config.BossRematch.Cooldown / 60)
+						.. " MIN)"
 				else
 					local st = Config.StageIndex[d.Key]
 					local rec = Config.BossWeaponCheck(d.Key, myWeaponKey())
@@ -5786,10 +5807,27 @@ RunService.Heartbeat:Connect(function()
 						.. (rec and (" · " .. string.upper(rec.Name)) or "")
 				end
 			end
+			-- the shrine: middle till beaten, then to the side (SideX) - each side has its own prompt
+			local want = again and (d.Gate:GetAttribute("SideX") or d.ShrineX)
+				or (d.Circle and d.Circle.Position.X or 0)
+			if d.ShrineModel and d.ShrineModel.Parent and math.abs(want - d.ShrineX) > 0.1 then
+				local delta = Vector3.new(want - d.ShrineX, 0, 0)
+				d.ShrineModel:PivotTo(d.ShrineModel:GetPivot() + delta)
+				local fl = shrineFloats[d.Gate]
+				if fl then
+					fl.Base += delta
+				end
+				d.ShrineX = want
+			end
 			local sh = d.Gate and d.Gate:FindFirstChild("Shrine")
 			local fp = sh and sh:FindFirstChild("FightPrompt")
 			if fp then
-				fp.Enabled = not resting
+				fp.Enabled = not again
+			end
+			local sh2 = d.Gate and d.Gate:FindFirstChild("ShrineSide")
+			local fp2 = sh2 and sh2:FindFirstChild("FightPromptSide")
+			if fp2 then
+				fp2.Enabled = again and not resting
 			end
 			d.Label.Text = (left and left > 0) and ("⚔ FIGHT IN " .. math.ceil(left) .. "!")
 				or (again and "⚔ FIGHT AGAIN FOR A REWARD!")
@@ -6447,6 +6485,24 @@ end
 			ready[key] = true
 		end)
 	end
+	-- (owner 2026-10-29: "the boss fight area is like invisible we wait like 5 seconds 10 seconds and then it
+	-- loads": the lobby's 15 s wasn't enough on a slow connection. Its arena starts downloading as soon as you're
+	-- near that gate - long before you press FIGHT)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local gates = workspace:FindFirstChild("BossGates")
+			if r and gates then
+				for _, g in ipairs(gates:GetChildren()) do
+					local gz = g:GetAttribute("GateZ")
+					if gz and math.abs(r.Position.Z - gz) < 250 then
+						preloadBoss(g:GetAttribute("Boss") or g.Name)
+					end
+				end
+			end
+		end
+	end)
 	local function showLobby(key, list, startAt)
 		local b = Config.Bosses[key]
 		if not b then
@@ -6629,6 +6685,18 @@ end
 			openCard(false)
 			lobbyKey = nil
 			invite.Visible = false
+			-- (a late JOIN skips the lobby's head start: black till the arena's in, at most 10 s)
+			preloadBoss(a)
+			if ready[a] == false then
+				fadeFrame.BackgroundTransparency = 0
+				task.spawn(function()
+					local w0 = os.clock()
+					while ready[a] == false and os.clock() - w0 < 10 do
+						task.wait(0.1)
+					end
+					TweenService:Create(fadeFrame, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+				end)
+			end
 		elseif kind == "InviteClosed" then
 			if inviteKey == a then
 				invite.Visible = false
@@ -6655,7 +6723,7 @@ end
 			end
 			task.delay(1.6, function()
 				local w0 = os.clock()
-				while key and ready[key] == false and os.clock() - w0 < 8 do
+				while key and ready[key] == false and os.clock() - w0 < 10 do
 					task.wait(0.1)
 				end
 				TweenService:Create(fadeFrame, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()

@@ -143,8 +143,7 @@ return function(Ctx)
 			-- (a raised round stone dais you step up onto - owner: "it should only start on the platform")
 			circle.Shape = Enum.PartType.Cylinder
 			circle.Size = Vector3.new(1.6, 26, 26)
-			-- (owner 2026-10-29: "move it out the way in the middle" - the shrine stands to the side of the path now)
-			circle.CFrame = CFrame.new(-40, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
+			circle.CFrame = CFrame.new(0, 0.8, gz + 26) * CFrame.Angles(0, 0, math.pi / 2)
 			circle.Color = Color3.fromRGB(46, 32, 28)
 			circle.Material = Enum.Material.Basalt
 			-- (no pad any more - owner: "remove this little pad": an invisible marker the shrine + sign stand on)
@@ -156,7 +155,7 @@ return function(Ctx)
 			local shrine = anchored(Instance.new("Part"))
 			shrine.Name = "Shrine"
 			shrine.Size = Vector3.new(4, 4, 4)
-			shrine.CFrame = CFrame.new(-40, 9, gz + 26)
+			shrine.CFrame = CFrame.new(0, 9, gz + 26)
 			shrine.Transparency = 1
 			shrine.CanCollide, shrine.CanQuery, shrine.CanTouch = false, false, false
 			shrine.Parent = g
@@ -169,8 +168,50 @@ return function(Ctx)
 			pp.MaxActivationDistance = 18
 			pp.RequiresLineOfSight = false
 			pp.Parent = shrine
+			-- THE REMATCH SPOT (owner 2026-10-29: "if u didn't beat it it should be in the middle and if u did it should
+			-- be off to the side" - "the new shrine is on the side inside of the things"): the first CLEAR spot beside
+			-- the path - nothing standing in a 18x22x18 box there. BossClient moves YOUR shrine there once you've
+			-- beaten it; this second anchor + prompt is the one you use then (the middle one is hidden for you)
+			local side = 0
+			do
+				local op = OverlapParams.new()
+				op.FilterType = Enum.RaycastFilterType.Exclude
+				op.FilterDescendantsInstances = { g }
+				for _, x in ipairs({ -34, 34, -46, 46, -58, 58, -70, 70, -82, 82 }) do
+					local clear = true
+					for _, hit in
+						ipairs(workspace:GetPartBoundsInBox(CFrame.new(x, 12, gz + 26), Vector3.new(18, 22, 18), op))
+					do
+						if hit.Transparency < 1 and hit.Position.Y - hit.Size.Y / 2 > 1.5 then -- (the floor doesn't count)
+							clear = false
+							break
+						end
+					end
+					if clear then
+						side = x
+						break
+					end
+				end
+				if side == 0 then
+					side = -46
+				end
+			end
+			g:SetAttribute("SideX", side)
+			local shrineSide = shrine:Clone()
+			shrineSide.Name = "ShrineSide"
+			shrineSide.CFrame = CFrame.new(side, 9, gz + 26)
+			shrineSide.FightPrompt.Name = "FightPromptSide"
+			shrineSide.Parent = g
 			g.Parent = gateFolder
-			Boss[key] = { Cfg = b, Center = center, GateZ = gz, Stage = st, Circle = circle, Prompt = pp }
+			Boss[key] = {
+				Cfg = b,
+				Center = center,
+				GateZ = gz,
+				Stage = st,
+				Circle = circle,
+				Prompt = pp,
+				SidePrompt = shrineSide.FightPromptSide,
+			}
 		end
 	end
 	arenaFolder.Parent = workspace
@@ -350,6 +391,13 @@ return function(Ctx)
 		end)
 	end
 	API.knockOut = knockOut
+	-- HIGH PING (owner 2026-10-29: "people with high ping its hard for them to beat the boss"): the server sees a
+	-- laggy player where they WERE - a dodge on their screen still gets hit there, a swing in reach there falls short.
+	-- Past ~100 ms: less damage taken (up to -40%) and a longer reach (up to +8 studs), scaled by their real ping
+	local function lagOf(plr)
+		local ok, p = pcall(plr.GetNetworkPing, plr)
+		return ok and math.clamp((p or 0) - 0.1, 0, 0.3) or 0 -- (0 .. 0.3 s past the first 100 ms)
+	end
 	local function hurt(F, plr, dmg, from)
 		local f = F.Players[plr]
 		if not f or f.KO or plr:GetAttribute("God") then
@@ -358,6 +406,7 @@ return function(Ctx)
 		if now() < (f.Immune or 0) then
 			return
 		end
+		dmg = math.max(1, math.floor(dmg * (1 - lagOf(plr) * 4 / 3) + 0.5)) -- (-40% at 0.3 s of extra lag)
 		f.Immune = now() + 0.6
 		f.HP -= dmg
 		-- one of your pets is knocked out for a few seconds too
@@ -1236,6 +1285,9 @@ return function(Ctx)
 						d.Coins = (d.Coins or 0) + cash
 						Ctx.sync(plr)
 						notify(plr, "💰 Rematch bonus: +$" .. Ctx.Format(cash) .. "!", "legendary")
+						-- (owner: "it didn't show the reward for winning the fight again": toasts are hidden under the
+						-- fight screen - the VICTORY card shows it too)
+						BossEvent:FireClient(plr, "Reward", cash)
 					elseif Ctx.giveEgg then
 						Ctx.giveEgg(plr, F.Key)
 					end
@@ -1503,7 +1555,7 @@ return function(Ctx)
 		if not F or not f or f.KO or F.Over or not F.Started or not r then
 			return false
 		end
-		if not inReach(F, r, sp and sp.Reach) then
+		if not inReach(F, r, (sp and sp.Reach or 0) + lagOf(plr) * 27) then -- (+8 studs at 0.3 s of extra lag)
 			return false
 		end
 		if now() < (F.Invuln or 0) or F.Burrowed then
@@ -1565,6 +1617,11 @@ return function(Ctx)
 	for key, B in pairs(Boss) do
 		B.Prompt.Triggered:Connect(function(plr)
 			API.join(plr, key) -- (beaten before = a rematch: API.join checks its cooldown)
+		end)
+		B.SidePrompt.Triggered:Connect(function(plr)
+			if beaten(plr, key) then -- (the side shrine is only for rematches)
+				API.join(plr, key)
+			end
 		end)
 	end
 	BossEvent.OnServerEvent:Connect(function(plr, action, key)

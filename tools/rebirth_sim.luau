@@ -102,10 +102,14 @@ end
 -- Config.RebirthNeed(r) - speed, cash, treadmill + pen reset; pets + slots stay; each rebirth: RebirthSpeedMult /
 -- SpeedShowMult on every step (the stages show StageGrow x harder) and RebirthCashMult on income.
 local CYCLES = 12
+local LOCK = true -- the pet lock after a rebirth (Config.PetLockStage); "nolock" = the old rules, to compare
 for _, a in ipairs(process.args) do
 	local n = string.match(a, "^cycles=(%d+)$")
 	if n then
 		CYCLES = tonumber(n)
+	end
+	if a == "nolock" then
+		LOCK = false
 	end
 end
 local function run()
@@ -114,17 +118,26 @@ local function run()
 	local pets = {}
 	local floor = {}
 	local trip, tripEgg, tripTime = 0, nil, 0
+	local tripStage
+	local lastStage = 0
 	local stageIdx = 1
 	local income = 0
 	local r = 0
 	local cycleStart = 0
 	local function recompute()
-		table.sort(pets, function(a, b)
+		-- (each pet: { v = pay, st = its home stage }; after a rebirth a pet from a stage you haven't reached again pays
+		-- only Config.PetLockShare - you'd equip your best PAYING pets)
+		local pay = {}
+		for _, p in ipairs(pets) do
+			local locked = LOCK and r > 0 and p.st and speed < p.st.Speed
+			table.insert(pay, locked and p.v * (Config.PetLockShare or 1) or p.v)
+		end
+		table.sort(pay, function(a, b)
 			return a > b
 		end)
 		local s = 0
-		for i = 1, math.min(#pets, 3 + slots) do
-			s += pets[i]
+		for i = 1, math.min(#pay, 3 + slots) do
+			s += pay[i]
 		end
 		income = s * Config.PenLevels[pen].Mult * Config.RebirthCashMult(r)
 	end
@@ -144,6 +157,10 @@ local function run()
 			end
 		end
 		local st = Config.Stages[stageIdx]
+		if stageIdx ~= lastStage then -- (reached a new stage: its locked pets wake up)
+			lastStage = stageIdx
+			recompute()
+		end
 		if speed >= Config.RebirthNeed(r) then
 			print(
 				string.format(
@@ -170,7 +187,7 @@ local function run()
 				local p = rollPet(e.egg)
 				local rr = Config.RarityKG[p.Rarity] or Config.RarityKG.Common
 				local kg = rr[1] + rng:NextNumber() * (rr[2] - rr[1])
-				table.insert(pets, Config.PetIncomeKG(p, 1, rollMut(), kg, 1))
+				table.insert(pets, { v = Config.PetIncomeKG(p, 1, rollMut(), kg, 1), st = e.st })
 				table.remove(floor, i)
 				recompute()
 			end
@@ -178,12 +195,13 @@ local function run()
 		if trip > 0 then
 			trip -= DT
 			if trip <= 0 then
-				table.insert(floor, { left = Config.HatchTime[tripEgg] or 60, egg = Config.Eggs[tripEgg] })
+				table.insert(floor, { left = Config.HatchTime[tripEgg] or 60, egg = Config.Eggs[tripEgg], st = tripStage })
 			end
 		elseif #floor < Config.PenFloorSlots(pen) and tripTime < TRIPS * t then
 			trip = 30 + 8 * stageIdx
 			tripTime += trip
 			tripEgg = st.Egg or st.Key
+			tripStage = st
 		else
 			speed += TAPS * EFFORT * Config.TreadLevels[tread].Step * (Config.SpeedGain or 1) * Config.RebirthSpeedMult(
 				r

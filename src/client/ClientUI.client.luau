@@ -6552,7 +6552,10 @@ end)();
 			tier = 1
 		end
 		dblNext = Config.SpeedBoosts[tier + 1]
-		dblFrom.Text = "x" .. mult
+		-- (owner: "x11 > x8 ... this is glitched": SpeedMult is your WHOLE multiplier - other boosts too - so it could
+		-- read bigger than the next pass. Show the pass tier you own, the same scale as the x8 it upgrades to)
+		local cur = Config.SpeedBoosts[tier]
+		dblFrom.Text = "x" .. (cur and cur.Mult or 1)
 		dblTo.Text = dblNext and ("x" .. dblNext.Mult) or "MAX"
 		dblBuy.Holder.Visible = dblNext ~= nil
 		if dblNext then

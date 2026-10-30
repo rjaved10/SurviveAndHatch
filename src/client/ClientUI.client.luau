@@ -2421,11 +2421,17 @@ end)();
 				end
 				if footer and stockFolder then
 					local secs = math.max(0, (stockFolder:GetAttribute("Next") or now) - now)
-					footer.Text = string.format(
-						"🧪 Restock in %d:%02d  ·  Potions go to your hotbar - drink one when you want it!",
-						secs // 60,
-						secs % 60
-					)
+					local sale = Config.PotionSalePct()
+					if sale > 0 then -- (a POTION SALE: the prices above are already cut)
+						local left = math.max(0, (stockFolder:GetAttribute("SaleEnds") or now) - now)
+						footer.Text = string.format("🔥 %d%% OFF EVERY POTION - %ds left!", sale, left)
+					else
+						footer.Text = string.format(
+							"🧪 Restock in %d:%02d  ·  Potions go to your hotbar - drink one when you want it!",
+							secs // 60,
+							secs % 60
+						)
+					end
 				end
 			end
 			task.wait(0.5)

@@ -3177,6 +3177,12 @@ if game:GetService("RunService"):IsStudio() then
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]
 			return d and d[args[2]]
+		elseif cmd == "sale" then -- ("sale", pct, seconds): start a potion sale now (tests)
+			if Ctx.Potions and Ctx.Potions.startSale then
+				Ctx.Potions.startSale(tonumber(args[1]) or 25, tonumber(args[2]) or 45)
+				return true
+			end
+			return false
 		elseif cmd == "strike" then -- ("strike", stageKey, kind, pos): one disaster strike at pos (tests: its look)
 			local st = Config.StageIndex[args[1]]
 			local fn = Ctx.Hazards and Ctx.Hazards.Kinds and Ctx.Hazards.Kinds[args[2]]

@@ -52,6 +52,50 @@ return function(Ctx)
 		end
 	end)
 
+	-- POTION SALES (Config.PotionSales): two timers - the small sales, and the rare half-price ones
+	local function startSale(pct, dur)
+		if Config.PotionSalePct() > 0 then
+			return -- (one at a time)
+		end
+		stockFolder:SetAttribute("SalePct", pct)
+		stockFolder:SetAttribute("SaleEnds", os.time() + dur)
+		Ctx.Remotes.Announce:FireAllClients(
+			(pct >= 75 and "💥 " or "🧪 ")
+				.. (pct >= 75 and "MEGA POTION SALE! " or "POTION SALE! ")
+				.. pct
+				.. "% OFF every potion for "
+				.. dur
+				.. " seconds - run to the Potion Shop!",
+			"Potion Sale"
+		)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			Ctx.sync(plr) -- (the new prices on every screen)
+		end
+		task.delay(dur + 1, function()
+			for _, plr in ipairs(Players:GetPlayers()) do
+				Ctx.sync(plr)
+			end
+		end)
+	end
+	API.startSale = startSale
+	local S = Config.PotionSales
+	task.spawn(function()
+		while true do
+			task.wait(rng:NextInteger(S.Small.Every[1], S.Small.Every[2]))
+			if rng:NextNumber() < S.UltraChance then
+				startSale(S.UltraPct, S.Small.Dur)
+			else
+				startSale(5 * rng:NextInteger(S.Small.Pct[1] // 5, S.Small.Pct[2] // 5), S.Small.Dur)
+			end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(rng:NextInteger(S.Big.Every[1], S.Big.Every[2]))
+			startSale(S.Big.Pct, S.Big.Dur)
+		end
+	end)
+
 	local function cost(plr, key)
 		local d = Data[plr]
 		return Config.PotionCost(key, Ctx.potionIncomeOf(plr), Ctx.effSpeed(plr), d and d.Coins)

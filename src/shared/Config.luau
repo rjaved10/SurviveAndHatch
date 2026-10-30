@@ -2616,8 +2616,26 @@ function Config.PotionCost(key, incomePerSec, speed, cash)
 		c = math.max(math.min(full, (tonumber(cash) or 0) * Config.PotionMaxCashShare), full * Config.PotionMinShare)
 	end
 	c = math.max(floorPrice, c)
+	c *= 1 - Config.PotionSalePct() / 100 -- (a server-wide POTION SALE running now)
 	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
 	return math.ceil(c / mag) * mag
+end
+-- POTION SALES (owner 2026-10-30): random server events - every 10-30 min 10-40% off for 45 s, every 1-3 h 50% off
+-- for 30 s, and (UltraChance of the small ones) a 75% OFF. Potions.luau runs them; the sale lives on the
+-- ReplicatedStorage.PotionStock folder (SalePct / SaleEnds, os.time()) so the price below is the same everywhere.
+Config.PotionSales = {
+	Small = { Every = { 600, 1800 }, Pct = { 10, 40 }, Dur = 45 },
+	Big = { Every = { 3600, 10800 }, Pct = 50, Dur = 30 },
+	UltraChance = 0.03,
+	UltraPct = 75,
+}
+function Config.PotionSalePct()
+	local f = game:GetService("ReplicatedStorage"):FindFirstChild("PotionStock")
+	local ends = f and f:GetAttribute("SaleEnds")
+	if ends and os.time() < ends then
+		return tonumber(f:GetAttribute("SalePct")) or 0
+	end
+	return 0
 end
 -- POTION STOCK (the Potion Shop): one stock for the WHOLE server. Every Restock seconds each potion is
 -- refilled with a random amount (Min..Max); when it's gone it's SOLD OUT for everyone until the restock.

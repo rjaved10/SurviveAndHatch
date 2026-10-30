@@ -6452,6 +6452,9 @@ end
 		if not b then
 			return
 		end
+		if player:GetAttribute("InBoss") or ((startAt or 0) > 0 and workspace:GetServerTimeNow() > startAt + 1) then
+			return -- (already in the fight / the lobby's over: no card)
+		end
 		lobbyKey = key
 		preloadBoss(key)
 		lobbyEnds = startAt or 0
@@ -6591,10 +6594,15 @@ end
 		local t = workspace:GetServerTimeNow()
 		if card.Visible then
 			countText.Text = tostring(math.max(0, math.ceil(lobbyEnds - t)))
-			if lobbyEnds > 0 and t > lobbyEnds + 4 then -- (never left hanging at 0)
+			-- (never left hanging at 0, and never up once you're IN a fight - owner 2026-10-29, live: "boss ui stuck on
+			-- screen again ... i pressed join and ... it straight up just put me in the game")
+			if (lobbyEnds > 0 and t > lobbyEnds + 4) or player:GetAttribute("InBoss") then
 				openCard(false)
 				lobbyKey = nil
 			end
+		end
+		if invite.Visible and player:GetAttribute("InBoss") then
+			invite.Visible = false
 		end
 		if invite.Visible and t > inviteEnds then
 			invite.Visible = false

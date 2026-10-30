@@ -7439,7 +7439,9 @@ end)();
 			local target = (need > w and need > 0) and (w / need) or 1
 			TweenService:Create(fitScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = target }):Play()
 		end)
-		SoundFX.Play("Notify")
+		-- (owner 2026-10-29: "sound effect for this needs to be different": not the plain notify blip - a rare-reveal
+		-- sparkle, so an egg spawning sounds like news)
+		SoundFX.Play("RevealRare")
 		task.delay(7, dropCard, c)
 	end
 	local annToken = 0

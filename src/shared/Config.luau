@@ -3941,14 +3941,16 @@ Config.Rebirth = {
 	-- -> "keep players playing and make it harder at the end"): the FIRST rebirth at 100K (~15 min in, between Volcano
 	-- and Storm); every rebirth each stage's speed shows StageGrow x higher (see Config.ShowSpeed) and the next rebirth
 	-- needs Grow x more - Grow > StageGrow, so each rebirth goes about a stage deeper, Shadow by rebirth ~10.
-	Speed = 1e5, -- the speed you need for the first rebirth (was 50e9 = the Shadow stage)
+	-- (2026-10-29, owner: "every stage rebirth is too easy to unlock" -> option A from tools/rebirth_sim: 500K + x5.
+	-- Free player: rebirth 1 ~30 min, 2 ~55 min, then 2-13 h each; 100K + x4 had rebirths 1-3 done in ~1.5 h)
+	Speed = 5e5, -- the speed you need for the first rebirth (was 1e5; 50e9 = the Shadow stage before that)
 	StageGrow = 2, -- every rebirth, every stage's recommended speed (and so yours) shows x this
 	CashPer = 0.5, -- +50% pet cash per rebirth
 	SpeedPer = 0.25, -- +25% treadmill speed per rebirth
 	-- each rebirth needs Grow x the last one's Speed (owner, 2026-10-18: "after 1 rebirth is just hella easy" - x2 made
 	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
 	-- treadmill's top level and walls at rebirth 5)
-	Grow = 4, -- (in the game's own units: shown that's x8 a rebirth - StageGrow x 4)
+	Grow = 5, -- (in the game's own units: shown that's x10 a rebirth - StageGrow x 5; was 4)
 	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
 	LateGrow = 2, -- (after that: shown x4 a rebirth)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)

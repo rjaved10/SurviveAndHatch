@@ -51,7 +51,19 @@ return function(_Ctx)
 		award(plr, B.Welcome)
 		for key in pairs(B.Boss or {}) do
 			plr:GetAttributeChangedSignal("Boss_" .. key):Connect(function()
-				checkBosses(plr)
+				-- (owner 2026-10-29: "make it so u get the badge when the wall breaks": the win sets Boss_<Key> while
+				-- you're still up in the arena - wait till you're back down in front of the gate (InBoss clears), then
+				-- for the door's crumble (BossClient: turn to the gate 1.2 s, burst 1.2 s later), then the badge)
+				task.spawn(function()
+					local t0 = os.clock()
+					while plr.Parent and plr:GetAttribute("InBoss") and os.clock() - t0 < 30 do
+						task.wait(0.2)
+					end
+					task.wait(2.6)
+					if plr.Parent then
+						checkBosses(plr)
+					end
+				end)
 			end)
 		end
 		plr:GetAttributeChangedSignal("Rebirths"):Connect(function()

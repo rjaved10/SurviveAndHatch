@@ -1631,9 +1631,9 @@ do
 	end
 	-- keep / reset: three short lines (short enough to stay readable on a phone)
 	for i, l in ipairs({
-		{ "KEEPS: pets, eggs & treadmill", Color3.fromRGB(130, 240, 100) },
-		{ "+ trails & passes", Color3.fromRGB(130, 240, 100) },
-		{ "RESETS: cash, speed & pen", Color3.fromRGB(255, 120, 110) },
+		{ "KEEPS: pets, trails & passes", Color3.fromRGB(130, 240, 100) },
+		{ "+ your treadmill (back to Lv 1)", Color3.fromRGB(130, 240, 100) },
+		{ "RESETS: cash, speed, pen & potions", Color3.fromRGB(255, 120, 110) },
 	}) do
 		txt({
 			Size = UDim2.fromOffset(LEFT_W, 22),

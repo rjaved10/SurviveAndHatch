@@ -3152,6 +3152,14 @@ if game:GetService("RunService"):IsStudio() then
 			local plr = Players:FindFirstChild(args[1])
 			local d = plr and Data[plr]
 			return d and d[args[2]]
+		elseif cmd == "strike" then -- ("strike", stageKey, kind, pos): one disaster strike at pos (tests: its look)
+			local st = Config.StageIndex[args[1]]
+			local fn = Ctx.Hazards and Ctx.Hazards.Kinds and Ctx.Hazards.Kinds[args[2]]
+			if st and fn then
+				task.spawn(fn, st, args[3])
+				return true
+			end
+			return false
 		elseif cmd == "guardian" then -- ("guardian", stageKey): guardian + disaster states
 			local G = Ctx.Guardians
 			local key = args[1]

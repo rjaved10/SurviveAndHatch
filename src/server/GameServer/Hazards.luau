@@ -123,6 +123,55 @@ return function(Ctx)
 	local function rootOf(plr)
 		return plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	end
+	-- SWEPT HITS (owner 2026-10-29: "im going through them there not getting me" - Wasteland): a strike checked who
+	-- stood in it every 0.1-0.25 s, and at ~200 studs/s a runner covers 20-50 studs in that time, straight through
+	-- a 5-stud geyser. Every player's path over the last half second is kept (each frame), and passedNear asks
+	-- whether that PATH since the strike's last check came within its radius - not just where they are now
+	local trail = {} -- [plr] = { {T, Pos}, ... } (the last 0.5 s)
+	RunService.Heartbeat:Connect(function()
+		local t = os.clock()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local r = rootOf(plr)
+			local list = trail[plr]
+			if not list then
+				list = {}
+				trail[plr] = list
+			end
+			if r then
+				table.insert(list, { T = t, Pos = r.Position })
+			end
+			while list[1] and t - list[1].T > 0.5 do
+				table.remove(list, 1)
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(plr)
+		trail[plr] = nil
+	end)
+	local function flatSegDist(p, a, b)
+		local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+		local ap = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+		local len2 = ab:Dot(ab)
+		local u = len2 > 0 and math.clamp(ap:Dot(ab) / len2, 0, 1) or 0
+		return (ap - ab * u).Magnitude
+	end
+	local function passedNear(plr, pos, radius, since)
+		local list = trail[plr]
+		local r = rootOf(plr)
+		if not r then
+			return false
+		end
+		local prev = nil
+		for _, e in ipairs(list or {}) do
+			if e.T >= since - 0.05 then
+				if prev and flatSegDist(pos, prev, e.Pos) <= radius then
+					return true
+				end
+				prev = e.Pos
+			end
+		end
+		return flatSegDist(pos, prev or r.Position, r.Position) <= radius
+	end
 	-- a BYSTANDER: someone else's chase can't touch you (owner: "disaster strikes and disasters dont do
 	-- nothing to other players, they can just walk through it when someone else is in a chase").
 	-- Only players carrying an egg are hit - plus everyone in a stage with a Forecast (the scheduled
@@ -271,7 +320,7 @@ return function(Ctx)
 	-- impacts: warning + the disaster's lunge + the flight + server lag) - owner: "alot of disaster strikes that re
 	-- delayed and not on time" -> they landed behind the runner, aimed with guessed times
 	local landTime = {} -- [kind] = seconds
-	local function hitNear(pos, radius, kind, stage)
+	local function hitNear(pos, radius, kind, stage, since)
 		local info = strikeInfo[coroutine.running()]
 		if info and not info.Done and kind then
 			info.Done = true
@@ -283,7 +332,9 @@ return function(Ctx)
 			local r = (only == nil or plr == only) and rootOf(plr)
 			if r and r.Position.Z < Config.SafeZoneZ then
 				local d = r.Position - pos
-				if Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < radius + 6 then
+				local inside = since and passedNear(plr, pos, radius, since)
+					or Vector3.new(d.X, 0, d.Z).Magnitude <= radius
+				if inside and math.abs(d.Y) < radius + 6 then
 					hitPlayer(plr, pos, kind, stage)
 				end
 			end
@@ -2710,8 +2761,11 @@ return function(Ctx)
 		stageSound(stage, "GeyserBlast")
 		local t0 = os.clock()
 		local launched = {} -- (once per geyser, like every other hit's cooldown)
+		local since = os.clock()
 		while os.clock() - t0 < 1.5 do
 			task.wait(0.1)
+			local checkFrom = since
+			since = os.clock()
 			for _, plr in ipairs(Players:GetPlayers()) do
 				local r = rootOf(plr)
 				local mine = frontOf and frontOf[plr]
@@ -2723,7 +2777,7 @@ return function(Ctx)
 					and not plr:GetAttribute("SummonFrozen")
 					and os.clock() - (plr:GetAttribute("FreedAt") or -99) > 1.2
 					and r.Position.Z < Config.SafeZoneZ
-					and (r.Position * Vector3.new(1, 0, 1) - pos * Vector3.new(1, 0, 1)).Magnitude < 5.5
+					and passedNear(plr, pos, 5.5, checkFrom) -- (swept: ran through it since the last check)
 				then
 					launched[plr] = true
 					local handled = Ctx.onHit and Ctx.onHit(plr, "AcidGeyser", pos, stage)
@@ -2762,9 +2816,11 @@ return function(Ctx)
 			CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
 		})
 		local t0 = os.clock()
+		local since = os.clock()
 		while os.clock() - t0 < 5 do
 			task.wait(0.25)
-			hitNear(pos, 10, "RadZone", stage)
+			hitNear(pos, 10, "RadZone", stage, since) -- (swept: through the dome since the last check counts)
+			since = os.clock()
 		end
 		dome:Destroy()
 		TweenService:Create(ring, TweenInfo.new(0.5), { Transparency = 1 }):Play()

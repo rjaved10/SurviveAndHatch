@@ -21,7 +21,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
-V2 = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "NewPets", "v2")
+V2 = os.path.join(os.path.expanduser("~"), "Desktop", "SurviveAndHatch", "Models", "NewPets", os.environ.get("MUT_PETS", "game"))  # (the golem-style re-bakes live in game/ since 2026-10-28)
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 UPLOAD = os.path.join(PROJ, "tools", "roblox_upload.py")
 OUT = os.path.join(PROJ, "src", "shared", "MutSkins.luau")

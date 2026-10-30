@@ -3773,7 +3773,14 @@ task.spawn(function()
 						hl.FillColor = mut == "Golden" and Color3.fromRGB(255, 200, 50)
 							or mut == "Void" and Color3.fromRGB(70, 20, 120)
 							or Color3.fromRGB(255, 120, 220)
-						hl.FillTransparency = saPet and 1 or skin and 0.82 or (mut == "Void" and 0.45 or 0.6) -- over a rainbow skin it's just a shimmer
+						-- (a block-built pet with no mutation texture for it yet - owner 2026-10-30 "why are they all white": a
+						-- strong gold fill + the bloom blew it out to white. A light tint over its own texture until its
+						-- skins are made - tools/claude_design/mut_skins.py)
+						local saNoSkin = not saPet and MutSkin.supports(m)
+						hl.FillTransparency = saPet and 1
+							or skin and 0.82
+							or saNoSkin and 0.8
+							or (mut == "Void" and 0.45 or 0.6) -- over a rainbow skin it's just a shimmer
 						hl.OutlineColor = (saPet and mut == "Void") and Color3.fromRGB(190, 90, 255) or mi.Color
 						hl.OutlineTransparency = 0.2
 						hl.DepthMode = Enum.HighlightDepthMode.Occluded

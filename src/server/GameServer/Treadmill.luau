@@ -576,9 +576,10 @@ return function(Ctx)
 		m.StepL.Text = nx
 				and ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " → +" .. Format(nx.Step * mult) .. " speed per step")
 			or ("+" .. Format(Config.TreadLevels[lv].Step * mult) .. " speed per step")
-		m.CashL.Text = nx and ("$" .. Format(nx.Cost)) or "MAX"
+		local cost = nx and Config.TreadCost(nx, pen.Owner and pen.Owner:GetAttribute("Rebirths"))
+		m.CashL.Text = nx and ("$" .. Format(cost)) or "MAX"
 		m.CashPrompt.Enabled = nx ~= nil
-		m.CashPrompt.ObjectText = nx and ("$" .. Format(nx.Cost)) or ""
+		m.CashPrompt.ObjectText = nx and ("$" .. Format(cost)) or ""
 		pen.Model:SetAttribute("TreadLevel", lv)
 		applyLook(m, lv) -- (each level is its own machine)
 		-- same sign on the other side too, so it reads from both directions
@@ -628,11 +629,12 @@ return function(Ctx)
 		if not nx then
 			return
 		end
-		if d.Coins < nx.Cost then
-			notify(plr, "You need $" .. Format(nx.Cost) .. "!", "warn")
+		local cost = Config.TreadCost(nx, d.Rebirths)
+		if d.Coins < cost then
+			notify(plr, "You need $" .. Format(cost) .. "!", "warn")
 			return
 		end
-		d.Coins -= nx.Cost
+		d.Coins -= cost
 		levelUp(plr, pen)
 	end
 

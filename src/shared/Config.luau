@@ -4028,6 +4028,11 @@ end
 function Config.RebirthCashMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer
 end
+-- a treadmill level's price for someone with r rebirths (owner 2026-10-30: "should u make the treadmil price go up
+-- during rebirth cause it was easy for me to go up"): x the rebirth CASH bonus, so it cancels it out
+function Config.TreadCost(lv, r)
+	return (lv and lv.Cost or 0) * Config.RebirthCashMult(r)
+end
 function Config.RebirthSpeedMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.SpeedPer
 end

@@ -6673,7 +6673,7 @@ end)();
 		local nx = Config.TreadLevels[lv + 1]
 		lvNow.Text = "Level " .. lv
 		lvNext.Text = nx and ("Level " .. (lv + 1)) or "MAX"
-		upBuy.Label.Text = nx and ("$" .. F(nx.Cost)) or "MAX"
+		upBuy.Label.Text = nx and ("$" .. F(Config.TreadCost(nx, player:GetAttribute("Rebirths")))) or "MAX"
 		if shownLevel ~= lv then
 			local a, b = treadModel(false), treadModel(true)
 			if a then
@@ -12286,7 +12286,9 @@ end)();
 		local sign = pen and pen:FindFirstChild("TreadSign")
 		local nx = Config.TreadLevels[(d.TreadLevel or 1) + 1]
 		treadBang.Adornee = sign
-		treadBang.Enabled = sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
+		treadBang.Enabled = sign ~= nil
+			and nx ~= nil
+			and d.Coins >= Config.TreadCost(nx, player:GetAttribute("Rebirths"))
 		local board = pen and pen:FindFirstChild("UpgradeBoard", true)
 		local pn = Config.PenLevels[(d.PenLevel or 1) + 1]
 		penBang.Adornee = board
@@ -12294,7 +12296,10 @@ end)();
 		local open = pen ~= nil and pen:GetAttribute("TreadState") == "Open"
 		local unlock = pen and pen:FindFirstChild("UnlockSign")
 		mySigns[1], mySigns[2], mySigns[3] = open and sign or nil, board, unlock
-		pulseOn[1] = open and sign ~= nil and nx ~= nil and d.Coins >= nx.Cost
+		pulseOn[1] = open
+			and sign ~= nil
+			and nx ~= nil
+			and d.Coins >= Config.TreadCost(nx, player:GetAttribute("Rebirths"))
 		-- (new players start with the $100: no "!" until the tutorial gets to the unlock step)
 		local tut = player:GetAttribute("Tutorial")
 		local unlockTime = type(tut) ~= "number" or tut >= 7

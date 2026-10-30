@@ -597,10 +597,17 @@ return function(Ctx)
 			return 0
 		end
 		local list = {}
+		-- (a pet locked since your rebirth counts at its locked share - owner: "wayy to much money": right after a
+		-- rebirth potions were priced on pets that only earn 15%)
+		local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or 0
 		for _, p in ipairs(d.Pets or {}) do
 			local def = Config.GetPetDef(p.Name)
 			if def then
-				table.insert(list, Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power))
+				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
+				if Config.PetLockStage(def, d.Rebirths, spd) then
+					inc *= Config.PetLockShare
+				end
+				table.insert(list, inc)
 			end
 		end
 		table.sort(list, function(a, b)

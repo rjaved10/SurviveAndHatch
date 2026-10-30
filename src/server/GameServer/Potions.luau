@@ -53,7 +53,8 @@ return function(Ctx)
 	end)
 
 	local function cost(plr, key)
-		return Config.PotionCost(key, Ctx.potionIncomeOf(plr), Ctx.effSpeed(plr))
+		local d = Data[plr]
+		return Config.PotionCost(key, Ctx.potionIncomeOf(plr), Ctx.effSpeed(plr), d and d.Coins)
 	end
 	API.cost = cost
 

@@ -731,7 +731,7 @@ local function sync(plr)
 			local ips, spd = potionIncomeOf(plr), effSpeed(plr)
 			local t = {}
 			for key in pairs(Config.Potions) do
-				t[key] = Config.PotionCost(key, ips, spd)
+				t[key] = Config.PotionCost(key, ips, spd, d.Coins)
 			end
 			return t
 		end)(),

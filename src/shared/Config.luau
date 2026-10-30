@@ -2592,7 +2592,12 @@ function Config.PotionStage(speed)
 	end
 	return n
 end
-function Config.PotionCost(key, incomePerSec, speed)
+-- (owner 2026-10-30, "what is up with the potions": right after a rebirth your income is big but your cash is new -
+-- a Speed potion cost 4x what you had. A potion never costs more than this share of the cash you're holding; with a
+-- big bank the income price still applies)
+Config.PotionMaxCashShare = 0.25
+Config.PotionMinShare = 0.1
+function Config.PotionCost(key, incomePerSec, speed, cash)
 	local pt = Config.Potions[key]
 	if not pt then
 		return 0
@@ -2603,7 +2608,14 @@ function Config.PotionCost(key, incomePerSec, speed)
 	-- set the price on its own: $8.2M at 38K Speed whatever you earned. Now it's ONLY the small new-player floor;
 	-- the price is IncomeMinutes of your pets' income.)
 	local floorPrice = (pt.Cost or 0) * Config.PotionMeadowMult
-	local c = math.max(floorPrice, (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1))
+	local full = (tonumber(incomePerSec) or 0) * 60 * (pt.IncomeMinutes or 1)
+	local c = full
+	if cash then
+		-- (...but never under PotionMinShare of the income price: spending your cash down first mustn't make potions
+		-- nearly free)
+		c = math.max(math.min(full, (tonumber(cash) or 0) * Config.PotionMaxCashShare), full * Config.PotionMinShare)
+	end
+	c = math.max(floorPrice, c)
 	local mag = 10 ^ math.max(0, math.floor(math.log10(math.max(c, 1))) - 1) -- 2 significant digits
 	return math.ceil(c / mag) * mag
 end

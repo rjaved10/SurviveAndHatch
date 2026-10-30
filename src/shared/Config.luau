@@ -3950,10 +3950,10 @@ Config.Rebirth = {
 	-- each rebirth needs Grow x the last one's Speed (owner, 2026-10-18: "after 1 rebirth is just hella easy" - x2 made
 	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
 	-- treadmill's top level and walls at rebirth 5)
-	Grow = 5, -- (in the game's own units: shown that's x10 a rebirth - StageGrow x 5; was 4)
+	Grow = 4, -- (in the game's own units: shown that's x8 a rebirth - StageGrow x 4; was 5)
 	-- (owner: "i want the game to be fast cause ... childrens get super uninterested quick" -> the middle option: the
 	-- first EarlyGrowFor rebirths only climb x EarlyGrow, so the first hours feel like before; x Grow after that)
-	EarlyGrow = 4,
+	EarlyGrow = 3, -- (owner: "x4 x5 is a bit too much" - was 4)
 	EarlyGrowFor = 5,
 	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
 	LateGrow = 2, -- (after that: shown x4 a rebirth)

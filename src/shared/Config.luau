@@ -3997,63 +3997,64 @@ Config.Rebirth = {
 		{ At = 10, Text = "Rainbow ♻️ name tag" },
 	},
 }
--- the rebirth need ON SCREEN: Rebirth.Speed, x EarlyGrow for the first few, then x Grow, then x LateGrow (all in the
--- game's units; the screen adds x StageGrow a rebirth on top)
-local function rebirthCurve(r)
-	local early = Config.Rebirth.EarlyRebirths or r
-	local soft = math.min(Config.Rebirth.EarlyGrowFor or 0, early) -- (the first few: x EarlyGrow)
-	return Config.Rebirth.Speed
-		* (Config.Rebirth.EarlyGrow or Config.Rebirth.Grow or 2) ^ math.min(r, soft)
-		* (Config.Rebirth.Grow or 2) ^ math.max(0, math.min(r, early) - soft)
-		* (Config.Rebirth.LateGrow or Config.Rebirth.Grow or 2) ^ math.max(0, r - early)
+-- ===== REBIRTH v3 (owner 2026-10-30): every rebirth MULTIPLIES your treadmill speed gains - x5, x10, x13, x17, then
+-- bigger steps (x22, x28, x35, x43, x52 ...: each step 1 more than the last). The stages NEVER change (no more "every
+-- stage x2 harder"): the multiplier gets you back up fast, and what holds you back is a pet from each area (below)
+-- plus the rebirth need, which grows FASTER than the multiplier (NeedPow) - every rebirth takes a bit longer. From
+-- MultiAfter rebirths on, enough speed rebirths you several times at once.
+Config.Rebirth.Mults = { 5, 10, 13, 17 }
+Config.Rebirth.NeedPow = 1.35
+Config.Rebirth.MultiAfter = 5
+Config.Rebirth.MultiMax = 25 -- (most rebirths at once)
+function Config.RebirthSpeedMult(r)
+	r = math.max(0, math.floor(tonumber(r) or 0))
+	local m = Config.Rebirth.Mults
+	if r == 0 then
+		return 1
+	elseif r <= #m then
+		return m[r]
+	end
+	local v, step = m[#m], 4
+	for _ = #m + 1, r do
+		step += 1
+		v += step
+	end
+	return v
 end
--- LATE REBIRTHS (owner 2026-10-29: "i rebirthed at 17 and i basically unlocked everything in seconds"): the stages'
--- real speeds never change, and from about rebirth 10 the curve above ran far PAST Shadow - every stage fell in the
--- first few steps, then a long grind with nothing new. Now the real need stops at Config.Rebirth.LateNeedOfShadow x
--- Shadow's speed, and the extra goes into the screen's multiplier instead (SpeedShowMult): your steps are worth that
--- much less, so every late run climbs through ALL the stages again, Shadow near the end. The numbers on screen are
--- exactly the same as before.
+-- (late rebirths: the need stops at LateNeedOfShadow x Shadow's speed)
 local function lateCap()
 	local last = Config.Stages and Config.Stages[#Config.Stages]
 	return last and last.Speed and last.Speed * (Config.Rebirth.LateNeedOfShadow or 1.2) or math.huge
 end
--- the speed you need for your NEXT rebirth (the game's own units)
+-- the speed you need for your NEXT rebirth (r = rebirths you have now)
 function Config.RebirthNeed(r)
-	r = tonumber(r) or 0
-	return math.min(rebirthCurve(r), lateCap())
-end
--- THE SPEED YOU SEE: the game runs on one scale (stage speeds, gates, walk speed, chases never change), and every
--- speed number on screen - yours, a stage's recommended speed, +per step, a rebirth's need - shows x StageGrow per
--- rebirth (more once the need is capped, above). Your treadmill steps are worth that much less underneath
--- (GameServer speedMult), so every rebirth really IS a bigger climb - it just keeps the code simple.
-function Config.SpeedShowMult(r)
 	r = math.max(0, tonumber(r) or 0)
-	local m = (Config.Rebirth.StageGrow or 1) ^ r
-	local curve, need = rebirthCurve(r), Config.RebirthNeed(r)
-	if need < curve then
-		m *= curve / need -- (the capped part shows up here, so the rebirth need on screen keeps its curve)
+	return math.min(Config.Rebirth.Speed * Config.RebirthSpeedMult(r) ^ Config.Rebirth.NeedPow, lateCap())
+end
+-- how many rebirths this speed buys at once (1 before MultiAfter rebirths)
+function Config.RebirthsAvailable(r, speed)
+	r = math.max(0, tonumber(r) or 0)
+	speed = tonumber(speed) or 0
+	if speed < Config.RebirthNeed(r) then
+		return 0
 	end
-	return m
-end
--- what your treadmill steps are divided by underneath: x StageGrow a rebirth, but NOT the late capped part above -
--- that part is only on screen (your speed shows that much bigger too), so every late run takes about as long as the
--- last one instead of 2.5x longer each time (sim: 10-40 h per rebirth and growing)
-function Config.SpeedGainDiv(r)
-	r = math.max(0, tonumber(r) or 0)
-	local m = (Config.Rebirth.StageGrow or 1) ^ r
-	local curve, need = rebirthCurve(r), Config.RebirthNeed(r)
-	if need < curve then
-		-- (frozen at the first capped rebirth's level)
-		local first = r
-		while first > 0 and Config.RebirthNeed(first - 1) < rebirthCurve(first - 1) do
-			first -= 1
+	local n = 1
+	if r >= Config.Rebirth.MultiAfter then
+		while n < Config.Rebirth.MultiMax and speed >= Config.RebirthNeed(r + n) do
+			n += 1
 		end
-		m = (Config.Rebirth.StageGrow or 1) ^ first
 	end
-	return m
+	return n
 end
-function Config.ShowSpeed(v, r)
-	return (tonumber(v) or 0) * Config.SpeedShowMult(r)
+-- (the old "speed you see" scaling is gone with v3: every number on screen is the real one)
+function Config.SpeedShowMult(_r)
+	return 1
+end
+function Config.SpeedGainDiv(_r)
+	return 1
+end
+function Config.ShowSpeed(v, _r)
+	return tonumber(v) or 0
 end
 function Config.RebirthCashMult(r)
 	return 1 + (tonumber(r) or 0) * Config.Rebirth.CashPer
@@ -4062,9 +4063,6 @@ end
 -- during rebirth cause it was easy for me to go up"): x the rebirth CASH bonus, so it cancels it out
 function Config.TreadCost(lv, r)
 	return (lv and lv.Cost or 0) * Config.RebirthCashMult(r)
-end
-function Config.RebirthSpeedMult(r)
-	return 1 + (tonumber(r) or 0) * Config.Rebirth.SpeedPer
 end
 
 -- Look = which machine it looks like (TreadmillLooks). The first levels are small + cheap on purpose:
@@ -4333,22 +4331,57 @@ end
 -- like its behind a locked wall where they dont generate money until they pass the stage"; owner: yes). Your pets
 -- stay through a rebirth, but a pet from a stage you haven't reached again on THIS run (your Speed under that stage's
 -- sign) only earns PetLockShare of its pay. Pets from limited / event eggs have no home stage and never lock.
-Config.PetLockShare = 0.15
+Config.PetLockShare = 0 -- (owner 2026-10-30: "make pets fully 0 at locked" - was 0.15)
 Config.PetHome = {} -- [pet name] = its stage egg key
 for _, key in ipairs(Config.StageEggOrder) do
 	for _, p in ipairs(Config.Eggs[key] and Config.Eggs[key].Pets or {}) do
 		Config.PetHome[p.Name] = Config.PetHome[p.Name] or key
 	end
 end
--- the stage a pet is locked behind right now (nil = it earns in full)
-function Config.PetLockStage(def, rebirths, speed)
+-- PET TIERS (owner 2026-10-30): every TierSize stages are one tier - T1 Meadow-Frozen, T2 Volcano-Cosmic, T3
+-- Jungle-Candy, T4 Crystal-Shadow (the boss gates start tiers 2-4). Pets are grouped by tier in your inventory.
+Config.TierSize = 3
+function Config.StageTier(index)
+	return math.max(1, math.ceil((tonumber(index) or 1) / Config.TierSize))
+end
+function Config.PetTier(def) -- (nil = no home stage: a limited / event pet, never locked)
+	local key = def and Config.PetHome[def.Name]
+	local st = key and Config.StageIndex and Config.StageIndex[key]
+	return st and Config.StageTier(st.Index) or nil
+end
+-- AREAS AFTER A REBIRTH (owner: "they need to have pets for each area in order to unlock ... at least one pet for
+-- each area ... so if they meet the requirement, one pet and the speed, then they can progress"): with a rebirth
+-- behind you, going past an area takes its speed AND a pet from that area's egg. The furthest area you can enter
+-- (its stage index) - hasPetFrom(eggKey) says whether you own a pet from that area
+function Config.AreaMax(rebirths, speed, hasPetFrom)
+	speed = tonumber(speed) or 0
+	local max = 1
+	for i = 2, #Config.Stages do
+		local st = Config.Stages[i]
+		if speed < (st.Speed or 0) then
+			break
+		end
+		if (tonumber(rebirths) or 0) > 0 and not hasPetFrom(Config.Stages[i - 1].Key) then
+			break
+		end
+		max = i
+	end
+	return max
+end
+-- the stage a pet is LOCKED behind right now (nil = it's free): after a rebirth a pet's whole TIER unlocks once you
+-- can enter that tier's first area again (areaMax = Config.AreaMax / the player's AreaMax attribute). Locked pets
+-- earn PetLockShare (0) and can't go in the pen till then (auto-equipped when their tier opens)
+function Config.PetLockStage(def, rebirths, areaMax)
 	if (tonumber(rebirths) or 0) <= 0 or not def then
 		return nil
 	end
-	local key = Config.PetHome[def.Name]
-	local st = key and Config.StageIndex and Config.StageIndex[key]
-	if st and st.Speed and (tonumber(speed) or 0) < st.Speed then
-		return st
+	local tier = Config.PetTier(def)
+	if not tier then
+		return nil
+	end
+	local first = (tier - 1) * Config.TierSize + 1
+	if (tonumber(areaMax) or 1) < first then
+		return Config.Stages[first]
 	end
 	return nil
 end

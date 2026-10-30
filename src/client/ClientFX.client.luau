@@ -3890,7 +3890,11 @@ task.spawn(function()
 				-- redraws the pen (its PetList changes) and it wakes up in full colour
 				local ownerPlr = Players:GetPlayerByUserId(pen:GetAttribute("Owner") or 0)
 				local lockSt = ownerPlr
-					and Config.PetLockStage(def, ownerPlr:GetAttribute("Rebirths"), ownerPlr:GetAttribute("Speed"))
+					and Config.PetLockStage(
+						def,
+						ownerPlr:GetAttribute("Rebirths"),
+						ownerPlr:GetAttribute("AreaMax") or 1
+					)
 				if lockSt then
 					for _, d in ipairs(m:GetDescendants()) do
 						if d:IsA("BasePart") and d.Transparency < 1 then

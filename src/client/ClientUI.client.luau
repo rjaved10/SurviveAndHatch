@@ -1658,7 +1658,7 @@ do
 	txt({
 		Size = UDim2.new(1, -24, 0, 26),
 		Position = UDim2.fromOffset(12, 8),
-		Text = "Every rebirth gives:",
+		Text = "Your next rebirth gives:",
 		TextColor3 = Color3.fromRGB(34, 34, 40),
 		Dark = true,
 		ZIndex = 2,
@@ -1666,8 +1666,15 @@ do
 	})
 	local cashBig =
 		boostTile(card, UDim2.fromOffset(RIGHT_W - 24, 90), UDim2.fromOffset(12, 42), LIME, "cash", "CASH FOREVER", 2)
-	local spdBig =
-		boostTile(card, UDim2.fromOffset(RIGHT_W - 24, 90), UDim2.fromOffset(12, 140), SKYC, "shoe", "SPEED FOREVER", 2)
+	local spdBig = boostTile(
+		card,
+		UDim2.fromOffset(RIGHT_W - 24, 90),
+		UDim2.fromOffset(12, 140),
+		SKYC,
+		"shoe",
+		"TREADMILL SPEED",
+		2
+	)
 
 	-- ---------------------------------------------------------------- RIGHT: the green Rewards box (the road)
 	local road = new("Frame", {
@@ -1814,8 +1821,8 @@ do
 		local cb, ct = boostTile(stage, UDim2.fromOffset(236, 96), UDim2.new(), LIME, "cash", "CASH FOREVER", 4)
 		cb.Text = "+" .. pct(Config.RebirthCashMult(n)) .. "%"
 		table.insert(tiles, ct)
-		local sb, st = boostTile(stage, UDim2.fromOffset(236, 96), UDim2.new(), SKYC, "shoe", "SPEED FOREVER", 4)
-		sb.Text = "+" .. pct(Config.RebirthSpeedMult(n)) .. "%"
+		local sb, st = boostTile(stage, UDim2.fromOffset(236, 96), UDim2.new(), SKYC, "shoe", "TREADMILL SPEED", 4)
+		sb.Text = "x" .. Config.RebirthSpeedMult(n) -- (REBIRTH v3: a multiplier - x5, x10, x13, x17 ...)
 		table.insert(tiles, st)
 		for _, rw in ipairs(Config.Rebirth.Rewards) do
 			if rw.At == n then
@@ -1917,7 +1924,7 @@ do
 		firing = false
 		if ok then
 			toggleWindow("Rebirth")
-			celebrate(before + 1)
+			celebrate(math.max(before + 1, player:GetAttribute("Rebirths") or 0)) -- (several at once: the new count)
 		elseif msg then
 			toast(msg, "warn")
 		end
@@ -1979,7 +1986,7 @@ do
 		title.Text = "REBIRTH #" .. (r + 1)
 		-- (what THIS rebirth adds: +50% / +25% each time)
 		cashBig.Text = "+" .. (pct(Config.RebirthCashMult(r + 1)) - pct(Config.RebirthCashMult(r))) .. "%"
-		spdBig.Text = "+" .. (pct(Config.RebirthSpeedMult(r + 1)) - pct(Config.RebirthSpeedMult(r))) .. "%"
+		spdBig.Text = "x" .. Config.RebirthSpeedMult(r + 1) -- (REBIRTH v3: your treadmill multiplier after it)
 		local nextR
 		for _, rw in ipairs(Config.Rebirth.Rewards) do
 			if rw.At > r and (not nextR or rw.At < nextR.At) then
@@ -2014,7 +2021,10 @@ do
 		barText.Text = F(Config.ShowSpeed(sp, r)) .. " / " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 		local ok = frac >= 1
 		paintHold(ok and PURPLE_LO or GREY_BTN)
-		hold.Label.Text = ok and "HOLD TO REBIRTH!" or "NEED " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
+		-- (REBIRTH v3: from MultiAfter rebirths on, extra speed rebirths you several times at once)
+		local many = Config.RebirthsAvailable(r, sp)
+		hold.Label.Text = ok and (many > 1 and ("HOLD TO REBIRTH x" .. many .. "!") or "HOLD TO REBIRTH!")
+			or "NEED " .. F(Config.ShowSpeed(need, r)) .. " SPEED"
 	end
 	task.spawn(function()
 		while true do
@@ -11741,7 +11751,7 @@ local panelApi = {}
 		local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
 			* (player:GetAttribute("IncomeMult") or 1)
 		-- (locked behind a stage you haven't reached since your rebirth: it earns only a share - Config.PetLockStage)
-		if Config.PetLockStage(def, player:GetAttribute("Rebirths"), player:GetAttribute("Speed")) then
+		if Config.PetLockStage(def, player:GetAttribute("Rebirths"), player:GetAttribute("AreaMax") or 1) then
 			inc *= Config.PetLockShare
 		end
 		return inc
@@ -11781,12 +11791,23 @@ local panelApi = {}
 		for _, p in ipairs(data.Pets or {}) do
 			local def = Config.GetPetDef(p.Name)
 			if def then
-				table.insert(list, { P = p, Def = def, Inc = petIncome(p, def), On = eq[p.Id] == true })
+				table.insert(list, {
+					P = p,
+					Def = def,
+					Inc = petIncome(p, def),
+					On = eq[p.Id] == true,
+					Tier = Config.PetTier(def) or 0, -- (0 = an event pet, never locked)
+				})
 			end
 		end
+		-- (REBIRTH v3, owner: "organization system where each few areas are set as a tier ... tier 1 pets in their
+		-- inventory"): the pen's pets first, then grouped Tier 1, 2, 3, 4 (event pets first), best first in each
 		table.sort(list, function(a, b)
 			if a.On ~= b.On then
 				return a.On
+			end
+			if a.Tier ~= b.Tier then
+				return a.Tier < b.Tier
 			end
 			return a.Inc > b.Inc
 		end)
@@ -11809,6 +11830,17 @@ local panelApi = {}
 				UIKit.corner(),
 				UIKit.border(e.On and Color3.fromRGB(125, 255, 122) or INK, 3),
 			})
+			if e.Tier > 0 then -- (its tier badge, top-right)
+				UIKit.text({
+					Size = UDim2.fromOffset(30, 18),
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -4, 0, 4),
+					Text = "T" .. e.Tier,
+					TextColor3 = WHITE,
+					ZIndex = 6,
+					Parent = row,
+				})
+			end
 			local cg = new("UIGradient", {
 				Color = cardSeq(rg or { rc:Lerp(WHITE, 0.15), rc:Lerp(Color3.new(0, 0, 0), 0.3) }),
 				Rotation = rg and 35 or 90,
@@ -11844,7 +11876,8 @@ local panelApi = {}
 			end
 			-- LOCKED since your rebirth (a pet from a stage you haven't reached again): a dark veil over its photo
 			-- and "🔒 Reach <stage>" - it pays only Config.PetLockShare until then
-			local lockSt = Config.PetLockStage(e.Def, player:GetAttribute("Rebirths"), player:GetAttribute("Speed"))
+			local lockSt =
+				Config.PetLockStage(e.Def, player:GetAttribute("Rebirths"), player:GetAttribute("AreaMax") or 1)
 			if lockSt then
 				local veil = new("Frame", {
 					Name = "Locked",
@@ -14112,8 +14145,11 @@ task.spawn(function()
 		local speed = player:GetAttribute("Speed") or 0
 		local pass = player:GetAttribute("PassBorders") == true
 		local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local areaMax = player:GetAttribute("AreaMax") or 99
 		for _, g in pairs(gates) do
-			local open = pass or speed >= g.St.Speed
+			-- (REBIRTH v3: after a rebirth you also need a pet from the area before - the server's AreaMax)
+			local needPet = speed >= g.St.Speed and g.St.Index > areaMax
+			local open = pass or (speed >= g.St.Speed and g.St.Index <= areaMax)
 			-- (solid only from the OUTSIDE: someone already in the stage can always run back out)
 			g.Wall.CanCollide = not open and (r == nil or r.Position.Z > g.St.Z0 - 1)
 			-- (redrawn when you rebirth too: its sign kept the old number - owner "I HAVE 218K SPEED AND IT SAYS I
@@ -14123,16 +14159,20 @@ task.spawn(function()
 			-- a boss gate shows its speed wall only once you've beaten that boss - till then the gate says it all)
 			local boss = Config.BossByGate[g.St.Key]
 			local behindBoss = boss ~= nil and player:GetAttribute("Boss_" .. boss.Key) ~= true and not pass
-			if open ~= g.Open or rb ~= g.Rb or behindBoss ~= g.Behind then
+			if open ~= g.Open or rb ~= g.Rb or behindBoss ~= g.Behind or needPet ~= g.NeedPet then
 				g.Open = open
 				g.Rb = rb
 				g.Behind = behindBoss
+				g.NeedPet = needPet
 				g.Wall.Color = Color3.fromRGB(255, 30, 30)
 				g.Wall.Transparency = (open or behindBoss) and 1 or 0.55 -- (owner: "if you have unlocked the speed gate it should dissapear")
 				local shown = F(Config.ShowSpeed(g.St.Speed, player:GetAttribute("Rebirths")))
 				for _, l in ipairs(g.Labels) do
 					l.Parent.Enabled = not open and not behindBoss
-					l.Text = open and ("✓ 👟 " .. shown .. " Speed") or ("🔒 Need 👟 " .. shown .. " Speed")
+					local prev = Config.Stages[g.St.Index - 1]
+					l.Text = open and ("✓ 👟 " .. shown .. " Speed")
+						or (needPet and prev and ("🔒 Need a " .. prev.Name .. " pet"))
+						or ("🔒 Need 👟 " .. shown .. " Speed")
 					l.TextColor3 = open and Color3.fromRGB(200, 255, 200) or Color3.new(1, 1, 1)
 				end
 			end

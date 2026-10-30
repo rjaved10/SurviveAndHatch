@@ -339,7 +339,13 @@ local function maxEquip(plr)
 	local lv = math.clamp(d and d.PenLevel or 1, 1, #Config.PenLevels)
 	return Config.PenLevels[lv].Slots + (d and d.ExtraSlots or 0)
 end
--- drop equipped ids that no longer exist / are over the limit
+-- REBIRTH v3 PET LOCK (Config.PetLockStage): a pet whose tier you haven't unlocked again since your rebirth - the
+-- player's AreaMax attribute, worked out in sync - earns 0 and stays out of the pen
+local function petLocked(plr, d, p)
+	local def = p and Config.GetPetDef(p.Name)
+	return def ~= nil and Config.PetLockStage(def, d.Rebirths, plr:GetAttribute("AreaMax") or 1) ~= nil
+end
+-- drop equipped ids that no longer exist / are over the limit / are locked
 local function cleanEquipped(plr)
 	local d = Data[plr]
 	if not d then
@@ -347,7 +353,7 @@ local function cleanEquipped(plr)
 	end
 	local seen, list = {}, {}
 	for _, id in ipairs(d.Equipped) do
-		if not seen[id] and findPet(d, id) and #list < maxEquip(plr) then
+		if not seen[id] and findPet(d, id) and not petLocked(plr, d, findPet(d, id)) and #list < maxEquip(plr) then
 			seen[id] = true
 			table.insert(list, id)
 		end
@@ -364,7 +370,7 @@ local function autoEquip(plr)
 	local list = {}
 	for _, p in ipairs(d.Pets) do
 		local def = Config.GetPetDef(p.Name)
-		if def then
+		if def and not petLocked(plr, d, p) then -- (owner: "only equips tier u have unlocked")
 			table.insert(list, {
 				Id = p.Id,
 				Income = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power),
@@ -646,6 +652,36 @@ local function sync(plr)
 			d.Tutorial = 99
 		end
 		d.V17 = 1
+	end
+	-- REBIRTH v3: the furthest area you can enter (speed + a pet from each area before it, after a rebirth) -> the
+	-- AreaMax attribute (walls, portals, pet locks). Going up after a rebirth = a tier may open: its pets go straight
+	-- into your pen (owner: "auto equip best pet and auto unlock the area based off of their max area")
+	do
+		local homes = {}
+		for _, p in ipairs(d.Pets) do
+			local h = Config.PetHome[p.Name]
+			if h then
+				homes[h] = true
+			end
+		end
+		local was = plr:GetAttribute("AreaMax")
+		local am = Config.AreaMax(d.Rebirths, effSpeed(plr), function(key)
+			return homes[key] == true
+		end)
+		if am ~= was then
+			plr:SetAttribute("AreaMax", am)
+			if was and am > was and (d.Rebirths or 0) > 0 then
+				local t0, t1 = Config.StageTier(was), Config.StageTier(am)
+				autoEquip(plr)
+				if t1 > t0 then
+					notify(
+						plr,
+						"🔓 TIER " .. t1 .. " UNLOCKED! Your best Tier " .. t1 .. " pets are back in your pen!",
+						"legendary"
+					)
+				end
+			end
+		end
 	end
 	cleanEquipped(plr)
 	-- Index v2: every mutation on an owned pet counts as found (kept even after selling it)
@@ -1175,6 +1211,11 @@ EquipFn.OnServerInvoke = function(plr, id, on)
 	end
 	local i = table.find(d.Equipped, id)
 	if on and not i then
+		if petLocked(plr, d, findPet(d, id)) then
+			local def = Config.GetPetDef(findPet(d, id).Name)
+			local st = Config.PetLockStage(def, d.Rebirths, plr:GetAttribute("AreaMax") or 1)
+			return false, "🔒 Locked - reach " .. (st and st.Name or "its area") .. " again to use this pet!"
+		end
 		if #d.Equipped >= maxEquip(plr) then
 			return false, "Your pen is full! Unequip a pet or buy +1 EQUIP."
 		end
@@ -1758,7 +1799,10 @@ RebirthFn.OnServerInvoke = function(plr)
 	if Ctx.Carry and Ctx.Carry.isCarrying and Ctx.Carry.isCarrying(plr) then
 		return false, "Bring your egg home first!"
 	end
-	d.Rebirths = (d.Rebirths or 0) + 1
+	-- (REBIRTH v3: from Config.Rebirth.MultiAfter rebirths on, enough speed rebirths you several times at once)
+	local count = math.max(1, Config.RebirthsAvailable(d.Rebirths, effSpeed(plr)))
+	local before = d.Rebirths or 0
+	d.Rebirths = before + count
 	-- (the stages you reached STAY on the portal through a rebirth - owner: "make sure the teleport portal doesn't lock
 	-- after rebirth"; going there still needs the stage's speed again, RunPortals checks it)
 	-- (bosses are beaten FOR GOOD - owner 2026-10-24: "u only have to fight bosses once if u rebirth u dont have to fight them")
@@ -1783,6 +1827,8 @@ RebirthFn.OnServerInvoke = function(plr)
 	d.TreadLevel = 1
 	d.PenLevel = 1
 	d.PenBank = 0
+	sync(plr) -- (your AreaMax drops back to the start: tier 2+ pets lock and leave the pen...)
+	autoEquip(plr) -- (...and your best UNLOCKED pets fill it)
 	sync(plr)
 	pcall(refreshPen, plr)
 	if Ctx.Treadmill and Ctx.Treadmill.refreshFor then
@@ -1797,19 +1843,20 @@ RebirthFn.OnServerInvoke = function(plr)
 	local r = d.Rebirths
 	local unlocked
 	for _, rw in ipairs(Config.Rebirth.Rewards) do
-		if rw.At == r then
-			unlocked = rw.Text
+		if rw.At > before and rw.At <= r then
+			unlocked = unlocked and (unlocked .. ", " .. rw.Text) or rw.Text
 		end
 	end
 	notify(
 		plr,
 		"♻️ REBIRTH "
 			.. r
+			.. (count > 1 and (" (x" .. count .. " at once)") or "")
 			.. "! Now +"
 			.. math.floor((Config.RebirthCashMult(r) - 1) * 100)
-			.. "% cash and +"
-			.. math.floor((Config.RebirthSpeedMult(r) - 1) * 100)
-			.. "% speed forever!"
+			.. "% cash and x"
+			.. Config.RebirthSpeedMult(r)
+			.. " treadmill speed forever!"
 			.. (unlocked and ("  Unlocked: " .. unlocked .. "!") or ""),
 		"legendary"
 	)

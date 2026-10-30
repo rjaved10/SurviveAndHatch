@@ -567,7 +567,7 @@ return function(Ctx)
 			local def = p and Config.GetPetDef(p.Name)
 			if def then
 				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
-				if Config.PetLockStage(def, d.Rebirths, spd) then
+				if Config.PetLockStage(def, d.Rebirths, plr:GetAttribute("AreaMax") or 1) then
 					inc *= Config.PetLockShare
 					lockN += 1
 					lockedIds[id] = def.Name
@@ -604,7 +604,7 @@ return function(Ctx)
 			local def = Config.GetPetDef(p.Name)
 			if def then
 				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
-				if Config.PetLockStage(def, d.Rebirths, spd) then
+				if Config.PetLockStage(def, d.Rebirths, plr:GetAttribute("AreaMax") or 1) then
 					inc *= Config.PetLockShare
 				end
 				table.insert(list, inc)

@@ -79,6 +79,14 @@ return function(Ctx)
 			notify(plr, "🥚 Bank your egg first!", "hint")
 			return
 		end
+		if st.Index > (plr:GetAttribute("AreaMax") or 99) and (plr:GetAttribute("Speed") or 0) >= (st.Speed or 0) then
+			notify(
+				plr,
+				"🔒 You need a " .. Config.Stages[st.Index - 1].Name .. " pet for the " .. (st.Name or st.Key) .. "!",
+				"hint"
+			)
+			return
+		end
 		if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) then
 			notify(
 				plr,
@@ -293,7 +301,10 @@ return function(Ctx)
 					if was then
 						for i, st in ipairs(Config.Stages) do
 							if i > 1 and st.Z0 and was >= st.Z0 - 2 and z < st.Z0 - 2 then
-								if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) then
+								-- (REBIRTH v3: a pet from the area before is needed too - AreaMax, GameServer sync)
+								local petLock = (plr:GetAttribute("Speed") or 0) >= (st.Speed or 0)
+									and i > (plr:GetAttribute("AreaMax") or 99)
+								if (plr:GetAttribute("Speed") or 0) < (st.Speed or 0) or petLock then
 									plr:SetAttribute("ACGrace", workspace:GetServerTimeNow() + 2)
 									plr.Character:PivotTo(
 										CFrame.lookAt(
@@ -304,11 +315,17 @@ return function(Ctx)
 									lastZ[plr] = st.Z0 + 8
 									notify(
 										plr,
-										"🔒 You need 👟 "
-											.. Config.Format(Config.ShowSpeed(st.Speed, plr:GetAttribute("Rebirths")))
-											.. " Speed to enter the "
-											.. (st.Name or st.Key)
-											.. "!",
+										petLock
+												and ("🔒 You need a " .. Config.Stages[i - 1].Name .. " pet to enter the " .. (st.Name or st.Key) .. "!")
+											or (
+												"🔒 You need 👟 "
+												.. Config.Format(
+													Config.ShowSpeed(st.Speed, plr:GetAttribute("Rebirths"))
+												)
+												.. " Speed to enter the "
+												.. (st.Name or st.Key)
+												.. "!"
+											),
 										"warn"
 									)
 								end

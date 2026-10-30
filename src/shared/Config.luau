@@ -3941,9 +3941,9 @@ Config.Rebirth = {
 	-- -> "keep players playing and make it harder at the end"): the FIRST rebirth at 100K (~15 min in, between Volcano
 	-- and Storm); every rebirth each stage's speed shows StageGrow x higher (see Config.ShowSpeed) and the next rebirth
 	-- needs Grow x more - Grow > StageGrow, so each rebirth goes about a stage deeper, Shadow by rebirth ~10.
-	-- (2026-10-29, owner: "every stage rebirth is too easy to unlock" -> option A from tools/rebirth_sim: 500K + x5.
-	-- Free player: rebirth 1 ~30 min, 2 ~55 min, then 2-13 h each; 100K + x4 had rebirths 1-3 done in ~1.5 h)
-	Speed = 5e5, -- the speed you need for the first rebirth (was 1e5; 50e9 = the Shadow stage before that)
+	-- (2026-10-29, owner: "every stage rebirth is too easy to unlock" -> each rebirth x5 (was x4); then "keep first
+	-- rebirth at 100k": the first stays quick, the climb after it is steeper - tools/rebirth_sim)
+	Speed = 1e5, -- the speed you need for the first rebirth (50e9 = the Shadow stage before that)
 	StageGrow = 2, -- every rebirth, every stage's recommended speed (and so yours) shows x this
 	CashPer = 0.5, -- +50% pet cash per rebirth
 	SpeedPer = 0.25, -- +25% treadmill speed per rebirth

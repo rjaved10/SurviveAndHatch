@@ -1285,7 +1285,6 @@ return function(Ctx)
 						local cash = math.max(1000, math.floor(inc * Config.BossRematch.CashSecs))
 						d.Coins = (d.Coins or 0) + cash
 						Ctx.sync(plr)
-						notify(plr, "💰 Rematch bonus: +$" .. Ctx.Format(cash) .. "!", "legendary")
 						-- (owner: "it didn't show the reward for winning the fight again": toasts are hidden under the
 						-- fight screen - the VICTORY card shows it too)
 						BossEvent:FireClient(plr, "Reward", cash)

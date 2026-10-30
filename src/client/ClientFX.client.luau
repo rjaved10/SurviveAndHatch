@@ -6107,17 +6107,19 @@ do
 		-- night sky with stars over the void, but the ARENA well lit in a cool violet-white, no blue cast, no haze
 		if player:GetAttribute("InBoss") == "Shadow" then
 			Lighting.ClockTime = 0
-			Lighting.Brightness = 2.4
-			Lighting.OutdoorAmbient = Color3.fromRGB(175, 165, 200)
-			Lighting.Ambient = Color3.fromRGB(110, 100, 130)
+			-- (owner 2026-10-29: "still too dark" - a lot more ambient + exposure; the colour comes from the stage
+			-- lights round the arena, BossClient voidSky)
+			Lighting.Brightness = 3
+			Lighting.OutdoorAmbient = Color3.fromRGB(215, 200, 240)
+			Lighting.Ambient = Color3.fromRGB(165, 150, 195)
 			Lighting.ColorShift_Top = Color3.fromRGB(235, 220, 255)
-			Lighting.ExposureCompensation = baseExposure + 0.25
+			Lighting.ExposureCompensation = math.max(baseExposure, 0) + 0.45
 			atm.Density, atm.Haze, atm.Glare = 0.18, 0, 0
 			-- (the void's colour never sits still: violet -> magenta -> crimson -> back, ~24 s round)
 			local u = (os.clock() / 24) % 1
 			local V, M, K = Color3.fromRGB(120, 70, 200), Color3.fromRGB(200, 60, 170), Color3.fromRGB(170, 40, 80)
 			atm.Color = u < 1 / 3 and V:Lerp(M, u * 3) or u < 2 / 3 and M:Lerp(K, u * 3 - 1) or K:Lerp(V, u * 3 - 2)
-			atm.Density = 0.28
+			atm.Density = 0.2
 			grade.TintColor, grade.Saturation = Color3.fromRGB(245, 238, 255), 0.08
 			shadowLit = true
 		elseif shadowLit then

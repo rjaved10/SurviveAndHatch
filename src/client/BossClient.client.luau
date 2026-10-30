@@ -333,7 +333,8 @@ for i, p in ipairs({ 1 / 3, 2 / 3, 1 }) do
 	phaseMarks[i] = inkLabel({
 		Size = UDim2.fromOffset(70, 26),
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0, 20 + (820 - 40) * (p - 1 / 6), 0, 104),
+		-- (owner 2026-10-29 "phases are flipped": the bar drains right -> left, so P1 = the right third, P3 the left)
+		Position = UDim2.new(0, 20 + (820 - 40) * (1 - (i - 1) / 3 - 1 / 6), 0, 104),
 		Text = "▲ P" .. i,
 		TextColor3 = Color3.fromRGB(150, 140, 150),
 		Parent = top,
@@ -1852,7 +1853,7 @@ local function buildVoidArena(F)
 	folder.Parent = fxFolder
 	F.ArenaFolder = folder
 	grade.TintColor = Color3.fromRGB(225, 205, 255)
-	grade.Contrast, grade.Saturation, grade.Brightness = 0.22, 0.1, -0.08
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.18, 0.18, 0.04 -- (was -0.08: too dark)
 	grade.Enabled = true
 	bloom.Enabled = true
 end
@@ -2122,6 +2123,47 @@ local function voidSky(F)
 		Color3.fromRGB(255, 50, 200),
 		Color3.fromRGB(255, 40, 80),
 		Color3.fromRGB(60, 220, 255)
+	-- (owner 2026-10-29: "lighting is still too dark in shadow doesn't feel cool"): STAGE LIGHTS - a ring of big
+	-- coloured lights round the arena (violet / magenta / cyan, slowly pulsing) + a bright white key light over the
+	-- middle, so the floor, the walls and the King all catch colour instead of sinking into the night
+	do
+		local rig = Instance.new("Model")
+		rig.Name = "VoidStageLights"
+		local cols = { VIO, CYAN, MAG, VIO, CYAN, MAG, VIO, CYAN }
+		local lights = {}
+		for i, col in ipairs(cols) do
+			local a = (i - 1) / #cols * math.pi * 2
+			local p = fxPart({
+				Parent = rig,
+				Size = Vector3.one,
+				Transparency = 1,
+				CFrame = CFrame.new(c + Vector3.new(math.cos(a) * 52, 22, math.sin(a) * 52)),
+			})
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = col, 60, 3, false
+			l.Parent = p
+			table.insert(lights, l)
+		end
+		local key = fxPart({
+			Parent = rig,
+			Size = Vector3.one,
+			Transparency = 1,
+			CFrame = CFrame.new(c + Vector3.new(0, 45, 0)),
+		})
+		local kl = Instance.new("PointLight")
+		kl.Color, kl.Range, kl.Brightness, kl.Shadows = Color3.fromRGB(240, 230, 255), 60, 1.2, false
+		kl.Parent = key
+		rig.Parent = folder
+		task.spawn(function()
+			while rig.Parent do
+				local t = os.clock()
+				for i, l in ipairs(lights) do
+					l.Brightness = 2.4 + 1.2 * math.sin(t * 1.6 + i * 0.8)
+				end
+				task.wait(0.05)
+			end
+		end)
+	end
 	-- the VORTEX: rings + spiral arms of glowing blocks deep below, the whole thing turning
 	local vortex = Instance.new("Model")
 	vortex.Name = "VoidVortex"
@@ -4276,6 +4318,24 @@ local function stopFight()
 	stunBack.Visible = false
 	fxFolder:ClearAllChildren()
 end
+-- (owner 2026-10-29 "ui didn't turn off": sent back to the hub but the fight screen stayed up. The server's InBoss
+-- is the truth: out of the fight for 1.5 s - and not on the results screen, which closes itself - closes it)
+task.spawn(function()
+	local outSince = nil
+	while true do
+		task.wait(0.5)
+		if Fight and not Fight.Ended and player:GetAttribute("InBoss") == nil then
+			outSince = outSince or os.clock()
+			if os.clock() - outSince > 1.5 then
+				outSince = nil
+				stopFight()
+				SoundFX.Music(nil, 1)
+			end
+		else
+			outSince = nil
+		end
+	end
+end)
 
 -- each boss's voice: its rise out of the floor + its roar (the Volcano's: the dinosaur's)
 local VOICE = {
@@ -5027,6 +5087,7 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		end
 	elseif kind == "End" then
 		Fight.StunUntil = 0
+		Fight.Ended = true
 		if a then
 			setAnim("Dead")
 			-- (its clones melt away)

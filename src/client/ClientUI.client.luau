@@ -11936,6 +11936,11 @@ end)();
 			if (player:GetAttribute("CarryCount") or 0) > 0 then
 				break
 			end
+			-- (2026-10-29: a boss fight started while you ran - the server lifted you into the arena and this loop
+			-- snapped you straight back onto the belt, the fight screen left up over the hub. Any teleport ends the run)
+			if player:GetAttribute("InBoss") or (root.Position - pose.Position).Magnitude > 12 then
+				break
+			end
 			root.CFrame = pose
 			root.AssemblyLinearVelocity = Vector3.zero
 			stepAt += dt

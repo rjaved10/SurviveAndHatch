@@ -3114,8 +3114,13 @@ task.spawn(function()
 		bb.Size = UDim2.fromOffset(200 * big, 2 * 86 * big)
 		local cf, ext = model:GetBoundingBox()
 		local top = (cf.Position.Y + ext.Y / 2) - model.PrimaryPart.Position.Y
-		bb.StudsOffsetWorldSpace = Vector3.new(0, top + 0.4, 0)
-		bb.MaxDistance = 75
+		-- (owner, a giant pet: "big pet speed and kg u cant even see"): on a HUGE pet the tag sat on its far-away top -
+		-- off the screen and past the 75-stud cut-off. Now it stops at head height and draws over the pet, and the
+		-- cut-off grows with the pet
+		local huge = top > 14
+		bb.StudsOffsetWorldSpace = Vector3.new(0, huge and 14 or (top + 0.4), 0)
+		bb.AlwaysOnTop = huge
+		bb.MaxDistance = math.max(75, ext.Magnitude * 2.5)
 		bb.LightInfluence = 0
 		bb.Name = "PetTag" -- (⚙️ Settings > Pet labels switches these)
 		bb.Enabled = player:GetAttribute("Set_PetTags") ~= false

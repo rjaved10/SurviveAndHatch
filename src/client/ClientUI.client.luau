@@ -3811,6 +3811,18 @@ end
 					{ Size = UDim2.fromOffset(110, 80), Position = UDim2.fromOffset(9, 16) }
 				)
 				WIN.close(cam, mdl)
+			elseif it.Def and PetIcons[it.Def.Name] then
+				-- (owner, a tester: "alot of mine dont have icons" - past the first 40 cards there was NO picture;
+				-- the pet's photo is cheap, so every card gets one)
+				new("ImageLabel", {
+					Name = "PetPhoto",
+					Size = UDim2.fromOffset(110, 80),
+					Position = UDim2.fromOffset(9, 16),
+					BackgroundTransparency = 1,
+					Image = PetIcons[it.Def.Name],
+					ScaleType = Enum.ScaleType.Fit,
+					Parent = card,
+				})
 			end
 			label({
 				Size = UDim2.fromOffset(80, 18),

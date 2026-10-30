@@ -5683,7 +5683,11 @@ local function refreshDoors()
 		end
 		if d and player:GetAttribute("Boss_" .. tostring(key)) == true then
 			local near = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			setOpen(d, near and math.abs(near.Position.Z - d.GZ) < 300)
+			-- (just won, still up in the arena: the door waits till you're back down in front of it, then CRUMBLES
+			-- while you watch - refreshDoors runs again when InBoss clears)
+			if d.Open or not (player:GetAttribute("InBoss") or (near and near.Position.Y > 400)) then
+				setOpen(d, near and math.abs(near.Position.Z - d.GZ) < 300)
+			end
 		elseif d and d.Open then
 			-- (a rebirth sealed it again: rebuild)
 			d.Model:Destroy()
@@ -5761,6 +5765,22 @@ end)
 player.AttributeChanged:Connect(function(name)
 	if string.sub(name, 1, 5) == "Boss_" or name == "PassBorders" then
 		refreshDoors()
+	elseif name == "InBoss" and not player:GetAttribute("InBoss") then
+		-- (back down from a won fight: the camera turns to the gate, then it crumbles in front of you)
+		task.delay(0.6, function()
+			local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			for key, d in pairs(doors) do
+				if r and d and not d.Open and player:GetAttribute("Boss_" .. tostring(key)) == true then
+					local gate = Vector3.new(0, 18, d.GZ)
+					if (r.Position - gate).Magnitude < 160 then
+						local cam = workspace.CurrentCamera
+						cam.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 9, 22), gate)
+					end
+				end
+			end
+			task.wait(0.6)
+			refreshDoors()
+		end)
 	end
 end)
 -- your weapon (the tool you carry / hold: Bat.luau tags it WeaponKey)
@@ -6706,7 +6726,7 @@ end
 			if not bc or card.Visible then
 				return
 			end
-			inviteKey, inviteEnds = a, (c or 0) + (BF.LateJoin or 30) -- (you can still join for LateJoin s after it starts)
+			inviteKey, inviteEnds = a, (c or 0) -- (gone at the start: no late joins)
 			invImg.Image = bossPhoto(a) or ""
 			invText.Text = tostring(b) .. " is fighting the " .. bc.Name .. "!"
 			invite.Visible = true

@@ -363,8 +363,9 @@ return function(Ctx)
 		end
 		local r = rootOf(plr)
 		if r then
-			-- won: through the gate (into the next stage); lost / knocked out: back in front of it
-			local z = won and (B.GateZ - 16) or (B.GateZ + 48) -- (lost: in front of the circle, not on it - on it you were straight back in another fight)
+			-- (owner 2026-10-29: "can u show the gate animation after u win and return back there": won or lost, you
+			-- come back IN FRONT of the gate, facing it - a first win, it crumbles right in front of you - BossClient)
+			local z = B.GateZ + 60 -- (in front of the shrine, not on it - on it you were straight back in another fight)
 			plr:SetAttribute("ACGrace", now() + 4)
 			plr.Character:PivotTo(CFrame.lookAt(Vector3.new(0, 5, z), Vector3.new(0, 5, z - 10)))
 		end
@@ -1338,21 +1339,11 @@ return function(Ctx)
 			return
 		end
 		local F = B.Fight
-		if F and (F.Started and now() - F.StartAt > BF.LateJoin) then
+		-- (owner 2026-10-29: "can u make it so after it starts u cant join and the card dissapears": no late joins -
+		-- once the lobby has closed, wait for the next fight)
+		if F and (F.Started or F.Closing) then
 			notify(plr, "⚔ A fight is on - wait for it to finish!", "hint")
 			return
-		end
-		-- (owner 2026-10-29: "i pressed join it started the game without me ... and the ui is stuck on my screen": a
-		-- JOIN in the 1.4 s between the lobby closing and the fight starting got the lobby card - at 0 - after its
-		-- "close" had gone out, so it never closed. Joining then waits for the start and comes in as a late join)
-		if F and F.Closing and not F.Started then
-			local w0 = os.clock()
-			while not F.Started and not F.Over and os.clock() - w0 < 4 do
-				task.wait(0.1)
-			end
-			if B.Fight ~= F or not F.Started or fighterOf[plr] then
-				return
-			end
 		end
 		if not F then
 			local reb = (d.Rebirths or 0)
@@ -1412,14 +1403,12 @@ return function(Ctx)
 				end
 				-- the gate rumbles + the screen fades (BossClient), then everyone drops into the arena
 				send(F, "Rumble", F.Key)
-				-- (the invites stay up for the late-join window, then close)
-				task.delay(BF.LateJoin, function()
-					for _, other in ipairs(Players:GetPlayers()) do
-						if not F.Players[other] then
-							BossEvent:FireClient(other, "InviteClosed", F.Key)
-						end
+				-- (the invites go the moment it starts: no joining after that)
+				for _, other in ipairs(Players:GetPlayers()) do
+					if not F.Players[other] then
+						BossEvent:FireClient(other, "InviteClosed", F.Key)
 					end
-				end)
+				end
 				task.wait(1.4)
 				F.Started = true
 				-- (owner 2026-10-29: "increase the timer by like a minute if they are fighting by them self": alone
@@ -1648,8 +1637,8 @@ return function(Ctx)
 			-- fight early, and JOIN only worked before the start. Now it joins a running fight too - its first
 			-- LateJoin seconds, straight into the arena - and says why when it can't)
 			local B = Boss[key]
-			if not B.Fight then
-				notify(plr, "⚔ That fight is already over!", "hint")
+			if not B.Fight or B.Fight.Started or B.Fight.Closing then
+				notify(plr, "⚔ That fight already started!", "hint")
 			elseif not API.canJoin(plr, key) then
 				notify(plr, "⚔ You can't join that fight!", "hint")
 			else

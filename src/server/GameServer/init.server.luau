@@ -1454,7 +1454,10 @@ Ctx.PensApi = PensApi
 -- what your pen ACTUALLY earns now, no Cash Potion (owner, 2026-10-18: potions felt too pricey - they were priced on
 -- your best pets in or out of the pen). The stage floor in Config.PotionCost still stops "empty the pen first".
 potionIncomeOf = function(plr)
-	return PensApi.incomeOf(plr)
+	-- (owner: "HOW IS HE STILL 24k potions" - a player with $4.2T took his pets out of the pen: priced on the pen's
+	-- income, potions dropped to the new-player floor. Now: what your BEST pets would earn in your pen, so an empty
+	-- pen doesn't make potions cheap)
+	return math.max(PensApi.incomeOf(plr), PensApi.bestIncomeOf(plr, maxEquip(plr)))
 end
 local Pens, PenOf = PensApi.Pens, PensApi.PenOf
 local refreshPen, inOwnPen = PensApi.refreshPen, PensApi.inOwnPen

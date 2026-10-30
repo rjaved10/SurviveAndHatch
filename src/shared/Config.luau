@@ -3951,6 +3951,10 @@ Config.Rebirth = {
 	-- rebirths 2+ take ~3.5-7.6 h with your kept pets; x3 = ~7-12 h each, sim: scratch rebirth_sim; x5+ hits the
 	-- treadmill's top level and walls at rebirth 5)
 	Grow = 5, -- (in the game's own units: shown that's x10 a rebirth - StageGrow x 5; was 4)
+	-- (owner: "i want the game to be fast cause ... childrens get super uninterested quick" -> the middle option: the
+	-- first EarlyGrowFor rebirths only climb x EarlyGrow, so the first hours feel like before; x Grow after that)
+	EarlyGrow = 4,
+	EarlyGrowFor = 5,
 	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
 	LateGrow = 2, -- (after that: shown x4 a rebirth)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
@@ -3960,14 +3964,16 @@ Config.Rebirth = {
 		{ At = 10, Text = "Rainbow ♻️ name tag" },
 	},
 }
--- the speed you need for your NEXT rebirth: 50B, then x Rebirth.Grow each time (150B, 450B, 1.3T...)
+-- the speed you need for your NEXT rebirth: Rebirth.Speed, x EarlyGrow for the first few, then x Grow, then x LateGrow
 function Config.RebirthNeed(r)
 	-- (x Grow a rebirth until the need reaches the last stage - about rebirth 11 - then x LateGrow: past Shadow there
 	-- are no new eggs, so income only grows by the rebirth bonus; x4 forever walled at rebirth ~15 - tools/rebirth_sim)
 	r = tonumber(r) or 0
 	local early = Config.Rebirth.EarlyRebirths or r
+	local soft = math.min(Config.Rebirth.EarlyGrowFor or 0, early) -- (the first few: x EarlyGrow)
 	return Config.Rebirth.Speed
-		* (Config.Rebirth.Grow or 2) ^ math.min(r, early)
+		* (Config.Rebirth.EarlyGrow or Config.Rebirth.Grow or 2) ^ math.min(r, soft)
+		* (Config.Rebirth.Grow or 2) ^ math.max(0, math.min(r, early) - soft)
 		* (Config.Rebirth.LateGrow or Config.Rebirth.Grow or 2) ^ math.max(0, r - early)
 end
 -- THE SPEED YOU SEE: the game runs on one scale (stage speeds, gates, walk speed, chases never change), and every

@@ -213,7 +213,7 @@ return function(Ctx)
 			d.EggInv[key] = (d.EggInv[key] or 0) + 1
 			d.EggsHome = (d.EggsHome or 0) + 1 -- (the 🥚 MOST EGGS STOLEN board)
 			d.BestStage = math.max(d.BestStage or 0, e.Stage and e.Stage.Index or 0) -- (⬇️ DEEPEST STAGE)
-			-- its weight goes along: placed on the pen floor it starts at x EggF KG (oldest brought home first)
+			-- its weight goes along: placed on the pen floor it starts at x EggF KG (newest brought home first: the one in your hands)
 			d.EggKG = type(d.EggKG) == "table" and d.EggKG or {}
 			d.EggKG[key] = d.EggKG[key] or {}
 			table.insert(d.EggKG[key], e.EggF or 1)
@@ -1141,26 +1141,33 @@ return function(Ctx)
 		local nextMeta = eggKey == "Secret" and d and type(d.SecretMeta) == "table" and d.SecretMeta[1]
 		local mutKey = nextMeta and nextMeta.Mut or nil
 		-- the SAME size as when you carried it (owner: "the secret eggs and the big eggs appear the small size in ur
-		-- hand"): sized by its weight (its saved factor x its stage's base kg) and its size tier, giants shrunk in arms
-		local f = d and type(d.EggKG) == "table" and type(d.EggKG[key]) == "table" and tonumber(d.EggKG[key][1]) or 1
+		-- hand"): sized by its weight (its saved factor x its stage's base kg) and its size tier
+		-- (the NEWEST weight: the egg you just brought home - the oldest one shrank a big egg in your hands the moment
+		-- you got home, owner: "i had a big egg i got into safe zone and it got smaller". PenEggs places that one next)
+		local kl = d and type(d.EggKG) == "table" and type(d.EggKG[key]) == "table" and d.EggKG[key]
+		local f = kl and tonumber(kl[#kl]) or 1
 		local st = Config.StageIndex[eggKey]
 		local stIdx = st and st.Index or Config.PotionStage(d and d.Speed or 0) -- (a Secret egg: your stage)
 		local kg = Config.EggKGBase(stIdx) * f
+		-- a GIANT pet egg stays over your head at full size, like when you carried it (it used to drop to CarryShrink)
+		local overhead = (Config.EggSizes[sizeKey] or {}).Giant == true
 		local mul = 1 -- (full nest size, like the carried one)
 			* EggVisual.KGScale(eggKey, sizeKey, kg, f)
-			* ((Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
+			* (overhead and 1 or (Config.EggSizes[sizeKey] or {}).CarryShrink or 1)
 		local ok, m, eroot = pcall(EggVisual.BuildWelded, eggKey, sizeKey, mul, mutKey)
 		if not ok or not m or not eroot then
 			return
 		end
 		m.Name = "HeldEgg"
+		m:SetAttribute("Overhead", overhead or nil) -- (ClientFX fades it on its holder's own screen)
 		local _, ext = m:GetBoundingBox()
 		local chest = plr.Character:FindFirstChild("UpperTorso") or plr.Character:FindFirstChild("Torso") or root
 		local w = Instance.new("Weld")
 		w.Part0 = chest
 		w.Part1 = eroot
 		-- hugged against the chest exactly like a carried egg (ClientFX poses the arms round it)
-		w.C0 = chest == root and CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
+		w.C0 = overhead and CFrame.new(0, chest.Size.Y / 2 + 1.8 + ext.Y / 2, 0)
+			or chest == root and CFrame.new(0, 0.2 + ext.Y / 2 - 0.6, -1.1 - ext.Z / 2)
 			or CFrame.new(0, -0.55 + ext.Y / 2 - 0.5, -0.55 - ext.Z * 0.45)
 		w.Parent = eroot
 		for _, p in ipairs(m:GetDescendants()) do

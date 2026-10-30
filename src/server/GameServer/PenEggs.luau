@@ -114,7 +114,8 @@ return function(Ctx)
 		-- ...and an ordinary egg is drawn EXACTLY like it was in its nest (owner: "it looks way bigger than how it was
 		-- in the nest" - the pen had its own formula): its stage's base kg x its size factor
 		local st = Config.StageIndex and Config.StageIndex[e.Egg]
-		if not Config.EggsGrowInPen and st and e.Size ~= "Secret" and not Config.isGiantPetEgg(e.Size) then
+		-- (a GIANT pet egg too: its own formula drew it ~9% smaller than in the nest and in your arms)
+		if not Config.EggsGrowInPen and st and e.Size ~= "Secret" then
 			local f = math.clamp(grow, 1, Config.EggKGMaxFactor)
 			scale = EggVisual.KGScale(e.Egg, e.Size, Config.EggKGBase(st.Index) * f, f)
 		end
@@ -466,7 +467,8 @@ return function(Ctx)
 			while #kl > (d.EggInv[key] or 0) + 1 do -- (+1: this egg was just taken off the count)
 				table.remove(kl, 1)
 			end
-			kgF = math.clamp(tonumber(table.remove(kl, 1)) or 1, 1, Config.EggKGMaxFactor)
+			-- (the NEWEST one: the egg you just brought home and are holding - Carry buildHeld sizes it the same)
+			kgF = math.clamp(tonumber(table.remove(kl)) or 1, 1, Config.EggKGMaxFactor)
 			if #kl == 0 then
 				d.EggKG[key] = nil
 			end

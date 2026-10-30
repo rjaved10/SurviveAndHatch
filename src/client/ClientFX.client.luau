@@ -6312,7 +6312,7 @@ do
 			return
 		end
 		for _, m in ipairs(char:GetChildren()) do
-			if m.Name == "CarriedEgg" and m:GetAttribute("Overhead") then
+			if (m.Name == "CarriedEgg" or m.Name == "HeldEgg") and m:GetAttribute("Overhead") then
 				-- (every frame: the default camera's TransparencyController also writes this on character parts)
 				for _, d in ipairs(m:GetDescendants()) do
 					if d:IsA("BasePart") or d:IsA("Decal") then

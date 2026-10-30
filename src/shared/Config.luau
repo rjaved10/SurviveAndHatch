@@ -210,6 +210,7 @@ Config.HeatMaxStorm = 1.25 -- (a live forecast storm is already angry: heat adds
 -- Readable attacks (a wind-up + a ground marker -> dodge), phases at 66% / 33% (faster; in the last one its disaster
 -- joins in), and STUN windows after its big attacks = when you and your pets do real damage. Hit it with your bat.
 -- Timeline seconds are the boss's own; HP is per fighter (more fighters = more HP).
+Config.BossSoloBonus = 60 -- (seconds added to a boss's Time when you fight it alone)
 Config.Bosses = {
 	Volcano = {
 		Name = "Molten Guardian",
@@ -375,7 +376,7 @@ Config.Bosses = {
 		Final = true, -- (the last boss: its gate stands at the FRONT of Shadow - beat it to get in - owner 2026-10-25)
 		Gate = "Shadow",
 		HP = 208000, -- (sim: Cosmic Blade solo ~120 s; Storm Axe ~165 s = out of Time unless you play really well)
-		Weapon = "CosmicBlade",
+		Weapon = "VoidScythe", -- (owner 2026-10-29: "make the rec weapon the scythe for the last boss")
 		Scale = 2,
 		Time = 185, -- (it now locks Shadow: Storm Axe solo ~165 s has to be beatable too, not only the Cosmic Blade)
 		Intro = 5.2, -- (a longer intro: the camera pans the void before it rises)

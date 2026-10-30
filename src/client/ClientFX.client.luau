@@ -2141,6 +2141,9 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
 		if root and hum then
+			-- (a newer, longer ragdoll - a boss KO right after its hit - wins: the earlier one mustn't stand you up)
+			local untilT = math.max(char:GetAttribute("RagdollUntil") or 0, os.clock() + (b or 2))
+			char:SetAttribute("RagdollUntil", untilT)
 			hum.PlatformStand = true
 			hum:ChangeState(Enum.HumanoidStateType.Physics)
 			root.AssemblyLinearVelocity = a
@@ -2179,7 +2182,7 @@ FxEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 				SoundFX.Play("Death")
 			end
 			task.delay(b or 2, function()
-				if hum.Parent then
+				if hum.Parent and os.clock() >= (char:GetAttribute("RagdollUntil") or 0) - 0.05 then
 					hum.PlatformStand = false
 					hum:ChangeState(Enum.HumanoidStateType.GettingUp)
 					-- stand up the right way round

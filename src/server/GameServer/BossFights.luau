@@ -331,6 +331,9 @@ return function(Ctx)
 		end
 		f.KO = true
 		BossEvent:FireClient(plr, "KO")
+		-- (owner 2026-10-29: "when u die in the boss fight u dont die u just like get back up": the last hit's 1.1 s
+		-- tumble ended and you stood up again before being sent out. Now you go limp and STAY down until you're out)
+		Ctx.FxEvent:FireClient(plr, "Ragdoll", Vector3.new(0, 12, 0), 2.6, false)
 		send(F, "State", state(F))
 		task.delay(2.2, function()
 			if fighterOf[plr] == F then
@@ -1327,7 +1330,13 @@ return function(Ctx)
 				send(F, "Rumble", F.Key)
 				task.wait(1.4)
 				F.Started = true
-				F.EndsAt = now() + B.Cfg.Time + 3
+				-- (owner 2026-10-29: "increase the timer by like a minute if they are fighting by them self": alone
+				-- you have no one splitting the damage - Config.BossSoloBonus extra seconds)
+				local count = 0
+				for _ in pairs(F.Players) do
+					count += 1
+				end
+				F.EndsAt = now() + B.Cfg.Time + 3 + (count == 1 and (Config.BossSoloBonus or 0) or 0)
 				for p in pairs(F.Players) do
 					putIn(F, p)
 				end

@@ -1886,7 +1886,7 @@ local function buildVoidArena(F)
 	folder.Parent = fxFolder
 	F.ArenaFolder = folder
 	grade.TintColor = Color3.fromRGB(225, 205, 255)
-	grade.Contrast, grade.Saturation, grade.Brightness = 0.2, 0.18, -0.02 -- (-0.08 too dark, 0.04 too bright)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.22, 0.12, -0.06 -- (-0.08 too dark, 0.04 too bright)
 	grade.Enabled = true
 	bloom.Enabled = true
 end
@@ -2191,7 +2191,7 @@ local function voidSky(F)
 			while rig.Parent do
 				local t = os.clock()
 				for i, l in ipairs(lights) do
-					l.Brightness = 1.6 + 0.8 * math.sin(t * 1.6 + i * 0.8) -- (owner: "now way too bright")
+					l.Brightness = 1.0 + 0.5 * math.sin(t * 1.6 + i * 0.8) -- (owner: "now way too bright")
 				end
 				task.wait(0.05)
 			end

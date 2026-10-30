@@ -170,15 +170,11 @@ return function(Ctx)
 		end
 		-- BIOME EGGS: a Golden / Rainbow / Void version of a stage's own egg (Config.BiomeEggs)
 		task.delay(1, API.biomeEggs)
-		-- SECRET PET EGG: maybe one, at a random moment of this day (not if the next night has started)
+		-- SECRET PET EGG: maybe one - (owner 2026-10-29: "all the egg spawns ... should happen after the night reset
+		-- like as soon as its day time announce all": no more random moment mid-day; every special egg of the day
+		-- spawns as the day starts and they're announced together - the bands stack)
 		if math.random() < (Config.SecretPetEggChance or 0) then
-			local d0, d1 = Config.SecretPetDelay[1], Config.SecretPetDelay[2]
-			local thisNight = GameState:GetAttribute("EggsReset")
-			task.delay(d0 + math.random() * (d1 - d0), function()
-				if GameState:GetAttribute("EggsReset") == thisNight and not workspace:GetAttribute("Resetting") then
-					API.secretPetEgg()
-				end
-			end)
+			task.delay(2, API.secretPetEgg)
 		end
 		for _, plr in ipairs(Players:GetPlayers()) do
 			Ctx.FxEvent:FireClient(plr, "Sound", "NightReset")
@@ -260,9 +256,7 @@ return function(Ctx)
 				.. " EGG appeared in the "
 				.. b.Stage.Name
 				.. "!"
-			for _, plr in ipairs(Players:GetPlayers()) do
-				Ctx.notify(plr, text, "legendary")
-			end
+			Ctx.Remotes.Announce:FireAllClients(text, "Biome Egg") -- (a band like the others, not a toast)
 		end
 		return #made
 	end

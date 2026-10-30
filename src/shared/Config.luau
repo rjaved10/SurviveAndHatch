@@ -2602,7 +2602,7 @@ end
 -- refilled with a random amount (Min..Max); when it's gone it's SOLD OUT for everyone until the restock.
 -- Bought potions go to your hotbar as bottles - you drink one to start it (DrinkTime seconds).
 Config.PotionStock = {
-	Restock = 600, -- (10 minutes)
+	Restock = 300, -- (5 minutes - owner 2026-10-29: "put potion down to 5 min restock")
 	Speed = { Min = 2, Max = 6 },
 	Hatch = { Min = 1, Max = 5 },
 	Luck = { Min = 0, Max = 3 },

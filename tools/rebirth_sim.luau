@@ -175,7 +175,7 @@ local function run()
 				)
 			)
 			r += 1
-			speed, cash, pen = 0, 0, 1 -- (the treadmill stays)
+			speed, cash, pen, tread = 0, 0, 1, 1 -- (the treadmill level resets too)
 			cycleStart = t
 			recompute()
 			continue
@@ -208,7 +208,7 @@ local function run()
 		else
 			speed += TAPS * EFFORT * Config.TreadLevels[tread].Step * (Config.SpeedGain or 1) * Config.RebirthSpeedMult(
 				r
-			) / Config.SpeedShowMult(r) * DT
+			) / Config.SpeedGainDiv(r) * DT
 		end
 		cash += income * DT
 		while true do

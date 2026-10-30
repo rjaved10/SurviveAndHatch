@@ -313,7 +313,7 @@ local function speedMult(plr)
 	return mult
 		* Config.RebirthSpeedMult(d and d.Rebirths)
 		* (Config.SpeedGain or 1)
-		/ Config.SpeedShowMult(d and d.Rebirths)
+		/ Config.SpeedGainDiv(d and d.Rebirths)
 end
 
 local function potionOn(d, key)
@@ -1777,7 +1777,10 @@ RebirthFn.OnServerInvoke = function(plr)
 	-- (...and the unhatched eggs in your bag go too - owner: "get rid of the potions and items during rebirth")
 	d.EggInv = {}
 	d.EggKG = {}
-	-- (your TREADMILL stays - owner + friend: "rebirth keep the same treadmil")
+	-- (your TREADMILL LEVEL resets to 1 - owner 2026-10-29: "turn on treadmil reset" after "i rebirthed at 17 and
+	-- unlocked everything in seconds"; was kept since owner + friend "rebirth keep the same treadmil". The treadmill
+	-- you unlocked stays unlocked)
+	d.TreadLevel = 1
 	d.PenLevel = 1
 	d.PenBank = 0
 	sync(plr)

@@ -3959,6 +3959,7 @@ Config.Rebirth = {
 	EarlyGrowFor = 5,
 	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
 	LateGrow = 2.5, -- (after that: shown x5 a rebirth - owner "do 5x"; was 2 = shown x4)
+	LateNeedOfShadow = 1.2, -- (late rebirths: the real need stops at 1.2x the Shadow sign - see Config.RebirthNeed)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
 		{ At = 1, Text = "Reborn trail" },
 		{ At = 3, Text = "Gold ♻️ name tag" },
@@ -3966,11 +3967,9 @@ Config.Rebirth = {
 		{ At = 10, Text = "Rainbow ♻️ name tag" },
 	},
 }
--- the speed you need for your NEXT rebirth: Rebirth.Speed, x EarlyGrow for the first few, then x Grow, then x LateGrow
-function Config.RebirthNeed(r)
-	-- (x Grow a rebirth until the need reaches the last stage - about rebirth 11 - then x LateGrow: past Shadow there
-	-- are no new eggs, so income only grows by the rebirth bonus; x4 forever walled at rebirth ~15 - tools/rebirth_sim)
-	r = tonumber(r) or 0
+-- the rebirth need ON SCREEN: Rebirth.Speed, x EarlyGrow for the first few, then x Grow, then x LateGrow (all in the
+-- game's units; the screen adds x StageGrow a rebirth on top)
+local function rebirthCurve(r)
 	local early = Config.Rebirth.EarlyRebirths or r
 	local soft = math.min(Config.Rebirth.EarlyGrowFor or 0, early) -- (the first few: x EarlyGrow)
 	return Config.Rebirth.Speed
@@ -3978,12 +3977,50 @@ function Config.RebirthNeed(r)
 		* (Config.Rebirth.Grow or 2) ^ math.max(0, math.min(r, early) - soft)
 		* (Config.Rebirth.LateGrow or Config.Rebirth.Grow or 2) ^ math.max(0, r - early)
 end
+-- LATE REBIRTHS (owner 2026-10-29: "i rebirthed at 17 and i basically unlocked everything in seconds"): the stages'
+-- real speeds never change, and from about rebirth 10 the curve above ran far PAST Shadow - every stage fell in the
+-- first few steps, then a long grind with nothing new. Now the real need stops at Config.Rebirth.LateNeedOfShadow x
+-- Shadow's speed, and the extra goes into the screen's multiplier instead (SpeedShowMult): your steps are worth that
+-- much less, so every late run climbs through ALL the stages again, Shadow near the end. The numbers on screen are
+-- exactly the same as before.
+local function lateCap()
+	local last = Config.Stages and Config.Stages[#Config.Stages]
+	return last and last.Speed and last.Speed * (Config.Rebirth.LateNeedOfShadow or 1.2) or math.huge
+end
+-- the speed you need for your NEXT rebirth (the game's own units)
+function Config.RebirthNeed(r)
+	r = tonumber(r) or 0
+	return math.min(rebirthCurve(r), lateCap())
+end
 -- THE SPEED YOU SEE: the game runs on one scale (stage speeds, gates, walk speed, chases never change), and every
 -- speed number on screen - yours, a stage's recommended speed, +per step, a rebirth's need - shows x StageGrow per
--- rebirth. Your treadmill steps are worth 1 / StageGrow less per rebirth underneath (GameServer speedMult), so every
--- rebirth really IS a bigger climb - it just keeps the code simple.
+-- rebirth (more once the need is capped, above). Your treadmill steps are worth that much less underneath
+-- (GameServer speedMult), so every rebirth really IS a bigger climb - it just keeps the code simple.
 function Config.SpeedShowMult(r)
-	return (Config.Rebirth.StageGrow or 1) ^ math.max(0, tonumber(r) or 0)
+	r = math.max(0, tonumber(r) or 0)
+	local m = (Config.Rebirth.StageGrow or 1) ^ r
+	local curve, need = rebirthCurve(r), Config.RebirthNeed(r)
+	if need < curve then
+		m *= curve / need -- (the capped part shows up here, so the rebirth need on screen keeps its curve)
+	end
+	return m
+end
+-- what your treadmill steps are divided by underneath: x StageGrow a rebirth, but NOT the late capped part above -
+-- that part is only on screen (your speed shows that much bigger too), so every late run takes about as long as the
+-- last one instead of 2.5x longer each time (sim: 10-40 h per rebirth and growing)
+function Config.SpeedGainDiv(r)
+	r = math.max(0, tonumber(r) or 0)
+	local m = (Config.Rebirth.StageGrow or 1) ^ r
+	local curve, need = rebirthCurve(r), Config.RebirthNeed(r)
+	if need < curve then
+		-- (frozen at the first capped rebirth's level)
+		local first = r
+		while first > 0 and Config.RebirthNeed(first - 1) < rebirthCurve(first - 1) do
+			first -= 1
+		end
+		m = (Config.Rebirth.StageGrow or 1) ^ first
+	end
+	return m
 end
 function Config.ShowSpeed(v, r)
 	return (tonumber(v) or 0) * Config.SpeedShowMult(r)

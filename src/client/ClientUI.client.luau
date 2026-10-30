@@ -11414,6 +11414,7 @@ local panelApi = {}
 			return
 		end
 		local now = workspace:GetServerTimeNow()
+		local fast = type(data.Potions) == "table" and (data.Potions.Hatch or 0) > now -- (Quick Hatch Potion: x2)
 		local seen = {}
 		for i, e in ipairs(data.PenEggs or {}) do
 			seen[e.Id] = true
@@ -11538,7 +11539,8 @@ local panelApi = {}
 				r.Stroke.Transparency = 0.35 - 0.35 * math.abs(math.sin(os.clock() * 2)) -- (the gold edge glows)
 				r.RowGrad.Color = ColorSequence.new(Color3.fromRGB(120, 98, 30), Color3.fromRGB(66, 52, 18))
 			else
-				r.Timer.Text = left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s")
+				r.Timer.Text = (left >= 60 and string.format("%dm %02ds", left // 60, left % 60) or (left .. "s"))
+					.. (fast and "  (x2)" or "")
 				r.Open.Base.Visible = false
 				r.Bar.Size = UDim2.new(1, -88, 0, 22)
 				r.Fill.Size = UDim2.fromScale(math.clamp(1 - left / r.Total, 0.04, 1), 1)

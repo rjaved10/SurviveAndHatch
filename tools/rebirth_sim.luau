@@ -195,7 +195,10 @@ local function run()
 		if trip > 0 then
 			trip -= DT
 			if trip <= 0 then
-				table.insert(floor, { left = Config.HatchTime[tripEgg] or 60, egg = Config.Eggs[tripEgg], st = tripStage })
+				table.insert(
+					floor,
+					{ left = Config.HatchTime[tripEgg] or 60, egg = Config.Eggs[tripEgg], st = tripStage }
+				)
 			end
 		elseif #floor < Config.PenFloorSlots(pen) and tripTime < TRIPS * t then
 			trip = 30 + 8 * stageIdx

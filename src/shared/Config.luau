@@ -3083,7 +3083,7 @@ Config.Trails = {
 		Name = "Reborn",
 		Rebirth = 1, -- unlocked by your first rebirth (not for sale)
 		Cost = 0,
-		Speed = 0.4,
+		Speed = 0.12, -- (owner 2026-10-30: "1 rebirth trail is one of the best needs to be nerfed" - was 0.4, near the $1B Void trail; now about the Ice trail)
 		C1 = Color3.fromRGB(190, 120, 255),
 		C2 = Color3.fromRGB(255, 200, 80),
 	},

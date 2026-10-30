@@ -91,6 +91,7 @@ return function(Ctx)
 					e.SecretMut
 				)
 				m.Name = "CarriedEgg"
+				m:SetAttribute("Overhead", overhead or nil) -- (ClientFX fades it on its carrier's own screen)
 				local _, ext = m:GetBoundingBox()
 				-- held against the chest: welded to the torso so it bobs and leans with the run
 				local chest = plr.Character:FindFirstChild("UpperTorso")

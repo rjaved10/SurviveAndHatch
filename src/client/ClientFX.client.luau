@@ -6300,6 +6300,30 @@ do
 	task.spawn(paintAll)
 end
 
+-- YOUR GIANT EGG OVERHEAD (GameServer Carry: a giant pet egg rides over your head at full nest size, ~45 studs):
+-- the camera sat inside it and the whole screen was egg - the strikes' warning circles couldn't be seen, so every
+-- giant egg run home ended in a strike hit (owner: 31.3Qa Speed "always caught" with a 2.8K KG Shadow egg).
+-- On YOUR screen it's see-through; everyone else still sees the full trophy.
+do
+	local GIANT_EGG_SEE_THROUGH = 0.8
+	RunService:BindToRenderStep("SH_OwnGiantEgg", Enum.RenderPriority.Camera.Value + 2, function()
+		local char = player.Character
+		if not char then
+			return
+		end
+		for _, m in ipairs(char:GetChildren()) do
+			if m.Name == "CarriedEgg" and m:GetAttribute("Overhead") then
+				-- (every frame: the default camera's TransparencyController also writes this on character parts)
+				for _, d in ipairs(m:GetDescendants()) do
+					if d:IsA("BasePart") or d:IsA("Decal") then
+						d.LocalTransparencyModifier = GIANT_EGG_SEE_THROUGH
+					end
+				end
+			end
+		end
+	end)
+end
+
 -- ⚙️ SETTINGS (ClientUI Settings window): PET LABELS on / off, and OTHER PLAYERS' PETS shown / hidden (a hidden pet
 -- is see-through for you only - LocalTransparencyModifier - with its tag, effects and lights off)
 task.spawn(function()

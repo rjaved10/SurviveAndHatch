@@ -2536,7 +2536,7 @@ Config.Potions = {
 		HugeChance = 0.1, -- ...or this chance of a HUGE one, x4
 		Minutes = 15,
 		Cost = 106000,
-		IncomeMinutes = 0.6, -- (was 8, then 3: owner "potions are still wayy to expesive")
+		IncomeMinutes = 8, -- (was 8, then 3, then 0.6; 2026-10-29 owner: "3qa 51 trillion thats nothing for me" -> ~5 min tier)
 		Color = Color3.fromRGB(255, 150, 60),
 	},
 	Cash = {
@@ -2547,7 +2547,7 @@ Config.Potions = {
 		Desc = "2x cash from everything",
 		Minutes = 15,
 		Cost = 133000,
-		IncomeMinutes = 1, -- (was 10, then 4)
+		IncomeMinutes = 5, -- (was 10, then 4, then 1)
 		Color = Color3.fromRGB(255, 205, 60),
 	},
 	Hatch = {
@@ -2559,7 +2559,7 @@ Config.Potions = {
 		Desc = "Pen eggs hatch 2x faster",
 		Minutes = 10,
 		Cost = 66000,
-		IncomeMinutes = 0.4, -- (was 5, then 2)
+		IncomeMinutes = 6, -- (was 5, then 2, then 0.4)
 		Color = Color3.fromRGB(255, 110, 200),
 	},
 	Speed = {
@@ -2570,7 +2570,7 @@ Config.Potions = {
 		Desc = "+30% run speed",
 		Minutes = 10,
 		Cost = 40000,
-		IncomeMinutes = 0.25, -- (was 3, then 1)
+		IncomeMinutes = 4, -- (was 3, then 1, then 0.25)
 		Color = Color3.fromRGB(90, 170, 255),
 	},
 }

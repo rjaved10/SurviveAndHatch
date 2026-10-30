@@ -4124,7 +4124,32 @@ function Config.EggSellPrice(eggKey, sizeKey)
 	if egg and (egg.Price or 0) <= 0 then
 		return 0 -- Robux / event eggs (Thunderstorm, Secret...) can't be sold: they'd go for $10
 	end
-	return math.max(10, math.floor((egg and egg.Price or 1000) * 0.1 * size.KG))
+	-- (owner 2026-10-29: "make sure egg selling is balanced and not op": 10% of the shop price grows ~x5-10 a
+	-- stage but the pets inside only ~x2-4 - a Shadow egg sold for 18.6T = ~65 hours of its average pet's income, so
+	-- selling free nest eggs beat hatching. Now it's at most EggSellIncomeSecs of the egg's AVERAGE pet's income:
+	-- early eggs are unchanged, late ones come down - hatching always pays more, selling is a quick top-up)
+	local base = (egg and egg.Price or 1000) * 0.1
+	local avg = egg and Config.EggAvgIncome(egg)
+	if avg and avg > 0 then
+		base = math.min(base, avg * Config.EggSellIncomeSecs)
+	end
+	return math.max(10, math.floor(base * size.KG))
+end
+Config.EggSellIncomeSecs = 180
+local avgCache = {}
+function Config.EggAvgIncome(egg) -- (the chance-weighted income/s of the pets it hatches, level 1, no mutation)
+	if avgCache[egg] == nil then
+		local inc, tw = 0, 0
+		for _, pe in ipairs(egg.Pets or {}) do
+			local ok, v = pcall(Config.PetIncomeKG, pe, 1, nil, nil, nil)
+			if ok and type(v) == "number" then
+				inc += v * (pe.Chance or 1)
+				tw += pe.Chance or 1
+			end
+		end
+		avgCache[egg] = tw > 0 and inc / tw or 0
+	end
+	return avgCache[egg]
 end
 
 -- Server-wide day/night: every night all players go home and every nest refills

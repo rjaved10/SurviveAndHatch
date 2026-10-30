@@ -138,8 +138,8 @@ return function(Ctx)
 		handle.Transparency = 1
 		noPhys(handle)
 		handle.Parent = tool
-		local toHandle = CFrame.new(0, 0, -1.5)
-			* CFrame.Angles(0, math.rad(w.HoldTilt or 0), 0) -- (tipped FORWARD at the hand, out in front: Config HoldTilt)
+		local toHandle = CFrame.new(w.HoldForward or 0, 0, -1.5) -- (Config HoldForward: studs further out in front of the hand)
+			* CFrame.Angles(0, math.rad(w.HoldTilt or 0), 0) -- (tipped FORWARD at the hand: Config HoldTilt)
 			* CFrame.Angles(math.rad(90), 0, 0)
 			* CFrame.new(0, -w.Grip, 0)
 		for _, p in ipairs(parts) do
@@ -207,8 +207,8 @@ return function(Ctx)
 		noPhys(handle)
 		handle.Parent = tool
 		-- weapon space (upright, grip at y = Grip) -> handle space (along +Z, grip at z = -1.5)
-		local toHandle = CFrame.new(0, 0, -1.5)
-			* CFrame.Angles(0, math.rad(w.HoldTilt or 0), 0) -- (tipped FORWARD at the hand, out in front: Config HoldTilt)
+		local toHandle = CFrame.new(w.HoldForward or 0, 0, -1.5) -- (Config HoldForward: studs further out in front of the hand)
+			* CFrame.Angles(0, math.rad(w.HoldTilt or 0), 0) -- (tipped FORWARD at the hand: Config HoldTilt)
 			* CFrame.Angles(math.rad(90), 0, 0)
 			* CFrame.new(0, -w.Grip, 0)
 		mesh.CFrame = toHandle * CFrame.new(w.Center) * CFrame.Angles(0, math.pi, 0)

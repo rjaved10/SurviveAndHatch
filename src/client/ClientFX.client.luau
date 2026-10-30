@@ -3687,6 +3687,7 @@ task.spawn(function()
 				local scale = Config.PetDisplayScale(kg, def.Rarity)
 				local m = PetModels.Build(def, scale)
 				m:SetAttribute("PenName", pen.Name) -- (⚙️ Settings > Other players' pets: hides the ones not in your pen)
+				m:SetAttribute("PetName", def.Name) -- (a pet waking up after a rebirth sparkles - ClientUI PetWoke)
 				if lite then
 					for _, d in ipairs(m:GetDescendants()) do
 						if d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") then

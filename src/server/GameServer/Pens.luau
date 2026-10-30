@@ -545,6 +545,8 @@ return function(Ctx)
 		end
 	end)
 	local LockN = {} -- [plr] = how many of their pen pets are locked right now (a change redraws the pen)
+	local LockedIds = {} -- [plr] = { [pet id] = name } locked right now
+	local WokeEvent = Ctx.remote("RemoteEvent", "PetWoke") -- (the client sparkles the pets that woke up)
 	local function penPets(plr)
 		local d = Data[plr]
 		if not d then
@@ -559,6 +561,7 @@ return function(Ctx)
 		-- (a pet from a stage you haven't reached again since your rebirth earns only Config.PetLockShare)
 		local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or 0
 		local lockN = 0
+		local lockedIds = {}
 		for _, id in ipairs(d.Equipped) do
 			local p = byId[id]
 			local def = p and Config.GetPetDef(p.Name)
@@ -567,12 +570,14 @@ return function(Ctx)
 				if Config.PetLockStage(def, d.Rebirths, spd) then
 					inc *= Config.PetLockShare
 					lockN += 1
+					lockedIds[id] = def.Name
 				end
 				table.insert(shown, { Pet = p, Def = def, Income = inc })
 				income += inc
 			end
 		end
 		LockN[plr] = lockN
+		LockedIds[plr] = lockedIds
 		local mult = incomeMult(plr, d) * (potionOn(d, "Cash") and 2 or 1)
 		income *= mult
 		plr:SetAttribute("IncomeMult", mult) -- (the My Pets cards show the same real pay as the pen tags - ClientUI)
@@ -861,8 +866,23 @@ return function(Ctx)
 					d.LastIncome = API.incomeOf(plr) or 0
 					-- (you just reached a locked pet's stage - or rebirthed: redraw the pen so it pays the new amount)
 					if pen.LockN ~= LockN[plr] then
+						-- (a pet that was locked and isn't now just WOKE UP - you reached its stage: celebrate it,
+						-- owner: "sure" to "a pop-up + sparkle when a locked pet unlocks again")
+						local woke = {}
+						for id, name in pairs(pen.LockedIds or {}) do
+							if not (LockedIds[plr] or {})[id] and table.find(d.Equipped, id) then
+								table.insert(woke, name)
+							end
+						end
 						pen.LockN = LockN[plr]
+						pen.LockedIds = LockedIds[plr]
 						API.refreshPen(plr)
+						for _, name in ipairs(woke) do
+							notify(plr, "🔓 Your " .. name .. " woke up! Earning full cash again!", "legendary")
+						end
+						if #woke > 0 then
+							WokeEvent:FireClient(plr, woke)
+						end
 					end
 				end
 				if d and pen.Income and pen.Income > 0 then

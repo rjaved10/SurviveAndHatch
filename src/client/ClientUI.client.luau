@@ -11989,6 +11989,54 @@ local panelApi = {}
 end)();
 
 -- =====================================================================
+-- PET WOKE UP: after a rebirth, a locked pet unlocks when you reach its stage again (GameServer Pens fires PetWoke):
+-- a golden sparkle burst on that pet in your pen + a chime (the pop-up toast comes from the server)
+-- =====================================================================
+(function()
+	local ev = Remotes:WaitForChild("PetWoke", 20)
+	if not ev then
+		return
+	end
+	ev.OnClientEvent:Connect(function(names)
+		SoundFX.Play("Reward")
+		local want = {}
+		for _, n in ipairs(names or {}) do
+			want[n] = true
+		end
+		local myPen = workspace:FindFirstChild("Hub")
+			and workspace.Hub:FindFirstChild("Pens")
+			and workspace.Hub.Pens:FindFirstChild("Pen" .. tostring(player:GetAttribute("Pen")))
+		for _, m in ipairs(workspace:GetDescendants()) do
+			if
+				m:IsA("Model")
+				and want[m:GetAttribute("PetName")]
+				and (not myPen or m:GetAttribute("PenName") == myPen.Name)
+			then
+				local root = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+				if root then
+					local _, ext = m:GetBoundingBox()
+					local pe = new("ParticleEmitter", {
+						Texture = "rbxasset://textures/particles/sparkles_main.dds",
+						Color = ColorSequence.new(Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 255, 255)),
+						Size = NumberSequence.new(math.clamp(ext.Magnitude * 0.08, 0.6, 4), 0),
+						Lifetime = NumberRange.new(0.8, 1.4),
+						Speed = NumberRange.new(6, 14),
+						SpreadAngle = Vector2.new(180, 180),
+						LightEmission = 1,
+						Rate = 0,
+						Parent = root,
+					})
+					pe:Emit(60)
+					task.delay(2, function()
+						pe:Destroy()
+					end)
+				end
+			end
+		end
+	end)
+end)();
+
+-- =====================================================================
 -- TREADMILL: run on YOUR treadmill -> every step pops a 👟 "+N"
 -- =====================================================================
 (function()

@@ -11805,7 +11805,7 @@ local panelApi = {}
 			UIKit.text({
 				Size = UDim2.new(1, -8, 0, 17),
 				Position = UDim2.fromOffset(4, 3),
-				Text = (mi and (mi.Icon .. " ") or "") .. e.Def.Name,
+				Text = e.Def.Name, -- (its mutations show as badges now, not an emoji in front of the name)
 				ZIndex = 3,
 				Parent = row,
 			})
@@ -11857,6 +11857,56 @@ local panelApi = {}
 				ZIndex = 3,
 				Parent = row,
 			})
+			-- its MUTATIONS as badges in the photo's top-right corner (owner: "add the gold rainbow void thing for this
+			-- so u know what rarity thing it is"): GOLDEN in gold, RAINBOW in running rainbow, VOID in purple; a pet
+			-- with several gets one per mutation, stacked
+			if mi then
+				local stack = new("Frame", {
+					Name = "Mutations",
+					Size = UDim2.fromOffset(56, 52),
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, -3, 0, 22),
+					BackgroundTransparency = 1,
+					ZIndex = 5,
+					Parent = row,
+				}, {
+					new("UIListLayout", {
+						Padding = UDim.new(0, 2),
+						HorizontalAlignment = Enum.HorizontalAlignment.Right,
+						SortOrder = Enum.SortOrder.LayoutOrder,
+					}),
+				})
+				for k, key in ipairs(Config.MutList(e.P.Mut)) do
+					local mdef = Config.Mutations[key]
+					local badge = new("Frame", {
+						Size = UDim2.fromOffset(key == "Rainbow" and 54 or 46, 15),
+						BackgroundColor3 = key == "Rainbow" and WHITE or mdef.Color,
+						LayoutOrder = k,
+						ZIndex = 5,
+						Parent = stack,
+					}, { UIKit.corner(), UIKit.border(INK, 2) })
+					UIKit.text({ -- (the word on a child: a gradient on the badge would tint the letters too)
+						Size = UDim2.new(1, -4, 1, 0),
+						Position = UDim2.fromOffset(2, 0),
+						Text = string.upper(mdef.Name),
+						ZIndex = 6,
+						Parent = badge,
+					})
+					if key == "Rainbow" then
+						local rg = new("UIGradient", {
+							Color = cardSeq({
+								Color3.fromRGB(255, 80, 80),
+								Color3.fromRGB(255, 200, 60),
+								Color3.fromRGB(80, 220, 120),
+								Color3.fromRGB(80, 160, 255),
+								Color3.fromRGB(200, 90, 255),
+							}),
+							Parent = badge,
+						})
+						CollectionService:AddTag(rg, "RarityShimmer") -- (the rainbow runs)
+					end
+				end
+			end
 			if e.On then
 				local tag = UIKit.text({
 					Size = UDim2.fromOffset(46, 15),

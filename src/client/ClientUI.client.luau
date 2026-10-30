@@ -3560,6 +3560,16 @@ end
 	local w = makeWindow("Sell", "🐾", Color3.fromRGB(110, 220, 40), UDim2.fromOffset(780, 520))
 	local title = WIN.titleLabel(w)
 	local mode, sortBy = "Pets", "Value"
+	-- (owner: "selling is not both acending and decending" - tap the active sort again to flip it: ⬇ high first,
+	-- ⬆ low first)
+	local sortDesc = true
+	local function pickSort(by)
+		if sortBy == by then
+			sortDesc = not sortDesc
+		else
+			sortBy, sortDesc = by, true
+		end
+	end
 	local selected = {}
 	local popIn = true
 	-- left column: sort + select all
@@ -3574,7 +3584,7 @@ end
 		Text = "⬇ Weight",
 		Parent = left,
 		OnClick = function()
-			sortBy = "Weight"
+			pickSort("Weight")
 			refresh()
 		end,
 	})
@@ -3585,7 +3595,7 @@ end
 		Text = "⬇ Value",
 		Parent = left,
 		OnClick = function()
-			sortBy = "Value"
+			pickSort("Value")
 			refresh()
 		end,
 	})
@@ -3733,6 +3743,9 @@ end
 		end
 		wBtn.SetColor(sortBy == "Weight" and GREEN or Color3.fromRGB(110, 115, 135))
 		vBtn.SetColor(sortBy == "Value" and GREEN or Color3.fromRGB(110, 115, 135))
+		local arrow = sortDesc and "⬇ " or "⬆ "
+		wBtn.SetText((sortBy == "Weight" and arrow or "⬇ ") .. "Weight")
+		vBtn.SetText((sortBy == "Value" and arrow or "⬇ ") .. "Value")
 		if title then
 			title.Text = (mode == "Pets" and "🐾 Sell Pets" or "🥚 Sell Eggs")
 		end
@@ -3779,10 +3792,17 @@ end
 			end
 		end
 		table.sort(items, function(a, b)
+			local x, y = a.Price, b.Price
 			if sortBy == "Weight" then
-				return a.KG > b.KG
+				x, y = a.KG, b.KG
 			end
-			return a.Price > b.Price
+			if x == y then
+				return a.Key < b.Key -- (a fixed order for ties, so flipping is a clean reverse)
+			end
+			if sortDesc then
+				return x > y
+			end
+			return x < y
 		end)
 		w.Items = items
 		local total = 0

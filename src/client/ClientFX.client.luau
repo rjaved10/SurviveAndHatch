@@ -3096,7 +3096,7 @@ task.spawn(function()
 			end
 		end
 	end)
-	local function tag(model, def, income, scale, mi, kg, gender)
+	local function tag(model, def, income, scale, mi, kg, gender, lockSt)
 		local bb = Instance.new("BillboardGui")
 		local big = math.clamp(scale / 4, 0.8, 1.1) -- labels stay readable, never huge
 		-- (the top rarities get a bigger tag - the reference's Secret tag is huge)
@@ -3167,14 +3167,18 @@ task.spawn(function()
 			3
 		)
 		line(def.Name, 30, 18, Color3.new(1, 1, 1), Color3.fromRGB(20, 18, 28), 2)
-		line(
-			"$" .. Config.Format(income) .. "/s",
-			50,
-			32,
-			Color3.fromRGB(110, 255, 90),
-			Color3.fromRGB(14, 60, 10),
-			3.5
-		)
+		if lockSt then -- (locked since a rebirth: where it needs you to get, in gold, instead of its cash)
+			line("🔒 Reach " .. lockSt.Name, 50, 32, Color3.fromRGB(255, 214, 80), Color3.fromRGB(60, 40, 6), 3.5)
+		else
+			line(
+				"$" .. Config.Format(income) .. "/s",
+				50,
+				32,
+				Color3.fromRGB(110, 255, 90),
+				Color3.fromRGB(14, 60, 10),
+				3.5
+			)
+		end
 		-- KG + gender: only pops up when you hover (or tap) the pet - a clean pill IN THE MIDDLE of the pet (owner:
 		-- "make the kg ui better and in the middle of the pet", "keep it simple but just better"): a gender badge and
 		-- the KG in heavy type, ink outline, gradient + soft shadow, pops in
@@ -3873,8 +3877,29 @@ task.spawn(function()
 						end
 					end
 				end
+				-- LOCKED since its owner's rebirth (a stage they haven't reached again - Config.PetLockStage): the pet
+				-- looks asleep - dark grey and a little see-through, no sparkles - and its tag says where to get to
+				-- (owner: "should we hide the pets when rebirth locked" -> no, show them locked). Reaching the stage
+				-- redraws the pen (its PetList changes) and it wakes up in full colour
+				local ownerPlr = Players:GetPlayerByUserId(pen:GetAttribute("Owner") or 0)
+				local lockSt = ownerPlr
+					and Config.PetLockStage(def, ownerPlr:GetAttribute("Rebirths"), ownerPlr:GetAttribute("Speed"))
+				if lockSt then
+					for _, d in ipairs(m:GetDescendants()) do
+						if d:IsA("BasePart") and d.Transparency < 1 then
+							d.Color = d.Color:Lerp(Color3.fromRGB(70, 72, 82), 0.75)
+							d.Material = Enum.Material.SmoothPlastic
+							d.Transparency = math.max(d.Transparency, 0.3)
+							if d:IsA("MeshPart") then
+								d.TextureID = ""
+							end
+						elseif d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Trail") or d:IsA("Beam") then
+							d.Enabled = false
+						end
+					end
+				end
 				m.Parent = holder
-				tag(m, def, tonumber(inc) or 0, scale, mi, kg, gender)
+				tag(m, def, tonumber(inc) or 0, scale, mi, kg, gender, lockSt)
 				-- limbs that move on their own (legs, paws, feet, wings, tails)
 				local rootCF = m:GetPivot()
 				local limbs, body, waddle = {}, {}, false

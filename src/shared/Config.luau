@@ -3956,7 +3956,7 @@ Config.Rebirth = {
 	EarlyGrow = 3, -- (owner: "x4 x5 is a bit too much" - was 4)
 	EarlyGrowFor = 5,
 	EarlyRebirths = 10, -- (by then a rebirth needs the last stage, Shadow)
-	LateGrow = 2, -- (after that: shown x4 a rebirth)
+	LateGrow = 2.5, -- (after that: shown x5 a rebirth - owner "do 5x"; was 2 = shown x4)
 	Rewards = { -- what a rebirth count unlocks (shown in the Rebirth window)
 		{ At = 1, Text = "Reborn trail" },
 		{ At = 3, Text = "Gold ♻️ name tag" },

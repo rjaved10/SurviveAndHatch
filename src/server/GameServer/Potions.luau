@@ -1,7 +1,8 @@
 -- =====================================================================
 --  POTIONS  (GameServer > Potions)
---  * The Potion Shop has ONE stock for the whole server (Config.PotionStock): every few minutes each
---    potion is refilled with a random amount; when it runs out it's SOLD OUT for everyone.
+--  * The Potion Shop restocks every few minutes (Config.PotionStock) with a random amount of each potion -
+--    and that amount is EACH PLAYER'S OWN (owner 2026-10-29: "rich people could just buy out all of them and
+--    then there's none left for the poor"): what you buy only comes out of your own stock.
 --  * Buying a potion puts a BOTTLE in your hotbar (d.PotionInv). Pick it in the hotbar to hold it, then
 --    click / tap to DRINK it: a short drink (everyone sees it), and only then does the potion start.
 --  * The stock is shown to every player through ReplicatedStorage.PotionStock's attributes
@@ -23,7 +24,14 @@ return function(Ctx)
 	stockFolder.Name = "PotionStock"
 	stockFolder.Parent = ReplicatedStorage
 	local Stock = {}
+	local Bought = {} -- [UserId][key] = bought this restock (by UserId: leaving + rejoining doesn't refill it)
 	local function restock()
+		Bought = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			for _, key in ipairs(Config.PotionOrder) do
+				plr:SetAttribute("PotionBought_" .. key, nil)
+			end
+		end
 		for _, key in ipairs(Config.PotionOrder) do
 			local r = Config.PotionStock[key] or { Min = 1, Max = 3 }
 			Stock[key] = rng:NextInteger(r.Min, r.Max)
@@ -61,6 +69,11 @@ return function(Ctx)
 		return true
 	end
 
+	Players.PlayerAdded:Connect(function(plr) -- (back in the same restock: your buys still count)
+		for key, n in pairs(Bought[plr.UserId] or {}) do
+			plr:SetAttribute("PotionBought_" .. key, n)
+		end
+	end)
 	local BuyFn = Ctx.remote("RemoteFunction", "BuyPotion")
 	BuyFn.OnServerInvoke = function(plr, key)
 		local d = Data[plr]
@@ -68,7 +81,8 @@ return function(Ctx)
 		if not d or not pt then
 			return false
 		end
-		if (Stock[key] or 0) <= 0 then
+		local mine = Bought[plr.UserId] or {}
+		if (Stock[key] or 0) - (mine[key] or 0) <= 0 then
 			return false, "Sold out! Wait for the restock."
 		end
 		if ((d.PotionInv or {})[key] or 0) >= Config.MaxPotionsHeld then
@@ -79,8 +93,9 @@ return function(Ctx)
 			return false, "You need $" .. Format(price) .. "!"
 		end
 		d.Coins -= price
-		Stock[key] -= 1
-		stockFolder:SetAttribute(key, Stock[key])
+		mine[key] = (mine[key] or 0) + 1
+		Bought[plr.UserId] = mine
+		plr:SetAttribute("PotionBought_" .. key, mine[key])
 		API.give(plr, key, 1)
 		Ctx.FxEvent:FireClient(plr, "Sound", "Purchase")
 		return true, pt.Icon .. " " .. pt.Name .. " added to your hotbar! Pick it and click to drink it."

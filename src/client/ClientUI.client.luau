@@ -2408,7 +2408,12 @@ end)();
 						or ("⏱ " .. st.Def.Minutes .. " min")
 					-- (the price grows with your income: the server sends what it costs YOU)
 					local cost = data and data.PotionCost and data.PotionCost[key] or st.Def.Cost or 0
-					local left = stockFolder and stockFolder:GetAttribute(key) or 0
+					-- (your own stock: the restock's amount minus what YOU bought - Potions.luau)
+					local left = math.max(
+						0,
+						(stockFolder and stockFolder:GetAttribute(key) or 0)
+							- (player:GetAttribute("PotionBought_" .. key) or 0)
+					)
 					st.Stock.Text = left > 0 and (left .. " LEFT") or "SOLD OUT"
 					st.Tag.BackgroundColor3 = left > 0 and Color3.fromRGB(40, 200, 90) or Color3.fromRGB(220, 50, 60)
 					st.Buy.SetText(left > 0 and ("$" .. F(cost)) or "SOLD OUT")

@@ -2787,8 +2787,9 @@ Config.Weapons = {
 		Size = Vector3.new(2.961, 7.986, 0.89),
 		Center = Vector3.new(1.01, 3.368, -0.085),
 		Grip = 1,
-		HoldTilt = 25, -- (owner 2026-10-29: "scythe is positioned in the arm" - its 8-stud shaft stood straight up
-		-- through the arm; tipped 25 degrees forward at the hand, it clears it)
+		HoldTilt = 30, -- (owner 2026-10-29: "scythe is positioned in the arm" ... "its litterally going through my shoulder
+		-- its placement should be same as the bat like infront of the hand": tipped 30 degrees FORWARD at the hand - its
+		-- top sits ~3.5 studs further out in front of you, measured in Studio)
 		FxY = 6.2,
 		Fx = "Void",
 		C1 = Color3.fromRGB(170, 90, 255),

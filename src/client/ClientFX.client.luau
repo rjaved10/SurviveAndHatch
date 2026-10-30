@@ -6112,11 +6112,11 @@ do
 			Lighting.ClockTime = 0
 			-- (owner 2026-10-29: "still too dark" - a lot more ambient + exposure; the colour comes from the stage
 			-- lights round the arena, BossClient voidSky)
-			Lighting.Brightness = 3
-			Lighting.OutdoorAmbient = Color3.fromRGB(215, 200, 240)
-			Lighting.Ambient = Color3.fromRGB(165, 150, 195)
+			Lighting.Brightness = 2.6
+			Lighting.OutdoorAmbient = Color3.fromRGB(190, 178, 220)
+			Lighting.Ambient = Color3.fromRGB(130, 118, 160)
 			Lighting.ColorShift_Top = Color3.fromRGB(235, 220, 255)
-			Lighting.ExposureCompensation = math.max(baseExposure, 0) + 0.45
+			Lighting.ExposureCompensation = math.max(baseExposure, 0) + 0.2
 			atm.Density, atm.Haze, atm.Glare = 0.18, 0, 0
 			-- (the void's colour never sits still: violet -> magenta -> crimson -> back, ~24 s round)
 			local u = (os.clock() / 24) % 1

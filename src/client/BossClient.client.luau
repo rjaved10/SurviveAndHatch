@@ -389,12 +389,14 @@ local function barDamage(n)
 	end)
 end
 -- the TIMER: a red pill with an hourglass
+-- (owner 2026-10-29: "move these ui's and the timer ... below the billboard": Roblox's chat window covered the
+-- fighters top-left and the timer sat in the corner - both now hang under the boss bar, in the 1280x720 canvas)
 local timer = new("Frame", {
-	Size = UDim2.fromOffset(170, 58),
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -18, 0, 16),
+	Size = UDim2.fromOffset(150, 50),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 142),
 	BackgroundTransparency = 1,
-	Parent = gui,
+	Parent = root,
 })
 new("Frame", {
 	Size = UDim2.fromScale(1, 1),
@@ -432,13 +434,19 @@ local timerText = inkLabel(
 )
 -- FIGHTERS: chips down the left
 local fighters = new("Frame", {
-	Size = UDim2.fromOffset(270, 230),
-	Position = UDim2.fromOffset(16, 130),
+	Size = UDim2.fromOffset(1100, 46),
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 200),
 	BackgroundTransparency = 1,
-	Parent = gui,
+	Parent = root,
 })
 local fighterRows = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = fighters }, {
-	new("UIListLayout", { Padding = UDim.new(0, 10) }),
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 10),
+	}),
+	new("UIScale", { Scale = 0.8 }),
 })
 -- YOUR HEALTH: a big slanted segmented green bar, bottom left
 local myHP = new("Frame", {
@@ -1853,7 +1861,7 @@ local function buildVoidArena(F)
 	folder.Parent = fxFolder
 	F.ArenaFolder = folder
 	grade.TintColor = Color3.fromRGB(225, 205, 255)
-	grade.Contrast, grade.Saturation, grade.Brightness = 0.18, 0.18, 0.04 -- (was -0.08: too dark)
+	grade.Contrast, grade.Saturation, grade.Brightness = 0.2, 0.18, -0.02 -- (-0.08 too dark, 0.04 too bright)
 	grade.Enabled = true
 	bloom.Enabled = true
 end
@@ -2158,7 +2166,7 @@ local function voidSky(F)
 			while rig.Parent do
 				local t = os.clock()
 				for i, l in ipairs(lights) do
-					l.Brightness = 2.4 + 1.2 * math.sin(t * 1.6 + i * 0.8)
+					l.Brightness = 1.6 + 0.8 * math.sin(t * 1.6 + i * 0.8) -- (owner: "now way too bright")
 				end
 				task.wait(0.05)
 			end
@@ -4120,7 +4128,7 @@ local function showState(st)
 		end
 		-- (a rage-bar chip: dark red pill, avatar dot, name, the damage dealt in gold)
 		local _ = top1
-		local row = new("Frame", { Size = UDim2.new(1, 0, 0, 46), BackgroundTransparency = 1, Parent = fighterRows })
+		local row = new("Frame", { Size = UDim2.fromOffset(250, 46), BackgroundTransparency = 1, Parent = fighterRows })
 		new("Frame", {
 			Size = UDim2.fromScale(1, 1),
 			Position = UDim2.fromOffset(0, 5),
@@ -6520,12 +6528,16 @@ end
 				openCard(false)
 				lobbyKey = nil
 			end
+		elseif kind == "InviteClosed" then
+			if inviteKey == a then
+				invite.Visible = false
+			end
 		elseif kind == "Invite" then
 			local bc = Config.Bosses[a]
 			if not bc or card.Visible then
 				return
 			end
-			inviteKey, inviteEnds = a, (c or 0)
+			inviteKey, inviteEnds = a, (c or 0) + (BF.LateJoin or 30) -- (you can still join for LateJoin s after it starts)
 			invImg.Image = bossPhoto(a) or ""
 			invText.Text = tostring(b) .. " is fighting the " .. bc.Name .. "!"
 			invite.Visible = true

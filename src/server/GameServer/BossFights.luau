@@ -1328,6 +1328,14 @@ return function(Ctx)
 				end
 				-- the gate rumbles + the screen fades (BossClient), then everyone drops into the arena
 				send(F, "Rumble", F.Key)
+				-- (the invites stay up for the late-join window, then close)
+				task.delay(BF.LateJoin, function()
+					for _, other in ipairs(Players:GetPlayers()) do
+						if not F.Players[other] then
+							BossEvent:FireClient(other, "InviteClosed", F.Key)
+						end
+					end
+				end)
 				task.wait(1.4)
 				F.Started = true
 				-- (owner 2026-10-29: "increase the timer by like a minute if they are fighting by them self": alone
@@ -1534,8 +1542,15 @@ return function(Ctx)
 				end
 			end
 		elseif action == "Join" then
+			-- (owner 2026-10-29: "this ui doesn't work it doesn't teleport u and show the menu": READY started the
+			-- fight early, and JOIN only worked before the start. Now it joins a running fight too - its first
+			-- LateJoin seconds, straight into the arena - and says why when it can't)
 			local B = Boss[key]
-			if B.Fight and not B.Fight.Started and API.canJoin(plr, key) then
+			if not B.Fight then
+				notify(plr, "⚔ That fight is already over!", "hint")
+			elseif not API.canJoin(plr, key) then
+				notify(plr, "⚔ You can't join that fight!", "hint")
+			else
 				API.join(plr, key)
 			end
 		end

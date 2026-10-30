@@ -6552,11 +6552,13 @@ end)();
 			tier = 1
 		end
 		dblNext = Config.SpeedBoosts[tier + 1]
-		-- (owner: "x11 > x8 ... this is glitched": SpeedMult is your WHOLE multiplier - other boosts too - so it could
-		-- read bigger than the next pass. Show the pass tier you own, the same scale as the x8 it upgrades to)
+		-- (owner: "x11 > x8 ... this is glitched", "x40 > x16 ... shouldn't it be 56"): SpeedMult is your WHOLE boost -
+		-- the pass tier x the rebirth bonus (GameServer) - so the next pass must be shown on that same scale: your
+		-- boost now > your boost with the next pass (x40 > x80: it really doubles)
 		local cur = Config.SpeedBoosts[tier]
-		dblFrom.Text = "x" .. (cur and cur.Mult or 1)
-		dblTo.Text = dblNext and ("x" .. dblNext.Mult) or "MAX"
+		local other = mult / (cur and cur.Mult or 1) -- (everything that isn't the pass: rebirths)
+		dblFrom.Text = "x" .. F(mult)
+		dblTo.Text = dblNext and ("x" .. F(dblNext.Mult * other)) or "MAX"
 		dblBuy.Holder.Visible = dblNext ~= nil
 		if dblNext then
 			dblBuy.SetPrice(dblNext.Price)

@@ -389,14 +389,16 @@ local function barDamage(n)
 	end)
 end
 -- the TIMER: a red pill with an hourglass
--- (owner 2026-10-29: "move these ui's and the timer ... below the billboard": Roblox's chat window covered the
--- fighters top-left and the timer sat in the corner - both now hang under the boss bar, in the 1280x720 canvas)
+-- (owner 2026-10-29: Roblox's chat covered the fighters top-left -> "i wanted the timer on the right below the
+-- leaderboard like above the growing eggs icon basically and the player fight ones above shop": the timer sits on
+-- the right edge just over where the Egg / Pets buttons are, the fighters on the left just over the Shop button -
+-- measured off the normal HUD each frame (see placeSides), so they line up on every screen)
 local timer = new("Frame", {
 	Size = UDim2.fromOffset(150, 50),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 142),
+	AnchorPoint = Vector2.new(1, 1),
+	Position = UDim2.new(1, -12, 0, 300),
 	BackgroundTransparency = 1,
-	Parent = root,
+	Parent = gui,
 })
 new("Frame", {
 	Size = UDim2.fromScale(1, 1),
@@ -434,20 +436,36 @@ local timerText = inkLabel(
 )
 -- FIGHTERS: chips down the left
 local fighters = new("Frame", {
-	Size = UDim2.fromOffset(1100, 46),
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 200),
+	Size = UDim2.fromOffset(250, 240),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromOffset(12, 300),
 	BackgroundTransparency = 1,
-	Parent = root,
+	Parent = gui,
 })
 local fighterRows = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = fighters }, {
 	new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		Padding = UDim.new(0, 10),
+		VerticalAlignment = Enum.VerticalAlignment.Bottom, -- (stacks up from just over the Shop button)
+		Padding = UDim.new(0, 8),
 	}),
-	new("UIScale", { Scale = 0.8 }),
+	new("UIScale", { Scale = 0.85 }),
 })
+task.spawn(function() -- placeSides
+	while true do
+		task.wait(0.25)
+		local hud = player.PlayerGui:FindFirstChild("HUD4")
+		hud = hud and hud.Enabled and hud -- (measured while the HUD shows: it's hidden in a fight - the last spot stays)
+		local menu = hud and hud:FindFirstChild("Menu", true)
+		local rb = hud and hud:FindFirstChild("RightButtons", true)
+		local px = math.max(scaleUI.Scale, 0.01)
+		local top = gui.AbsolutePosition.Y
+		if rb and rb.AbsoluteSize.Y > 0 then
+			timer.Position = UDim2.new(1, -12, 0, math.floor((rb.AbsolutePosition.Y - top - 10) / px))
+		end
+		if menu and menu.AbsoluteSize.Y > 0 then
+			fighters.Position = UDim2.fromOffset(12, math.floor((menu.AbsolutePosition.Y - top - 8) / px))
+		end
+	end
+end)
 -- YOUR HEALTH: a big slanted segmented green bar, bottom left
 local myHP = new("Frame", {
 	Size = UDim2.fromOffset(420, 100),

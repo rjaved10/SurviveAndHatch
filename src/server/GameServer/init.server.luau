@@ -1764,6 +1764,16 @@ RebirthFn.OnServerInvoke = function(plr)
 	end
 	d.Coins = 0
 	d.Speed = 0
+	-- (potions: the ones you're drinking end, and every bottle goes (Config.RebirthPotionKeep) - a tester: "while I
+	-- have no money I have insane amounts of potions")
+	d.Potions = {}
+	local keep = Config.RebirthPotionKeep or 0
+	for key, n in pairs(type(d.PotionInv) == "table" and d.PotionInv or {}) do
+		d.PotionInv[key] = keep > 0 and math.min(n, keep) or nil
+	end
+	-- (...and the unhatched eggs in your bag go too - owner: "get rid of the potions and items during rebirth")
+	d.EggInv = {}
+	d.EggKG = {}
 	-- (your TREADMILL stays - owner + friend: "rebirth keep the same treadmil")
 	d.PenLevel = 1
 	d.PenBank = 0

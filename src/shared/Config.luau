@@ -4247,4 +4247,32 @@ do
 	end
 end
 
+-- PET LOCK AFTER A REBIRTH (a tester, Brian: "pets ... should level up to unlock the pets again when rebirthing ...
+-- like its behind a locked wall where they dont generate money until they pass the stage"; owner: yes). Your pets
+-- stay through a rebirth, but a pet from a stage you haven't reached again on THIS run (your Speed under that stage's
+-- sign) only earns PetLockShare of its pay. Pets from limited / event eggs have no home stage and never lock.
+Config.PetLockShare = 0.15
+Config.PetHome = {} -- [pet name] = its stage egg key
+for _, key in ipairs(Config.StageEggOrder) do
+	for _, p in ipairs(Config.Eggs[key] and Config.Eggs[key].Pets or {}) do
+		Config.PetHome[p.Name] = Config.PetHome[p.Name] or key
+	end
+end
+-- the stage a pet is locked behind right now (nil = it earns in full)
+function Config.PetLockStage(def, rebirths, speed)
+	if (tonumber(rebirths) or 0) <= 0 or not def then
+		return nil
+	end
+	local key = Config.PetHome[def.Name]
+	local st = key and Config.StageIndex and Config.StageIndex[key]
+	if st and st.Speed and (tonumber(speed) or 0) < st.Speed then
+		return st
+	end
+	return nil
+end
+-- REBIRTH WIPES YOUR ITEMS (the same tester: "while I have no money I have insane amounts of potions"; owner: "it
+-- should get rid of the potions and items during rebirth"): every potion - the ones you're drinking and every bottle -
+-- and the unhatched eggs in your bag are gone. (Potions are bought with cash; growing pen eggs + gear stay.)
+Config.RebirthPotionKeep = 0
+
 return Config

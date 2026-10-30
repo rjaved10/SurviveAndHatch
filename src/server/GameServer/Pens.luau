@@ -544,6 +544,7 @@ return function(Ctx)
 			task.wait(1)
 		end
 	end)
+	local LockN = {} -- [plr] = how many of their pen pets are locked right now (a change redraws the pen)
 	local function penPets(plr)
 		local d = Data[plr]
 		if not d then
@@ -555,15 +556,23 @@ return function(Ctx)
 			byId[p.Id] = p
 		end
 		local shown, income = {}, 0
+		-- (a pet from a stage you haven't reached again since your rebirth earns only Config.PetLockShare)
+		local spd = Ctx.effSpeed and Ctx.effSpeed(plr) or 0
+		local lockN = 0
 		for _, id in ipairs(d.Equipped) do
 			local p = byId[id]
 			local def = p and Config.GetPetDef(p.Name)
 			if def then
 				local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
+				if Config.PetLockStage(def, d.Rebirths, spd) then
+					inc *= Config.PetLockShare
+					lockN += 1
+				end
 				table.insert(shown, { Pet = p, Def = def, Income = inc })
 				income += inc
 			end
 		end
+		LockN[plr] = lockN
 		local mult = incomeMult(plr, d) * (potionOn(d, "Cash") and 2 or 1)
 		income *= mult
 		plr:SetAttribute("IncomeMult", mult) -- (the My Pets cards show the same real pay as the pen tags - ClientUI)
@@ -850,6 +859,11 @@ return function(Ctx)
 					-- (kept up to date even at 0: offline earnings mustn't pay for pets you sold)
 					-- (without a Cash Potion's x2: offline pay mustn't run boosted for hours)
 					d.LastIncome = API.incomeOf(plr) or 0
+					-- (you just reached a locked pet's stage - or rebirthed: redraw the pen so it pays the new amount)
+					if pen.LockN ~= LockN[plr] then
+						pen.LockN = LockN[plr]
+						API.refreshPen(plr)
+					end
 				end
 				if d and pen.Income and pen.Income > 0 then
 					if hasPass(plr, "AutoCollect") then

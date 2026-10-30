@@ -11732,7 +11732,13 @@ local panelApi = {}
 	})
 	local function petIncome(p, def)
 		-- (what it REALLY earns, like its pen tag: VIP, pen level, rebirths, boosts - owner: "this dont match the pet")
-		return Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power) * (player:GetAttribute("IncomeMult") or 1)
+		local inc = Config.PetIncomeKG(def, p.Level or 1, p.Mut, p.KG, p.Power)
+			* (player:GetAttribute("IncomeMult") or 1)
+		-- (locked behind a stage you haven't reached since your rebirth: it earns only a share - Config.PetLockStage)
+		if Config.PetLockStage(def, player:GetAttribute("Rebirths"), player:GetAttribute("Speed")) then
+			inc *= Config.PetLockShare
+		end
+		return inc
 	end
 	local CollectionService = game:GetService("CollectionService")
 	local CARD_SHIMMER = { Legendary = true, Mythic = true, Eternal = true, Cosmic = true, Omega = true, Secret = true }
@@ -11829,6 +11835,28 @@ local panelApi = {}
 				viewport(m, ring, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 			else
 				label({ Size = UDim2.fromScale(1, 1), Text = "🐾", NoStroke = true, Parent = ring })
+			end
+			-- LOCKED since your rebirth (a pet from a stage you haven't reached again): a dark veil over its photo
+			-- and "🔒 Reach <stage>" - it pays only Config.PetLockShare until then
+			local lockSt = Config.PetLockStage(e.Def, player:GetAttribute("Rebirths"), player:GetAttribute("Speed"))
+			if lockSt then
+				local veil = new("Frame", {
+					Name = "Locked",
+					Size = UDim2.fromScale(1, 1),
+					BackgroundColor3 = Color3.fromRGB(10, 10, 16),
+					BackgroundTransparency = 0.45,
+					ZIndex = 3,
+					Parent = ring,
+				}, { UIKit.corner() })
+				UIKit.text({
+					Size = UDim2.new(1, -6, 0, 30),
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Text = "🔒 Reach\n" .. lockSt.Name,
+					TextColor3 = Color3.fromRGB(255, 214, 80),
+					ZIndex = 4,
+					Parent = veil,
+				})
 			end
 			local rw = UIKit.text({
 				Size = UDim2.new(1, -8, 0, 15),

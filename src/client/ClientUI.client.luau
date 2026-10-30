@@ -681,7 +681,8 @@ local function toast(msg, kind)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		FontFace = TOAST_FONT,
-		TextSize = 26,
+		-- (owner 2026-10-29, on a phone: the toasts filled the middle of the screen - smaller there)
+		TextSize = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and 17 or 26,
 		TextWrapped = true,
 		TextColor3 = k[1],
 		Text = msg,
@@ -11580,12 +11581,35 @@ local panelApi = {}
 		end
 	end
 	grow.Refresh = growRefresh
+	-- the server takes extra time off every growing egg while the Quick Hatch Potion (x2) or night (NightGrowMult) is on
+	-- (PenEggs.tick), but only sends the new times on its next full refresh: do the same here so the timers and bars
+	-- run x2 with the potion (owner: "2x potion does not show in growing eggs menu")
+	local lastSpeedT = workspace:GetServerTimeNow()
+	local function speedUp(now)
+		local dt = math.min(now - lastSpeedT, 5)
+		lastSpeedT = now
+		if not data or dt <= 0 then
+			return
+		end
+		local quick = type(data.Potions) == "table" and (data.Potions.Hatch or 0) > now
+		local gs = ReplicatedStorage:FindFirstChild("GameState")
+		local night = gs and gs:GetAttribute("Night") == true
+		local rate = (Config.OnlineHatchSpeed or 1) * (quick and 2 or 1) * (night and (Config.NightGrowMult or 1) or 1)
+		if rate > 1 then
+			for _, e in ipairs(data.PenEggs or {}) do
+				if e.Ready and e.Ready > now then
+					e.Ready = math.max(now, e.Ready - dt * (rate - 1))
+				end
+			end
+		end
+	end
 	task.spawn(function()
 		while true do
 			task.wait(0.5)
 			local ready = 0
 			if data then
 				local now = workspace:GetServerTimeNow()
+				speedUp(now)
 				for _, e in ipairs(data.PenEggs or {}) do
 					if e.Ready <= now then
 						ready += 1
@@ -13712,6 +13736,18 @@ task.spawn(function()
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
+	-- (owner 2026-10-29, phone screenshot: the bar ran under Roblox's menu buttons top-left. On touch screens it sits
+	-- just under Roblox's top bar instead)
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		local GuiService = game:GetService("GuiService")
+		local function place()
+			local y = (GuiService.TopbarInset.Max.Y + 2) / math.max(uiScale.Scale, 0.01)
+			holder.Position = UDim2.new(0.5, 0, 0, math.max(10, y))
+		end
+		place()
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+		uiScale:GetPropertyChangedSignal("Scale"):Connect(place)
+	end
 	local LINE_Y = 30
 	local line = new("Frame", {
 		Name = "Line",

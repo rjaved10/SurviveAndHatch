@@ -637,7 +637,11 @@ collect(assets and assets:FindFirstChild("Eggs3D"))
 collect(workspace:FindFirstChild("Hub"))
 collect(game:GetService("Lighting"))
 collect(assets and assets:FindFirstChild("PenKits"))
-collect(assets and assets:FindFirstChild("TreadKits"))
+-- (2026-10-29, owner on a phone: "it took 10-20 seconds to load and it was fully white for like 30 seconds" +
+-- "my friends are lagging": the screen waited for EVERY treadmill (650 big textures since the golem-style re-bake)
+-- and every pet model, and then pulled in all ~3,700 textures in the game - a phone's memory can't hold that. Now
+-- it waits only for what's on screen (the hub with its pens + their treadmills, the pets in pens, the photos);
+-- the rest streams in when it's actually needed - and on phones nothing extra is preloaded behind the game)
 for _, modName in ipairs({ "PetIcons", "EggIcons" }) do -- (the photos: content ids, preloaded as strings)
 	local m = ReplicatedStorage:WaitForChild(modName, 10)
 	local ok, ids = pcall(require, m)
@@ -651,7 +655,8 @@ for _, modName in ipairs({ "PetIcons", "EggIcons" }) do -- (the photos: content 
 end
 -- and the PETS (owner: "same with pets theres a white flash"): the ones in your pen first, then every pet model
 collect(workspace:FindFirstChild("PenPets"))
-collect(assets and assets:FindFirstChild("Pets3D"))
+local UIS = game:GetService("UserInputService")
+local phone = UIS.TouchEnabled and not UIS.KeyboardEnabled
 local CHUNK = 60
 -- (in the background: one slow asset can hold a PreloadAsync batch for a long time - the screen moves on after
 -- MAX_WAIT no matter what, and the rest keeps loading behind the game)
@@ -667,12 +672,14 @@ task.spawn(function()
 		done = math.min(i + CHUNK - 1, #list)
 	end
 	finished = true
-	-- then, behind the game: every pet model, the boss gates / arenas / shrines, the guardians, everything else
+	if phone then
+		return
+	end
+	-- then, behind the game (computers only): every pet model, the boss gates / arenas / shrines, the guardians
 	list = {}
-	collect(ReplicatedStorage:FindFirstChild("SHMeshTemplates"))
+	collect(assets and assets:FindFirstChild("Pets3D"))
+	-- (not every arena / gate / treadmill any more: a boss's arena loads from its lobby card - BossClient preloadBoss)
 	collect(assets and assets:FindFirstChild("Guardians"))
-	collect(assets)
-	collect(ReplicatedStorage:WaitForChild("BossRigs", 20))
 	for i = 1, #list, CHUNK do
 		pcall(function()
 			ContentProvider:PreloadAsync(table.move(list, i, math.min(i + CHUNK - 1, #list), 1, {}))

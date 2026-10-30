@@ -3080,12 +3080,15 @@ task.spawn(function()
 	RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
 		local cp = cam and cam.CFrame.Position
+		-- (a billboard's size is in screen pixels: on a phone - ~400 px tall - the tags covered half the screen, owner
+		-- 2026-10-29 "this is how mobile looks". They scale with the screen height too: full size at 1080 px)
+		local screen = cam and math.clamp(cam.ViewportSize.Y / 1080, 0.45, 1) or 1
 		for bb, holder in pairs(tagScales) do
 			local a = bb.Adornee
 			if not bb.Parent or not a then
 				tagScales[bb] = nil
 			elseif bb.Enabled and cp then
-				local k = math.clamp(26 / math.max((a.Position - cp).Magnitude, 1), 0.35, 1)
+				local k = math.clamp(26 / math.max((a.Position - cp).Magnitude, 1), 0.35, 1) * screen
 				local us = holder:FindFirstChildOfClass("UIScale")
 				if us and math.abs(us.Scale - k) > 0.01 then
 					us.Scale = k

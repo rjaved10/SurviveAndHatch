@@ -147,6 +147,20 @@ return function(Ctx)
 
 	-- a boss win: a box (any win), + the 1% exclusive roll
 	function API.bossWin(plr, bossKey)
+		-- ANTI-CARRY: gear only for players at the boss stage's speed (the same check as the stage gates/portals:
+		-- the raw Speed attribute vs the stage's Speed)
+		local st = Config.StageIndex[bossKey]
+		local need = st and st.Speed or 0
+		if not Config.GearLootOK(need, plr:GetAttribute("Speed")) then
+			notify(
+				plr,
+				"🎒 No gear this time: you need "
+					.. Config.Format(Config.ShowSpeed(need, plr:GetAttribute("Rebirths")))
+					.. " Speed to get gear from this boss!",
+				"hint"
+			)
+			return
+		end
 		for boxKey, b in pairs(G.Boxes) do
 			if b.Boss == bossKey then
 				API.openBox(plr, boxKey)
@@ -175,6 +189,23 @@ return function(Ctx)
 		end
 		local g = gearOf(d)
 		return g.Armor ~= "" and Config.GearArmorReduce(g.Armor, plusOf(d, g.Armor)) or 0
+	end
+	-- the worn armor's extra cut vs an element ("Lava"...), 0 if none
+	function API.resistOf(plr, element)
+		local d = Data[plr]
+		if not d then
+			return 0
+		end
+		return Config.GearResist(gearOf(d).Armor, element)
+	end
+	-- the whole cut on one boss hit: armor (+level) + its resist vs the attack's element, capped (Config.GearDamageCut)
+	function API.damageCut(plr, element)
+		local d = Data[plr]
+		if not d then
+			return 0
+		end
+		local g = gearOf(d)
+		return Config.GearDamageCut(g.Armor, plusOf(d, g.Armor), element)
 	end
 	-- the worn charm: effect, value (nil if none)
 	function API.charm(plr)

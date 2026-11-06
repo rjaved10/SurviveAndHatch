@@ -399,7 +399,8 @@ return function(Ctx)
 		local ok, p = pcall(plr.GetNetworkPing, plr)
 		return ok and math.clamp((p or 0) - 0.1, 0, 0.3) or 0 -- (0 .. 0.3 s past the first 100 ms)
 	end
-	local function hurt(F, plr, dmg, from)
+	-- element (optional): the attack's Config Element ("Lava"...) - armor with a matching Resist cuts it more
+	local function hurt(F, plr, dmg, from, element)
 		local f = F.Players[plr]
 		if not f or f.KO or plr:GetAttribute("God") then
 			return
@@ -408,8 +409,9 @@ return function(Ctx)
 			return
 		end
 		-- (your ARMOR cuts it too - Config.Gear, the Volcano pilot)
-		local armor = Ctx.Gear and Ctx.Gear.armorReduce(plr) or 0
-		dmg = math.max(1, math.floor(dmg * (1 - lagOf(plr) * 4 / 3) * (1 - armor) + 0.5)) -- (-40% at 0.3 s of extra lag)
+		-- (+ its stage resist vs that attack's element, e.g. Volcano armor vs Lava; the total cut is capped)
+		local cut = Ctx.Gear and Ctx.Gear.damageCut(plr, element) or 0
+		dmg = math.max(1, math.floor(dmg * (1 - lagOf(plr) * 4 / 3) * (1 - cut) + 0.5)) -- (-40% at 0.3 s of extra lag)
 		f.Immune = now() + 0.6
 		f.HP -= dmg
 		-- one of your pets is knocked out for a few seconds too
@@ -712,7 +714,7 @@ return function(Ctx)
 							end
 							if math.abs(d - r) < 2.2 and not inGap then
 								hitSet[plr] = true
-								hurt(F, plr, A.Damage, F.Center + tr.C)
+								hurt(F, plr, A.Damage, F.Center + tr.C, A.Element)
 							end
 						end
 					end
@@ -739,7 +741,7 @@ return function(Ctx)
 						local d = flat(r.Position - F.Pos).Magnitude
 						if math.abs(d - rad) < 4.5 and onGround(r, F) then
 							hitSet[plr] = true
-							hurt(F, plr, A.Damage, F.Pos)
+							hurt(F, plr, A.Damage, F.Pos, A.Element)
 						end
 					end
 				end
@@ -750,7 +752,7 @@ return function(Ctx)
 				for _, plr in ipairs(live) do
 					local r = rootOf(plr)
 					if r and flat(r.Position - F.Center - s).Magnitude < data.Radius + 1.5 then
-						hurt(F, plr, A.Damage, F.Center + s)
+						hurt(F, plr, A.Damage, F.Center + s, A.Element)
 					end
 				end
 			end
@@ -761,7 +763,7 @@ return function(Ctx)
 					local v = flat(r.Position - F.Pos)
 					local ang = math.deg(math.acos(math.clamp(v.Unit:Dot(data.Dir), -1, 1)))
 					if v.Magnitude < data.Length and ang < data.Angle / 2 then
-						hurt(F, plr, A.Damage, F.Pos)
+						hurt(F, plr, A.Damage, F.Pos, A.Element)
 					end
 				end
 			end
@@ -775,7 +777,7 @@ return function(Ctx)
 						local along = v:Dot(dir)
 						local side = (v - dir * along).Magnitude
 						if along > 0 and side < data.Width / 2 + 1 then
-							hurt(F, plr, A.Damage, F.Pos)
+							hurt(F, plr, A.Damage, F.Pos, A.Element)
 							break
 						end
 					end
@@ -786,7 +788,7 @@ return function(Ctx)
 			for _, plr in ipairs(live) do
 				local r = rootOf(plr)
 				if r and flat(r.Position - data.Land).Magnitude < data.Radius + 1.5 then
-					hurt(F, plr, A.Damage, data.Land)
+					hurt(F, plr, A.Damage, data.Land, A.Element)
 				end
 			end
 		elseif key == "FangStrike" then
@@ -804,7 +806,7 @@ return function(Ctx)
 						local side = (v - data.Dir * along).Magnitude
 						if along > -4 and along < len * u + 6 and side < data.Width / 2 + 1 then
 							hitSet[plr] = true
-							hurt(F, plr, A.Damage, from:Lerp(to, u))
+							hurt(F, plr, A.Damage, from:Lerp(to, u), A.Element)
 						end
 					end
 				end
@@ -822,7 +824,7 @@ return function(Ctx)
 				for _, plr in ipairs(live) do
 					local r = rootOf(plr)
 					if r and flat(r.Position - F.Center - s).Magnitude < data.Radius + 1.5 then
-						hurt(F, plr, A.Damage, F.Center + s)
+						hurt(F, plr, A.Damage, F.Center + s, A.Element)
 					end
 				end
 			end
@@ -835,7 +837,7 @@ return function(Ctx)
 						if r and onGround(r, F) then
 							for _, c in ipairs(pools) do
 								if flat(r.Position - c).Magnitude < data.Radius then
-									hurt(F, plr, A.Tick or 10, c)
+									hurt(F, plr, A.Tick or 10, c, A.Element)
 									break
 								end
 							end
@@ -849,7 +851,7 @@ return function(Ctx)
 				for _, plr in ipairs(live) do
 					local r = rootOf(plr)
 					if r and (flat(r.Position - F.Center) - tr.C).Magnitude < tr.R1 + 1 then
-						hurt(F, plr, A.Damage, F.Center + tr.C)
+						hurt(F, plr, A.Damage, F.Center + tr.C, A.Element)
 					end
 				end
 			end
@@ -898,7 +900,7 @@ return function(Ctx)
 				for _, plr in ipairs(live) do
 					local r = rootOf(plr)
 					if r and flat(r.Position - sp).Magnitude < data.Radius + 1.5 then
-						hurt(F, plr, A.Damage, sp + Vector3.new(0, F.Center.Y, 0))
+						hurt(F, plr, A.Damage, sp + Vector3.new(0, F.Center.Y, 0), A.Element)
 					end
 				end
 			end
@@ -921,7 +923,7 @@ return function(Ctx)
 						local r = rootOf(plr)
 						if r and not hitSet[plr] and flat(r.Position - q).Magnitude < 3.2 then
 							hitSet[plr] = true
-							hurt(F, plr, A.Damage, q)
+							hurt(F, plr, A.Damage, q, A.Element)
 						end
 					end
 				end
@@ -945,7 +947,7 @@ return function(Ctx)
 						end
 					end
 					if not safe then
-						hurt(F, plr, A.Damage, F.Pos)
+						hurt(F, plr, A.Damage, F.Pos, A.Element)
 					end
 				end
 			end
@@ -968,7 +970,7 @@ return function(Ctx)
 								and (v - dir * along).Magnitude < data.Width / 2 + 1
 							then
 								hitSet[plr] = true
-								hurt(F, plr, A.Damage, F.Pos)
+								hurt(F, plr, A.Damage, F.Pos, A.Element)
 							end
 						end
 					end
@@ -1004,7 +1006,7 @@ return function(Ctx)
 						for plr, f in pairs(F.Players) do
 							local r = not f.KO and rootOf(plr)
 							if r and flat(r.Position - F.Center - spot).Magnitude < data.Radius + 1 then
-								hurt(F, plr, A.Damage, F.Center + spot)
+								hurt(F, plr, A.Damage, F.Center + spot, A.Element)
 							end
 						end
 					end)
@@ -1028,7 +1030,7 @@ return function(Ctx)
 							local r = rootOf(plr)
 							if r and not hitSet[plr] and flat(r.Position - bp).Magnitude < 4.5 then
 								hitSet[plr] = true
-								hurt(F, plr, A.Damage, bp)
+								hurt(F, plr, A.Damage, bp, A.Element)
 							end
 						end
 					end
@@ -1045,11 +1047,11 @@ return function(Ctx)
 				if r then
 					local p = flat(r.Position)
 					if flat(p - data.Land).Magnitude < data.Radius + 1.5 then
-						hurt(F, plr, A.Damage, data.Land)
+						hurt(F, plr, A.Damage, data.Land, A.Element)
 					else
 						for _, c in ipairs(data.Clones or {}) do
 							if flat(p - c).Magnitude < data.CloneRadius + 1.5 then
-								hurt(F, plr, A.Damage, c)
+								hurt(F, plr, A.Damage, c, A.Element)
 								break
 							end
 						end

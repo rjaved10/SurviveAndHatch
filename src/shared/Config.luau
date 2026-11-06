@@ -235,10 +235,35 @@ Config.Bosses = {
 		Color = Color3.fromRGB(255, 120, 40),
 		-- attacks: Windup (telegraph), then the hit; Stun = seconds it's stunned after (the hit window)
 		Attacks = {
-			LavaSlam = { Name = "LAVA SLAM", Windup = 1.2, Damage = 30, Stun = 3.2, Phase = 1 },
-			MeteorRain = { Name = "METEOR RAIN", Windup = 1.4, Damage = 25, Count = 7, Radius = 8, Phase = 1 },
-			FlameSweep = { Name = "FLAME SWEEP", Windup = 1.0, Damage = 25, Length = 46, Angle = 100, Phase = 1 },
-			Eruption = { Name = "ERUPTION", Windup = 1.3, Damage = 30, Lines = 5, Width = 9, Stun = 2.4, Phase = 2 },
+			LavaSlam = { Element = "Lava", Name = "LAVA SLAM", Windup = 1.2, Damage = 30, Stun = 3.2, Phase = 1 },
+			MeteorRain = {
+				Element = "Lava",
+				Name = "METEOR RAIN",
+				Windup = 1.4,
+				Damage = 25,
+				Count = 7,
+				Radius = 8,
+				Phase = 1,
+			},
+			FlameSweep = {
+				Element = "Lava",
+				Name = "FLAME SWEEP",
+				Windup = 1.0,
+				Damage = 25,
+				Length = 46,
+				Angle = 100,
+				Phase = 1,
+			},
+			Eruption = {
+				Element = "Lava",
+				Name = "ERUPTION",
+				Windup = 1.3,
+				Damage = 30,
+				Lines = 5,
+				Width = 9,
+				Stun = 2.4,
+				Phase = 2,
+			},
 			-- it jumps sky-high and crashes down on you: its shadow grows where it'll land - run!
 			LeapSlam = { Name = "LEAP SLAM", Windup = 1.9, Damage = 40, Radius = 17, Stun = 2.8, Phase = 1 },
 		},
@@ -2906,6 +2931,9 @@ Config.Gear = {
 	-- what +1 adds: weapon damage +6%, armor +1.5 points of damage cut, a charm's effect +10%
 	PlusStep = { Weapon = 0.06, Armor = 0.015, Charm = 0.1 },
 	ArmorCap = 0.5, -- (never more than half the boss's damage cut)
+	-- armor's STAGE BONUS (owner plan: "Volcano armor resists the lava strikes"): an extra cut vs attacks with that
+	-- Element (Config.Bosses.<Key>.Attacks.<Move>.Element); armor + resist together never pass TotalCap
+	TotalCap = 0.65,
 	RarityColor = {
 		Common = Color3.fromRGB(190, 195, 205),
 		Rare = Color3.fromRGB(60, 140, 255),
@@ -2929,15 +2957,37 @@ Config.Gear = {
 	-- armor + charms (weapons are Config.Weapons). Reduce = share of boss damage cut; Effect/Value = a charm's bonus:
 	-- PetDmg / WeaponDmg = +x damage, Heal = HP back per hit you land, StunDmg = +x damage while the boss is stunned
 	Items = {
-		EmberVest = { Slot = "Armor", Rarity = "Common", Stage = "Volcano", Name = "Ember Vest", Reduce = 0.10 },
-		CinderPlate = { Slot = "Armor", Rarity = "Rare", Stage = "Volcano", Name = "Cinder Plate", Reduce = 0.18 },
-		MagmaMail = { Slot = "Armor", Rarity = "Epic", Stage = "Volcano", Name = "Magma Mail", Reduce = 0.26 },
+		EmberVest = {
+			Slot = "Armor",
+			Rarity = "Common",
+			Stage = "Volcano",
+			Name = "Ember Vest",
+			Reduce = 0.10,
+			Resist = { Lava = 0.10 },
+		},
+		CinderPlate = {
+			Slot = "Armor",
+			Rarity = "Rare",
+			Stage = "Volcano",
+			Name = "Cinder Plate",
+			Reduce = 0.18,
+			Resist = { Lava = 0.12 },
+		},
+		MagmaMail = {
+			Slot = "Armor",
+			Rarity = "Epic",
+			Stage = "Volcano",
+			Name = "Magma Mail",
+			Reduce = 0.26,
+			Resist = { Lava = 0.15 },
+		},
 		InfernoArmor = {
 			Slot = "Armor",
 			Rarity = "Legendary",
 			Stage = "Volcano",
 			Name = "Inferno Armor",
 			Reduce = 0.35,
+			Resist = { Lava = 0.18 },
 		},
 		MagmaCrown = {
 			Slot = "Armor",
@@ -2946,6 +2996,7 @@ Config.Gear = {
 			Boss = "Volcano",
 			Name = "Magma Crown",
 			Reduce = 0.40,
+			Resist = { Lava = 0.20 },
 		},
 		CoalCharm = {
 			Slot = "Charm",
@@ -3076,6 +3127,22 @@ function Config.GearArmorReduce(key, plus)
 		return 0
 	end
 	return math.min(Config.Gear.ArmorCap, it.Reduce + Config.Gear.PlusStep.Armor * (plus or 0))
+end
+-- the armor's extra cut vs one element (0 if none)
+function Config.GearResist(key, element)
+	local it = Config.Gear.Items[key]
+	return (it and element and it.Resist and it.Resist[element]) or 0
+end
+-- the whole boss-damage cut from your armor (+level) and its resist vs this attack's element, capped
+function Config.GearDamageCut(key, plus, element)
+	if not key or key == "" then
+		return 0
+	end
+	return math.min(Config.Gear.TotalCap, Config.GearArmorReduce(key, plus) + Config.GearResist(key, element))
+end
+-- ANTI-CARRY: a boss only gives gear (its box + the exclusive roll) to players at its stage's speed
+function Config.GearLootOK(need, speed)
+	return (tonumber(speed) or 0) >= (tonumber(need) or 0)
 end
 function Config.GearCharmValue(key, plus)
 	local it = Config.Gear.Items[key]

@@ -446,6 +446,42 @@ test("gear: boxes, odds, pity, shards", function()
 	ok(G.Scrap.Legendary >= G.UpgradeCost[1] and G.Scrap.Common < G.UpgradeCost[1], "scrap vs upgrade cost")
 end)
 
+test("gear: lava resist + anti-carry loot", function()
+	local G = Config.Gear
+	local order = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Exclusive = 5 }
+	local lava, plain = {}, {}
+	for key, it in G.Items do
+		if it.Slot == "Armor" and it.Stage == "Volcano" then
+			ok(Config.GearResist(key, "Lava") > 0, key .. " resists lava")
+			eq(Config.GearResist(key, "Ice"), 0, key .. " has no ice resist")
+			lava[order[it.Rarity]] = Config.GearDamageCut(key, 0, "Lava")
+			plain[order[it.Rarity]] = Config.GearDamageCut(key, 0, nil)
+			ok(Config.GearDamageCut(key, G.MaxPlus, "Lava") <= G.TotalCap, key .. " +5 vs lava under the total cap")
+			ok(Config.GearDamageCut(key, G.MaxPlus, nil) <= G.ArmorCap, key .. " +5 plain under the armor cap")
+		end
+	end
+	for i = 1, 5 do
+		ok(lava[i] > plain[i], "lava cut beats the plain cut at rarity " .. i)
+		if i > 1 then
+			ok(lava[i] > lava[i - 1], "lava cut grows with rarity at " .. i)
+		end
+	end
+	eq(Config.GearDamageCut("", 0, "Lava"), 0, "no armor = no cut")
+	-- the Volcano boss's lava moves are tagged
+	local tagged = 0
+	for _, a in Config.Bosses.Volcano.Attacks do
+		if a.Element == "Lava" then
+			tagged += 1
+		end
+	end
+	ok(tagged >= 3, "the Molten Guardian has lava moves")
+	-- anti-carry
+	local need = Config.StageIndex.Volcano.Speed
+	ok(Config.GearLootOK(need, need), "exactly the stage speed gets loot")
+	ok(not Config.GearLootOK(need, need - 1), "under the stage speed gets none")
+	ok(not Config.GearLootOK(need, nil), "no speed = no loot")
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

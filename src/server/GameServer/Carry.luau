@@ -206,9 +206,19 @@ return function(Ctx)
 		end
 		local got = {}
 		local gems = 0
+		local boxes = {} -- (gear boxes: they open once banked - Gear.openBox - instead of going to the hotbar)
 		for _, e in ipairs(c.Eggs) do
 			-- 💎 for bringing an egg home: the stage number (x2 for a giant egg)
 			gems += (e.Stage and e.Stage.Index or 1) * (e.SizeKey == "Giant" and 2 or 1)
+			if Config.isGearBox(e.EggKey) then
+				table.insert(boxes, e.EggKey)
+				if e.Nest.Seq == e.NestSeq then
+					e.Nest.TakenBy = nil
+				end
+				setAlert(e.Nest, false)
+				d.BestStage = math.max(d.BestStage or 0, e.Stage and e.Stage.Index or 0)
+				continue
+			end
 			local key = e.SizeKey == "Small" and e.EggKey or (e.EggKey .. "|" .. e.SizeKey)
 			d.EggInv[key] = (d.EggInv[key] or 0) + 1
 			d.EggsHome = (d.EggsHome or 0) + 1 -- (the 🥚 MOST EGGS STOLEN board)
@@ -231,6 +241,15 @@ return function(Ctx)
 		clear(plr)
 		if not quiet then
 			d.Diamonds = (d.Diamonds or 0) + gems
+		end
+		if Ctx.Gear then
+			for i, boxKey in ipairs(boxes) do
+				task.delay(0.4 + (i - 1) * 2.2, function() -- (one opening at a time)
+					if plr.Parent then
+						Ctx.Gear.openBox(plr, boxKey)
+					end
+				end)
+			end
 		end
 		-- the egg you brought home stays in your hands (it's now your picked hotbar egg) - not at a checkpoint out in
 		-- the stages: your hands stay free to grab the next one
@@ -350,7 +369,7 @@ return function(Ctx)
 			local light = Instance.new("PointLight")
 			light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 230, 120), 10, 1.5
 			light.Parent = anchor
-			local egg = Config.Eggs[e.EggKey]
+			local egg = Config.Eggs[e.EggKey] or Config.Gear.Boxes[e.EggKey]
 			local pr = Instance.new("ProximityPrompt")
 			pr.ActionText = "Grab"
 			pr.ObjectText = egg and egg.DisplayName or "Egg"

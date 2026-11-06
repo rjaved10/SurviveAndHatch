@@ -10145,7 +10145,7 @@ end)();
 		elseif kind == "Secured" then
 			local list = a or {}
 			local first = list[1]
-			if b then
+			if b or #list == 0 then -- (#list == 0: only gear boxes - the box opening shows instead)
 				return -- (banked at a CHECKPOINT out in the stages: the small banked toast shows it - RUN SACK below)
 			end
 			if first and holdSecuredEgg then
@@ -10379,7 +10379,7 @@ end)();
 		elseif kind == "LostOne" then
 			table.remove(carried)
 		elseif kind == "Secured" then
-			if b and type(a) == "table" then
+			if b and type(a) == "table" and #a > 0 then -- (only gear boxes: their opening shows instead)
 				showBanked(a)
 			end
 			table.clear(carried)
@@ -14178,5 +14178,531 @@ task.spawn(function()
 			end
 		end
 		task.wait(0.25)
+	end
+end)
+
+-- =====================================================================
+-- GEAR (Config.Gear - Brian's idea, the Volcano pilot): the GEAR window (HUD "Gear" pill) = your 3 slots (Weapon /
+-- Armor / Charm) on the left, the pieces you own for the picked slot on the right (Wear / Upgrade with shards), and
+-- the BOX OPENING card when a banked gear box opens. (Armor + charm art = emoji placeholders until the owner OKs the
+-- concepts; weapons use their Gear Shop photos.)
+-- =====================================================================
+task.spawn(function()
+	local GearFn = Remotes:WaitForChild("Gear", 30)
+	local GearEvent = Remotes:WaitForChild("GearEvent", 30)
+	local EV = require(ReplicatedStorage:WaitForChild("EggVisual"))
+	if not GearFn or not GearEvent then
+		return
+	end
+	local G = Config.Gear
+	local ORANGE = Color3.fromRGB(255, 120, 30)
+	local SHARD = "🔶"
+	local EMOJI = {
+		EmberVest = "🦺",
+		CinderPlate = "🛡️",
+		MagmaMail = "🧥",
+		InfernoArmor = "🔥",
+		MagmaCrown = "👑",
+		CoalCharm = "🌑", -- (🪨 / 🪶 are too new: Roblox draws an empty box)
+		EmberCharm = "✨",
+		PhoenixFeather = "🕊️",
+		HeartOfMagma = "💖",
+	}
+	local SLOT_EMOJI = { Weapon = "⚔️", Armor = "🛡️", Charm = "🔮" }
+	local state = { Items = {}, Weapon = "Bat", Armor = "", Charm = "", Shards = 0, SinceEpic = 0, SinceLeg = 0 }
+	local picked = "Weapon"
+
+	local function rarityColor(r)
+		return G.RarityColor[r] or G.RarityColor.Common
+	end
+	local function plusOf(key)
+		for _, it in ipairs(state.Items) do
+			if it.Key == key then
+				return it.Plus or 0
+			end
+		end
+		return 0
+	end
+	local function pct(v)
+		return tostring(math.floor(v * 100 + 0.5)) .. "%"
+	end
+	-- what a piece does, in words
+	local function statText(key, plus)
+		local info = Config.GearInfo(key)
+		if not info then
+			return ""
+		end
+		if info.Slot == "Weapon" then
+			local dmg = (info.Weapon.Damage or 1) * Config.GearWeaponMult(plus)
+			return "x" .. tostring(math.floor(dmg * 100 + 0.5) / 100) .. " boss damage"
+		elseif info.Slot == "Armor" then
+			return "-" .. pct(Config.GearArmorReduce(key, plus)) .. " boss damage"
+		end
+		local eff, v = Config.GearCharmValue(key, plus)
+		if eff == "PetDmg" then
+			return "+" .. pct(v) .. " pet damage"
+		elseif eff == "WeaponDmg" then
+			return "+" .. pct(v) .. " weapon damage"
+		elseif eff == "Heal" then
+			return "+" .. tostring(math.floor(v * 10 + 0.5) / 10) .. " HP every hit"
+		elseif eff == "StunDmg" then
+			return "+" .. pct(v) .. " on a stunned boss"
+		end
+		return ""
+	end
+	-- the piece's picture: a weapon's photo, else its emoji
+	local function art(key, parent, size)
+		local wpn = Config.WeaponByKey[key]
+		if wpn and wpn.Icon then
+			return new("ImageLabel", {
+				Name = "Art",
+				Size = size,
+				BackgroundTransparency = 1,
+				Image = wpn.Icon,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = parent,
+			})
+		end
+		return label({
+			Name = "Art",
+			Size = size,
+			Text = EMOJI[key] or "❔",
+			Font = Enum.Font.GothamBold,
+			NoStroke = true,
+			Parent = parent,
+		})
+	end
+
+	-- ===================== THE WINDOW =====================
+	local w = makeWindow("Gear", "⚔️", ORANGE, UDim2.fromOffset(900, 540))
+	local left = new("Frame", {
+		Name = "Slots",
+		Size = UDim2.new(0, 290, 1, 0),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local right = new("Frame", {
+		Name = "Owned",
+		Size = UDim2.new(1, -306, 1, 0),
+		Position = UDim2.fromOffset(306, 0),
+		BackgroundTransparency = 1,
+		Parent = w.Body,
+	})
+	local head = label({
+		Name = "Head",
+		Size = UDim2.new(1, -236, 0, 34),
+		Text = "Weapons",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = right,
+	})
+	local shardChip = new("Frame", {
+		Name = "Shards",
+		Size = UDim2.fromOffset(220, 40),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		BackgroundColor3 = Color3.fromRGB(60, 34, 20),
+		Parent = right,
+	}, { corner(12), stroke(BLACK, 3) })
+	local shardText = label({
+		Size = UDim2.new(1, -16, 1, -8),
+		Position = UDim2.fromOffset(8, 4),
+		Text = SHARD .. " 0 Shards",
+		TextColor3 = Color3.fromRGB(255, 200, 90),
+		Parent = shardChip,
+	})
+	local pityText = label({
+		Name = "Pity",
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.fromOffset(0, 44),
+		Text = "",
+		TextColor3 = Color3.fromRGB(220, 220, 235),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = right,
+	})
+	local grid = new("ScrollingFrame", {
+		Name = "Grid",
+		Size = UDim2.new(1, 0, 1, -76),
+		Position = UDim2.fromOffset(0, 76),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 6,
+		Parent = right,
+	}, {
+		new("UIGridLayout", {
+			CellSize = UDim2.fromOffset(176, 226),
+			CellPadding = UDim2.fromOffset(12, 12),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		pad(4, 4, 8, 8),
+	})
+	local empty = label({
+		Name = "Empty",
+		Size = UDim2.new(1, -20, 0, 60),
+		Position = UDim2.fromOffset(10, 140),
+		Text = "Nothing here yet - grab the glowing Lava Gear Boxes in the Volcano nests and bank them! 📦",
+		TextWrapped = true,
+		TextColor3 = Color3.fromRGB(230, 230, 240),
+		Visible = false,
+		Parent = right,
+	})
+
+	local function act(action, key)
+		local ok, s = pcall(function()
+			return GearFn:InvokeServer(action, key)
+		end)
+		if ok and type(s) == "table" then
+			state = s
+		end
+	end
+
+	local redraw
+	-- one slot card on the left: what you wear there (tap = show that slot's pieces)
+	local slotCards = {}
+	for i, slot in ipairs(G.Slots) do
+		local card = button3D({
+			Name = slot,
+			Size = UDim2.new(1, 0, 0, 132),
+			Color = Color3.fromRGB(70, 74, 96),
+			LayoutOrder = i,
+			NoTilt = true,
+			Parent = left,
+			OnClick = function()
+				picked = slot
+				redraw()
+			end,
+		})
+		card.Label.Text = ""
+		local face = card.Face
+		local artBox = new("Frame", {
+			Name = "ArtBox",
+			Size = UDim2.fromOffset(92, 92),
+			Position = UDim2.fromOffset(10, 14),
+			BackgroundColor3 = Color3.fromRGB(30, 32, 46),
+			Parent = face,
+		}, { corner(10) })
+		label({
+			Name = "Slot",
+			Size = UDim2.new(1, -120, 0, 24),
+			Position = UDim2.fromOffset(112, 10),
+			Text = SLOT_EMOJI[slot] .. " " .. string.upper(slot),
+			TextColor3 = Color3.fromRGB(255, 220, 140),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = face,
+		})
+		local nameL = label({
+			Name = "ItemName",
+			Size = UDim2.new(1, -120, 0, 30),
+			Position = UDim2.fromOffset(112, 38),
+			Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = face,
+		})
+		local statL = label({
+			Name = "Stat",
+			Size = UDim2.new(1, -120, 0, 22),
+			Position = UDim2.fromOffset(112, 74),
+			Text = "",
+			TextColor3 = Color3.fromRGB(200, 255, 200),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = face,
+		})
+		slotCards[slot] = { Btn = card, Art = artBox, Name = nameL, Stat = statL }
+	end
+
+	local function wornIn(slot)
+		if slot == "Weapon" then
+			return state.Weapon or "Bat"
+		end
+		local k = state[slot]
+		return (k and k ~= "") and k or nil
+	end
+
+	redraw = function()
+		shardText.Text = SHARD .. " " .. tostring(state.Shards or 0) .. " Shards"
+		pityText.Text = "📦 Epic in "
+			.. math.max(1, G.Pity.Epic - (state.SinceEpic or 0))
+			.. " boxes  •  Legendary in "
+			.. math.max(1, G.Pity.Legendary - (state.SinceLeg or 0))
+		for slot, c in pairs(slotCards) do
+			local key = wornIn(slot)
+			local info = key and Config.GearInfo(key)
+			for _, ch in ipairs(c.Art:GetChildren()) do
+				if ch.Name == "Art" then
+					ch:Destroy()
+				end
+			end
+			if info then
+				local plus = plusOf(key)
+				art(key, c.Art, UDim2.fromScale(1, 1))
+				c.Name.Text = info.Name .. (plus > 0 and (" +" .. plus) or "")
+				c.Name.TextColor3 = rarityColor(info.Rarity)
+				c.Stat.Text = statText(key, plus)
+			else
+				c.Name.Text = "Empty"
+				c.Name.TextColor3 = Color3.fromRGB(180, 180, 195)
+				c.Stat.Text = "Open gear boxes to find one"
+			end
+			c.Btn.SetColor(slot == picked and Color3.fromRGB(255, 140, 40) or Color3.fromRGB(70, 74, 96))
+		end
+		head.Text = SLOT_EMOJI[picked] .. " Your " .. (picked == "Armor" and "Armor" or (picked .. "s"))
+		for _, ch in ipairs(grid:GetChildren()) do
+			if ch:IsA("GuiObject") then
+				ch:Destroy()
+			end
+		end
+		local list = {}
+		for _, it in ipairs(state.Items or {}) do
+			local info = Config.GearInfo(it.Key)
+			if info and info.Slot == picked then
+				table.insert(list, { Key = it.Key, Plus = it.Plus or 0, Info = info })
+			end
+		end
+		local ORDER = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Exclusive = 5 }
+		table.sort(list, function(a, b)
+			local ra, rb = ORDER[a.Info.Rarity] or 0, ORDER[b.Info.Rarity] or 0
+			if ra ~= rb then
+				return ra > rb
+			end
+			return a.Key < b.Key
+		end)
+		empty.Visible = #list == 0
+		for i, it in ipairs(list) do
+			local rc = rarityColor(it.Info.Rarity)
+			local cell = new("Frame", {
+				Name = it.Key,
+				BackgroundColor3 = darken(rc, 0.55),
+				LayoutOrder = i,
+				Parent = grid,
+			}, { corner(14), stroke(BLACK, 3), grad(WHITE, Color3.fromRGB(200, 200, 200), 90) })
+			art(it.Key, cell, UDim2.fromOffset(70, 70)).Position = UDim2.fromOffset(53, 8)
+			label({
+				Name = "ItemName",
+				Size = UDim2.new(1, -12, 0, 24),
+				Position = UDim2.fromOffset(6, 80),
+				Text = it.Info.Name .. (it.Plus > 0 and (" +" .. it.Plus) or ""),
+				Parent = cell,
+			})
+			label({
+				Name = "Rarity",
+				Size = UDim2.new(1, -12, 0, 18),
+				Position = UDim2.fromOffset(6, 104),
+				Text = string.upper(it.Info.Rarity),
+				TextColor3 = rc:Lerp(WHITE, 0.25),
+				Parent = cell,
+			})
+			label({
+				Name = "Stat",
+				Size = UDim2.new(1, -12, 0, 18),
+				Position = UDim2.fromOffset(6, 124),
+				Text = statText(it.Key, it.Plus),
+				TextColor3 = Color3.fromRGB(200, 255, 200),
+				Parent = cell,
+			})
+			local worn = wornIn(picked) == it.Key
+			button3D({
+				Name = "Wear",
+				Size = UDim2.new(0.5, -9, 0, 46),
+				Position = UDim2.new(0, 6, 1, -54),
+				Color = worn and Color3.fromRGB(110, 115, 135) or Color3.fromRGB(60, 200, 80),
+				Text = worn and (picked == "Weapon" and "In hand" or "Worn") or "Wear",
+				Radius = 10,
+				Parent = cell,
+				OnClick = function()
+					if worn then
+						if picked ~= "Weapon" then
+							act("Unequip", picked)
+						end
+					else
+						act("Equip", it.Key)
+						SoundFX.Play("Reward")
+					end
+					redraw()
+				end,
+			})
+			local cost = Config.GearUpgradeCost(it.Plus)
+			button3D({
+				Name = "Upgrade",
+				Size = UDim2.new(0.5, -9, 0, 46),
+				Position = UDim2.new(0.5, 3, 1, -54),
+				Color = (cost and (state.Shards or 0) >= cost) and Color3.fromRGB(255, 160, 30)
+					or Color3.fromRGB(110, 115, 135),
+				Text = cost and ("⬆" .. SHARD .. cost) or "MAX",
+				Radius = 10,
+				Parent = cell,
+				OnClick = function()
+					if cost then
+						act("Upgrade", it.Key)
+						redraw()
+					end
+				end,
+			})
+		end
+	end
+	refreshers["Gear"] = function()
+		act("Get")
+		redraw()
+	end
+	redraw()
+
+	-- ===================== THE BOX OPENING =====================
+	local overlay = new("Frame", {
+		Name = "GearBoxOpen",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(10, 6, 4),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 50,
+		Parent = gui,
+	})
+	local queue, showing = {}, false
+	local function showNext()
+		if showing or #queue == 0 then
+			return
+		end
+		showing = true
+		local res = table.remove(queue, 1)
+		local info = Config.GearInfo(res.Key) or { Name = tostring(res.Key), Slot = "" }
+		local rc = rarityColor(res.Rarity)
+		for _, ch in ipairs(overlay:GetChildren()) do
+			ch:Destroy()
+		end
+		overlay.Visible = true
+		overlay.BackgroundTransparency = 1
+		TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.35 }):Play()
+		local stage = new("Frame", {
+			Size = UDim2.fromOffset(420, 420),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundTransparency = 1,
+			ZIndex = 51,
+			Parent = overlay,
+		})
+		local sc = new("UIScale", { Scale = 0.6, Parent = stage })
+		TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		-- 1) the box shakes harder and harder (not for a boss's exclusive drop)
+		if not res.Exclusive then
+			local holder = new("Frame", {
+				Size = UDim2.fromOffset(300, 300),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				BackgroundTransparency = 1,
+				ZIndex = 51,
+				Parent = stage,
+			})
+			local vp = viewport(EV.Build(res.Box or "VolcanoBox", "Small", 1), holder, { ZIndex = 52 })
+			SoundFX.Play("EggTap")
+			local t0 = os.clock()
+			while os.clock() - t0 < 1.4 do
+				local k = (os.clock() - t0) / 1.4
+				holder.Rotation = math.sin(os.clock() * (20 + 30 * k)) * (4 + 14 * k)
+				holder.Size = UDim2.fromOffset(300 + 40 * k, 300 + 40 * k)
+				task.wait()
+			end
+			vp:Destroy()
+			holder:Destroy()
+		end
+		-- 2) flash + the card
+		SoundFX.Play((res.Rarity == "Legendary" or res.Rarity == "Exclusive") and "RevealRare" or "Reward")
+		local flash = new("Frame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = rc:Lerp(WHITE, 0.4),
+			BackgroundTransparency = 0.1,
+			ZIndex = 60,
+			Parent = overlay,
+		})
+		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		local card = new("Frame", {
+			Name = "Card",
+			Size = UDim2.fromOffset(340, 400),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			BackgroundColor3 = rc,
+			ZIndex = 52,
+			Parent = stage,
+		}, { corner(18), stroke(BLACK, 4), grad(WHITE, Color3.fromRGB(170, 170, 170), 90) })
+		local csc = new("UIScale", { Scale = 0.3, Parent = card })
+		TweenService:Create(csc, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		label({
+			Size = UDim2.new(1, -20, 0, 34),
+			Position = UDim2.fromOffset(10, 12),
+			Text = res.Exclusive and "🌟 BOSS EXCLUSIVE!" or (res.Dup and "DUPLICATE" or "NEW GEAR!"),
+			ZIndex = 53,
+			Parent = card,
+		})
+		local artF = new("Frame", {
+			Size = UDim2.fromOffset(150, 150),
+			Position = UDim2.fromOffset(95, 56),
+			BackgroundTransparency = 1,
+			ZIndex = 53,
+			Parent = card,
+		})
+		art(res.Key, artF, UDim2.fromScale(1, 1)).ZIndex = 54
+		label({
+			Size = UDim2.new(1, -20, 0, 40),
+			Position = UDim2.fromOffset(10, 214),
+			Text = info.Name,
+			ZIndex = 53,
+			Parent = card,
+		})
+		label({
+			Size = UDim2.new(1, -20, 0, 26),
+			Position = UDim2.fromOffset(10, 256),
+			Text = string.upper(res.Rarity or "") .. " " .. string.upper(info.Slot or ""),
+			ZIndex = 53,
+			Parent = card,
+		})
+		label({
+			Size = UDim2.new(1, -20, 0, 24),
+			Position = UDim2.fromOffset(10, 290),
+			Text = statText(res.Key, 0),
+			TextColor3 = Color3.fromRGB(220, 255, 220),
+			ZIndex = 53,
+			Parent = card,
+		})
+		label({
+			Size = UDim2.new(1, -20, 0, 44),
+			Position = UDim2.fromOffset(10, 330),
+			Text = res.Dup and ("You have it already: +" .. tostring(res.Shards) .. " " .. SHARD .. " shards")
+				or (res.Worn and "Now worn! Open Gear to see it" or "Open Gear to wear it"),
+			TextWrapped = true,
+			ZIndex = 53,
+			Parent = card,
+		})
+		task.wait(3.2)
+		TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(sc, TweenInfo.new(0.2), { Scale = 0.5 }):Play()
+		task.wait(0.25)
+		overlay.Visible = false
+		showing = false
+		showNext()
+	end
+	GearEvent.OnClientEvent:Connect(function(kind, a, b)
+		if kind == "State" and type(a) == "table" then
+			state = a
+			if windows["Gear"] and windows["Gear"].Frame.Visible then
+				redraw()
+			end
+		elseif kind == "Box" and type(a) == "table" then
+			table.insert(queue, a)
+			task.spawn(showNext)
+		elseif kind == "Upgraded" then
+			local info = Config.GearInfo(a)
+			toast("⬆ " .. (info and info.Name or "Gear") .. " is now +" .. tostring(b) .. "!", "success")
+			SoundFX.Play("Reward")
+		end
+	end)
+	-- (Studio: player.SH_GearPreview:Invoke(result) shows a box card without opening one)
+	if game:GetService("RunService"):IsStudio() then
+		local bf = Instance.new("BindableFunction")
+		bf.Name = "SH_GearPreview"
+		bf.OnInvoke = function(res)
+			table.insert(queue, res)
+			task.spawn(showNext)
+			return true
+		end
+		bf.Parent = Players.LocalPlayer
 	end
 end)

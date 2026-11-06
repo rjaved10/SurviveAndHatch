@@ -203,6 +203,7 @@ local function defaultData()
 		Trails = {},
 		Trail = "",
 		Weapons = { Bat = true }, -- Item Shop: weapons you own (Config.Weapons)
+		Gear = {}, -- gear boxes: { Own = {key = +level}, Armor, Charm, Shards, pity } (GameServer > Gear; kept through rebirth)
 		Kingslayer = false, -- helped bring down the 1B Shadow King (name tag + exclusive pet)
 		Weapon = "Bat", -- the one in your hand
 		LastSeen = 0,
@@ -1605,6 +1606,7 @@ Ctx.RunPortals = require(script:WaitForChild("RunPortals"))(Ctx) -- (hub pads to
 Ctx.Obstacles = require(script:WaitForChild("Obstacles"))(Ctx) -- (stage obstacles: slow ground)
 Ctx.Bat = require(script:WaitForChild("Bat"))(Ctx) -- (hit an egg carrier out in the stages: steal their egg)
 Ctx.BossFights = require(script:WaitForChild("BossFights"))(Ctx) -- (boss gates + the fights)
+Ctx.Gear = require(script:WaitForChild("Gear"))(Ctx) -- (gear boxes: Weapon / Armor / Charm + shards - Config.Gear)
 task.spawn(function() -- (the stage landmarks: huge set pieces outside the walls - built in the background)
 	Ctx.Landmarks = require(script:WaitForChild("Landmarks"))(Ctx)
 	Ctx.Badges = require(script:WaitForChild("Badges"))(Ctx)

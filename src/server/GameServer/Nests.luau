@@ -24,6 +24,11 @@ return function(Ctx)
 	local function roll(stage)
 		local sizeKey = "Small" -- every egg is the same size
 		local eggKey = stage.Egg
+		-- (GEAR PILOT: some of this stage's nests hold a gear box instead - Config.Gear.Boxes)
+		local box = Config.GearBoxByStage[stage.Key]
+		if box and rng:NextNumber() < box.Chance then
+			return box.Key, sizeKey
+		end
 		-- (no more lucky nests - owner, 2026-10-17: "remove lucky eggs")
 		return eggKey, sizeKey
 	end
@@ -435,7 +440,7 @@ return function(Ctx)
 			end
 		end
 		nest.Visual = m
-		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey]
+		local egg = Config.Eggs[nest.EggKey] or EggVisual.Extra[nest.EggKey] or Config.Gear.Boxes[nest.EggKey]
 		nest.Prompt.ObjectText = egg and egg.DisplayName or "Egg"
 		nest.Model:SetAttribute("HasEgg", true)
 		-- (a raid is on in this stage: the egg waits out of sight until it's over - API.setRaid)
@@ -452,9 +457,12 @@ return function(Ctx)
 	function API.fill(nest)
 		nest.EggKey, nest.SizeKey = roll(nest.Stage)
 		nest.EggKG, nest.EggF = Config.RollEggKG(nest.Stage.Index, rng:NextNumber())
+		if Config.isGearBox(nest.EggKey) then -- (a gear box has no weight: no KG card, no slowdown)
+			nest.EggKG, nest.EggF = nil, nil
+		end
 		nest.Model:SetAttribute("EggKG", nest.EggKG)
 		nest.Seq = (nest.Seq or 0) + 1
-		if workspace:GetAttribute("Forecast") == nest.Stage.Key then
+		if workspace:GetAttribute("Forecast") == nest.Stage.Key and not Config.isGearBox(nest.EggKey) then
 			nest.SizeKey = "Storm"
 		end
 		nest.Taken = false
@@ -513,6 +521,10 @@ return function(Ctx)
 		end
 		local nest = pool[rng:NextInteger(1, #pool)]
 		nest.EggKey, nest.SizeKey = "Secret", "Secret"
+		if not nest.EggKG then -- (it was a gear box: an egg needs its weight back)
+			nest.EggKG, nest.EggF = Config.RollEggKG(nest.Stage.Index, rng:NextNumber())
+			nest.Model:SetAttribute("EggKG", nest.EggKG)
+		end
 		-- its guaranteed mutation + the strength of this stage (Config.SecretMuts / SecretPower)
 		local total, r = 0, 0
 		for _, m in ipairs(Config.SecretMuts) do
@@ -553,6 +565,10 @@ return function(Ctx)
 		local nest = pool[rng:NextInteger(1, #pool)]
 		local kind = Config.isGiantPetEgg(sizeKey) and sizeKey or Config.rollGiantPetEgg(rng:NextNumber())
 		nest.EggKey, nest.SizeKey = nest.Stage.Egg, kind
+		if not nest.EggKG then -- (it was a gear box: an egg needs its weight back)
+			nest.EggKG, nest.EggF = Config.RollEggKG(nest.Stage.Index, rng:NextNumber())
+			nest.Model:SetAttribute("EggKG", nest.EggKG)
+		end
 		showEgg(nest)
 		return nest.Stage, kind
 	end
@@ -572,6 +588,7 @@ return function(Ctx)
 				and nest.EggKey ~= "Secret"
 				and nest.SizeKey ~= "Secret"
 				and not Config.isGiantPetEgg(nest.SizeKey)
+				and not Config.isGearBox(nest.EggKey)
 			then
 				byStage[nest.Stage] = byStage[nest.Stage] or {}
 				table.insert(byStage[nest.Stage], nest)
@@ -605,6 +622,7 @@ return function(Ctx)
 			local special = nest.SizeKey == "Secret"
 				or Config.isGiantPetEgg(nest.SizeKey)
 				or (Config.EggSizes[nest.SizeKey or ""] or {}).Mut
+				or Config.isGearBox(nest.EggKey)
 			if nest.Stage.Key == stageKey and nest.EggKey and not special then
 				-- (back to a freshly rolled size afterwards, not always Small)
 				if on then

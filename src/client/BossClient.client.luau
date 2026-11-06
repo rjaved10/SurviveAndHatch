@@ -5077,6 +5077,10 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 		tween(vignette, 0.6, { ImageTransparency = 1 })
 		shake(1, 0.25)
 		myPetsUI(c)
+	elseif kind == "Heal" then -- (a gear charm: HP back on a hit)
+		Fight.MyHP = a
+		tween(myFill, 0.2, { Size = UDim2.fromScale(math.clamp(a / BF.PlayerHP, 0, 1), 1) })
+		myText.Text = tostring(math.max(0, math.floor(a)))
 	elseif kind == "Flood" then
 		edgeFlood(a, b, c, d)
 	elseif kind == "Strike" then

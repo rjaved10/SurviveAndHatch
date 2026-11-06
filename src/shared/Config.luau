@@ -2886,6 +2886,205 @@ for i, w in ipairs(Config.Weapons) do
 	Config.WeaponByKey[w.Key] = w
 end
 
+-- ---------------------------------------------------------------
+-- GEAR (Brian's idea, owner 2026-11-05 "alr lets do it" - VOLCANO PILOT): some stage nests hold a GEAR BOX instead of
+-- an egg. Carry + bank it like an egg (caught = it flies back); banked, it opens and rolls one piece of gear for one
+-- of 3 slots - Weapon (the Config.Weapons you already know), Armor (less boss damage) or a Charm (a small boss-fight
+-- bonus). Rarity Common 60 / Rare 28 / Epic 10 / Legendary 2 with pity; a duplicate scraps into Shards, Shards
+-- upgrade a piece +1..+5. Beating the stage's boss gives a box too, + a 1% roll for its EXCLUSIVE piece.
+-- Gear is kept through rebirth. No Robux boxes (earned only - no odds disclosure needed).
+-- ---------------------------------------------------------------
+Config.Gear = {
+	Slots = { "Weapon", "Armor", "Charm" },
+	SlotWeights = { Weapon = 30, Armor = 40, Charm = 30 }, -- (which slot a box rolls)
+	Rarities = { { "Common", 60 }, { "Rare", 28 }, { "Epic", 10 }, { "Legendary", 2 } },
+	Pity = { Epic = 25, Legendary = 60 }, -- the 25th box without an Epic+ is Epic; the 60th without a Legendary is one
+	ExclusiveChance = 0.01, -- (a boss win: its exclusive piece)
+	Scrap = { Common = 5, Rare = 15, Epic = 40, Legendary = 100, Exclusive = 250 }, -- shards for a duplicate
+	UpgradeCost = { 20, 40, 70, 120, 200 }, -- shards for +1, +2 ... +5
+	MaxPlus = 5,
+	-- what +1 adds: weapon damage +6%, armor +1.5 points of damage cut, a charm's effect +10%
+	PlusStep = { Weapon = 0.06, Armor = 0.015, Charm = 0.1 },
+	ArmorCap = 0.5, -- (never more than half the boss's damage cut)
+	RarityColor = {
+		Common = Color3.fromRGB(190, 195, 205),
+		Rare = Color3.fromRGB(60, 140, 255),
+		Epic = Color3.fromRGB(235, 70, 235),
+		Legendary = Color3.fromRGB(255, 195, 35),
+		Exclusive = Color3.fromRGB(255, 80, 40),
+	},
+	-- the boxes: in which stage's nests (Chance = share of that stage's nests), and the weapon each rarity gives
+	Boxes = {
+		VolcanoBox = {
+			Stage = "Volcano",
+			Boss = "Volcano", -- (beating this boss gives one of these too)
+			DisplayName = "Lava Gear Box",
+			Chance = 0.25,
+			Scale = 1.12, -- (x a normal egg of its stage tall: a box nest stands out)
+			Color = Color3.fromRGB(70, 40, 34), -- (basalt crate)
+			Spots = Color3.fromRGB(255, 120, 30), -- (glowing lava seams)
+			Weapons = { Common = "NailBat", Rare = "SteelBat", Epic = "IceHammer", Legendary = "LavaSword" },
+		},
+	},
+	-- armor + charms (weapons are Config.Weapons). Reduce = share of boss damage cut; Effect/Value = a charm's bonus:
+	-- PetDmg / WeaponDmg = +x damage, Heal = HP back per hit you land, StunDmg = +x damage while the boss is stunned
+	Items = {
+		EmberVest = { Slot = "Armor", Rarity = "Common", Stage = "Volcano", Name = "Ember Vest", Reduce = 0.10 },
+		CinderPlate = { Slot = "Armor", Rarity = "Rare", Stage = "Volcano", Name = "Cinder Plate", Reduce = 0.18 },
+		MagmaMail = { Slot = "Armor", Rarity = "Epic", Stage = "Volcano", Name = "Magma Mail", Reduce = 0.26 },
+		InfernoArmor = {
+			Slot = "Armor",
+			Rarity = "Legendary",
+			Stage = "Volcano",
+			Name = "Inferno Armor",
+			Reduce = 0.35,
+		},
+		MagmaCrown = {
+			Slot = "Armor",
+			Rarity = "Exclusive",
+			Stage = "Volcano",
+			Boss = "Volcano",
+			Name = "Magma Crown",
+			Reduce = 0.40,
+		},
+		CoalCharm = {
+			Slot = "Charm",
+			Rarity = "Common",
+			Stage = "Volcano",
+			Name = "Coal Charm",
+			Effect = "PetDmg",
+			Value = 0.10,
+		},
+		EmberCharm = {
+			Slot = "Charm",
+			Rarity = "Rare",
+			Stage = "Volcano",
+			Name = "Ember Charm",
+			Effect = "WeaponDmg",
+			Value = 0.15,
+		},
+		PhoenixFeather = {
+			Slot = "Charm",
+			Rarity = "Epic",
+			Stage = "Volcano",
+			Name = "Phoenix Feather",
+			Effect = "Heal",
+			Value = 3,
+		},
+		HeartOfMagma = {
+			Slot = "Charm",
+			Rarity = "Legendary",
+			Stage = "Volcano",
+			Name = "Heart of Magma",
+			Effect = "StunDmg",
+			Value = 0.25,
+		},
+	},
+}
+Config.GearBoxByStage = {}
+for key, b in pairs(Config.Gear.Boxes) do
+	b.Key = key
+	Config.GearBoxByStage[b.Stage] = b
+end
+function Config.isGearBox(key)
+	return key ~= nil and Config.Gear.Boxes[key] ~= nil
+end
+-- what a gear key is: { Slot, Rarity, Name, ... } (a weapon key reads from Config.Weapons, its rarity from the boxes)
+function Config.GearInfo(key)
+	local it = Config.Gear.Items[key]
+	if it then
+		return it
+	end
+	local w = Config.WeaponByKey[key]
+	if not w then
+		return nil
+	end
+	local rarity = "Common"
+	for _, b in pairs(Config.Gear.Boxes) do
+		for r, wk in pairs(b.Weapons) do
+			if wk == key then
+				rarity = r
+			end
+		end
+	end
+	return { Slot = "Weapon", Rarity = rarity, Name = w.Name, Weapon = w }
+end
+-- a box's rarity: u in [0,1); sinceEpic / sinceLeg = boxes opened since the last Epic+ / Legendary (pity)
+function Config.GearRollRarity(u, sinceEpic, sinceLeg)
+	local P = Config.Gear.Pity
+	if (sinceLeg or 0) + 1 >= P.Legendary then
+		return "Legendary"
+	end
+	local total = 0
+	for _, r in ipairs(Config.Gear.Rarities) do
+		total += r[2]
+	end
+	local x = u * total
+	local got = Config.Gear.Rarities[1][1]
+	for _, r in ipairs(Config.Gear.Rarities) do
+		if x < r[2] then
+			got = r[1]
+			break
+		end
+		x -= r[2]
+	end
+	if (sinceEpic or 0) + 1 >= P.Epic and (got == "Common" or got == "Rare") then
+		return "Epic"
+	end
+	return got
+end
+-- one box: u1 = slot roll, u2 = rarity roll. Returns itemKey, rarity, slot
+function Config.GearRollBox(boxKey, u1, u2, sinceEpic, sinceLeg)
+	local box = Config.Gear.Boxes[boxKey]
+	if not box then
+		return nil
+	end
+	local G = Config.Gear
+	local total = 0
+	for _, s in ipairs(G.Slots) do
+		total += G.SlotWeights[s]
+	end
+	local x, slot = u1 * total, G.Slots[#G.Slots]
+	for _, s in ipairs(G.Slots) do
+		if x < G.SlotWeights[s] then
+			slot = s
+			break
+		end
+		x -= G.SlotWeights[s]
+	end
+	local rarity = Config.GearRollRarity(u2, sinceEpic, sinceLeg)
+	if slot == "Weapon" then
+		return box.Weapons[rarity], rarity, slot
+	end
+	for key, it in pairs(G.Items) do
+		if it.Slot == slot and it.Rarity == rarity and it.Stage == box.Stage and not it.Boss then
+			return key, rarity, slot
+		end
+	end
+	return box.Weapons[rarity], rarity, "Weapon" -- (no piece for that slot + rarity: its weapon instead)
+end
+-- shards it costs to go from +plus to +plus+1 (nil = maxed)
+function Config.GearUpgradeCost(plus)
+	return Config.Gear.UpgradeCost[(plus or 0) + 1]
+end
+function Config.GearWeaponMult(plus)
+	return 1 + Config.Gear.PlusStep.Weapon * (plus or 0)
+end
+function Config.GearArmorReduce(key, plus)
+	local it = Config.Gear.Items[key]
+	if not it or it.Slot ~= "Armor" then
+		return 0
+	end
+	return math.min(Config.Gear.ArmorCap, it.Reduce + Config.Gear.PlusStep.Armor * (plus or 0))
+end
+function Config.GearCharmValue(key, plus)
+	local it = Config.Gear.Items[key]
+	if not it or it.Slot ~= "Charm" then
+		return nil, 0
+	end
+	return it.Effect, it.Value * (1 + Config.Gear.PlusStep.Charm * (plus or 0))
+end
+
 Config.Trails = {
 	-- Speed = extra speed while the trail is on (v17: trails are speed boosts)
 	-- Robux = the price of the Trail_<Key> product; Rarity = the word under the name on its card; Image = its card photo

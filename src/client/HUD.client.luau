@@ -225,6 +225,19 @@ local MODEL_ICONS = {
 	hud_eggs = function()
 		return EggVisual.Build("Meadow", "Small")
 	end,
+	hud_gear = function() -- a sword crossed over a round orange shield (the Gear window)
+		local steel, gold, wood =
+			Color3.fromRGB(225, 232, 245), Color3.fromRGB(255, 200, 50), Color3.fromRGB(120, 70, 30)
+		local tilt = CFrame.Angles(0, 0, math.rad(-40))
+		return blockModel({
+			{ Vector3.new(1.9, 1.9, 0.3), CFrame.new(0.15, -0.1, 0.25), Color3.fromRGB(255, 120, 30) },
+			{ Vector3.new(1.4, 1.4, 0.34), CFrame.new(0.15, -0.1, 0.25), Color3.fromRGB(200, 70, 20) },
+			{ Vector3.new(0.5, 0.5, 0.4), CFrame.new(0.15, -0.1, 0.25), gold },
+			{ Vector3.new(0.34, 2.3, 0.18), tilt * CFrame.new(0, 0.55, -0.1), steel },
+			{ Vector3.new(1.0, 0.22, 0.26), tilt * CFrame.new(0, -0.62, -0.1), gold },
+			{ Vector3.new(0.24, 0.7, 0.24), tilt * CFrame.new(0, -1.05, -0.1), wood },
+		})
+	end,
 	hud_pets = function()
 		local m = PetModels.Build(Config.Eggs.Meadow.Pets[1], 1)
 		for _, p in ipairs(m:GetDescendants()) do -- (invisible helper boxes would frame empty space)
@@ -410,6 +423,10 @@ local rebirthPill = pill(
 	end
 )
 local setRebirthBadge = numberBadge(rebirthPill, Color3.fromRGB(240, 30, 40), UDim2.new(1, -4, 0, 2))
+-- Gear (Config.Gear - the Volcano pilot): your Weapon / Armor / Charm + gear-box loot
+pill(3.7, "hud_gear", "Gear", Color3.fromRGB(255, 130, 30), Color3.fromRGB(80, 30, 6), function()
+	main:SetAttribute("ToggleWindow", "Gear")
+end)
 task.spawn(function()
 	while rebirthPill.Parent do
 		local ready = (tonumber(player:GetAttribute("Speed")) or 0)

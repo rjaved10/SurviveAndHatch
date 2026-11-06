@@ -1,0 +1,275 @@
+-- =====================================================================
+--  GEAR  (GameServer > Gear) - Config.Gear (Brian's idea, Volcano pilot 2026-11-05)
+--  A banked GEAR BOX opens here and rolls one piece for the Weapon / Armor / Charm slot. A duplicate scraps into
+--  Shards; Shards upgrade a piece +1..+5. Armor cuts boss damage, a Charm gives a boss-fight bonus (BossFights asks
+--  this module). Kept through rebirth (the rebirth never touches d.Gear / d.Weapons).
+--  Save: d.Gear = { Own = { [key] = plus }, Armor = key|"", Charm = key|"", Shards, SinceEpic, SinceLeg, Boxes }
+--  (weapons: owned = d.Weapons[key] as before; their +level is Own[key] too)
+--  Client: Remotes.GearEvent ("Box", result) / ("State", state); Remotes.Gear:InvokeServer(action, key)
+-- =====================================================================
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+local G = Config.Gear
+
+return function(Ctx)
+	local API = {}
+	local Data, notify = Ctx.Data, Ctx.notify
+	local GearEvent = Ctx.remote("RemoteEvent", "GearEvent")
+	local GearFn = Ctx.remote("RemoteFunction", "Gear")
+	local rng = Random.new()
+
+	local function gearOf(d)
+		if type(d.Gear) ~= "table" then
+			d.Gear = {}
+		end
+		local g = d.Gear
+		g.Own = type(g.Own) == "table" and g.Own or {}
+		g.Armor = type(g.Armor) == "string" and g.Armor or ""
+		g.Charm = type(g.Charm) == "string" and g.Charm or ""
+		g.Shards = math.max(0, math.floor(tonumber(g.Shards) or 0))
+		g.SinceEpic = math.max(0, math.floor(tonumber(g.SinceEpic) or 0))
+		g.SinceLeg = math.max(0, math.floor(tonumber(g.SinceLeg) or 0))
+		g.Boxes = math.max(0, math.floor(tonumber(g.Boxes) or 0))
+		-- (a piece you no longer own can't stay on)
+		if g.Armor ~= "" and g.Own[g.Armor] == nil then
+			g.Armor = ""
+		end
+		if g.Charm ~= "" and g.Own[g.Charm] == nil then
+			g.Charm = ""
+		end
+		return g
+	end
+	local function owns(d, key)
+		local info = Config.GearInfo(key)
+		if not info then
+			return false
+		end
+		if info.Slot == "Weapon" then
+			return type(d.Weapons) == "table" and d.Weapons[key] == true
+		end
+		return gearOf(d).Own[key] ~= nil
+	end
+	local function plusOf(d, key)
+		return math.clamp(math.floor(tonumber(gearOf(d).Own[key]) or 0), 0, G.MaxPlus)
+	end
+	API.plusOf = plusOf
+
+	-- what the client shows (the Gear window)
+	local function state(plr)
+		local d = Data[plr]
+		if not d then
+			return nil
+		end
+		local g = gearOf(d)
+		local list = {}
+		for key in pairs(G.Items) do
+			if g.Own[key] ~= nil then
+				table.insert(list, { Key = key, Plus = plusOf(d, key) })
+			end
+		end
+		for key, yes in pairs(type(d.Weapons) == "table" and d.Weapons or {}) do
+			if yes and Config.WeaponByKey[key] then
+				table.insert(list, { Key = key, Plus = plusOf(d, key) })
+			end
+		end
+		return {
+			Items = list,
+			Weapon = d.Weapon or "Bat",
+			Armor = g.Armor,
+			Charm = g.Charm,
+			Shards = g.Shards,
+			SinceEpic = g.SinceEpic,
+			SinceLeg = g.SinceLeg,
+			Boxes = g.Boxes,
+		}
+	end
+	API.state = state
+	local function push(plr)
+		local s = state(plr)
+		if s then
+			GearEvent:FireClient(plr, "State", s)
+			plr:SetAttribute("GearShards", s.Shards)
+		end
+	end
+	API.push = push
+
+	-- give one piece (new = yours, auto-worn if that slot is empty; a duplicate = shards). Returns the result card
+	local function grant(plr, key, rarity)
+		local d = Data[plr]
+		local info = Config.GearInfo(key)
+		if not d or not info then
+			return nil
+		end
+		local g = gearOf(d)
+		local res = { Key = key, Rarity = rarity or info.Rarity, Slot = info.Slot, Name = info.Name }
+		if owns(d, key) then
+			res.Dup = true
+			res.Shards = G.Scrap[res.Rarity] or G.Scrap.Common
+			g.Shards += res.Shards
+		else
+			if info.Slot == "Weapon" then
+				d.Weapons = type(d.Weapons) == "table" and d.Weapons or { Bat = true }
+				d.Weapons[key] = true
+			end
+			g.Own[key] = g.Own[key] or 0
+			if info.Slot == "Armor" and g.Armor == "" then
+				g.Armor = key
+				res.Worn = true
+			elseif info.Slot == "Charm" and g.Charm == "" then
+				g.Charm = key
+				res.Worn = true
+			end
+		end
+		return res
+	end
+
+	-- a banked box opens: roll it (pity), give it, show the opening
+	function API.openBox(plr, boxKey)
+		local d = Data[plr]
+		if not d or not Config.isGearBox(boxKey) then
+			return nil
+		end
+		local g = gearOf(d)
+		local key, rarity = Config.GearRollBox(boxKey, rng:NextNumber(), rng:NextNumber(), g.SinceEpic, g.SinceLeg)
+		g.Boxes += 1
+		g.SinceLeg = rarity == "Legendary" and 0 or g.SinceLeg + 1
+		g.SinceEpic = (rarity == "Epic" or rarity == "Legendary") and 0 or g.SinceEpic + 1
+		local res = grant(plr, key, rarity)
+		if res then
+			res.Box = boxKey
+			GearEvent:FireClient(plr, "Box", res)
+			push(plr)
+			Ctx.sync(plr) -- (a new weapon shows in the Gear Shop as owned)
+		end
+		return res
+	end
+
+	-- a boss win: a box (any win), + the 1% exclusive roll
+	function API.bossWin(plr, bossKey)
+		for boxKey, b in pairs(G.Boxes) do
+			if b.Boss == bossKey then
+				API.openBox(plr, boxKey)
+			end
+		end
+		if rng:NextNumber() < G.ExclusiveChance then
+			for key, it in pairs(G.Items) do
+				if it.Boss == bossKey then
+					local res = grant(plr, key, "Exclusive")
+					if res then
+						res.Exclusive = true
+						GearEvent:FireClient(plr, "Box", res)
+						push(plr)
+						notify(plr, "🌟 EXCLUSIVE DROP: " .. it.Name .. "!", "success")
+					end
+				end
+			end
+		end
+	end
+
+	-- ===== what the boss fight asks =====
+	function API.armorReduce(plr)
+		local d = Data[plr]
+		if not d then
+			return 0
+		end
+		local g = gearOf(d)
+		return g.Armor ~= "" and Config.GearArmorReduce(g.Armor, plusOf(d, g.Armor)) or 0
+	end
+	-- the worn charm: effect, value (nil if none)
+	function API.charm(plr)
+		local d = Data[plr]
+		if not d then
+			return nil, 0
+		end
+		local g = gearOf(d)
+		if g.Charm == "" then
+			return nil, 0
+		end
+		return Config.GearCharmValue(g.Charm, plusOf(d, g.Charm))
+	end
+	function API.weaponMult(plr)
+		local d = Data[plr]
+		return d and Config.GearWeaponMult(plusOf(d, d.Weapon or "Bat")) or 1
+	end
+
+	-- ===== the Gear window =====
+	GearFn.OnServerInvoke = function(plr, action, key)
+		local d = Data[plr]
+		if not d or type(action) ~= "string" then
+			return nil
+		end
+		local g = gearOf(d)
+		if action == "Get" then
+			return state(plr)
+		end
+		if type(key) ~= "string" then
+			return state(plr)
+		end
+		local info = Config.GearInfo(key)
+		if action == "Equip" and info and owns(d, key) then
+			if info.Slot == "Armor" then
+				g.Armor = key
+			elseif info.Slot == "Charm" then
+				g.Charm = key
+			elseif info.Slot == "Weapon" then
+				d.Weapon = key
+				Ctx.sync(plr)
+				if Ctx.Bat and Ctx.Bat.refresh then
+					pcall(Ctx.Bat.refresh, plr)
+				end
+			end
+		elseif action == "Unequip" then
+			if key == "Armor" then
+				g.Armor = ""
+			elseif key == "Charm" then
+				g.Charm = ""
+			end
+		elseif action == "Upgrade" and info and owns(d, key) then
+			local plus = plusOf(d, key)
+			local cost = Config.GearUpgradeCost(plus)
+			if not cost then
+				notify(plr, "That's already +" .. G.MaxPlus .. "!", "hint")
+			elseif g.Shards < cost then
+				notify(plr, "Not enough shards: open more boxes - duplicates turn into shards 🔶", "hint")
+			else
+				g.Shards -= cost
+				g.Own[key] = plus + 1
+				GearEvent:FireClient(plr, "Upgraded", key, plus + 1)
+			end
+		end
+		push(plr)
+		return state(plr)
+	end
+
+	-- Studio only: ServerStorage.SH_Gear:Invoke(plr, "box"|"give"|"shards", arg) for tests
+	if game:GetService("RunService"):IsStudio() then
+		local hook = Instance.new("BindableFunction")
+		hook.Name = "SH_Gear"
+		hook.OnInvoke = function(plr, what, arg)
+			if what == "box" then
+				return API.openBox(plr, arg or "VolcanoBox")
+			elseif what == "give" then
+				local r = grant(plr, arg)
+				push(plr)
+				return r
+			elseif what == "shards" then
+				gearOf(Data[plr]).Shards += tonumber(arg) or 100
+				push(plr)
+			elseif what == "boss" then
+				API.bossWin(plr, arg or "Volcano")
+			end
+			return state(plr)
+		end
+		hook.Parent = game:GetService("ServerStorage")
+	end
+
+	Players.PlayerAdded:Connect(function(plr)
+		task.delay(3, function()
+			if plr.Parent then
+				push(plr)
+			end
+		end)
+	end)
+	return API
+end

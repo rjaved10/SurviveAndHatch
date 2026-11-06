@@ -396,6 +396,56 @@ test("boss fights: gates, recommended weapons, a stun move, the weapon check", f
 	ok(Config.Bosses.Jungle.HP > Config.Bosses.Volcano.HP, "the Serpent is tougher than the Guardian")
 end)
 
+test("gear: boxes, odds, pity, shards", function()
+	local G = Config.Gear
+	-- odds add to 100 and each box has a weapon for every rarity
+	local total = 0
+	for _, r in G.Rarities do
+		total += r[2]
+	end
+	eq(total, 100, "rarity weights")
+	for key, b in G.Boxes do
+		ok(Config.Stages[1] ~= nil and b.Chance > 0 and b.Chance < 0.5, key .. ": a box is a minority of nests")
+		for _, r in G.Rarities do
+			ok(Config.WeaponByKey[b.Weapons[r[1]]] ~= nil, key .. " has a " .. r[1] .. " weapon")
+		end
+		-- every slot + rarity rolls something real
+		for i = 0, 99 do
+			for j = 0, 99, 3 do
+				local item, rar, slot = Config.GearRollBox(key, i / 100, j / 100, 0, 0)
+				ok(Config.GearInfo(item) ~= nil, key .. " rolled a real item")
+				eq(Config.GearInfo(item).Slot, slot, "slot of " .. tostring(item))
+				ok(rar ~= "Exclusive", "boxes never give the boss exclusive")
+			end
+		end
+	end
+	-- pity: the 25th box is Epic+, the 60th Legendary
+	eq(Config.GearRollRarity(0, 24, 0), "Epic", "epic pity")
+	eq(Config.GearRollRarity(0, 0, 59), "Legendary", "legendary pity")
+	eq(Config.GearRollRarity(0, 0, 0), "Common", "no pity = the roll")
+	eq(Config.GearRollRarity(0.99, 0, 0), "Legendary", "top of the roll")
+	-- better rarity = better stats; +5 never passes the cap; upgrades cost more each step
+	local order = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Exclusive = 5 }
+	local best = {}
+	for key, it in G.Items do
+		if it.Slot == "Armor" then
+			best[order[it.Rarity]] = it.Reduce
+			ok(Config.GearArmorReduce(key, G.MaxPlus) <= G.ArmorCap, key .. " +5 under the cap")
+		end
+		ok(G.Scrap[it.Rarity] ~= nil, key .. " has a scrap value")
+	end
+	for i = 2, 5 do
+		ok(best[i] > best[i - 1], "armor gets stronger with rarity")
+	end
+	for i = 2, #G.UpgradeCost do
+		ok(G.UpgradeCost[i] > G.UpgradeCost[i - 1], "upgrades cost more each step")
+	end
+	eq(#G.UpgradeCost, G.MaxPlus, "one cost per +level")
+	eq(Config.GearUpgradeCost(G.MaxPlus), nil, "maxed")
+	-- a Legendary scraps for at least one upgrade; a Common can't buy +1 alone
+	ok(G.Scrap.Legendary >= G.UpgradeCost[1] and G.Scrap.Common < G.UpgradeCost[1], "scrap vs upgrade cost")
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

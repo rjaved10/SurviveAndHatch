@@ -407,7 +407,9 @@ return function(Ctx)
 		if now() < (f.Immune or 0) then
 			return
 		end
-		dmg = math.max(1, math.floor(dmg * (1 - lagOf(plr) * 4 / 3) + 0.5)) -- (-40% at 0.3 s of extra lag)
+		-- (your ARMOR cuts it too - Config.Gear, the Volcano pilot)
+		local armor = Ctx.Gear and Ctx.Gear.armorReduce(plr) or 0
+		dmg = math.max(1, math.floor(dmg * (1 - lagOf(plr) * 4 / 3) * (1 - armor) + 0.5)) -- (-40% at 0.3 s of extra lag)
 		f.Immune = now() + 0.6
 		f.HP -= dmg
 		-- one of your pets is knocked out for a few seconds too
@@ -1082,6 +1084,13 @@ return function(Ctx)
 								total += BF.PetHit * (1 + 0.6 * (p.Step - 1))
 							end
 						end
+						local charm, charmV = nil, 0
+						if Ctx.Gear then
+							charm, charmV = Ctx.Gear.charm(plr)
+						end
+						if charm == "PetDmg" then -- (the Coal Charm)
+							total *= 1 + charmV
+						end
 						if total > 0 then
 							F.HP -= total
 							f.Dmg += total
@@ -1290,6 +1299,17 @@ return function(Ctx)
 						BossEvent:FireClient(plr, "Reward", cash)
 					elseif Ctx.giveEgg then
 						Ctx.giveEgg(plr, F.Key)
+					end
+					-- GEAR: every win opens this boss's gear box, + a 1% roll for its exclusive piece
+					if Ctx.Gear then
+						task.delay(
+							7,
+							function() -- (after you're back from the arena: no box card under the fight screen)
+								if plr.Parent then
+									Ctx.Gear.bossWin(plr, F.Key)
+								end
+							end
+						)
 					end
 					notify(
 						plr,
@@ -1551,6 +1571,15 @@ return function(Ctx)
 		end
 		local w = Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr)
 		local base = BF.BatHit * ((w and w.Damage) or 1) * speedMult(plr, F.Key)
+		-- GEAR: the weapon's +level, and your charm (Config.Gear)
+		local charm, charmV = nil, 0
+		if Ctx.Gear then
+			base *= Ctx.Gear.weaponMult(plr)
+			charm, charmV = Ctx.Gear.charm(plr)
+			if charm == "WeaponDmg" then
+				base *= 1 + charmV
+			end
+		end
 		if sp then
 			send(F, "Special", plr.UserId, weaponKey, sp.Name)
 			if sp.Freeze then
@@ -1564,8 +1593,15 @@ return function(Ctx)
 		end
 		local stunned = now() < F.StunUntil
 		local dmg = base * (sp and sp.Mult or 1) * (stunned and BF.StunMult or 1)
+		if stunned and charm == "StunDmg" then
+			dmg *= 1 + charmV
+		end
 		F.HP -= dmg
 		f.Dmg += dmg
+		if charm == "Heal" and f.HP < BF.PlayerHP then -- (the Phoenix Feather: a little HP back per hit)
+			f.HP = math.min(BF.PlayerHP, f.HP + charmV)
+			BossEvent:FireClient(plr, "Heal", f.HP)
+		end
 		checkDead(F)
 		send(F, "BossHit", plr.UserId, math.floor(dmg), stunned or sp ~= nil)
 		send(F, "State", state(F))

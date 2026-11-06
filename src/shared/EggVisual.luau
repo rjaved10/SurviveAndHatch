@@ -15,7 +15,7 @@ EggVisual.BaseScale = 1.5 -- a small egg is ~3 studs tall
 EggVisual.Extra = {}
 
 function EggVisual.Colors(eggKey)
-	local egg = Config.Eggs[eggKey] or EggVisual.Extra[eggKey]
+	local egg = Config.Eggs[eggKey] or EggVisual.Extra[eggKey] or Config.Gear.Boxes[eggKey]
 	if not egg then
 		return Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150)
 	end
@@ -407,8 +407,118 @@ function EggVisual.DesignFX(m)
 	end
 end
 
+-- GEAR BOX (Config.Gear.Boxes - the Volcano pilot): a chunky basalt crate with glowing lava seams + a lava "?" on
+-- each side. (PLACEHOLDER block build - the real model follows the owner-approved concept, model-3d skill)
+local function buildGearBox(boxKey, scaleMul)
+	local box = Config.Gear.Boxes[boxKey]
+	-- THE REAL MODEL (Claude Design: tools/claude_design/gear_boxes/<Key>.js, baked + installed by egg_studio.py as
+	-- V17Assets.Eggs3D.Egg_<Key>): BoxScale x a normal egg of its stage tall (owner: a box nest stands out)
+	local eggs3D = Assets:FindFirstChild("Eggs3D")
+	local tpl = eggs3D and eggs3D:FindFirstChild("Egg_" .. boxKey)
+	if tpl then
+		local m = tpl:Clone()
+		m.Name = "Egg"
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.Anchored = true
+				p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+			end
+		end
+		local st = Config.StageIndex[box.Stage]
+		local want = Config.EggHeightForKG(Config.EggKGBase(st and st.Index or 1))
+			* (box.Scale or 1.12)
+			* (scaleMul or 1)
+		local _, ext = m:GetBoundingBox()
+		m:ScaleTo(m:GetScale() * want / math.max(0.1, ext.Y))
+		m:SetAttribute("EggKey", boxKey)
+		m:SetAttribute("Size", "Small")
+		m:SetAttribute("GearBox", true)
+		local core = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+		if core then
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = box.Spots, 10, 1.6
+			light.Parent = core
+		end
+		EggVisual.DesignFX(m)
+		return m
+	end
+	-- (fallback until the model is installed: a plain block crate)
+	local m = Instance.new("Model")
+	m.Name = "Egg"
+	local S = 2.6 * (scaleMul or 1)
+	local rock, lava = box.Color, box.Spots
+	local function part(name, size, cf, color, neon)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size * S
+		p.CFrame = CFrame.new(cf.Position * S) * cf.Rotation
+		p.Color = color
+		p.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.Parent = m
+		return p
+	end
+	local core = part("Core", Vector3.new(1, 0.86, 1), CFrame.new(0, 0.43, 0), rock)
+	-- the lid: a slightly wider slab with a lava seam under it
+	part("Seam", Vector3.new(1.02, 0.07, 1.02), CFrame.new(0, 0.78, 0), lava, true)
+	part("Lid", Vector3.new(1.1, 0.2, 1.1), CFrame.new(0, 0.92, 0), rock:Lerp(Color3.new(0, 0, 0), 0.15))
+	part("LidTop", Vector3.new(0.5, 0.06, 0.5), CFrame.new(0, 1.04, 0), lava, true)
+	-- corner posts + glowing cracks down each face
+	for _, sx in ipairs({ -1, 1 }) do
+		for _, sz in ipairs({ -1, 1 }) do
+			part(
+				"Post",
+				Vector3.new(0.16, 0.9, 0.16),
+				CFrame.new(sx * 0.47, 0.45, sz * 0.47),
+				rock:Lerp(Color3.new(0, 0, 0), 0.3)
+			)
+		end
+	end
+	for i, rot in ipairs({ 0, 90, 180, 270 }) do
+		local r = CFrame.Angles(0, math.rad(rot), 0)
+		local face = r * CFrame.new(0, 0, -0.505)
+		-- a "?" in lava: top bar, right side, the stem and the dot
+		local function q(size, x, y)
+			local cf = face * CFrame.new(x, y, 0)
+			part("Q" .. i, Vector3.new(size.X, size.Y, 0.03), CFrame.new(cf.Position) * r, lava, true)
+		end
+		-- (seen from outside, a face's +X is on the viewer's LEFT: the hook goes on -X)
+		q(Vector2.new(0.3, 0.07), 0, 0.68)
+		q(Vector2.new(0.07, 0.1), 0.13, 0.62)
+		q(Vector2.new(0.07, 0.2), -0.13, 0.58)
+		q(Vector2.new(0.16, 0.07), -0.07, 0.48)
+		q(Vector2.new(0.07, 0.12), 0, 0.39)
+		q(Vector2.new(0.08, 0.08), 0, 0.2)
+	end
+	m.PrimaryPart = core
+	m:SetAttribute("EggKey", boxKey)
+	m:SetAttribute("Size", "Small")
+	m:SetAttribute("GearBox", true)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = lava, 9, 1.4
+	light.Parent = core
+	local sp = Instance.new("ParticleEmitter")
+	sp.Texture = SPARK
+	sp.Color = ColorSequence.new(lava, Color3.fromRGB(255, 220, 120))
+	sp.LightEmission = 1
+	sp.Rate = 4
+	sp.Lifetime = NumberRange.new(0.6, 1.1)
+	sp.Speed = NumberRange.new(1, 2.5)
+	sp.SpreadAngle = Vector2.new(180, 180)
+	sp.Size = NumberSequence.new(0.35 * S / 2.6, 0)
+	sp.Parent = core
+	-- pivot at the bottom centre (like an egg)
+	m.WorldPivot = CFrame.new()
+	return m
+end
+
 -- returns a Model with its pivot at the bottom centre
 function EggVisual.Build(eggKey, sizeKey, scaleMul, mutKey)
+	if Config.isGearBox(eggKey) then
+		return buildGearBox(eggKey, scaleMul)
+	end
 	local size = Config.EggSizes[sizeKey or "Small"] or Config.EggSizes.Small
 	mutKey = mutKey or size.Mut -- (a Golden / Rainbow / Void biome egg wears its mutation)
 	local base, spot = EggVisual.Colors(eggKey)

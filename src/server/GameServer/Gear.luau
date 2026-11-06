@@ -322,7 +322,8 @@ return function(Ctx)
 		return meshCache[k] or nil
 	end
 	local worn = {} -- [plr] = "armorKey|charmKey|character" (what's on now)
-	local CHARM_AT = Vector3.new(1.75, 1.05, 0.45) -- (by the right shoulder, a little behind: x torso half-widths)
+	local gen = {} -- [plr] = build number (only the newest build is put on)
+	local CHARM_AT = Vector3.new(0.75, 0.55, 0.35) -- (the gap past the arm, height over the shoulder, behind)
 	local function build(model, key, char)
 		local def = GearModels[key]
 		if not def then
@@ -330,26 +331,34 @@ return function(Ctx)
 		end
 		local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
 		local head = char:FindFirstChild("Head")
+		-- s = the scale PER AXIS (owner: "something looks wrong" - a slim avatar's torso isn't the standard 2 x 1.6 x 1,
+		-- and one uniform scale by its narrowest side sank the armor into the clothes): torso armor stretches to the
+		-- torso's own width / height / depth; the crown + charms scale evenly
 		local anchor, s
 		if def.On == "Head" then
 			if not head then
 				return
 			end
-			s = head.Size.Y / 1.2
-			anchor = head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.22 * s, 0)
+			local k = head.Size.Y / 1.2
+			s = Vector3.new(k, k, k)
+			anchor = head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.22 * k, 0)
 		elseif def.On == "Torso" then
 			if not torso then
 				return
 			end
-			s = math.min(torso.Size.X / 2, torso.Size.Y / 1.6)
+			s = torso.Size / Vector3.new(2, 1.6, 1)
 			anchor = torso.CFrame
 		else -- Charm
 			if not torso then
 				return
 			end
-			s = 1
+			s = Vector3.one
+			-- (owner: "charm is going into my shoulder": out PAST the arm + the armor's shoulder pad - torso half
+			-- width + the arm's width + a gap - and up over the shoulder, a little behind)
+			local arm = char:FindFirstChild("RightUpperArm") or char:FindFirstChild("Right Arm")
+			local armW = arm and arm.Size.X or 1
 			anchor = torso.CFrame
-				* CFrame.new(torso.Size.X / 2 * CHARM_AT.X / 1, torso.Size.Y / 2 * CHARM_AT.Y, CHARM_AT.Z)
+				* CFrame.new(torso.Size.X / 2 + armW + CHARM_AT.X, torso.Size.Y / 2 + CHARM_AT.Y, CHARM_AT.Z)
 		end
 		local part0 = def.On == "Head" and head or torso
 		for _, spec in ipairs(def.Parts) do
@@ -395,25 +404,36 @@ return function(Ctx)
 			return
 		end
 		worn[plr] = sig
-		for _, n in ipairs({ "GearArmor", "GearCharm" }) do
-			local old = char:FindFirstChild(n)
-			if old then
-				old:Destroy()
-			end
-		end
+		gen[plr] = (gen[plr] or 0) + 1
+		local myGen = gen[plr]
 		task.spawn(function() -- (the meshes may take a moment the first time)
+			local built = {}
 			for _, pair in ipairs({ { "GearArmor", g.Armor }, { "GearCharm", g.Charm } }) do
 				if pair[2] ~= "" and GearModels[pair[2]] then
 					local m = Instance.new("Model")
 					m.Name = pair[1]
 					m:SetAttribute("Gear", pair[2])
 					build(m, pair[2], char)
-					if plr.Character == char then
-						m.Parent = char
-					else
-						m:Destroy()
+					table.insert(built, m)
+				end
+			end
+			-- (only the NEWEST build goes on: a quick swap - a box auto-wearing a piece, then Equip - started two
+			-- builds at once and the older one used to win)
+			if gen[plr] ~= myGen or plr.Character ~= char then
+				for _, m in ipairs(built) do
+					m:Destroy()
+				end
+				return
+			end
+			for _, n in ipairs({ "GearArmor", "GearCharm" }) do
+				for _, old in ipairs(char:GetChildren()) do
+					if old.Name == n then
+						old:Destroy()
 					end
 				end
+			end
+			for _, m in ipairs(built) do
+				m.Parent = char
 			end
 		end)
 	end
@@ -440,6 +460,7 @@ return function(Ctx)
 	end)
 	Players.PlayerRemoving:Connect(function(plr)
 		worn[plr] = nil
+		gen[plr] = nil
 	end)
 	return API
 end

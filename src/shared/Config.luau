@@ -2855,11 +2855,45 @@ Config.Weapons = {
 }
 -- how each kind of weapon swings (ClientFX draws them; Bat.luau lands the hit at HitAt and waits Dur)
 Config.SwingStyles = {
-	Bat = { Dur = 0.52, HitAt = 0.2 }, -- a flat sweep across the front
-	Chop = { Dur = 0.62, HitAt = 0.3 }, -- overhead, slammed down (hammer, axe)
-	Slash = { Dur = 0.46, HitAt = 0.18 }, -- a quick diagonal cut (swords)
-	Reap = { Dur = 0.74, HitAt = 0.38 }, -- a huge wide sweep from far behind (scythe)
+	-- WEAPON TYPES PLAY DIFFERENTLY in boss fights (owner plan "swords swing fast, hammers slower but harder, scythes
+	-- reach further"; before this, a slower swing simply did less damage per second). Name/Tip = the Gear card's
+	-- line; DmgMult = x every boss hit; Reach = extra studs; StunBonus = x on a STUNNED boss; Combo = every Every-th
+	-- hit landed within Window s of the last one does x Mult. Balanced to ~the same damage per second (a Lune test).
+	Bat = { Dur = 0.52, HitAt = 0.2, Name = "Bat", Tip = "All-rounder" }, -- a flat sweep across the front
+	Chop = { -- overhead, slammed down (hammer, axe)
+		Dur = 0.62,
+		HitAt = 0.3,
+		Name = "Heavy",
+		Tip = "+30% hits, +25% on a stunned boss",
+		DmgMult = 1.3,
+		StunBonus = 1.25,
+	},
+	Slash = { -- a quick diagonal cut (swords)
+		Dur = 0.46,
+		HitAt = 0.18,
+		Name = "Fast",
+		Tip = "Fast swings, every 3rd hit +60%",
+		DmgMult = 0.82,
+		Combo = { Every = 3, Mult = 1.6, Window = 1.2 },
+	},
+	Reap = { -- a huge wide sweep from far behind (scythe)
+		Dur = 0.74,
+		HitAt = 0.38,
+		Name = "Long Reach",
+		Tip = "+45% hits, +8 studs reach",
+		DmgMult = 1.45,
+		Reach = 8,
+	},
 }
+-- a style's average boss damage per second for a weapon of Damage 1 (outside stuns): what the balance test checks
+function Config.SwingDPS(style)
+	local st = Config.SwingStyles[style] or Config.SwingStyles.Bat
+	local m = st.DmgMult or 1
+	if st.Combo then
+		m *= (st.Combo.Every - 1 + st.Combo.Mult) / st.Combo.Every
+	end
+	return m / st.Dur
+end
 -- WEAPON SPECIALS (owner: "each weapon = own move" ... "with the animations of their own move"): in a BOSS FIGHT
 -- every SpecialEvery-th swing is your weapon's SPECIAL - its own animation (ClientFX STYLES "Sp_<Key>"), its own
 -- effect (BossClient "Special") and its own bonus (BossFights.batHit). No button: it just happens as you hit.

@@ -1547,7 +1547,9 @@ return function(Ctx)
 		if not F or not f or f.KO or F.Over or not F.Started or not r or not sp then
 			return nil
 		end
-		if not inReach(F, r, sp.Reach) then
+		local wpn = Config.WeaponByKey[weaponKey]
+		local style = Config.SwingStyles[wpn and wpn.Swing or "Bat"] or {}
+		if not inReach(F, r, (sp.Reach or 0) + (style.Reach or 0)) then
 			return nil
 		end
 		f.Swings = (f.Swings or 0) + 1
@@ -1565,7 +1567,10 @@ return function(Ctx)
 		if not F or not f or f.KO or F.Over or not F.Started or not r then
 			return false
 		end
-		if not inReach(F, r, (sp and sp.Reach or 0) + lagOf(plr) * 27) then -- (+8 studs at 0.3 s of extra lag)
+		-- (the weapon's TYPE - Config.SwingStyles: the scythe's longer reach, the hammer's heavier hits, the sword's combo)
+		local wStyle = Config.SwingStyles[(Ctx.Bat and Ctx.Bat.weaponOf and Ctx.Bat.weaponOf(plr) or {}).Swing or "Bat"]
+			or {}
+		if not inReach(F, r, (sp and sp.Reach or 0) + (wStyle.Reach or 0) + lagOf(plr) * 27) then -- (+8 studs at 0.3 s of extra lag)
 			return false
 		end
 		if now() < (F.Invuln or 0) or F.Burrowed then
@@ -1594,7 +1599,19 @@ return function(Ctx)
 			end
 		end
 		local stunned = now() < F.StunUntil
-		local dmg = base * (sp and sp.Mult or 1) * (stunned and BF.StunMult or 1)
+		local dmg = base * (sp and sp.Mult or 1) * (stunned and BF.StunMult or 1) * (wStyle.DmgMult or 1)
+		if stunned and wStyle.StunBonus then -- (hammers + axes: heavy hitters in the stun windows)
+			dmg *= wStyle.StunBonus
+		end
+		if wStyle.Combo then -- (swords: every Every-th hit in a quick chain is a big one)
+			local c = wStyle.Combo
+			f.Combo = (now() - (f.LastHitAt or 0) <= c.Window) and (f.Combo or 0) + 1 or 1
+			if f.Combo % c.Every == 0 then
+				dmg *= c.Mult
+				send(F, "Combo", plr.UserId, weaponKey) -- (a small pop, not the big special effect)
+			end
+		end
+		f.LastHitAt = now()
 		if stunned and charm == "StunDmg" then
 			dmg *= 1 + charmV
 		end

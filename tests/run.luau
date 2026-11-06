@@ -482,6 +482,23 @@ test("gear: lava resist + anti-carry loot", function()
 	ok(not Config.GearLootOK(need, nil), "no speed = no loot")
 end)
 
+test("weapon types: different, but ~the same damage per second", function()
+	local base = Config.SwingDPS("Bat")
+	for key, st in Config.SwingStyles do
+		if not key:match("^Sp_") then
+			local r = Config.SwingDPS(key) / base
+			ok(r >= 0.95 and r <= 1.15, key .. " DPS within -5%..+15% of the Bat (" .. string.format("%.2f", r) .. ")")
+			ok(st.Name and st.Tip, key .. " has a Name + Tip for the Gear card")
+		end
+	end
+	ok(Config.SwingStyles.Reap.Reach > 0, "scythes reach further")
+	ok(Config.SwingStyles.Chop.DmgMult > 1, "hammers hit harder")
+	ok(Config.SwingStyles.Slash.Dur < Config.SwingStyles.Bat.Dur, "swords swing faster")
+	for _, w in Config.Weapons do
+		ok(Config.SwingStyles[w.Swing] ~= nil, w.Key .. " has a real swing type")
+	end
+end)
+
 print(("tests: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	process.exit(1)

@@ -4887,6 +4887,14 @@ BossEvent.OnClientEvent:Connect(function(kind, a, b, c, d)
 			sfx({ "BossBoing", 0.75 })
 		end)
 		local _ = stunScale
+	elseif kind == "Combo" then
+		-- a SWORD COMBO landed (every 3rd quick hit, Config.SwingStyles.Slash): a small pop + a spark burst
+		if a == player.UserId then
+			local rg = Fight.Rig
+			local at = rg and (rg.Root.Position + Vector3.new(0, rg.Height * 0.7, 0)) or Fight.Center
+			popNumber(at, "COMBO!", Color3.fromRGB(255, 180, 60), false)
+			burst(at, Color3.fromRGB(255, 200, 90), 14, 40, 1.2)
+		end
 	elseif kind == "Special" then
 		-- a WEAPON SPECIAL landed (BossFights.batHit, every 4th swing): its name pops up big + its own effect on
 		-- the boss (a = the player's UserId, b = the weapon key, c = the move's name)

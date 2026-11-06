@@ -14226,7 +14226,11 @@ task.spawn(function()
 		end
 		if info.Slot == "Weapon" then
 			local dmg = (info.Weapon.Damage or 1) * Config.GearWeaponMult(plus)
-			return "x" .. tostring(math.floor(dmg * 100 + 0.5) / 100) .. " boss damage"
+			local st = Config.SwingStyles[info.Weapon.Swing or "Bat"]
+			return "x"
+				.. tostring(math.floor(dmg * 100 + 0.5) / 100)
+				.. " dmg"
+				.. (st and st.Name and (" • " .. st.Name) or "")
 		elseif info.Slot == "Armor" then
 			return "-" .. pct(Config.GearArmorReduce(key, plus)) .. " boss damage"
 		end

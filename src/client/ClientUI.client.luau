@@ -14208,20 +14208,11 @@ task.spawn(function()
 		PhoenixFeather = "🕊️",
 		HeartOfMagma = "💖",
 	}
-	local SLOT_EMOJI = { Weapon = "⚔️", Armor = "🛡️", Charm = "🔮" }
 	local state = { Items = {}, Weapon = "Bat", Armor = "", Charm = "", Shards = 0, SinceEpic = 0, SinceLeg = 0 }
 	local picked = "Weapon"
 
 	local function rarityColor(r)
 		return G.RarityColor[r] or G.RarityColor.Common
-	end
-	local function plusOf(key)
-		for _, it in ipairs(state.Items) do
-			if it.Key == key then
-				return it.Plus or 0
-			end
-		end
-		return 0
 	end
 	local function pct(v)
 		return tostring(math.floor(v * 100 + 0.5)) .. "%"
@@ -14253,12 +14244,24 @@ task.spawn(function()
 	-- the piece's picture: a weapon's photo, else its emoji
 	local function art(key, parent, size)
 		local wpn = Config.WeaponByKey[key]
-		if wpn and wpn.Icon then
+		local wArt = wpn and ((Config.WeaponCardArt and Config.WeaponCardArt[key]) or wpn.Icon)
+		if wArt then
 			return new("ImageLabel", {
 				Name = "Art",
 				Size = size,
 				BackgroundTransparency = 1,
-				Image = wpn.Icon,
+				Image = wArt,
+				ScaleType = Enum.ScaleType.Fit,
+				Parent = parent,
+			})
+		end
+		local it = G.Items[key]
+		if it and it.Icon then -- (its Claude Design photo: tools/claude_design armor/charms -> icon_render)
+			return new("ImageLabel", {
+				Name = "Art",
+				Size = size,
+				BackgroundTransparency = 1,
+				Image = it.Icon,
 				ScaleType = Enum.ScaleType.Fit,
 				Parent = parent,
 			})
@@ -14273,81 +14276,192 @@ task.spawn(function()
 		})
 	end
 
-	-- ===================== THE WINDOW =====================
+	-- ===================== THE WINDOW (UI v2: the Gear Shop's look - owner: "gear ui doesn't match") ==========
+	-- Side tabs on the RIGHT (Weapons / Armor / Charms, like the Index + Store), a header row (🔶 shards chip + the
+	-- pity line), then a row of the Gear Shop's CARDS: shadow + rarity gradient face + studs + rays + gloss, name,
+	-- rarity, the piece's photo (bobbing + a shine sweep), a dark stat strip, and the chunky buttons (Wear | ⬆ shards).
+	local GREEN_BTN, GREY_BTN, ORANGE_BTN = UIKit.GREEN, Color3.fromRGB(110, 115, 135), Color3.fromRGB(255, 160, 30)
+	local CARD_W, CARD_H = 250, 372
 	local w = makeWindow("Gear", "⚔️", ORANGE, UDim2.fromOffset(900, 540))
-	local left = new("Frame", {
-		Name = "Slots",
-		Size = UDim2.new(0, 290, 1, 0),
-		BackgroundTransparency = 1,
-		Parent = w.Body,
-	}, { new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	local right = new("Frame", {
-		Name = "Owned",
-		Size = UDim2.new(1, -306, 1, 0),
-		Position = UDim2.fromOffset(306, 0),
+	local header = new("Frame", {
+		Name = "Header",
+		Size = UDim2.new(1, 0, 0, 44),
 		BackgroundTransparency = 1,
 		Parent = w.Body,
 	})
-	local head = label({
-		Name = "Head",
-		Size = UDim2.new(1, -236, 0, 34),
-		Text = "Weapons",
+	local pityText = label({
+		Name = "Pity",
+		Size = UDim2.new(1, -250, 0, 26),
+		Position = UDim2.fromOffset(4, 9),
+		Text = "",
+		TextColor3 = Color3.fromRGB(235, 235, 245),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = right,
+		Parent = header,
 	})
-	local shardChip = new("Frame", {
+	-- the shards chip (depth stack: shadow, gradient face, gloss, one outline)
+	local chip = new("Frame", {
 		Name = "Shards",
-		Size = UDim2.fromOffset(220, 40),
+		Size = UDim2.fromOffset(230, 40),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
-		BackgroundColor3 = Color3.fromRGB(60, 34, 20),
-		Parent = right,
-	}, { corner(12), stroke(BLACK, 3) })
+		BackgroundColor3 = darken(ORANGE, 0.55):Lerp(Color3.fromRGB(20, 30, 90), 0.25),
+		Parent = header,
+	}, { corner(12) })
+	local chipFace = new("Frame", {
+		Name = "Face",
+		Size = UDim2.new(1, 0, 1, -4),
+		BackgroundColor3 = WHITE,
+		Parent = chip,
+	}, {
+		corner(12),
+		stroke(UIKit.INK, 3),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(lighten(ORANGE, 0.25), darken(ORANGE, 0.15)) }),
+	})
+	new("Frame", {
+		Name = "Gloss",
+		Size = UDim2.new(1, -14, 0, 5),
+		Position = UDim2.fromOffset(7, 3),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		Parent = chipFace,
+	}, { corner(3) })
 	local shardText = label({
 		Size = UDim2.new(1, -16, 1, -8),
 		Position = UDim2.fromOffset(8, 4),
 		Text = SHARD .. " 0 Shards",
-		TextColor3 = Color3.fromRGB(255, 200, 90),
-		Parent = shardChip,
+		Parent = chipFace,
 	})
-	local pityText = label({
-		Name = "Pity",
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 44),
-		Text = "",
-		TextColor3 = Color3.fromRGB(220, 220, 235),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = right,
-	})
-	local grid = new("ScrollingFrame", {
-		Name = "Grid",
-		Size = UDim2.new(1, 0, 1, -76),
-		Position = UDim2.fromOffset(0, 76),
+	local scroll = new("ScrollingFrame", {
+		Name = "Cards",
+		Size = UDim2.new(1, 0, 1, -52),
+		Position = UDim2.fromOffset(0, 52),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 6,
-		Parent = right,
+		ScrollBarImageColor3 = Color3.fromRGB(210, 210, 230),
+		Parent = w.Body,
 	}, {
-		new("UIGridLayout", {
-			CellSize = UDim2.fromOffset(176, 226),
-			CellPadding = UDim2.fromOffset(12, 12),
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 14),
+			VerticalAlignment = Enum.VerticalAlignment.Top,
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
-		pad(4, 4, 8, 8),
+		pad(4, 6, 6, 14),
 	})
 	local empty = label({
 		Name = "Empty",
-		Size = UDim2.new(1, -20, 0, 60),
-		Position = UDim2.fromOffset(10, 140),
+		Size = UDim2.new(1, -40, 0, 70),
+		Position = UDim2.fromOffset(20, 170),
 		Text = "Nothing here yet - grab the glowing Lava Gear Boxes in the Volcano nests and bank them! 📦",
 		TextWrapped = true,
-		TextColor3 = Color3.fromRGB(230, 230, 240),
+		TextColor3 = Color3.fromRGB(235, 235, 245),
 		Visible = false,
-		Parent = right,
+		Parent = w.Body,
 	})
+
+	-- ONE CARD (the window's cards + the box reveal use the same one). Returns { Holder, Card, Edge, Scale }
+	local function gearCard(parent, key, plus, order, scale)
+		local info = Config.GearInfo(key) or { Name = tostring(key), Rarity = "Common", Slot = "" }
+		local rc = rarityColor(info.Rarity)
+		local holder = new("Frame", {
+			Name = key,
+			Size = UDim2.fromOffset(CARD_W, CARD_H + 5),
+			BackgroundTransparency = 1,
+			LayoutOrder = order or 0,
+			Parent = parent,
+		})
+		local sc = new("UIScale", { Scale = scale or 1, Parent = holder })
+		new("Frame", {
+			Name = "Shadow",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundColor3 = darken(rc, 0.6):Lerp(Color3.fromRGB(20, 30, 90), 0.25),
+			Parent = holder,
+		}, { corner(14) })
+		local card = new("Frame", {
+			Name = "Card",
+			Size = UDim2.fromOffset(CARD_W, CARD_H),
+			BackgroundColor3 = WHITE,
+			ClipsDescendants = true,
+			Parent = holder,
+		}, {
+			corner(14),
+			new("UIGradient", { Rotation = 90, Color = ColorSequence.new(lighten(rc, 0.72), lighten(rc, 0.12)) }),
+		})
+		local edge = stroke(UIKit.INK, 3)
+		edge.Parent = card
+		UIKit.studs(card, 0.88, 18)
+		UIKit.rays(card, UDim2.fromOffset(CARD_W / 2, 168), 1.05, WHITE, 1).ImageTransparency = 0.3
+		new("Frame", {
+			Name = "Gloss",
+			Size = UDim2.new(1, -16, 0, 6),
+			Position = UDim2.fromOffset(8, 4),
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			ZIndex = 2,
+			Parent = card,
+		}, { corner(3) })
+		label({
+			Name = "ItemName",
+			Size = UDim2.new(1, -16, 0, 34),
+			Position = UDim2.fromOffset(8, 10),
+			Text = info.Name .. ((plus or 0) > 0 and (" +" .. plus) or ""),
+			ZIndex = 5,
+			Parent = card,
+		})
+		label({
+			Name = "Rarity",
+			Size = UDim2.new(1, -40, 0, 22),
+			Position = UDim2.fromOffset(20, 44),
+			Text = info.Rarity .. " " .. (info.Slot or ""),
+			TextColor3 = rc,
+			ZIndex = 5,
+			Parent = card,
+		})
+		local artF = new("Frame", {
+			Name = "ArtBox",
+			Size = UDim2.fromOffset(196, 196),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromOffset(CARD_W / 2, 168),
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = card,
+		})
+		local a = art(key, artF, UDim2.fromScale(1, 1))
+		a.ZIndex = 3
+		UIKit.bob(artF, 4, 2, order or 0)
+		UIKit.shine(card, 5, 4, (order or 0) * 0.7)
+		local strip = new("Frame", {
+			Name = "Stat",
+			Size = UDim2.new(1, -24, 0, 40),
+			Position = UDim2.new(0, 12, 1, -116),
+			BackgroundColor3 = BLACK,
+			BackgroundTransparency = 0.5,
+			ZIndex = 5,
+			Parent = card,
+		}, { corner(6), stroke(UIKit.INK, 2) })
+		label({
+			Size = UDim2.new(1, -16, 1, -10),
+			Position = UDim2.fromOffset(8, 5),
+			Text = statText(key, plus or 0),
+			TextColor3 = Color3.fromRGB(120, 230, 255),
+			ZIndex = 6,
+			Parent = strip,
+		})
+		card.MouseEnter:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15, Enum.EasingStyle.Back), { Scale = (scale or 1) * 1.04 }):Play()
+		end)
+		card.MouseLeave:Connect(function()
+			TweenService:Create(sc, TweenInfo.new(0.15), { Scale = scale or 1 }):Play()
+		end)
+		return { Holder = holder, Card = card, Edge = edge, Scale = sc }
+	end
 
 	local function act(action, key)
 		local ok, s = pcall(function()
@@ -14357,61 +14471,6 @@ task.spawn(function()
 			state = s
 		end
 	end
-
-	local redraw
-	-- one slot card on the left: what you wear there (tap = show that slot's pieces)
-	local slotCards = {}
-	for i, slot in ipairs(G.Slots) do
-		local card = button3D({
-			Name = slot,
-			Size = UDim2.new(1, 0, 0, 132),
-			Color = Color3.fromRGB(70, 74, 96),
-			LayoutOrder = i,
-			NoTilt = true,
-			Parent = left,
-			OnClick = function()
-				picked = slot
-				redraw()
-			end,
-		})
-		card.Label.Text = ""
-		local face = card.Face
-		local artBox = new("Frame", {
-			Name = "ArtBox",
-			Size = UDim2.fromOffset(92, 92),
-			Position = UDim2.fromOffset(10, 14),
-			BackgroundColor3 = Color3.fromRGB(30, 32, 46),
-			Parent = face,
-		}, { corner(10) })
-		label({
-			Name = "Slot",
-			Size = UDim2.new(1, -120, 0, 24),
-			Position = UDim2.fromOffset(112, 10),
-			Text = SLOT_EMOJI[slot] .. " " .. string.upper(slot),
-			TextColor3 = Color3.fromRGB(255, 220, 140),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = face,
-		})
-		local nameL = label({
-			Name = "ItemName",
-			Size = UDim2.new(1, -120, 0, 30),
-			Position = UDim2.fromOffset(112, 38),
-			Text = "",
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = face,
-		})
-		local statL = label({
-			Name = "Stat",
-			Size = UDim2.new(1, -120, 0, 22),
-			Position = UDim2.fromOffset(112, 74),
-			Text = "",
-			TextColor3 = Color3.fromRGB(200, 255, 200),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = face,
-		})
-		slotCards[slot] = { Btn = card, Art = artBox, Name = nameL, Stat = statL }
-	end
-
 	local function wornIn(slot)
 		if slot == "Weapon" then
 			return state.Weapon or "Bat"
@@ -14420,35 +14479,23 @@ task.spawn(function()
 		return (k and k ~= "") and k or nil
 	end
 
+	local redraw
+	local TAB_ICON = { Weapon = "⚔️", Armor = "🛡️", Charm = "🔮" }
+	for i, slot in ipairs(G.Slots) do
+		w.AddTab(slot, TAB_ICON[slot], slot == "Armor" and "Armor" or (slot .. "s"), i, function()
+			picked = slot
+			redraw()
+		end)
+	end
+	w.SelectTab(picked)
+	local BTN_Y, BTN_H = -66, 54
 	redraw = function()
 		shardText.Text = SHARD .. " " .. tostring(state.Shards or 0) .. " Shards"
 		pityText.Text = "📦 Epic in "
 			.. math.max(1, G.Pity.Epic - (state.SinceEpic or 0))
 			.. " boxes  •  Legendary in "
 			.. math.max(1, G.Pity.Legendary - (state.SinceLeg or 0))
-		for slot, c in pairs(slotCards) do
-			local key = wornIn(slot)
-			local info = key and Config.GearInfo(key)
-			for _, ch in ipairs(c.Art:GetChildren()) do
-				if ch.Name == "Art" then
-					ch:Destroy()
-				end
-			end
-			if info then
-				local plus = plusOf(key)
-				art(key, c.Art, UDim2.fromScale(1, 1))
-				c.Name.Text = info.Name .. (plus > 0 and (" +" .. plus) or "")
-				c.Name.TextColor3 = rarityColor(info.Rarity)
-				c.Stat.Text = statText(key, plus)
-			else
-				c.Name.Text = "Empty"
-				c.Name.TextColor3 = Color3.fromRGB(180, 180, 195)
-				c.Stat.Text = "Open gear boxes to find one"
-			end
-			c.Btn.SetColor(slot == picked and Color3.fromRGB(255, 140, 40) or Color3.fromRGB(70, 74, 96))
-		end
-		head.Text = SLOT_EMOJI[picked] .. " Your " .. (picked == "Armor" and "Armor" or (picked .. "s"))
-		for _, ch in ipairs(grid:GetChildren()) do
+		for _, ch in ipairs(scroll:GetChildren()) do
 			if ch:IsA("GuiObject") then
 				ch:Destroy()
 			end
@@ -14461,7 +14508,11 @@ task.spawn(function()
 			end
 		end
 		local ORDER = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Exclusive = 5 }
+		local worn = wornIn(picked)
 		table.sort(list, function(a, b)
+			if (a.Key == worn) ~= (b.Key == worn) then
+				return a.Key == worn -- (what you wear comes first)
+			end
 			local ra, rb = ORDER[a.Info.Rarity] or 0, ORDER[b.Info.Rarity] or 0
 			if ra ~= rb then
 				return ra > rb
@@ -14470,48 +14521,23 @@ task.spawn(function()
 		end)
 		empty.Visible = #list == 0
 		for i, it in ipairs(list) do
-			local rc = rarityColor(it.Info.Rarity)
-			local cell = new("Frame", {
-				Name = it.Key,
-				BackgroundColor3 = darken(rc, 0.55),
-				LayoutOrder = i,
-				Parent = grid,
-			}, { corner(14), stroke(BLACK, 3), grad(WHITE, Color3.fromRGB(200, 200, 200), 90) })
-			art(it.Key, cell, UDim2.fromOffset(70, 70)).Position = UDim2.fromOffset(53, 8)
-			label({
-				Name = "ItemName",
-				Size = UDim2.new(1, -12, 0, 24),
-				Position = UDim2.fromOffset(6, 80),
-				Text = it.Info.Name .. (it.Plus > 0 and (" +" .. it.Plus) or ""),
-				Parent = cell,
-			})
-			label({
-				Name = "Rarity",
-				Size = UDim2.new(1, -12, 0, 18),
-				Position = UDim2.fromOffset(6, 104),
-				Text = string.upper(it.Info.Rarity),
-				TextColor3 = rc:Lerp(WHITE, 0.25),
-				Parent = cell,
-			})
-			label({
-				Name = "Stat",
-				Size = UDim2.new(1, -12, 0, 18),
-				Position = UDim2.fromOffset(6, 124),
-				Text = statText(it.Key, it.Plus),
-				TextColor3 = Color3.fromRGB(200, 255, 200),
-				Parent = cell,
-			})
-			local worn = wornIn(picked) == it.Key
+			local c = gearCard(scroll, it.Key, it.Plus, i)
+			local isWorn = worn == it.Key
+			if isWorn then
+				c.Edge.Color = Color3.fromRGB(120, 255, 90) -- (the one you wear: a green edge + tag)
+				c.Edge.Thickness = 4
+			end
 			button3D({
 				Name = "Wear",
-				Size = UDim2.new(0.5, -9, 0, 46),
-				Position = UDim2.new(0, 6, 1, -54),
-				Color = worn and Color3.fromRGB(110, 115, 135) or Color3.fromRGB(60, 200, 80),
-				Text = worn and (picked == "Weapon" and "In hand" or "Worn") or "Wear",
-				Radius = 10,
-				Parent = cell,
+				Size = UDim2.new(0.5, -15, 0, BTN_H),
+				Position = UDim2.new(0, 12, 1, BTN_Y),
+				Color = isWorn and GREY_BTN or GREEN_BTN,
+				Text = isWorn and (picked == "Weapon" and "In Hand" or "Worn") or "Wear",
+				ZIndex = 6,
+				NoTilt = true,
+				Parent = c.Card,
 				OnClick = function()
-					if worn then
+					if isWorn then
 						if picked ~= "Weapon" then
 							act("Unequip", picked)
 						end
@@ -14525,13 +14551,13 @@ task.spawn(function()
 			local cost = Config.GearUpgradeCost(it.Plus)
 			button3D({
 				Name = "Upgrade",
-				Size = UDim2.new(0.5, -9, 0, 46),
-				Position = UDim2.new(0.5, 3, 1, -54),
-				Color = (cost and (state.Shards or 0) >= cost) and Color3.fromRGB(255, 160, 30)
-					or Color3.fromRGB(110, 115, 135),
+				Size = UDim2.new(0.5, -15, 0, BTN_H),
+				Position = UDim2.new(0.5, 3, 1, BTN_Y),
+				Color = (cost and (state.Shards or 0) >= cost) and ORANGE_BTN or GREY_BTN,
 				Text = cost and ("⬆" .. SHARD .. cost) or "MAX",
-				Radius = 10,
-				Parent = cell,
+				ZIndex = 6,
+				NoTilt = true,
+				Parent = c.Card,
 				OnClick = function()
 					if cost then
 						act("Upgrade", it.Key)
@@ -14543,11 +14569,13 @@ task.spawn(function()
 	end
 	refreshers["Gear"] = function()
 		act("Get")
+		w.SelectTab(picked)
 		redraw()
 	end
 	redraw()
 
 	-- ===================== THE BOX OPENING =====================
+	-- the box shakes harder and harder, a flash in the rarity colour, then the SAME card as the window pops in big
 	local overlay = new("Frame", {
 		Name = "GearBoxOpen",
 		Size = UDim2.fromScale(1, 1),
@@ -14564,7 +14592,6 @@ task.spawn(function()
 		end
 		showing = true
 		local res = table.remove(queue, 1)
-		local info = Config.GearInfo(res.Key) or { Name = tostring(res.Key), Slot = "" }
 		local rc = rarityColor(res.Rarity)
 		for _, ch in ipairs(overlay:GetChildren()) do
 			ch:Destroy()
@@ -14573,7 +14600,7 @@ task.spawn(function()
 		overlay.BackgroundTransparency = 1
 		TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 0.35 }):Play()
 		local stage = new("Frame", {
-			Size = UDim2.fromOffset(420, 420),
+			Size = UDim2.fromOffset(440, 560),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundTransparency = 1,
@@ -14582,7 +14609,6 @@ task.spawn(function()
 		})
 		local sc = new("UIScale", { Scale = 0.6, Parent = stage })
 		TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		-- 1) the box shakes harder and harder (not for a boss's exclusive drop)
 		if not res.Exclusive then
 			local holder = new("Frame", {
 				Size = UDim2.fromOffset(300, 300),
@@ -14604,7 +14630,6 @@ task.spawn(function()
 			vp:Destroy()
 			holder:Destroy()
 		end
-		-- 2) flash + the card
 		SoundFX.Play((res.Rarity == "Legendary" or res.Rarity == "Exclusive") and "RevealRare" or "Reward")
 		local flash = new("Frame", {
 			Size = UDim2.fromScale(1, 1),
@@ -14614,62 +14639,40 @@ task.spawn(function()
 			Parent = overlay,
 		})
 		TweenService:Create(flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-		local card = new("Frame", {
-			Name = "Card",
-			Size = UDim2.fromOffset(340, 400),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			BackgroundColor3 = rc,
-			ZIndex = 52,
+		-- the banner over the card: NEW GEAR! / DUPLICATE / BOSS EXCLUSIVE!
+		label({
+			Size = UDim2.new(1, 0, 0, 52),
+			Position = UDim2.fromOffset(0, 0),
+			Text = res.Exclusive and "🌟 BOSS EXCLUSIVE!" or (res.Dup and "DUPLICATE!" or "NEW GEAR!"),
+			TextColor3 = rc:Lerp(WHITE, 0.3),
+			ZIndex = 53,
 			Parent = stage,
-		}, { corner(18), stroke(BLACK, 4), grad(WHITE, Color3.fromRGB(170, 170, 170), 90) })
-		local csc = new("UIScale", { Scale = 0.3, Parent = card })
-		TweenService:Create(csc, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		label({
-			Size = UDim2.new(1, -20, 0, 34),
-			Position = UDim2.fromOffset(10, 12),
-			Text = res.Exclusive and "🌟 BOSS EXCLUSIVE!" or (res.Dup and "DUPLICATE" or "NEW GEAR!"),
-			ZIndex = 53,
-			Parent = card,
 		})
-		local artF = new("Frame", {
-			Size = UDim2.fromOffset(150, 150),
-			Position = UDim2.fromOffset(95, 56),
-			BackgroundTransparency = 1,
-			ZIndex = 53,
-			Parent = card,
-		})
-		art(res.Key, artF, UDim2.fromScale(1, 1)).ZIndex = 54
+		local c = gearCard(stage, res.Key, 0, 0, 1.15)
+		c.Holder.AnchorPoint = Vector2.new(0.5, 0)
+		c.Holder.Position = UDim2.new(0.5, 0, 0, 64)
+		for _, d in ipairs(c.Holder:GetDescendants()) do
+			if d:IsA("GuiObject") then
+				d.ZIndex += 52
+			end
+		end
+		c.Scale.Scale = 0.3
+		TweenService:Create(c.Scale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = 1.15 }):Play()
+		-- the footer on the card's button row: what happened
+		local foot = new("Frame", {
+			Size = UDim2.new(1, -24, 0, 54),
+			Position = UDim2.new(0, 12, 1, -66),
+			BackgroundColor3 = res.Dup and ORANGE_BTN or GREEN_BTN,
+			ZIndex = 58,
+			Parent = c.Card,
+		}, { corner(12), stroke(UIKit.INK, 3) })
 		label({
-			Size = UDim2.new(1, -20, 0, 40),
-			Position = UDim2.fromOffset(10, 214),
-			Text = info.Name,
-			ZIndex = 53,
-			Parent = card,
-		})
-		label({
-			Size = UDim2.new(1, -20, 0, 26),
-			Position = UDim2.fromOffset(10, 256),
-			Text = string.upper(res.Rarity or "") .. " " .. string.upper(info.Slot or ""),
-			ZIndex = 53,
-			Parent = card,
-		})
-		label({
-			Size = UDim2.new(1, -20, 0, 24),
-			Position = UDim2.fromOffset(10, 290),
-			Text = statText(res.Key, 0),
-			TextColor3 = Color3.fromRGB(220, 255, 220),
-			ZIndex = 53,
-			Parent = card,
-		})
-		label({
-			Size = UDim2.new(1, -20, 0, 44),
-			Position = UDim2.fromOffset(10, 330),
-			Text = res.Dup and ("You have it already: +" .. tostring(res.Shards) .. " " .. SHARD .. " shards")
-				or (res.Worn and "Now worn! Open Gear to see it" or "Open Gear to wear it"),
-			TextWrapped = true,
-			ZIndex = 53,
-			Parent = card,
+			Size = UDim2.new(1, -12, 1, -10),
+			Position = UDim2.fromOffset(6, 5),
+			Text = res.Dup and ("+" .. tostring(res.Shards) .. " " .. SHARD .. " Shards")
+				or (res.Worn and "Now Worn!" or "Open Gear to wear it"),
+			ZIndex = 59,
+			Parent = foot,
 		})
 		task.wait(3.2)
 		TweenService:Create(overlay, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
@@ -14694,6 +14697,33 @@ task.spawn(function()
 			SoundFX.Play("Reward")
 		end
 	end)
+	-- WORN CHARMS float: everyone's charm (GameServer Gear: a "CharmWeld" by their shoulder) bobs + slowly spins
+	do
+		local RunService = game:GetService("RunService")
+		local welds = {}
+		local function track(d)
+			if d:IsA("Weld") and d.Name == "CharmWeld" then
+				welds[d] = true
+			end
+		end
+		workspace.DescendantAdded:Connect(track)
+		for _, d in ipairs(workspace:GetDescendants()) do
+			track(d)
+		end
+		RunService.RenderStepped:Connect(function()
+			local t = os.clock()
+			for wld in pairs(welds) do
+				if not wld.Parent then
+					welds[wld] = nil
+				else
+					local base = wld:GetAttribute("BaseC0")
+					if typeof(base) == "CFrame" then
+						wld.C0 = base * CFrame.new(0, math.sin(t * 2.2) * 0.18, 0) * CFrame.Angles(0, t * 1.4, 0)
+					end
+				end
+			end
+		end)
+	end
 	-- (Studio: player.SH_GearPreview:Invoke(result) shows a box card without opening one)
 	if game:GetService("RunService"):IsStudio() then
 		local bf = Instance.new("BindableFunction")

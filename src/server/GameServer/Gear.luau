@@ -295,12 +295,151 @@ return function(Ctx)
 		hook.Parent = game:GetService("ServerStorage")
 	end
 
+	-- ===== WORN GEAR (owner: "make armour look cool"): your armor ON your character (the UpperTorso; the Magma Crown on
+	-- your head) and your charm floating by your shoulder (each player's game bobs + spins it - ClientUI). Claude Design
+	-- models (tools/claude_design armor/ + charms/), data in GearModels; meshes made at runtime with
+	-- CreateMeshPartAsync, so nothing lives in the place file.
+	local GearModels = require(script.Parent:WaitForChild("GearModels"))
+	local meshCache = {} -- [mesh..tex] = template MeshPart | false
+	local function meshPart(spec)
+		local k = spec.Mesh .. spec.Tex
+		if meshCache[k] == nil then
+			local ok, mp = pcall(function()
+				return game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(spec.Mesh))
+			end)
+			if ok and mp then
+				mp.TextureID = spec.Tex
+				mp.Material = spec.Glow and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				mp.Color = Color3.new(1, 1, 1)
+				mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.Massless = false, false, false, false, true
+				mp.CastShadow = not spec.Glow
+				meshCache[k] = mp
+			else
+				warn("[Gear] worn gear mesh didn't load: " .. tostring(mp))
+				meshCache[k] = false
+			end
+		end
+		return meshCache[k] or nil
+	end
+	local worn = {} -- [plr] = "armorKey|charmKey|character" (what's on now)
+	local CHARM_AT = Vector3.new(1.75, 1.05, 0.45) -- (by the right shoulder, a little behind: x torso half-widths)
+	local function build(model, key, char)
+		local def = GearModels[key]
+		if not def then
+			return
+		end
+		local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+		local head = char:FindFirstChild("Head")
+		local anchor, s
+		if def.On == "Head" then
+			if not head then
+				return
+			end
+			s = head.Size.Y / 1.2
+			anchor = head.CFrame * CFrame.new(0, head.Size.Y / 2 - 0.22 * s, 0)
+		elseif def.On == "Torso" then
+			if not torso then
+				return
+			end
+			s = math.min(torso.Size.X / 2, torso.Size.Y / 1.6)
+			anchor = torso.CFrame
+		else -- Charm
+			if not torso then
+				return
+			end
+			s = 1
+			anchor = torso.CFrame
+				* CFrame.new(torso.Size.X / 2 * CHARM_AT.X / 1, torso.Size.Y / 2 * CHARM_AT.Y, CHARM_AT.Z)
+		end
+		local part0 = def.On == "Head" and head or torso
+		for _, spec in ipairs(def.Parts) do
+			local t = meshPart(spec)
+			if t then
+				local mp = t:Clone()
+				mp.Name = spec.Name
+				mp.Size = spec.Size * s
+				-- (the meshes load turned 180 degrees round Y - hence the half turn, like the backpacks)
+				local cf = anchor * CFrame.new(spec.Centre * s) * CFrame.Angles(0, math.pi, 0)
+				if def.On == "Charm" then
+					-- (a Weld, not a WeldConstraint: every player's game bobs + spins it by moving C0 - ClientUI)
+					local wld = Instance.new("Weld")
+					wld.Name = "CharmWeld"
+					wld.Part0, wld.Part1 = part0, mp
+					wld.C0 = part0.CFrame:ToObjectSpace(cf)
+					wld:SetAttribute("BaseC0", wld.C0)
+					wld:SetAttribute("Pivot", part0.CFrame:ToObjectSpace(anchor).Position)
+					wld.Parent = mp
+				else
+					mp.CFrame = cf
+					local wc = Instance.new("WeldConstraint")
+					wc.Part0, wc.Part1 = part0, mp
+					wc.Parent = mp
+				end
+				mp.Parent = model
+				if spec.Glow then
+					local l = Instance.new("PointLight")
+					l.Color, l.Range, l.Brightness = Color3.fromRGB(255, 120, 40), 6, 0.8
+					l.Parent = mp
+				end
+			end
+		end
+	end
+	local function wear(plr, force)
+		local d, char = Data[plr], plr.Character
+		if not d or not char then
+			return
+		end
+		local g = gearOf(d)
+		local sig = g.Armor .. "|" .. g.Charm .. "|" .. tostring(char)
+		if not force and worn[plr] == sig then
+			return
+		end
+		worn[plr] = sig
+		for _, n in ipairs({ "GearArmor", "GearCharm" }) do
+			local old = char:FindFirstChild(n)
+			if old then
+				old:Destroy()
+			end
+		end
+		task.spawn(function() -- (the meshes may take a moment the first time)
+			for _, pair in ipairs({ { "GearArmor", g.Armor }, { "GearCharm", g.Charm } }) do
+				if pair[2] ~= "" and GearModels[pair[2]] then
+					local m = Instance.new("Model")
+					m.Name = pair[1]
+					m:SetAttribute("Gear", pair[2])
+					build(m, pair[2], char)
+					if plr.Character == char then
+						m.Parent = char
+					else
+						m:Destroy()
+					end
+				end
+			end
+		end)
+	end
+	API.wear = wear
+	local basePush = push
+	push = function(plr)
+		basePush(plr)
+		wear(plr)
+	end
+	API.push = push
+
 	Players.PlayerAdded:Connect(function(plr)
+		plr.CharacterAdded:Connect(function(char)
+			char:WaitForChild("UpperTorso", 10)
+			char:WaitForChild("Head", 10)
+			task.wait(0.5)
+			wear(plr, true)
+		end)
 		task.delay(3, function()
 			if plr.Parent then
 				push(plr)
 			end
 		end)
+	end)
+	Players.PlayerRemoving:Connect(function(plr)
+		worn[plr] = nil
 	end)
 	return API
 end

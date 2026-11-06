@@ -3032,6 +3032,23 @@ Config.Gear = {
 		},
 	},
 }
+-- each piece's PHOTO for the Gear window (tools/claude_design armor/ + charms/ -> sa_bake -> icon_render, uploaded)
+Config.Gear.Icons = {
+	EmberVest = "rbxassetid://90573160552639",
+	CinderPlate = "rbxassetid://106117427162885",
+	MagmaMail = "rbxassetid://105122064663787",
+	InfernoArmor = "rbxassetid://89708013359737",
+	MagmaCrown = "rbxassetid://110539876881038",
+	CoalCharm = "rbxassetid://127786838639140",
+	EmberCharm = "rbxassetid://78115372097440",
+	PhoenixFeather = "rbxassetid://121056709191114",
+	HeartOfMagma = "rbxassetid://96562409864669",
+}
+for key, id in pairs(Config.Gear.Icons) do
+	if Config.Gear.Items[key] then
+		Config.Gear.Items[key].Icon = id
+	end
+end
 Config.GearBoxByStage = {}
 for key, b in pairs(Config.Gear.Boxes) do
 	b.Key = key

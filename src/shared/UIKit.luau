@@ -126,8 +126,11 @@ function K.studs(parent: Instance, transparency: number?, tile: number?)
 end
 function K.art(name: string, props: { [string]: any })
 	local i = new("ImageLabel", { BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit })
-	-- new FLUX art sheets first (ShopArt/HUDArt, wired in by the UI), the older AI icons last
-	if not (K.extraArt and K.extraArt(i, name)) then
+	-- an image id itself (a model photo - e.g. the Gear window's tabs), else the FLUX art sheets (ShopArt/HUDArt,
+	-- wired in by the UI), the older AI icons last
+	if string.sub(name, 1, 13) == "rbxassetid://" then
+		i.Image = name
+	elseif not (K.extraArt and K.extraArt(i, name)) then
 		AIIcons.apply(i, name)
 	end
 	for k, v in pairs(props) do

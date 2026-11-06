@@ -975,7 +975,8 @@ local function makeWindow(title, iconEmoji, color, size)
 	closeB.Holder.Position = UDim2.new(1, -10, 0.5, 0)
 	local tabs = {}
 	function w.AddTab(key, tabIcon, text, order, onClick)
-		local t = UIKit.sideTab(side, artFor(tabIcon) or "star", text, order, function()
+		local isImage = string.sub(tabIcon, 1, 13) == "rbxassetid://" -- (a model photo, e.g. the Gear tabs)
+		local t = UIKit.sideTab(side, isImage and tabIcon or artFor(tabIcon) or "star", text, order, function()
 			w.SelectTab(key)
 			onClick()
 		end)
@@ -14480,7 +14481,13 @@ task.spawn(function()
 	end
 
 	local redraw
-	local TAB_ICON = { Weapon = "⚔️", Armor = "🛡️", Charm = "🔮" }
+	-- (the tabs: model photos in one matching style - the Lava Sword, the Inferno Armor, the Heart of Magma - each with
+	-- the painted icons' thick dark outline + drop shadow; Models/GearTabs, uploaded as the group)
+	local TAB_ICON = {
+		Weapon = "rbxassetid://120646573557358",
+		Armor = "rbxassetid://117629842626677",
+		Charm = "rbxassetid://123018128046028",
+	}
 	for i, slot in ipairs(G.Slots) do
 		w.AddTab(slot, TAB_ICON[slot], slot == "Armor" and "Armor" or (slot .. "s"), i, function()
 			picked = slot

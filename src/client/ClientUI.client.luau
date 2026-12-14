@@ -4656,7 +4656,7 @@ end)();
 		Wasteland = "rbxassetid://89767186462429",
 		Shadow = "rbxassetid://102975245082321",
 		Thunderstorm = "rbxassetid://83263336075210",
-		Secret = "rbxassetid://88643902633742",
+		["Secret"] = "rbxassetid://88643902633742",
 	}
 	local DIAMOND = "rbxassetid://101285322894511" -- the white diamond lattice tile on the pet card + Claim buttons
 	-- (owner: "add the index too cause i have to go into index to load the pets": the Index's pictures - its stage

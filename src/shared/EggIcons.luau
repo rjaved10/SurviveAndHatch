@@ -14,5 +14,5 @@ return {
 	Wasteland = "rbxassetid://83766379632735",
 	Shadow = "rbxassetid://102264297587622",
 	Raid = "rbxassetid://122612365147543",
-	Secret = "rbxassetid://136535187682570",
+	["Secret"] = "rbxassetid://136535187682570",
 }

@@ -63,4 +63,4 @@ Built with [Claude Code](https://claude.com/claude-code) as the main coding tool
 
 ## License
 
-No license has been granted. The code is public to read, but all rights are reserved.
+Released under the [MIT License](LICENSE).
